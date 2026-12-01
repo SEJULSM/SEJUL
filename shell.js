@@ -120,7 +120,7 @@ html body #top .sj-nav>button,html body header.top #nav>button,html body .sjtb-m
 html body #top .sj-nav>button:hover,html body header.top #nav>button:hover{background:var(--sj-sf2,#F7F9FC)!important;color:var(--sj-tx,#1A2233)!important}
 html body #top .sj-nav>button.on,html body header.top #nav>button.on{background:var(--sj-navy,#14244A)!important;color:var(--sj-on,#FFFFFF)!important;font-weight:800!important;border:0!important}
 .sjtb-ic{display:inline-flex;opacity:.8}button.on .sjtb-ic{opacity:1}
-.sjtb-n{font-size:12px;font-weight:800;border-radius:9px;padding:0 6px;line-height:18px;background:var(--sj-red-bg,#FDECEC);color:var(--sj-red-fg,#C62828)}.sjtb-n.y{background:var(--sj-amb-bg,#FFF6D6);color:var(--sj-amb-fg,#8A6400)}.sjtb-n.b{background:var(--sj-blu-bg,#E8F0FB);color:var(--sj-tx,#1A2233)}button.on .sjtb-n{background:var(--sj-sf,#FFFFFF)}
+.sjtb-n{font-size:11.5px;font-weight:800;border-radius:9px;padding:0 7px;line-height:18px;background:var(--sj-red,#D93636);color:#fff}.sjtb-n.y{background:var(--sj-amb,#E0A100);color:var(--sj-tx,#1A2233)}.sjtb-n.b{background:var(--sj-blu-bg,#E8F0FB);color:var(--sj-tx,#1A2233)}button.on .sjtb-n.b{background:var(--sj-sf,#FFFFFF)}button.on .sjtb-n:not(.y):not(.b){box-shadow:0 0 0 1.5px #fff}
 .sjtb-id{display:inline-flex;align-items:center;gap:8px;padding:4px 14px 4px 2px;margin-right:6px;border-right:1px solid var(--sj-bd,#E1E6EE);font-weight:800;font-size:16px;color:var(--sj-tx,#1A2233);white-space:nowrap;flex:none}.sjtb-id i{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
 .sjtb-id.pms i{background:var(--sj-blu-bg,#E8F0FB);color:var(--sj-tx,#1A2233)}.sjtb-id.rsk i{background:var(--sj-org-bg,#FFF0E0);color:var(--sj-org-fg,#B85C00)}
 .sjtb-more{position:relative;margin-left:auto;flex:none}.sjtb-more>summary{list-style:none;cursor:pointer;padding:8px 12px;border-radius:9px;font-weight:700;font-size:14px;color:var(--sj-tx,#1A2233);white-space:nowrap}.sjtb-more>summary::-webkit-details-marker{display:none}.sjtb-more>summary:hover{background:var(--sj-sf2,#F7F9FC)}.sjtb-more.on>summary{background:var(--sj-navy,#14244A);color:var(--sj-on,#FFFFFF)}
@@ -220,7 +220,9 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
   const navDeco = () => { try { const pms = TOOL === 'pms', nav = document.querySelector(pms ? '#top .sj-nav' : 'header.top #nav'); if (!nav) return;
       const key = b => pms ? b.dataset.go : b.dataset.v, off = U.role() === 'office', v = off ? (C.get('view') || '') : (C.get('vessel') || '');
       const sp = (U.sum('pms') || {}).ships || {}, s = sp[v] || {}, r = ((U.sum('rsk') || {}).v || {})[v] || {};
-      const CNT = pms ? { jobs: [s.od, ''], defects: [s.def, s.defA ? '' : 'y'], spares: [s.low, 'y'] } : { raList: [(r.wait || 0) + (r.stop || 0), r.stop ? '' : 'y'], ptwList: [r.act, 'b'], dpa: [r.wait, 'y'] };
+      /* 탭 숫자 = 메뉴 배지와 같은 정의 (SJUI.cell) · 선박을 고르지 않은 사무실은 선대 합계 */
+      const S0 = v ? [v] : (off ? U.VES : []), cb = keys => { const c = U.cellSum ? U.cellSum(S0, keys) : null; return c && c.show ? [c.show, c.c === 'y' ? 'y' : '', U.cellTip(c, S0.length)] : null; };
+      const CNT = pms ? { jobs: cb(['pms']), defects: cb(['def']), ck: cb(['cert']), spares: cb(['inv']), cls: cb(['cls']), cal: cb(['cal']) } : { raList: cb(['rsk']), ptwList: r.act ? [r.act, 'b', T('작업 중 PTW', 'Active permits')] : null, dpa: cb(['rsk']) };
       if (!nav.querySelector('.sjtb-id')) nav.insertAdjacentHTML('afterbegin', `<span class="sjtb-id ${SUB}"><i>${U.ic((U.TOOLS().find(x => x[0] === SUB) || [])[2] || SUB, 17)}</i>${SUBN()}</span>`);
       if (!nav.querySelector('.sjt-sw') && U.topSync) { nav.insertAdjacentHTML('beforeend', '<span class="sjt-gap"></span><span class="sjt-sw">' + U.topSync() + '</span>'); try { U.topSyncPaint(); } catch (e) { } }   /* 오른쪽 끝 동기화 버튼 — 방선 보고서와 같은 모양 */
       const btns = [...nav.querySelectorAll(':scope>button, :scope>.sjtb-more .sjtb-mm>button')];
@@ -228,7 +230,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       if (!pms && off) btns.forEach(b => { if (key(b) === 'dpa') b.classList.add('sjx-hid'); });
       btns.forEach(b => { const k = key(b); if (!k) return; if (k === 'dpa' && /승인 코드/.test(b.textContent)) b.textContent = T('DPA·회사 승인', 'Approvals'); if (pms && k === 'home' && /선박 현황|Vessel/.test(b.textContent)) b.textContent = T('홈', 'Home');
         if (!b.querySelector('.sjtb-ic') && TBI[k]) b.insertAdjacentHTML('afterbegin', `<span class="sjtb-ic k-${k}">${U.ic(TBI[k], 16)}</span>`);
-        b.querySelectorAll('.sjtb-n').forEach(x => x.remove()); const c = CNT[k]; if (c && c[0]) b.insertAdjacentHTML('beforeend', `<span class="sjtb-n ${c[1]}">${c[0]}</span>`); });
+        b.querySelectorAll('.sjtb-n').forEach(x => x.remove()); const c = CNT[k]; if (c && c[0]) b.insertAdjacentHTML('beforeend', `<span class="sjtb-n ${c[1]}" title="${U.esc(c[2] || '')}">${c[0]}</span>`); });
       if (!pms) { let more = nav.querySelector('.sjtb-more'); const mv = []; /* 위험성 식별 보고·등록부는 변화관리 옆 탭으로 그대로 둠 (더보기로 숨기지 않음) */
         if (mv.length) { if (!more) { more = document.createElement('details'); more.className = 'sjtb-more'; more.innerHTML = `<summary>${T('더보기', 'More')} ▾</summary><div class="sjtb-mm"></div>`; nav.appendChild(more); more.addEventListener('click', e => { if (e.target.closest('.sjtb-mm>button')) more.open = false; }); }
           mv.forEach(b => { if (b.parentNode !== more.querySelector('.sjtb-mm')) more.querySelector('.sjtb-mm').appendChild(b); }); more.classList.toggle('on', mv.some(b => b.classList.contains('on'))); } }
@@ -309,7 +311,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       [...main.children].forEach(e => { const ok = FC.some(c => e.classList && e.classList.contains(c)) && !e.closest('.sjx-fc') && e.querySelector('button,input,select'); if (ok) run.push(e); else flush(); }); flush();
       /* 줄마다 이름 (위험성 평가 목록과 같게) + 상태 줄은 이어 붙인 선택 버튼 */
       const r = route(), lab = e => { const c = e.classList; if (c.contains('toolbar')) return e.querySelector('input') ? T('검색', 'Search') : T('작업', 'Actions'); if (c.contains('sfibar')) return T('SFI 분류', 'SFI group');
-          if (c.contains('dfsub')) return T('진행 단계', 'Step'); if (c.contains('tabs9') || c.contains('caltabs')) return T('보기', 'View'); if (c.contains('chips')) return r === 'spares' ? T('구분', 'Category') : T('상태', 'Status'); return T('필터', 'Filter'); };
+          if (c.contains('dfsub')) return T('진행 단계', 'Step'); if (c.contains('bnd9')) return T('주기 경과', 'Elapsed'); if (c.contains('tabs9') || c.contains('caltabs')) return T('보기', 'View'); if (c.contains('chips')) return r === 'spares' ? T('구분', 'Category') : T('상태', 'Status'); return T('필터', 'Filter'); };
       const DOT = { od: '#E5484D', d7: '#E0A100', d30: '#D4B44A', nd: '#9AA4B2', ok: '#2FA36B', all: '#9AA4B2', def: '#E5484D', low: '#E5484D', crit: '#E0A100' };   /* 상태 색 한 벌 (위험성 관리와 같음) */
       main.querySelectorAll('.sjx-fc').forEach(fc => [...fc.children].forEach(e => { if (e.classList.contains('sjx-row')) return; const w = document.createElement('div'); w.className = 'sjx-row'; w.innerHTML = `<span class="sjx-lb">${lab(e)}</span><div class="sjx-rc"></div>`; fc.insertBefore(w, e); w.lastChild.appendChild(e);
         if ((e.classList.contains('chips') || e.classList.contains('tabs9') || e.classList.contains('caltabs')) && e.querySelectorAll('button').length <= 8 && !e.classList.contains('dfsub')) { e.classList.add('sjx-seg'); e.querySelectorAll('button').forEach(b => { b.classList.add('chip'); const k = Object.values(b.dataset).join(' '); const m = Object.keys(DOT).find(x => new RegExp('\\b' + x + '\\b').test(k)); if (m) b.style.setProperty('--dot', DOT[m]); }); } }));
@@ -400,7 +402,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       const cert = {}; try { const names = new Set(Object.keys(ships)); if (MODE === 'admin' && typeof KR_DB !== 'undefined') Object.keys(KR_DB).forEach(k => names.add(k));
         names.forEach(n => { try { const db = ships[n] || newDB(n), CI = typeof clsItems === 'function' ? clsItems(db) : [], st = CI.map(x => clsSt(x).st), coc = CI.filter((x, i) => x.cat === 'coc' && st[i] === 'd30').length, K = ships[n] && typeof calRows === 'function' ? calRows(db).map(x => x.s.st) : [];
           cert[n] = { cl: typeof clsAlerts === 'function' ? clsAlerts(db).length : 0, od: st.filter(x => x === 'od').length, win: st.filter(x => x === 'd7' || x === 'win').length, soon: st.filter(x => x === 'd30').length, kod: K.filter(x => ['od', 'd7', 'd30'].includes(x)).length, kover: K.filter(x => x === 'od').length }; } catch (e) { } }); } catch (e) { }
-      localStorage.setItem('sejul_sum_pms', JSON.stringify({ at: Date.now(), mode: MODE, ships: out, cert }));
+      localStorage.setItem('sejul_sum_pms', JSON.stringify({ at: Date.now(), mode: MODE, ships: out, cert })); try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { }
       /* 앱 전체 검색용 목록 (장비 · 작업 · 결함 · 품목) */
       try { const ix = {}; for (const [n, db] of Object.entries(ships)) { const cut = x => String(x || '').slice(0, 70);
           ix[n] = { e: eqList(db).map(e => [e.id, cut(e.name), e.sfi, cut(e.maker)]), j: db.master.jobs.map(j => [j.code, cut(j.desc), j.eq, j.pid || '']),
@@ -524,7 +526,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       /* 월별 건수 (월간 보고서용): 위험성 평가 · 작업허가 · TBM · MoC */
       const mo = (v, d, k) => { const ym = String(d || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(ym)) return; const b = g(v || '—'); b.mo = b.mo || {}; (b.mo[ym] = b.mo[ym] || { ra: 0, ptw: 0, tbm: 0, moc: 0 })[k]++; };
       (DB.ras || []).forEach(r => { mo(r.vessel, r.date, 'ra'); if (r.tbm && r.tbm.date) mo(r.vessel, r.tbm.date, 'tbm'); }); (DB.ptws || []).forEach(p => mo(p.vessel, p.from || p.issuedAt, 'ptw')); (DB.mocs || []).forEach(m => mo(m.vessel, m.date || m.propDate, 'moc'));
-      localStorage.setItem('sejul_sum_rsk', JSON.stringify({ at: Date.now(), site: DB.settings.site, crew: (DB.settings.crew || []).length, v: by }));
+      localStorage.setItem('sejul_sum_rsk', JSON.stringify({ at: Date.now(), site: DB.settings.site, crew: (DB.settings.crew || []).length, v: by })); try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { }
       try { const ix = {}, cut = x => String(x || '').slice(0, 80), add = (k, x, t) => ((ix[x.vessel || '—'] = ix[x.vessel || '—'] || []).push([k, x.id, x.no || '', cut(t)]));
         (DB.ras || []).forEach(x => add('ra', x, x.title)); (DB.ptws || []).forEach(x => add('ptw', x, x.desc || x.location)); (DB.mocs || []).forEach(x => add('moc', x, x.title)); (DB.rirs || []).forEach(x => add('rir', x, x.desc));
         localStorage.setItem('sejul_idx_rsk', JSON.stringify({ at: Date.now(), v: ix })); } catch (e) { } },

@@ -189,7 +189,7 @@ function bindTrend() { const el = $('#trend'), tip = $('#tip'); if (!el) return;
   $$('[data-tip]', el).forEach(r => { r.addEventListener('mousemove', e => show(e, +r.dataset.tip)); r.addEventListener('mouseleave', () => tip.style.display = 'none'); r.addEventListener('touchstart', e => { const t = e.touches[0]; show(t, +r.dataset.tip); setTimeout(() => tip.style.display = 'none', 2500); }, { passive: true }); }); }
 
 /* ---------- 화면 ---------- */
-function tabsHTML() { const T = [['nc', '부적합', '방선 지적'], ['df', '결함', '준비 중', 1], ['pm', '계획정비', '준비 중', 1], ['all', '종합', '선박 점수판']];
+function tabsHTML() { const T = [['nc', '부적합', '방선 지적'], ['df', '결함', '준비 중', 1], ['pm', '계획정비', '실시율·선대 비교'], ['all', '종합', '선박 점수판']];
   return T.map(([k, a, b, dis]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" ${dis ? 'disabled title="해당 도구 완성 후 추가됩니다"' : ''}>${a}<small>${b}</small></button>`).join(''); }
 function fltHTML() { const sh = VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v));
   return `<div class="flt"><label>기간</label><div class="seg">${PER.map(([k, l]) => `<button data-per="${k}" class="${S.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -276,10 +276,30 @@ function viewAll() { const R = reps(), B = byShip(R);
     <li>방선 점수 75점 미만 선박: ${worst.length ? worst.map(v => `<b>${esc(v)}</b>`).join(', ') : '없음'}</li></ul></div>`;
   return h; }
 
+/* ---------- 계획정비 (v74: 선대 현황에서 옮겨 온 실시율·선대 비교) — 앱 요약(sejul_sum_pms) 기준, 지금 시점 ---------- */
+function viewPM() { const U = UI, sp = U && U.sum ? U.sum('pms') : null, S9 = (sp && sp.ships) || {}, V = (U && U.VES) || Object.keys(S9);
+  if (!sp) return `<div class="card empty">계획정비 자료를 아직 모으지 못했습니다 — 앱 홈(선대 현황)을 한 번 열면 자동으로 모입니다.</div>`;
+  const rateOf = (s, i) => { const m = s && s.mr && s.mr[i]; if (!m) return null; const base = m[1] - m[3]; return { ym: m[0], plan: m[1], done: m[2], pend: m[3], base, P: base > 0 ? Math.round(m[2] / base * 100) : null }; };
+  const all = V.map(v => ({ v, a: rateOf(S9[v], 0), b: rateOf(S9[v], 1) })), rows = all.filter(r => r.a).sort((x, y) => (x.a.P == null ? 101 : x.a.P) - (y.a.P == null ? 101 : y.a.P)), none = all.filter(r => !r.a).map(r => r.v);
+  const cls = P => P == null ? '' : P >= 95 ? 'g' : P >= 85 ? 'y' : 'r', ym = rows.length ? rows[0].a.ym : '';
+  let h = prHead('계획정비 · Planned maintenance');
+  h += `<div class="note i noprint">계획정비 탭은 <b>지금 시점</b> 자료입니다 (위 기간·선박 필터와 관계없음). 선대 현황 홈은 "지금 처리할 것", 이 화면은 "실시율·비교"를 봅니다.</div>`;
+  h += `<div class="card sjc-card"><h2>선박별 실시율 <span class="en">Completion rate</span></h2><p class="sub">${esc(ym)} · 실시 ÷ 기한이 된 계획 작업 — 월간 보고서와 같은 계산 · 95% 이상 양호, 85% 미만 주의</p><div class="sjrate">
+    ${rows.map(({ v, a, b }) => `<div class="rr"><b class="nm">${esc(v)}</b><span class="bar"><i class="${cls(a.P)}" style="width:${a.P != null ? Math.min(100, a.P) : 0}%"></i></span><b class="pc ${cls(a.P)}">${a.P != null ? a.P + '%' : '—'}</b><span class="dt">${a.base > 0 ? `실시 ${a.done} / ${a.base}${a.pend ? ` · 기한 전 ${a.pend}` : ''}` : '이번 달 기한 작업 없음'}</span><span class="pv">${b && b.P != null ? '지난달 ' + b.P + '%' : ''}</span></div>`).join('') || '<div class="mut small">실시율 자료가 있는 선박이 없습니다.</div>'}
+    ${none.length ? `<div class="small mut" style="padding:8px">자료 없음 (${none.length}척): ${none.map(esc).join(' · ')}</div>` : ''}
+    <div class="lg"><span><i class="g"></i>95% 이상</span><span><i class="y"></i>85~94%</span><span><i class="r"></i>85% 미만</span></div></div></div>`;
+  const nO = s => s.on != null ? s.on + (s.rq || 0) : (s.O || []).filter(x => x[0] !== 'cls').length;
+  const B = V.map(v => { const s = S9[v] || {}; return { label: v, segs: [s.od || 0, s.d7 || 0, s.def || 0, nO(s)] }; }), has = B.filter(b => b.segs.some(x => x)).sort((a, b) => b.segs.reduce((x, y) => x + y, 0) - a.segs.reduce((x, y) => x + y, 0));
+  h += `<div class="card sjc-card"><h2>선대 비교 <span class="en">Fleet comparison</span></h2><p class="sub">선박별 기한 초과 · 7일 이내 · 미결 결함 · 사무실 처리 대기</p>${has.length && U.chart ? U.chart.hbars(has, [['기한 초과', U.CC.od], ['7일 이내', U.CC.d7], ['미결 결함', U.CC.def], ['사무실 처리 대기', U.CC.apv]]) : '<div class="mut small">표시할 것이 없습니다.</div>'}</div>`;
+  h += `<div class="card"><h2>선박별 계획정비 현황 <span class="en">By vessel</span></h2><div class="tw"><table class="t"><tr><th>선박</th><th class="n">실시율</th><th class="n">기한 초과</th><th class="n">7일 이내</th><th class="n">30일 이내</th><th class="n">중요장비 초과</th><th class="n">미결 결함</th><th class="n">A등급</th><th class="n">재고 부족</th></tr>
+    ${V.map(v => { const s = S9[v], a = rateOf(s, 0); return `<tr><td><b>${esc(v)}</b></td>${s && s.n ? `<td class="n">${a && a.P != null ? a.P + '%' : '—'}</td><td class="n">${s.od ? `<span class="tag err">${s.od}</span>` : '<span class="mut">0</span>'}</td><td class="n">${s.d7 || 0}</td><td class="n">${s.d30 || 0}</td><td class="n">${s.cri || 0}</td><td class="n">${s.def || 0}</td><td class="n">${s.defA || 0}</td><td class="n">${s.low || 0}</td>` : '<td class="mut" colspan="8" style="text-align:center">자료 없음</td>'}</tr>`; }).join('')}</table></div></div>`;
+  return h; }
+
 function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = tabsHTML();
   if (role() && role() !== 'office') { $('#app').innerHTML = `<div class="card empty">통계·분석은 <b>사무실 전용</b>입니다.</div>`; return; }
+  if (S.tab === 'pm') { $('#app').innerHTML = viewPM(); bind(); return; }   /* 계획정비 — 방선 자료와 따로 (앱 요약 사용) */
   if (!DATA) { $('#app').innerHTML = ERR ? `<div class="card empty">${esc(ERR)}<br><br><button class="lnk" id="bTry">다시 시도</button></div>` : `<div class="load"><div class="spin"></div>방선 자료를 불러오는 중…</div>`; const b = $('#bTry'); if (b) b.onclick = () => { $('#app').innerHTML = '<div class="load"><div class="spin"></div>다시 불러오는 중…</div>'; loadSrc(); }; return; }
-  if (!['nc', 'all'].includes(S.tab)) S.tab = 'nc';
+  if (!['nc', 'all', 'pm'].includes(S.tab)) S.tab = 'nc';
   $('#app').innerHTML = PH() ? fltPhone() + (S.tab === 'all' ? viewAllm() : viewNCm()) : fltHTML() + (S.tab === 'all' ? viewAll() : viewNC());
   bind(); }
 function bind() { $$('[data-tab]').forEach(b => b.onclick = () => { if (b.disabled) return; S.tab = b.dataset.tab; LS.set('sejul_stat_tab', S.tab); render(); scrollTo(0, 0); });
