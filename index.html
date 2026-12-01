@@ -80,6 +80,27 @@ table.t.mx{min-width:900px}table.t.mx th{white-space:nowrap}table.t.mx th a{colo
 .mxc{display:block!important;padding:12px 14px!important}.mxc-h{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}.mxc-h b{flex:1}.mxc-g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-left:20px}.mxc-i{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:var(--sj-red-bg,#FDECEC);color:var(--sj-red-fg,#C62828);font-size:13px;font-weight:700;text-decoration:none}.mxc-i.y{background:var(--sj-amb-bg,#FFF6D6);color:var(--sj-amb-fg,#8A6400)}.mxc-ok{font-size:13px;color:var(--sj-grn,#2FA36B);font-weight:700}
 .tag.i{background:var(--sj-pur-bg,#F1ECFB);color:var(--sj-pur-fg,#6A3FB5)}.tag.v{background:var(--sj-grn-bg,#E6F6EE);color:var(--sj-grn-fg,#1E7A4E)}.tag.s{background:none;color:var(--ink2);border:1px solid var(--line);font-weight:600}
 @media (max-width:1300px){.fks{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:640px){.fks{grid-template-columns:repeat(2,minmax(0,1fr))}.lh .mx-lg{display:none}}
+
+/* v84 휴대폰 홈 */
+.ph-home{padding:14px 14px 90px;max-width:560px;margin:0 auto;font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}
+.ph-hd{background:var(--sj-navy,#14244A);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:14px}.ph-hd small{display:block;font-size:12.5px;opacity:.78}.ph-hd b{display:block;font-size:20px;margin:2px 0}.ph-hd b span{font-size:14px;opacity:.8;font-weight:600}.ph-hd .ph-sub{font-size:12.5px;opacity:.85}
+.ph-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.ph-kpi a{background:#fff;border:1px solid var(--sj-bd,#E1E6EE);border-radius:12px;padding:9px 6px;text-align:center;font-size:12px;color:var(--sj-tx2,#4A5568);text-decoration:none}.ph-kpi b{display:block;font-size:21px;color:var(--sj-tx,#1A2233)}.ph-kpi b.r{color:#D93636}.ph-kpi b.y{color:#B7791F}
+.ph-sec{display:flex;align-items:center;font-size:14px;font-weight:800;color:var(--sj-navy,#14244A);margin:4px 2px 8px}.ph-sec a{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--sj-tx2,#4A5568);text-decoration:none}
+.ph-td{background:#fff;border:1px solid var(--sj-bd,#E1E6EE);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.ph-ti{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--sj-bd,#EEF1F6);color:var(--sj-tx,#1A2233);text-decoration:none;font-size:14px}.ph-ti:last-child{border-bottom:0}
+.ph-ti .d{width:9px;height:9px;border-radius:50%;flex:none;background:#C5CCD8}.ph-ti .d.r{background:#D93636}.ph-ti .d.y{background:#E0A100}
+.ph-ti .t{flex:1;min-width:0;line-height:1.3;font-weight:600}.ph-ti .t small{display:block;font-weight:400;color:var(--sj-tx3,#6B7588);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-ti .g{flex:none;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}.ph-ti .ar,.ph-big .ar{color:#9AA3B5;font-size:18px}
+.ph-none{padding:14px;font-size:13.5px;color:var(--sj-tx2,#4A5568)}
+.ph-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;margin-bottom:16px}
+.ph-tl{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--sj-tx,#1A2233);font-size:12.5px;font-weight:700;text-align:center;line-height:1.25}
+.ph-tl i{position:relative;width:60px;height:60px;border-radius:17px;display:grid;place-items:center}
+.ph-tl em{position:absolute;top:-6px;right:-7px;font-style:normal;font-size:11px;font-weight:800;color:#fff;border-radius:10px;padding:1px 6px;border:2px solid var(--sj-bg,#F3F5F9);background:#E0A100}.ph-tl em.r{background:#D93636}
+.ph-big{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--sj-bd,#E1E6EE);border-radius:16px;padding:16px;margin-bottom:12px;text-decoration:none;color:var(--sj-tx,#1A2233)}
+.ph-big i{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;color:#1E7A4E;flex:none}.ph-big b{font-size:18px;display:block}.ph-big small{display:block;font-size:12.5px;color:var(--sj-tx2,#4A5568);margin-top:2px}.ph-big .ar{margin-left:auto}
+.ph-qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.ph-qa a{background:#fff;border:1px solid var(--sj-bd,#E1E6EE);border-radius:12px;padding:12px;font-size:13.5px;font-weight:700;color:var(--sj-tx,#1A2233);text-decoration:none}.ph-qa a small{display:block;font-weight:400;font-size:11.5px;color:var(--sj-tx3,#6B7588);margin-top:3px}
+.ph-qa a.pri{background:#1E7A4E;border-color:#1E7A4E;color:#fff}.ph-qa a.pri small{color:#D6F2E2}
+.ph-ft{text-align:center;font-size:11.5px;color:var(--sj-tx3,#6B7588);margin-top:6px}
 </style></head><body>
 <div id="rail"></div>
 <div id="app"></div>
@@ -104,10 +125,10 @@ function paint(){ route(); document.documentElement.lang = (C.get('lang') || 'ko
   const me = CL.me(), needLogin = !(me && me.user && me.status === 'approved') && !(SU.later && !navigator.onLine);   /* 로그인 전 · 로그아웃 · 관리자가 로그아웃시킨 기기 */
   if (!role || needLogin || SU.s === 'pc'){ $('#rail').innerHTML = ''; app.className = ''; app.innerHTML = setupHTML(); return; }
   if (VIEW === 'devices' && (role !== 'office' || !U.can('admin'))) VIEW = 'home';
-  if (VIEW === 'home' && U.lite()) { location.replace('tools/vst.html'); return; }   /* 방선 보고서만 쓰는 계정: 앱 첫 화면 = 방선 보고서 */
+  if (VIEW === 'home' && U.lite() && !U.phone()) { location.replace('tools/vst.html'); return; }   /* 방선 보고서만 쓰는 계정: 앱 첫 화면 = 방선 보고서 */
   $('#rail').innerHTML = U.rail(VIEW === 'home' ? 'home' : VIEW, ''); U.syncPaint(); U.updPaint(); C.updBar(); pendBadge(); app.className = 'rl';
   const upd = '';
-  app.innerHTML = upd + (VIEW === 'settings' ? settingsHTML() : VIEW === 'devices' ? devicesHTML() : role === 'office' ? fleetHTML() : todayHTML());
+  app.innerHTML = upd + (VIEW === 'settings' ? settingsHTML() : VIEW === 'devices' ? devicesHTML() : U.phone() ? phHomeHTML() : role === 'office' ? fleetHTML() : todayHTML());
   if (VIEW === 'settings') setTimeout(() => { pushPaint(); prefsPaint(); }, 0); appBadge();
   if (VIEW === 'home' && typeof bgRefresh === 'function') setTimeout(bgRefresh, 800);
   if (SEC) setTimeout(() => { const el = document.getElementById('s-' + SEC); el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 40); }
@@ -152,6 +173,36 @@ function todayHTML(){ const v = C.get('vessel') || '', sp = U.sum('pms'), sr = U
     ${H.foot(sp ? T('기준', 'As of') + ' ' + U.ago(sp.at) : '')}</div>`; }
 function regCard(){ const m = CL.me(); if (m && m.status === 'approved') return '';
   return `<section class="card sc" style="border-color:var(--sj-amb,#E0A100)"><h3>${T('서버 동기화', 'Server sync')}</h3><div style="font-size:14px;color:var(--ink2);line-height:1.65">${!m ? T('아직 서버에 등록되지 않았습니다. 인터넷이 연결되면 자동으로 등록합니다.', 'Not registered yet — registers automatically when online.') : m.status === 'pending' ? T(`사무실 승인을 기다리는 중입니다. 확인 번호 <span class="mono">${U.code(m.id)}</span>`, `Waiting for office approval. Code <span class="mono">${U.code(m.id)}</span>`) : T('이 기기는 서버 동기화가 해제되었습니다. 사무실에 문의하세요.', 'Sync was revoked for this device.')}</div><div style="margin-top:10px"><button class="btn s" data-act="refresh">${T('상태 새로 고침', 'Refresh')}</button></div></section>`; }
+
+
+/* ================= v84 휴대폰 홈 — 오늘 할 일 + 도구 아이콘 =================
+   도구는 공개된 것만 (관리자가 '관리자만'으로 둔 도구는 안 보임) · 방선 보고서 하나뿐이면 큰 카드 */
+let PHALL = false;
+const PHTN = () => ({ pms: T('계획정비', 'Maintenance'), rsk: T('위험성 관리', 'Risk'), inv: T('재고·구매', 'Stores'), cert: T('증서·검사', 'Certificates'), vst: T('방선 보고서', 'Visit report'), stat: T('통계·분석', 'Analytics') });
+const PHTK = { p: 'pms', r: 'rsk', c: 'cert', i: 'inv', v: 'vst' };
+function phTools(off){ const L = ['vst', 'pms', 'rsk', 'inv', 'cert'].filter(k => k === 'vst' || U.toolOn(k)); if (off && !U.lite()) L.push('stat'); return L; }
+function phHref(k){ return k === 'vst' ? 'tools/vst.html' : k === 'stat' ? 'tools/stat.html' : k === 'inv' || k === 'cert' ? U.toolUrl('', k) : goTool(k); }
+function phTodo(off, v){ const out = [], on = tg => { const k = PHTK[tg] || 'pms'; return k === 'vst' || U.toolOn(k); };
+  if (off) { const sp = U.sum('pms'), sr = U.sum('rsk'), sv = U.sum('vst'), { O, C: C2 } = offItems((sp && sp.ships) || {}, (sr && sr.v) || {});
+    [...O.map(x => Object.assign({ tg: x.rsk ? 'r' : x.k === 'req' ? 'i' : 'p' }, x)), ...vstItems((sv && sv.v) || {}), ...C2.map(x => Object.assign({ tg: 'c' }, x))].forEach(x => { if (!on(x.tg)) return;
+      out.push({ c: x.bar != null ? x.bar : x.k === 'cls' ? '' : 'y', t: x.what, s: x.n + (x.tx ? ' · ' + x.tx : ''), tg: x.tg, n: x.n, href: x.href || (x.rsk ? goTool('rsk', { view: x.n, attrs: { a: 'sjApprove', id: x.id } }) : goTool(U.toolOf(x.k), { view: x.n, attrs: { opsk: x.k, opsid: x.id, opsship: x.n } })) }); }); }
+  else { U.items(v, '').forEach(x => { const tg = x.k === 'c' ? 'c' : x.k === 'i' ? 'i' : x.k; if (!on(tg)) return; out.push({ c: x.bar || '', t: x.t, s: x.sub || '', tg, href: x.href }); });
+    const sv = U.sum('vst'); vstItems((sv && sv.v) || {}, v).forEach(x => out.push({ c: x.bar || 'y', t: x.what, s: x.tx || '', tg: 'v', href: x.href })); }
+  const rk = c => c === 'r' ? 0 : c === 'y' ? 1 : 2; return out.sort((a, b) => rk(a.c) - rk(b.c)); }
+function phHomeHTML(){ const off = U.role() === 'office', v = C.get('vessel') || '', m = (CL.me() || {}).user || {}, tools = phTools(off), todo = phTodo(off, v), TN = PHTN(), PC = U.PHC;
+  const dt = new Date().toLocaleDateString(C.get('lang') === 'en' ? 'en-GB' : 'ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
+  const tc = { p: 'pms', r: 'rsk', c: 'cert', i: 'inv', v: 'vst' }, cell = k => k === 'stat' ? null : off ? U.cellSum(U.VES, [k]) : U.cell(v, k);
+  const row = x => { const k = tc[x.tg] || 'pms', cc = PC[k] || PC.pms; return `<a class="ph-ti" href="${x.href}"${x.n ? ` data-setview="${esc(x.n)}"` : ''}><span class="d ${x.c || ''}"></span><span class="t">${esc(x.t)}<small>${esc(x.s || '')}</small></span><span class="g" style="background:${cc[0]};color:${cc[1]}">${esc(TN[k] || '')}</span><span class="ar">›</span></a>`; };
+  const show = PHALL ? todo : todo.slice(0, 5);
+  const todoH = `<div class="ph-sec">${T('오늘 할 일', 'To do today')}${todo.length > 5 ? `<a href="#" data-phall>${PHALL ? T('접기', 'Less') : T('모두 보기', 'All') + ' ' + todo.length} ›</a>` : ''}</div>
+    <div class="ph-td">${show.length ? show.map(row).join('') : `<div class="ph-none">${U.sum('pms') || U.sum('vst') || U.sum('rsk') ? '✅ ' + T('지금 처리할 일이 없습니다.', 'Nothing to do right now.') : '⏳ ' + T('자료를 모으는 중입니다 — 잠시 후 표시됩니다.', 'Gathering data…')}</div>`}</div>`;
+  let body;
+  body = `<div class="ph-sec">${T('도구', 'Tools')}</div><div class="ph-grid">${tools.map(k => { const c = cell(k), cc = PC[k]; return `<a class="ph-tl" href="${phHref(k)}"><i style="background:${cc[0]};color:${cc[1]}">${U.ic(k === 'stat' ? U.IC_ST : (U.TOOLS().find(x => x[0] === k) || [])[2] || k, 28)}${c && c.show ? `<em class="${c.c === 'r' ? 'r' : 'y'}">${c.show}</em>` : ''}</i><span>${TN[k]}</span></a>`; }).join('')}</div>`;
+  const pend = (() => { try { return U.inb.pend().filter(x => x.st !== 'mine').length; } catch (e) { return 0; } })();
+  const kpi = off ? `<div class="ph-kpi"><a href="#" data-sjinb="apv"><b class="${pend ? 'r' : ''}">${pend}</b>${T('승인 대기', 'To approve')}</a><a href="#ph-td"><b class="${todo.some(x => x.c === 'r') ? 'r' : ''}">${todo.filter(x => x.c === 'r').length}</b>${T('지금 처리', 'Act now')}</a><a href="#ph-td"><b class="${todo.some(x => x.c === 'y') ? 'y' : ''}">${todo.filter(x => x.c === 'y').length}</b>${T('곧 할 일', 'Soon')}</a></div>` : '';
+  return `<div class="ph-home"><div class="ph-hd"><small>${esc(dt)}</small><b>${off ? esc(m.name || T('사무실', 'Office')) + (m.team ? ` <span>· ${esc(m.team)}</span>` : '') : esc(v || T('선박 미설정', 'No vessel'))}</b><span class="ph-sub">${off ? T('사무실', 'Office') : T('선박', 'Vessel') + (C.get('pcname') ? ' · ' + esc(C.get('pcname')) : '')} · ${T('할 일', 'To do')} ${todo.length}</span></div>
+    ${kpi}<div id="ph-td">${todoH}</div>${body}<div class="ph-ft">${(U.sum('pms') || U.sum('vst')) ? T('기준', 'As of') + ' ' + U.ago(Math.max((U.sum('pms') || {}).at || 0, (U.sum('vst') || {}).at || 0) || Date.now()) : ''}</div></div>`; }
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-phall]'); if (!a) return; e.preventDefault(); PHALL = !PHALL; paint(); });
 
 /* ================= 사무실 홈 — 선대 현황 ================= */
 /* 사무실 처리 항목 (결함·청구·DPA 승인 요청) — 선급 검사 창은 따로 */
@@ -302,7 +353,7 @@ function settingsHTML(){ const role = U.role(), off = role === 'office', m = CL.
   setTimeout(dirLoad, 0);
   const sync = !m ? `<span class="pill pending">${T('미등록', 'Not registered')}</span> <span style="font-size:14px;color:var(--ink2)">${T('인터넷이 연결되면 자동으로 등록합니다.', 'Registers automatically when online.')}</span>`
     : `<span class="pill ${m.status}">${m.status === 'approved' ? T('연결됨', 'Connected') : m.status === 'pending' ? T('사무실 승인 대기', 'Waiting for approval') : T('해제됨', 'Revoked')}</span> <span style="font-size:14px;color:var(--ink2)">${T('확인 번호', 'Code')} <span class="mono">${U.code(m.id)}</span></span>`;
-  return `<header class="top"><div class="tt"><small>${T('모든 도구에 똑같이 적용', 'Applied to all tools')}</small><h1>${T('설정', 'Settings')}</h1></div><span style="font-size:13px;color:var(--mut)">v2026.12.01.1800</span><button class="btn ${C.updHas ? 'g' : ''}" data-act="update">${U.ic('M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5', 17)} ${C.updHas ? T('지금 업데이트', 'Update now') : T('업데이트 확인', 'Check for updates')}</button><span id="updSt" style="font-size:13px;color:var(--mut)"></span></header>
+  return `<header class="top"><div class="tt"><small>${T('모든 도구에 똑같이 적용', 'Applied to all tools')}</small><h1>${T('설정', 'Settings')}</h1></div><span style="font-size:13px;color:var(--mut)">v2026.12.02.0840</span><button class="btn ${C.updHas ? 'g' : ''}" data-act="update">${U.ic('M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5', 17)} ${C.updHas ? T('지금 업데이트', 'Update now') : T('업데이트 확인', 'Check for updates')}</button><span id="updSt" style="font-size:13px;color:var(--mut)"></span></header>
   <div class="wrap">${U.lite() ? '<style>#s-co,#s-tools{display:none}</style>' : ''}
     <section class="card sec" id="s-dev"><h2>${T('계정 · 이 기기', 'Account · this device')}</h2><p>${T('로그인한 계정과 이 기기 설정입니다.', 'Signed-in account and device settings.')}</p>
       ${(() => { const u = CL.user(); return `<div class="row"><label>${T('로그인', 'Signed in')}</label><div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:6px">${u ? `<b style="font-size:16px">${esc(u.name)}</b> <span class="mono" style="color:var(--mut)">${esc(u.uid)}</span>` : `<span class="pill pending">${T('로그인 안 됨', 'Not signed in')}</span>`}<span style="flex:1"></span>${u ? `<button class="btn s" data-act="pwChange">${T('비밀번호 변경', 'Change password')}</button><button class="btn s" data-act="logout" style="color:var(--red);border-color:var(--sj-red-bd,#F4B8B8)">${T('로그아웃', 'Sign out')}</button>` : `<a class="btn s p" href="#setup">${T('로그인', 'Sign in')}</a>`}</div><div class="h">${off ? T('개인 계정 — 서명·승인에 이 이름이 남습니다. 다른 사람과 같이 쓰지 마세요.', 'Personal account — your name goes on signatures and approvals.') : T('선박 공용 계정 — 선원 교대 때 비밀번호를 바꾸세요.', 'Vessel shared account — change the password at crew change.')}</div></div></div>`; })()}
@@ -332,7 +383,7 @@ function settingsHTML(){ const role = U.role(), off = role === 'office', m = CL.
       <div class="tl" style="padding:8px 0 16px"><a href="tools/pms.html#/settings"><span class="ic" style="background:var(--navy)">${U.ic('pms', 21)}</span><span><b>${T('계획정비', 'Maintenance')}</b><small>${T('본선 정보·선박 DB·SFI DB', 'Vessel, ship DB, SFI DB')}</small></span></a><a href="tools/rsk.html#settings"><span class="ic" style="background:var(--org)">${U.ic('rsk', 21)}</span><span><b>${T('위험성 관리', 'Risk')}</b><small>${T('본선 메일·승무원 명단·PTW 판정 기준', 'Ship e-mail, crew list, PTW criteria')}</small></span></a></div></section>
     <p class="sjset-note">${T('휴대폰에는 자주 쓰는 설정만 보입니다. 회사 정보·도구별 설정·기기 형태·자료 복구·백업 폴더는 PC·태블릿에서 바꿉니다.', 'Only common settings on phones. Company info, tool settings, device kind, data recovery and backup folder are on PC / tablet.')}</p>
     <section class="card sec" id="s-app"><h2>${T('앱', 'App')}</h2>
-      <div class="row"><label>${T('버전', 'Version')}</label><div><div style="padding-top:8px"><b>v2026.12.01.1800</b> <span style="color:var(--mut);font-size:13px">· PMS 2.5.0 (v21) · RSK v1.23</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${standalone() ? `<span style="font-size:13px;color:var(--mut)">${T('설치된 앱으로 실행 중', 'Running as installed app')}</span>` : `<button class="btn s g" data-act="install">${T('이 PC에 설치', 'Install on this PC')}</button>`}</div><div class="note" id="inst" hidden style="margin-top:10px"></div></div></div>
+      <div class="row"><label>${T('버전', 'Version')}</label><div><div style="padding-top:8px"><b>v2026.12.02.0840</b> <span style="color:var(--mut);font-size:13px">· PMS 2.5.0 (v21) · RSK v1.23</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${standalone() ? `<span style="font-size:13px;color:var(--mut)">${T('설치된 앱으로 실행 중', 'Running as installed app')}</span>` : `<button class="btn s g" data-act="install">${T('이 PC에 설치', 'Install on this PC')}</button>`}</div><div class="note" id="inst" hidden style="margin-top:10px"></div></div></div>
       <div class="row"><label>${T('기기 초기화', 'Reset device')}</label><div><button class="btn s" data-act="reset" style="color:var(--red);border-color:var(--sj-red-bd,#F4B8B8)">${T('기기 초기화…', 'Reset device…')}</button><div class="h">${T('기기 종류·선박을 다시 정할 때. 서버 연결을 끊고 처음 설정으로 돌아갑니다. 이 기기의 도구 자료는 지워지지 않습니다.', 'Disconnects from the server and returns to first setup. Tool records on this device are kept.')}</div></div></div></section>
   </div>`; }
 
