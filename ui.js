@@ -467,7 +467,8 @@ html body :is(.modal,.mb,.mbox,.sheet,.sjd-p,.sjx-dlg,dialog,[role=dialog]) :is(
   U.toolCfg = () => { try { return JSON.parse(localStorage.getItem('sejul_tools') || '{}') || {}; } catch (e) { return {}; } };
   U.toolOn = k => { if (U.perm() === 'admin') return true; const m = U.me(); if (!m || m.status !== 'approved') return true; return (U.toolCfg()[k] || 'all') !== 'admin'; };
   U.lite = () => !!U.role() && !['pms', 'rsk', 'inv', 'cert'].some(U.toolOn);   /* 방선 보고서만 쓰는 화면 */
-  U.canSp = () => { if (U.role() !== 'office') return true; const m = U.me() || {}, t = String((m.user || {}).team || C.get('team') || '').toUpperCase(); return ['TST', 'ALL', ''].includes(t) || U.perm() === 'admin'; };
+  U.canSp = () => true;   /* v75: 공무 특별점검은 모든 감독이 봄 (다른 팀은 보기 + 지적 칸 추가 — 권한은 방선 보고서 안에서) */
+  U.spOwner = () => { if (U.role() !== 'office') return true; const m = U.me() || {}, t = String((m.user || {}).team || C.get('team') || '').toUpperCase(); return ['TST', 'ALL', ''].includes(t) || U.perm() === 'admin'; };
   U.vstHome = () => { try { const h = localStorage.getItem('sejul_vst_home'); return h === 'sp' && U.canSp() ? 'sp' : h === 'dp' && U.role() === 'office' ? 'dp' : 'rep'; } catch (e) { return 'rep'; } };
   const IC_DP = 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4';
   /* 통계·분석 (사무실 전용 · tools/stat.html) */

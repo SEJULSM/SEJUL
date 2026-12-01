@@ -486,7 +486,12 @@ async function applyX(o) { const a = XS[o.id]; if (!a) { XS[o.id] = normX(o); aw
 /* 특별점검 상태: 지적 수 · 조치 완료 수 · 기한 지남 · 서명 */
 function spState(x) { const L = spItems(x), t = ymd(), done = L.filter(i => i.done).length, over = L.filter(i => !i.done && i.due && i.due < t).length, sg1 = spDone(x), sg2 = sig(x.sp.ce), sg3 = sig(x.sp.dpa);
   return { n: L.length, done, over, sg1, sg2, sg3, ok: sg1 && sg2 && sg3 && done === L.length }; }
-const canSp = () => SHIP() || !isOffice() || ['TST', 'ALL', ''].includes(teamCode()) || CAN('admin');
+/* 공무 특별점검: 공무팀(TST)·전체(ALL)·관리자 = 작성·서명 / 다른 팀 감독(안품·해무) = 보기 + 지적 칸 추가 (내가 넣은 칸만 고침, 공무 감독 서명 전까지) */
+const spOwner = () => SHIP() || !isOffice() || ['TST', 'ALL', ''].includes(teamCode()) || CAN('admin');
+const spGuest = () => isOffice() && !CEO() && !spOwner();
+const canSp = () => true;
+const TEAMKO = t => ({ SQOT: '안품', TST: '공무', MAT: '해무', ALL: '전체' })[t] || t || '';
+const spMine = x => !!(x && x.buid && x.buid === MYUID());
 function spIssues(r) { const out = []; spItems(r).forEach((x, i) => { const n = `지적 No.${i + 1}`; if (!x.title) out.push(`${n} — 제목이 없습니다`); if (!x.due) out.push(`${n} — 조치기한이 없습니다`); if (!(x.ph || []).length) out.push(`${n} — 지적 사진이 없습니다`); }); return out; }
 /* 팀별 방선 일자·항구 (팀마다 다른 날·다른 항구에 갈 수 있음) */
 const TCODE = { S: 'SQOT', T: 'TST', M: 'MAT' };
@@ -623,13 +628,13 @@ function viewListSp() { const ms = myShip(); let list = Object.values(XS).filter
   const prog = list.filter(x => !spState(x).ok), done = list.filter(x => spState(x).ok && (x.h.date || '').startsWith(mon));
   const cell = v => { if (isForeign(v)) return `<button class="vs no" data-foreign="${esc(v)}" style="opacity:.6"><b>${esc(v)}</b><small>🌐 외항선 · 서식 준비 중</small></button>`; const x = list.find(o => o.h.ship === v && (o.h.date || '').startsWith(mon)); let cls = 'no', t = mon === cur ? '미작성' : '없음';
     if (x) { const st = spState(x); if (st.ok) { cls = 'ok'; t = '완료'; } else if (st.sg1) { cls = 'warn'; t = st.done < st.n ? `조치 대기 ${st.n - st.done}` : !st.sg2 ? '기관장 확인 대기' : 'D.P.A 검토 대기'; } else { cls = 'warn'; t = `작성 중 · ${st.n}건`; } }
-    return `<button class="vs ${cls}" ${x ? `data-sopen="${x.id}"` : mon === cur && !RO() ? `data-snew="${esc(v)}"` : 'disabled'}><b>${esc(v)}</b><small>${x ? dot(x.h.date).slice(5) + ' ' : ''}${x ? (cls === 'ok' ? '✓ ' : '◐ ') : mon === cur && !RO() ? '＋ ' : ''}${t}</small></button>`; };
+    return `<button class="vs ${cls}" ${x ? `data-sopen="${x.id}"` : mon === cur && !RO() && !spGuest() ? `data-snew="${esc(v)}"` : 'disabled'}><b>${esc(v)}</b><small>${x ? dot(x.h.date).slice(5) + ' ' : ''}${x ? (cls === 'ok' ? '✓ ' : '◐ ') : mon === cur && !RO() && !spGuest() ? '＋ ' : ''}${t}</small></button>`; };
   const ym = m => `${m.slice(0, 4) !== cur.slice(0, 4) ? m.slice(0, 4) + '년 ' : ''}${+m.slice(5)}월`;
   $('#app').innerHTML = header('공무 특별점검', `사내용 · ${WHO()}`, '', 1) + `<main>
     <style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>
     ${homeSeg()}
     ${todoHTML()}
-    <div class="row" style="margin-bottom:12px">${CEO() ? '<span class="sp muted" style="font-size:13px">🔒 대표이사: 보기 · 🖨 출력</span>' : SHIP() ? '<span class="sp muted" style="font-size:13px">🔒 선박 기기: 보기 · 기관장 확인 서명 · 시정조치 결과 입력</span>' : '<button class="btn p sp" id="snB">＋ 새 특별점검 <span class="en" style="color:#C9D6EE">New</span></button>'}</div>
+    <div class="row" style="margin-bottom:12px">${CEO() ? '<span class="sp muted" style="font-size:13px">🔒 대표이사: 보기 · 🖨 출력</span>' : SHIP() ? '<span class="sp muted" style="font-size:13px">🔒 선박 기기: 보기 · 기관장 확인 서명 · 시정조치 결과 입력</span>' : spGuest() ? `<span class="sp muted" style="font-size:13px">👀 ${esc(TEAMKO(teamCode()))} 감독: 보기 + 지적 칸 추가 (특별점검을 열고 ＋ 지적 칸 추가) — 새 특별점검 작성·서명은 공무팀</span>` : '<button class="btn p sp" id="snB">＋ 새 특별점검 <span class="en" style="color:#C9D6EE">New</span></button>'}</div>
     <div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px;gap:6px"><button class="btn s" id="mPrev" aria-label="이전 달" style="min-height:32px;padding:2px 10px">‹</button><h3 style="margin:0">${ym(mon)} 특별점검 현황</h3><button class="btn s" id="mNext" aria-label="다음 달" style="min-height:32px;padding:2px 10px" ${mon >= cur ? 'disabled' : ''}>›</button>${mon !== cur ? '<button class="btn s" id="mNow" style="min-height:32px;padding:2px 10px">이번 달</button>' : ''}<span class="sp"></span><span class="muted" style="font-size:12px">${ships.filter(v => !isForeign(v) && list.some(o => o.h.ship === v && (o.h.date || '').startsWith(mon))).length}/${ships.filter(v => !isForeign(v)).length}척</span></div><div class="vg">${ships.map(cell).join('')}</div></div>
     <div class="sec"><h3>진행 중</h3><span class="chip warn">${prog.length}</span>${hp('서명 또는 시정조치가 남은 특별점검입니다. 지난달 것도 끝날 때까지 여기에 남습니다.')}</div>
     ${prog.length ? prog.map(spCard).join('') : '<div class="muted" style="padding:6px 2px 4px">진행 중인 특별점검이 없습니다.</div>'}
@@ -665,7 +670,7 @@ function spMenu(x) { if (!x) return; modal(`<h3>🔧 ${esc(x.h.ship)} · ${dot(x
     const m5 = $('#m5', m); if (m5) m5.onclick = () => { close(); cancelX(x); }; }); }
 function cancelX(x) { if (!canCancel(x)) return toast('작성 취소는 만든 사람이 서명 전까지만 할 수 있습니다', 3500);
   ask(`${x.h.ship} ${dot(x.h.date)} 공무 특별점검 작성을 취소할까요?\n지적 칸과 사진이 모두 지워지고, 다른 기기에서도 사라집니다.`, async () => { x.del = { v: true, u: now(), by: myName(), cancel: true }; await save(x); pushNow(); toast('작성을 취소했습니다'); go('#/'); render(); }, '작성 취소', true); }
-function newSp(v0) { if (RO()) return toast(SHIPMSG, 3000); const ms = myShip(), t = ymd();
+function newSp(v0) { if (RO()) return toast(SHIPMSG, 3000); if (spGuest()) return toast('🔒 새 특별점검은 공무팀이 작성합니다', 3000); const ms = myShip(), t = ymd();
   if (isForeign(v0) || (ms && isForeign(ms))) return toast(FMSG, 3500);
   modal(`<h3>🔧 새 공무팀 특별점검 <button class="x" data-x>✕</button></h3>
     <label class="f">선명 Ship's name</label><select class="i" id="nv">${(ms ? [ms] : VES()).filter(v => !isForeign(v)).map(v => `<option ${v === v0 ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
@@ -1076,7 +1081,7 @@ function myTodo() { const out = [], t0 = ymd(), mp = myPart(), ms = myShip(), md
       const er = (x.ext && x.ext.r) || {}; if (CAN('dpa') && er.to && !sig((x.ext || {}).a)) out.push(['⏳', `${lbl} · D.P.A 방선 조치기한 연장 승인`, `연장기한 ${dot(er.to)}`, g + '/D']); }
     if (!SHIP() && !CEO()) VES().filter(isForeign).forEach(v => { if (fOpen(v)) return; const l = fLast(v), t0 = ymd(); if (!l) return out.push(['🌐', `${v} · 외항선 정식 방선`, '기록 없음 — 6개월 방선 보고서를 시작하세요', 'fnew:' + v]); const due = addMon(l.d, 6), lim = addMon(l.d, 7); if (t0 >= addMon(l.d, 5)) out.push(['🌐', `${v} · 외항선 정식 방선 ${t0 > lim ? '기한 지남' : '기한 ' + dot(due)}`, `직전 ${dot(l.d)} · 늦어도 ${dot(lim)}`, 'fnew:' + v, t0 > due ? 'err' : '']); });
     if (!SHIP() && !CEO() && CAN('dpa')) VES().filter(v => !isForeign(v)).forEach(v => { const s = dpShip(v); if (s.prog || !s.due) return; if (s.left <= 30) out.push(['🗓', `${v} · D.P.A 방선 기한 ${s.left < 0 ? `지남 ${-s.left}일` : `${s.left}일 남음`}`, `직전 ${dot(s.lastD)} · 기한 ${dot(s.due)}`, 'dnew:' + v, s.left < 0 ? 'err' : '']); }); }
-  if (canSp() && !CEO()) { const xs = Object.values(XS).filter(live).filter(x => !ms || x.h.ship === ms).filter(x => !spState(x).ok);
+  if (spOwner() && !CEO()) { const xs = Object.values(XS).filter(live).filter(x => !ms || x.h.ship === ms).filter(x => !spState(x).ok);
     for (const x of xs) { const st = spState(x), lbl = `🔧 ${x.h.ship} ${md(x.h.date)}`;
       if (SHIP()) { if (st.done < st.n) out.push(['🛠', `${lbl} · 특별점검 조치 ${st.n - st.done}건`, '조치 사진·완료일 입력', '#/s/' + x.id]); if (st.sg1 && !st.sg2) out.push(['✍', `${lbl} · 기관장 확인 서명`, '', '#/s/' + x.id]); continue; }
       if (!st.sg1 && !CEO()) out.push(['📋', `${lbl} · 공무 감독 서명 전`, `지적 ${st.n}건 작성 중`, '#/s/' + x.id]);
@@ -1347,26 +1352,27 @@ function memoEdit(v0, cb) { modal(`<h3>📝 메모 Memo <button class="x" data-x
 
 /* ---------- 공무팀 특별 점검 사항 (매월 · 별도 출력) ---------- */
 function viewSp(x) { $('#app').innerHTML = header(`🔧 ${esc(x.h.ship || '')} · ${dot(x.h.date)}`, `공무팀 특별 점검 · 사내용${x.h.port ? ' · ' + esc(x.h.port) : ''}`, '#/') + '<main id="pm"></main>'; spView(x); paintSync(); }
-function spView(r) { const m = $('#pm'), SP = r.sp, L0 = spItems(r), locked = spDone(r) || RO(), ce = sig(SP.ce);
+function spView(r) { const m = $('#pm'), SP = r.sp, L0 = spItems(r), locked = spDone(r) || RO(), ce = sig(SP.ce), G = spGuest(), ed = x => !locked && (!G || spMine(x)), res = x => !CEO();   /* 시정조치 결과(조치 사진·완료일): 선박·공무·다른 팀 감독 모두 — 모든 칸 */
   const card = (x, i) => `<div class="card spc" data-x="${x.id}">
-    <div class="hn"><span class="no">지적 No.${i + 1}</span>${x.done ? '<span class="chip ok">조치 완료</span>' : (x.cph || []).length ? '<span class="chip warn">조치 사진 있음</span>' : ''}<span class="sp"></span>${locked ? '' : '<button class="btn s r" data-a="del" aria-label="이 칸 삭제">🗑 삭제</button>'}</div>
-    <label class="f">제목 Title</label><input class="i" data-k="title" value="${esc(x.title || '')}" placeholder="예: 비상발전기 축전지 전해액 부족" ${locked ? 'disabled' : ''}>
-    <label class="f">조치기한 Due date</label><input class="i" type="date" data-k="due" value="${esc(x.due || '')}" ${locked ? 'disabled' : ''}>
+    <div class="hn"><span class="no">지적 No.${i + 1}</span>${x.team && x.team !== 'TST' ? `<span class="chip q" title="다른 팀 감독이 방선 때 추가한 지적">✍ ${esc(x.by || '')} · ${esc(TEAMKO(x.team))}</span>` : ''}${x.done ? '<span class="chip ok">조치 완료</span>' : (x.cph || []).length ? '<span class="chip warn">조치 사진 있음</span>' : ''}<span class="sp"></span>${ed(x) ? '<button class="btn s r" data-a="del" aria-label="이 칸 삭제">🗑 삭제</button>' : ''}</div>
+    <label class="f">제목 Title</label><input class="i" data-k="title" value="${esc(x.title || '')}" placeholder="예: 비상발전기 축전지 전해액 부족" ${ed(x) ? '' : 'disabled'}>
+    <label class="f">조치기한 Due date</label><input class="i" type="date" data-k="due" value="${esc(x.due || '')}" ${ed(x) ? '' : 'disabled'}>
     <div class="spg">
       <div class="spb"><div class="sph">지적 사진<small>Photo of finding</small></div>
-        <div class="th">${(x.ph || []).map(id => thumb(id, !locked)).join('') || '<span class="muted" style="font-size:13px">사진 없음</span>'}</div>
-        ${locked ? '' : '<div class="act"><button class="btn s" data-a="cam" data-w="ph">📷 촬영</button><button class="btn s" data-a="alb" data-w="ph">🖼 앨범</button></div>'}</div>
+        <div class="th">${(x.ph || []).map(id => thumb(id, ed(x))).join('') || '<span class="muted" style="font-size:13px">사진 없음</span>'}</div>
+        ${ed(x) ? '<div class="act"><button class="btn s" data-a="cam" data-w="ph">📷 촬영</button><button class="btn s" data-a="alb" data-w="ph">🖼 앨범</button></div>' : ''}</div>
       <div class="spb r"><div class="sph">시정조치 결과<small>조치 후 입력 · Result</small></div>
-        <div class="th">${(x.cph || []).map(id => thumb(id, !CEO())).join('') || '<span class="muted" style="font-size:13px">조치 완료 사진</span>'}</div>
-        ${CEO() ? '' : '<div class="act"><button class="btn s" data-a="cam" data-w="cph">📷 촬영</button><button class="btn s" data-a="alb" data-w="cph">🖼 앨범</button></div>'}
-        <label class="f" style="font-size:13px">조치 완료일 Date completed</label><input class="i" type="date" data-k="done" value="${esc(x.done || '')}" ${CEO() ? 'disabled' : ''}></div></div></div>`;
-  const can = key => CEO() ? false : SHIP() ? key === 'ce' : key === 'dpa' ? CAN('dpa') : true;   /* 선박: 기관장 확인만 · D.P.A 검토: DPA·관리자 · 대표이사: 보기만 */
+        <div class="th">${(x.cph || []).map(id => thumb(id, res(x))).join('') || '<span class="muted" style="font-size:13px">조치 완료 사진</span>'}</div>
+        ${res(x) ? '<div class="act"><button class="btn s" data-a="cam" data-w="cph">📷 촬영</button><button class="btn s" data-a="alb" data-w="cph">🖼 앨범</button></div>' : ''}
+        <label class="f" style="font-size:13px">조치 완료일 Date completed</label><input class="i" type="date" data-k="done" value="${esc(x.done || '')}" ${res(x) ? '' : 'disabled'}>${x.rteam && x.rteam !== 'TST' && (x.done || (x.cph || []).length) ? `<div class="muted" style="font-size:12.5px;margin-top:6px">✔ 조치 확인: ${esc(x.rby || '')} · ${esc(TEAMKO(x.rteam))}</div>` : ''}</div></div></div>`;
+  const can = key => CEO() ? false : SHIP() ? key === 'ce' : key === 'dpa' ? CAN('dpa') : !G;   /* 다른 팀 감독: 서명 없음 (DPA 권한이면 D.P.A 검토만) */   /* 선박: 기관장 확인만 · D.P.A 검토: DPA·관리자 · 대표이사: 보기만 */
   const sgC = (title, en, s, key) => `<div class="card"><div class="row"><b>${title}</b><span class="en">${en}</span><span class="sp"></span>${sig(s) && can(key) ? `<button class="btn s r" data-un="${key}">서명 취소</button>` : ''}</div>
     ${sig(s) ? `<div class="sigbox" style="margin-top:8px"><img src="${s.img}" alt=""><div><b>${esc(s.name)}</b><div class="muted">${hm(s.at)}</div></div></div>` : !can(key) ? '<div class="muted" style="margin-top:6px">감독 서명 전</div>' : `<div id="${key}Iss"></div><button class="btn ${key === 'sign' ? 'g' : ''} w" style="margin-top:8px" data-sg="${key}" ${(key === 'dpa' && !(sig(SP.sign) && sig(SP.ce))) || (key === 'ce' && !sig(SP.sign)) ? 'disabled' : ''}>✍ ${key === 'sign' ? '점검 완료 · 서명' : '서명하기'}</button>${key === 'dpa' && !(sig(SP.sign) && sig(SP.ce)) ? '<div class="muted" style="font-size:12.5px;margin-top:4px">공무 감독·기관장 서명 후에 서명합니다</div>' : ''}`}</div>`;
   m.innerHTML = `<h2>${L('공무팀 특별 점검 사항', 'Technical Team Special Inspection Items')}${hp('공무 감독이 매월 작성하는 사내용 점검입니다. 감독 방선 보고서와 따로 저장·출력됩니다. 출력물에서 지적 사진(왼쪽)과 조치 완료 사진(오른쪽)이 나란히 나옵니다.')}</h2>
 
-    <div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">방선 일자 <span class="en">Date · TST</span></label><input class="i" type="date" id="xD" value="${esc(r.h.date || '')}" ${locked ? 'disabled' : ''}></div><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">항구 <span class="en">Port</span></label><input class="i" id="xP" value="${esc(r.h.port || '')}" placeholder="예: 여수, 울산" ${locked ? 'disabled' : ''}></div></div></div>
+    <div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">방선 일자 <span class="en">Date · TST</span></label><input class="i" type="date" id="xD" value="${esc(r.h.date || '')}" ${locked || G ? 'disabled' : ''}></div><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">항구 <span class="en">Port</span></label><input class="i" id="xP" value="${esc(r.h.port || '')}" placeholder="예: 여수, 울산" ${locked || G ? 'disabled' : ''}></div></div></div>
     ${SHIP() ? '<div class="lock" style="background:#F1F4F9;border-color:var(--line)">🔒 선박 기기: <b>시정조치 결과</b>(조치 사진·완료일) 입력과 <b>기관장 확인 서명</b>만 할 수 있습니다.</div>' : ''}
+    ${G ? `<div class="lock" style="background:var(--bluBg);border-color:#BFD3EE">👀 ${esc(TEAMKO(teamCode()))} 감독 보기 — 공무팀 지적과 조치 상태를 볼 수 있습니다. 방선 중 발견한 것은 <b>＋ 지적 칸 추가</b>로 넣으세요 (내가 넣은 칸만 고치거나 지울 수 있습니다). 공무 지적의 <b>시정조치 결과</b>(조치 사진·완료일)는 확인한 대로 입력할 수 있습니다.${spDone(r) ? ' <b>공무 감독 서명이 끝나 지적 추가는 안 됩니다</b> (시정조치 결과 입력은 됨) — 추가할 지적은 공무 감독에게 알리거나 내 방선 보고서에 적으세요.' : ''}</div>` : ''}
     ${spDone(r) && !SHIP() ? `<div class="lock">✅ <b>${esc(SP.sign.name)}</b> 공무 감독 서명 완료 (${hm(SP.sign.at)}) — 지적 칸 추가·삭제·수정은 서명을 취소해야 합니다. <b>시정조치 결과</b>(조치 사진·완료일)는 서명 후에도 입력할 수 있습니다.</div>` : ''}
     ${L0.length ? L0.map(card).join('') : `<div class="empty" style="padding:22px 10px">지적 칸이 없습니다.<br><span style="font-size:13px">아래 ＋ 버튼으로 칸을 추가하세요. 지적이 없으면 그대로 서명하면 '지적사항 없음'으로 출력됩니다.</span></div>`}
     ${locked ? '' : '<button class="btn p w" id="spAdd" style="margin-bottom:14px">＋ 지적 칸 추가 <span class="en" style="color:#C9D6EE">Add item</span></button>'}
@@ -1380,8 +1386,8 @@ function spView(r) { const m = $('#pm'), SP = r.sp, L0 = spItems(r), locked = sp
   const svH = async () => { const d = $('#xD', m).value; if (!d) return toast('방선 일자를 비울 수 없습니다'); if (d.slice(0, 7) !== (r.h.date || '').slice(0, 7) && Object.values(XS).some(o => o.id !== r.id && live(o) && o.h.ship === r.h.ship && (o.h.date || '').slice(0, 7) === d.slice(0, 7))) { $('#xD', m).value = r.h.date; return toast('그 달 특별점검이 이미 있습니다 — 선박당 한 달에 1건', 3500); }
     r.h = Object.assign({}, r.h, { date: d, port: $('#xP', m).value.trim(), u: now() }); await save(r); };
   $('#xD', m).onchange = svH; $('#xP', m).onchange = svH;
-  const upd = async (id, f) => { const o = Object.assign({}, SP.items[id]); f(o); o.u = now(); SP.items[id] = o; await save(r); };
-  const sa = $('#spAdd', m); if (sa) sa.onclick = async () => { const t = now(), id = uid('X'); SP.items[id] = { title: '', due: '', ph: [], cph: [], done: '', at: t, by: myName(), dev: DEV, u: t }; await save(r); keep();
+  const upd = async (id, f) => { const o = Object.assign({}, SP.items[id]); f(o); o.u = now(); if (G && !spMine(o)) { o.rby = myName(); o.rteam = teamCode(); } SP.items[id] = o; await save(r); };   /* 다른 팀 감독이 공무 칸에 조치 결과를 넣으면 누가 확인했는지 남김 */
+  const sa = $('#spAdd', m); if (sa) sa.onclick = async () => { const t = now(), id = uid('X'); SP.items[id] = { title: '', due: '', ph: [], cph: [], done: '', at: t, by: myName(), buid: MYUID(), team: teamCode(), dev: DEV, u: t }; await save(r); keep();
     const el = $(`[data-x="${id}"]`); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { const i = $('[data-k="title"]', el); i && i.focus(); }, 350); } };
   $$('.spc', m).forEach(el => { const id = el.dataset.x;
     $$('input[data-k]', el).forEach(i => i.onchange = () => upd(id, o => o[i.dataset.k] = i.type === 'date' ? i.value : i.value.trim()).then(() => { if (i.dataset.k === 'done') keep(); }));
@@ -1396,7 +1402,7 @@ function spView(r) { const m = $('#pm'), SP = r.sp, L0 = spItems(r), locked = sp
       const dx = e.target.closest('[data-dx]');
       const rm = async pid => { await upd(id, o => { o.ph = (o.ph || []).filter(z => z !== pid); o.cph = (o.cph || []).filter(z => z !== pid); }); toast('사진을 삭제했습니다'); keep(); };
       if (dx) { e.stopPropagation(); return ask('이 사진을 삭제할까요?', () => rm(dx.dataset.dx), '삭제', true); }
-      const im = e.target.closest('img[data-ph]'); if (im) { const pid = im.dataset.ph, canDel = !CEO() && (!locked || (SP.items[id].cph || []).includes(pid)); viewPhoto(pid, canDel ? () => rm(pid) : null); } }); });
+      const im = e.target.closest('img[data-ph]'); if (im) { const pid = im.dataset.ph, canDel = (SP.items[id].cph || []).includes(pid) ? res(SP.items[id]) : ed(SP.items[id]); viewPhoto(pid, canDel ? () => rm(pid) : null); } }); });
   $$('[data-sg]', m).forEach(b => b.onclick = () => { const k = b.dataset.sg; if (k === 'ce' && !sig(SP.sign)) return toast('공무 감독 서명 후에 기관장이 서명합니다', 3000);
     if (k === 'sign') { const is = spIssues(r); if (is.length) { $('#signIss').innerHTML = `<div class="issues"><b>서명 전에 확인해 주세요 (${is.length})</b><ul style="margin:6px 0 0;padding-left:18px">${is.map(z => `<li>${esc(z)}</li>`).join('')}</ul></div>`; $('#signIss').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       const go2 = () => signPad('공무 감독 (점검)', myName(), async s => { s.team = teamCode(); SP.sign = s; await save(r); toast('공무팀 특별 점검 서명 완료'); viewSp(r); }, `${teamLabel() || '공무'} · ${APP.get('pcname') || ''}`);
@@ -1420,10 +1426,10 @@ async function docX(r) { const X = spItems(r), ph = {}; for (const x of X) for (
     <table class="xh"><colgroup><col style="width:15%"><col style="width:30%"><col style="width:22%"><col style="width:33%"></colgroup>
     <tr style="height:10mm"><td class="lb">선 명<small>Ship's name</small></td><td>${esc(r.h.ship || '')}</td><td class="lb">방선 일자/항구<small>Date/Port</small></td><td>${dot(r.h.date)}${r.h.port ? ' / ' + esc(r.h.port) : ''}</td></tr></table>`;
   const blk = (x, i) => `<table class="xb"><colgroup><col style="width:9.8%"><col style="width:8.1%"><col style="width:11.6%"><col style="width:20.5%"><col style="width:20%"><col style="width:13.9%"><col style="width:16.1%"></colgroup>
-    <tr style="height:10mm"><td class="lb c">지적 No.</td><td class="c" style="font-size:12pt;font-weight:700">${i + 1}</td><td class="lb c">제목<small>Title</small></td><td colspan="2">${esc(x.title || '')}</td><td class="lb c">조치기한<small>Due date</small></td><td class="c">${x.due ? dot(x.due) : ''}</td></tr>
+    <tr style="height:10mm"><td class="lb c">지적 No.</td><td class="c" style="font-size:12pt;font-weight:700">${i + 1}</td><td class="lb c">제목<small>Title</small></td><td colspan="2">${esc(x.title || '')}${x.team && x.team !== 'TST' ? `<div style="font-size:8.5pt;color:#555;margin-top:2px">※ ${esc(TEAMKO(x.team))} 감독 ${esc(x.by || '')} 방선 중 지적</div>` : ''}</td><td class="lb c">조치기한<small>Due date</small></td><td class="c">${x.due ? dot(x.due) : ''}</td></tr>
     <tr class="hd2"><td colspan="4">지적 사진 <span class="e">Photo of finding</span></td><td colspan="3">시정조치 결과 (조치 후 입력) <span class="e">Result</span></td></tr>
     <tr><td colspan="4" rowspan="2" class="xq" style="height:${LY.get(x).h.toFixed(1)}mm">${LY.get(x).l}</td><td colspan="3" class="xq" style="height:${(LY.get(x).h - 9).toFixed(1)}mm">${LY.get(x).r}</td></tr>
-    <tr style="height:9mm"><td class="lb c">조치 완료일<small>Date completed</small></td><td colspan="2" class="c">${x.done ? dot(x.done) : ''}</td></tr></table>`;
+    <tr style="height:9mm"><td class="lb c">조치 완료일<small>Date completed</small></td><td colspan="2" class="c">${x.done ? dot(x.done) : ''}${x.done && x.rteam && x.rteam !== 'TST' ? `<div style="font-size:8.5pt;color:#555">확인: ${esc(TEAMKO(x.rteam))} ${esc(x.rby || '')}</div>` : ''}</td></tr></table>`;
   const sigT = `<table style="margin-top:2mm"><colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
     <tr><th>확인 <small style="display:inline">Confirmation</small></th><th>성명 <small style="display:inline">Name</small></th><th>서명 <small style="display:inline">Sign</small></th><th>일자 <small style="display:inline">Date</small></th></tr>
     ${[['공무 감독 (점검)', 'Technical superintendent', r.sp.sign], ['기관장 (확인)', 'Chief Engineer', r.sp.ce], ['D.P.A (검토)', 'D.P.A review', r.sp.dpa]].map(([a, b, s]) => `<tr style="height:15mm"><td class="lb c">${a}<small>${b}</small></td><td class="c">${sig(s) ? esc(s.name) : ''}</td><td class="sg c">${sgImg(s)}</td><td class="c">${sig(s) ? dot(ymd(s.at)) : ''}</td></tr>`).join('')}</table>`;
@@ -1701,7 +1707,7 @@ window.SJ_VST = {
     for (const r of Object.values(R)) { if ((r.lu || 0) < cut || !r.h.ship) continue; if (m && m.role === 'ship' && r.h.ship !== m.ship) continue;
       out.push({ name: `VST_${r.id}_${DEV}.json`, ship: r.h.ship, core: r, obj: { kind: 'SEJUL-VST', v: 1, role: role(), perm: PERM(), uid: MYUID(), rep: r } }); }
     for (const x of Object.values(XS)) { if ((x.lu || 0) < cut || !x.h.ship) continue; if (m && m.role === 'ship' && x.h.ship !== m.ship) continue;
-      out.push({ name: `VSX_${x.id}_${DEV}.json`, ship: x.h.ship, core: x, obj: { kind: 'SEJUL-VSX', v: 1, role: role(), perm: PERM(), uid: MYUID(), sp: x } }); }
+      out.push({ name: `VSX_${x.id}_${DEV}.json`, ship: x.h.ship, core: x, obj: { kind: 'SEJUL-VSX', v: 1, role: role(), perm: PERM(), uid: MYUID(), team: teamCode(), sp: x } }); }
     for (const x of Object.values(DP)) { if ((x.lu || 0) < now() - 400 * 864e5 || !x.h.ship) continue; if (m && m.role === 'ship' && x.h.ship !== m.ship) continue;
       out.push({ name: `VSD_${x.id}_${DEV}.json`, ship: x.h.ship, core: x, obj: { kind: 'SEJUL-VSD', v: 1, role: role(), perm: PERM(), uid: MYUID(), dp: x } }); }
     /* 이 기기에서 찍은 사진: 한 장씩 따로 (한 번만 올라감) */
@@ -1717,6 +1723,14 @@ window.SJ_VST = {
     if (o.role === 'office' && o.perm === 'ceo') { if (o.kind === 'SEJUL-VST' && o.rep && R[o.rep.id]) { const a = cp(R[o.rep.id]); a.fin = a.fin || {}; a.fin.ceo = mrg(a.fin.ceo, (o.rep.fin || {}).ceo); o = Object.assign({}, o, { rep: a }); } else if (o.kind === 'SEJUL-VST' || o.kind === 'SEJUL-VSX') return 0; }
     if (o.role === 'office' && (o.perm === 'user' || o.perm === 'dpa')) { if (o.kind === 'SEJUL-VST' && o.rep && R[o.rep.id]) { const a = R[o.rep.id], b = cp(o.rep); b.fin = b.fin || {}; b.ext = b.ext || {}; b.fin.ceo = a.fin && a.fin.ceo; if (!(o.uid && a.cuid === o.uid && noSignR(a) && b.del && b.del.cancel)) b.del = a.del; if (o.perm === 'user') { b.fin.dpa = a.fin && a.fin.dpa; b.ext.a = a.ext && a.ext.a; b.ext.c = a.ext && a.ext.c; } o = Object.assign({}, o, { rep: b }); }
       if (o.kind === 'SEJUL-VSX' && o.sp && XS[o.sp.id] && o.perm === 'user') o = Object.assign({}, o, { sp: (z => { { const a = XS[o.sp.id]; if (!(o.uid && a.cuid === o.uid && noSignX(a) && z.del && z.del.cancel)) z.del = a.del; } z.sp = z.sp || {}; z.sp.dpa = XS[o.sp.id].sp.dpa; return z; })(cp(o.sp)) }); }
+    /* 다른 팀 감독(안품·해무)이 보낸 특별점검: 그 사람이 넣은 지적 칸만 받아들임 (공무 지적·날짜·서명은 무시) · 새 특별점검은 만들 수 없음 */
+    if (o.kind === 'SEJUL-VSX' && o.sp && o.role === 'office' && o.team && !['TST', 'ALL', ''].includes(o.team) && o.perm !== 'admin') { const a = XS[o.sp.id]; if (!a || !o.uid) return 0; const z = cp(a), bi = (o.sp.sp || {}).items || {}, ai = (a.sp || {}).items || {}; let ch = 0;
+      Object.entries(bi).forEach(([id, it]) => { const mine = it && (it.buid === o.uid || (it.del && ai[id] && ai[id].buid === o.uid));
+        if (!mine || (ai[id] && ai[id].buid && ai[id].buid !== o.uid)) { /* 남의 칸(공무 지적 등): 시정조치 결과(조치 사진·완료일)만 */ const A0 = ai[id]; if (!A0 || A0.del || !it || it.del || (it.u || 0) <= (A0.u || 0)) return;
+          const cph = (it.cph || []).slice(), dn = it.done || ''; if (JSON.stringify(cph) === JSON.stringify(A0.cph || []) && dn === (A0.done || '')) return;
+          z.sp.items[id] = Object.assign({}, A0, { cph, done: dn, rby: it.rby || A0.rby, rteam: it.rteam || A0.rteam, u: it.u }); ch = 1; return; }
+        if (!ai[id] && sig((a.sp || {}).sign)) return; z.sp.items[id] = it; ch = 1; });
+      if (!ch) return 0; o = Object.assign({}, o, { sp: z }); }
     if (o.role === 'ship' && !SHIP()) { if (o.kind === 'SEJUL-VST' && o.rep) o = Object.assign({}, o, { rep: fromShipR(R[o.rep.id], o.rep) }); if (o.kind === 'SEJUL-VSX' && o.sp) o = Object.assign({}, o, { sp: fromShipX(XS[o.sp.id], o.sp) }); if ((o.kind === 'SEJUL-VST' && !o.rep) || (o.kind === 'SEJUL-VSX' && !o.sp)) return 0; }
     if (o.kind === 'SEJUL-VST' && o.rep) { const n = await applyRep(o.rep); if (n && R[o.rep.id]) try { SJCLOUD.vstNote && SJCLOUD.vstNote(R[o.rep.id]); } catch (e) { } return n; } if (o.kind === 'SEJUL-VSX' && o.sp && o.sp.id) { const n = await applyX(o.sp); if (n && XS[o.sp.id]) try { SJCLOUD.spNote && SJCLOUD.spNote(XS[o.sp.id]); } catch (e) { } return n; } if (o.kind === 'SEJUL-VSTP' && o.id && o.data) { if (PHK.has(o.id)) return 0; await photoPut(o.id, o.data, o.rid, false); return 1; } return 0; },
   async after(n) { if (n) await autoMerge(); if (STATQ || BGM) { vstSumPut(); if (STATQ) statPost(); return; } const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName); if (!$('.mb') && !typing && !['p', 'x', 'y'].includes(route().v)) render(); toast('🔄 다른 감독의 내용을 받았습니다', 2500); paintSync(); }
