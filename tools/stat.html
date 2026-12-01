@@ -140,7 +140,7 @@ const S = { tab: 'nc',   /* 들어올 때는 항상 첫 탭(부적합) */ per: L
 function loadSrc() { ERR = ''; const f = $('#src'); f.src = 'vst.html?statdata=1&t=' + Date.now(); clearTimeout(loadSrc.t); loadSrc.t = setTimeout(() => { if (!DATA) { ERR = '방선 자료를 받지 못했습니다. 방선 보고서를 한 번 연 뒤 다시 시도하세요.'; render(); } }, 20000); }
 addEventListener('message', e => { if (e.origin !== location.origin) return; const d = e.data; if (!d || d.kind !== 'SEJUL-STAT-VST') return; if (d.err) { ERR = d.err; render(); return; }
   const first = !DATA; DATA = d; paintSub(); if (first || !document.activeElement || !/SELECT/.test(document.activeElement.tagName)) render(); });
-function paintSub() { const n = DATA ? DATA.reps.length : 0, t = DATA ? new Date(DATA.at) : null; $('#hsub').textContent = DATA ? `방선 보고서 ${n}건 · ${pad(t.getHours())}:${pad(t.getMinutes())} 기준 · 사무실 전용` : '자료를 불러오는 중…'; }
+function paintSub() { const n = DATA ? DATA.reps.length : 0, t = DATA ? new Date(DATA.at) : null; $('#hsub').textContent = DATA ? `방선 보고서 ${n}건 · ${pad(t.getHours())}:${pad(t.getMinutes())} 기준 · ${role() === 'ship' ? esc(APP.get('vessel') || '') + ' 자료만' : '사무실 · 선대 전체'}` : '자료를 불러오는 중…'; }
 
 /* ---------- 기간·필터 ---------- */
 const PER = [['3', '최근 3개월'], ['6', '최근 6개월'], ['12', '최근 12개월'], ['y', '올해'], ['all', '전체']];
@@ -282,7 +282,7 @@ function viewAll() { const R = reps(), B = byShip(R);
   return h; }
 
 /* ---------- 계획정비 (v74: 선대 현황에서 옮겨 온 실시율·선대 비교) — 앱 요약(sejul_sum_pms) 기준, 지금 시점 ---------- */
-function viewPM() { const U = UI, sp = U && U.sum ? U.sum('pms') : null, S9 = (sp && sp.ships) || {}, V = (U && U.VES) || Object.keys(S9);
+function viewPM() { const U = UI, sp = U && U.sum ? U.sum('pms') : null, S9 = (sp && sp.ships) || {}, V = role() === 'ship' ? [APP.get('vessel') || ''].filter(Boolean) : (U && U.VES) || Object.keys(S9);
   if (!sp) return `<div class="card empty">계획정비 자료를 아직 모으지 못했습니다 — 앱 홈(선대 현황)을 한 번 열면 자동으로 모입니다.</div>`;
   const rateOf = (s, i) => { const m = s && s.mr && s.mr[i]; if (!m) return null; const base = m[1] - m[3]; return { ym: m[0], plan: m[1], done: m[2], pend: m[3], base, P: base > 0 ? Math.round(m[2] / base * 100) : null }; };
   const all = V.map(v => ({ v, a: rateOf(S9[v], 0), b: rateOf(S9[v], 1) })), rows = all.filter(r => r.a).sort((x, y) => (x.a.P == null ? 101 : x.a.P) - (y.a.P == null ? 101 : y.a.P)), none = all.filter(r => !r.a).map(r => r.v);
@@ -301,7 +301,8 @@ function viewPM() { const U = UI, sp = U && U.sum ? U.sum('pms') : null, S9 = (s
   return h; }
 
 function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = tabsHTML();
-  if (role() && role() !== 'office') { $('#app').innerHTML = `<div class="card empty">통계·분석은 <b>사무실 전용</b>입니다.</div>`; return; }
+  if (role() && role() !== 'office' && !(UI && UI.toolOn && UI.toolOn('stat'))) { $('#app').innerHTML = `<div class="card empty">통계·분석은 <b>사무실 전용</b>입니다.</div>`; return; }
+  if (role() === 'ship') S.ship = APP.get('vessel') || S.ship;   /* v88: 선박 기기 = 자기 선박만 */
   if (S.tab === 'pm') { $('#app').innerHTML = viewPM(); bind(); return; }   /* 계획정비 — 방선 자료와 따로 (앱 요약 사용) */
   if (!DATA) { $('#app').innerHTML = ERR ? `<div class="card empty">${esc(ERR)}<br><br><button class="lnk" id="bTry">다시 시도</button></div>` : `<div class="load"><div class="spin"></div>방선 자료를 불러오는 중…</div>`; const b = $('#bTry'); if (b) b.onclick = () => { $('#app').innerHTML = '<div class="load"><div class="spin"></div>다시 불러오는 중…</div>'; loadSrc(); }; return; }
   if (!['nc', 'all', 'pm'].includes(S.tab)) S.tab = 'nc';
@@ -347,7 +348,7 @@ function toast(m) { let t = $('.toast'); if (!t) { t = document.createElement('d
   window.SJ_TOPCLOUD = () => { const w = SRC(); return w && w.SJCLOUD && w.SJCLOUD.A ? w.SJCLOUD : null; };
   window.SJ_TOPSYNC = async () => { const w = SRC(), Cl = w && w.SJCLOUD; if (!Cl || !Cl.A) { DATA = null; render(); loadSrc(); return 0; } const n = await (Cl.syncWait ? Cl.syncWait(Cl.A) : Cl.sync(Cl.A, false)); try { w.statPost && w.statPost(); } catch (e) { } return n || 0; };
   $('#bXl').onclick = exportXL; $('#bPr').onclick = () => print();
-  render(); if (!role() || role() === 'office') loadSrc();
+  render(); if (!role() || role() === 'office' || (UI && UI.toolOn && UI.toolOn('stat'))) loadSrc();
   let pw = PH(); addEventListener('resize', () => { if (PH() !== pw) { pw = PH(); render(); } });
 })();
 </script>
