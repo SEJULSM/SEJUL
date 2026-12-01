@@ -96,6 +96,8 @@ table.t td:first-child b{white-space:nowrap}table.t.sm td:first-child{white-spac
  .pgb{break-before:page}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+.tic{display:inline-flex;font-style:normal;color:var(--tc);margin-right:6px;vertical-align:-3px}button.on .tic{color:inherit}#ptabs button .tic,#tabs button .tic{flex:none}
 </style></head>
 <body>
 <div class="hd sjt"><span class="sjt-id stat" id="sjtId"><i>📊</i>통계·분석</span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>📊 통계·분석 <span class="en" style="color:inherit;opacity:.7">Analytics</span></b><small id="hsub">자료를 불러오는 중…</small></div>
@@ -189,8 +191,11 @@ function bindTrend() { const el = $('#trend'), tip = $('#tip'); if (!el) return;
   $$('[data-tip]', el).forEach(r => { r.addEventListener('mousemove', e => show(e, +r.dataset.tip)); r.addEventListener('mouseleave', () => tip.style.display = 'none'); r.addEventListener('touchstart', e => { const t = e.touches[0]; show(t, +r.dataset.tip); setTimeout(() => tip.style.display = 'none', 2500); }, { passive: true }); }); }
 
 /* ---------- 화면 ---------- */
+/* 탭 아이콘 — 도구 색과 같게 (부적합 = 방선 초록 · 결함 = 빨강 · 계획정비 = 청록 · 종합 = 통계 분홍) */
+const TABIC = { nc: ['M4 21V4M4 4h12l-2 4 2 4H4', '#1E7A4E'], df: ['M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#C62828'], pm: ['pms', '#00838F'], all: ['M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z', '#B0306A'] };
+const tabIc = k => { const [p, c] = TABIC[k] || []; try { return p && UI && UI.ic ? `<i class="tic" style="--tc:${c}">${UI.ic(p, 16)}</i>` : ''; } catch (e) { return ''; } };
 function tabsHTML() { const T = [['nc', '부적합', '방선 지적'], ['df', '결함', '준비 중', 1], ['pm', '계획정비', '실시율·선대 비교'], ['all', '종합', '선박 점수판']];
-  return T.map(([k, a, b, dis]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" ${dis ? 'disabled title="해당 도구 완성 후 추가됩니다"' : ''}>${a}<small>${b}</small></button>`).join(''); }
+  return T.map(([k, a, b, dis]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" ${dis ? 'disabled title="해당 도구 완성 후 추가됩니다"' : ''}>${tabIc(k)}${a}<small>${b}</small></button>`).join(''); }
 function fltHTML() { const sh = VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v));
   return `<div class="flt"><label>기간</label><div class="seg">${PER.map(([k, l]) => `<button data-per="${k}" class="${S.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <label>구분</label><div class="seg">${[['all', '전체'], ['d', '내항선'], ['f', '외항선']].map(([k, l]) => `<button data-kind="${k}" class="${S.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>

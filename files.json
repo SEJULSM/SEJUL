@@ -1,12 +1,12 @@
 {
- "v": "2026.12.01.1610",
+ "v": "2026.12.01.1650",
  "files": {
   "./cloud.js": "986fdb0cd5c8",
-  "./common.js": "5283166d7267",
+  "./common.js": "6c53a3bf7c4a",
   "./fonts/OFL.txt": "f38d14d76f99",
   "./fonts/Pretendard-Bold.subset.woff2": "2d1cd41df640",
   "./fonts/Pretendard-Regular.subset.woff2": "5f473645511d",
-  "./index.html": "d6eb31882d36",
+  "./index.html": "4a2eafafa12e",
   "./lib/pdf.min.js": "4463aee3549b",
   "./lib/pdf.worker.min.js": "c3d04ea27491",
   "./lib/xlsx.full.min.js": "7f749f81a45a",
@@ -20,8 +20,8 @@
   "./sj2-icon-maskable.png": "3105f189f35b",
   "./tools/pms.html": "531bb393e7c0",
   "./tools/rsk.html": "d5781792c756",
-  "./tools/stat.html": "b0ca7ced2898",
+  "./tools/stat.html": "736446b21e8e",
   "./tools/vst.html": "4e1677a75ffd",
-  "./ui.js": "39e5232ba7e9"
+  "./ui.js": "1897b5019d01"
  }
 }
