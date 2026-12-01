@@ -62,6 +62,10 @@ textarea.i{min-height:84px;resize:vertical}
 .rc .r2{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 .mc{font-size:12.5px;border-radius:7px;padding:2px 7px;background:var(--naBg);color:var(--mut);font-weight:700;white-space:nowrap}
 .mc.ok{background:var(--okBg);color:#1E7A4E}.mc.warn{background:var(--warnBg);color:#8A6400}.mc.err{background:var(--errBg);color:var(--err)}.mc.q{background:var(--bluBg);color:var(--blu)}
+.rvko{margin-top:6px;font-size:13.5px}.rvko summary{color:var(--blu);font-weight:700;cursor:pointer}.rvko div{margin-top:4px;color:#33405A;line-height:1.55}
+.rvw{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}.rvr{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #EEF1F6}.rvr>div{flex:1;min-width:0}.rvr small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.rvp{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}.rvp button{border:0;border-left:1px solid var(--line);background:#fff;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;color:#8A94A3;min-height:0}.rvp button:first-child{border-left:0}.rvp button.g.on{background:#2FA36B;color:#fff}.rvp button.y.on{background:#E0A100;color:#1A2233}.rvp button.x.on{background:#D93636;color:#fff}
+#undoBar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1200;background:#1A2233;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:14px;align-items:center;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}#undoBar[hidden]{display:none}#undoBar button{background:none;border:0;color:#8EC1FF;font:inherit;font-weight:800;padding:6px 8px;min-height:0}
 .mc.fc{cursor:pointer;font-weight:700}.mc.fc:hover{filter:brightness(.95);box-shadow:inset 0 0 0 1px currentColor}.mc.me{box-shadow:inset 0 0 0 1.5px var(--navy)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{font-size:13px;border-radius:999px;padding:3px 10px;background:var(--naBg);color:var(--mut);font-weight:700}
@@ -395,6 +399,9 @@ const dot = s => s ? String(s).replace(/-/g, '.') : '';
 const hm = t => { const d = new Date(t); return dot(ymd(t)) + ' ' + d2(d.getHours()) + ':' + d2(d.getMinutes()); };
 const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
 const L = (ko, en) => `${ko}${en ? `<span class="en">${en}</span>` : ''}`;
+/* 화면 아래 몇 초 동안 '되돌리기' (확인 창 대신) */
+function undoBar(msg, fn, ms) { let b = $('#undoBar'); if (!b) { b = document.createElement('div'); b.id = 'undoBar'; document.body.appendChild(b); } b.innerHTML = `<span>${esc(msg)}</span><button type="button">되돌리기</button>`; b.hidden = false; clearTimeout(undoBar.t);
+  b.querySelector('button').onclick = () => { b.hidden = true; clearTimeout(undoBar.t); fn(); }; undoBar.t = setTimeout(() => b.hidden = true, ms || 6000); }
 function toast(m, ms) { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, ms || 2600); }
 const DEV = (() => { let k = LS.get('sejul_vst_dev'); if (!k) { k = Math.random().toString(36).slice(2, 10); LS.set('sejul_vst_dev', k); } return k; })();
 const ME = { get: () => { try { return JSON.parse(LS.get('sejul_vst_me') || '{}') || {}; } catch (e) { return {}; } }, set: o => LS.set('sejul_vst_me', JSON.stringify(o)) };
@@ -508,7 +515,7 @@ function partIssues(r, k) { const P = r.parts[k], out = [], F = findings(r);
   itemsOf(r, k).forEach(it => { const x = P.items[it.no] || {}; if (!x.r) out.push(`${it.no} — 판정(Y/N/NA)이 없습니다`); else if (it.ph && x.r !== 'NA' && !itemPhotos(r, it.no).length) out.push(`${it.no} — 증빙사진이 필요합니다`);
     if (x.r === 'N' && !F.some(f => f.item === it.no)) out.push(`${it.no} — N(부적합)인데 지적사항이 없습니다`); });
   areasOf(r, k).forEach(a => { const x = (P.ar || {})[a.n] || {}; if (!x.r) out.push(`구역 ${a.n} ${a.t} — 상태(양호·보통·불량·해당없음)가 없습니다`); else if (x.r === 'N') { } else if (a.ph && !(x.ph || []).length) out.push(`구역 ${a.n} ${a.t} — 사진이 필요합니다`); else if (x.r !== 'G' && !(x.m || '').trim()) out.push(`구역 ${a.n} ${a.t} — 보통·불량이면 비고(지적 No.)를 적어 주세요`); });
-  if (isF(r) && !((P.rev || {}).t || '').trim()) out.push('총평 — 본선 관리 상태 총평을 적어 주세요');
+  if (isF(r) && !revText(r, k).trim()) out.push('총평 — 점검 결과를 입력하거나 총평을 적어 주세요');
   if (!pv(r, k)) out.unshift('방선 일자·항구 — 우리 팀이 방선한 날짜를 적어 주세요 (맨 위)');
   return out; }
 
@@ -1284,11 +1291,56 @@ function areaBlock(r, k, locked) { const A = areasOf(r, k), P = r.parts[k], AR =
         ${x.m ? `<div class="memo">📝 ${esc(x.m)}</div>` : ''}
         ${n ? `<div class="th">${x.ph.map(id => thumb(id, !locked)).join('')}</div>` : ''}
         ${locked ? '' : `<div class="act"><button class="btn s" data-aa="cam">📷 촬영</button><button class="btn s" data-aa="alb">🖼 앨범</button><button class="btn s" data-aa="memo">📝 비고</button>${x.r === 'P' || x.r === 'F' ? '<button class="btn s r" data-aa="fnd">＋ 지적사항</button>' : ''}</div>`}</div>`; }).join('')}`; }
-function revBlock(r, k, locked) { const v = (r.parts[k].rev || {}).t || '';
+/* ===== 외항선 총평 자동 작성 (v77) — 점검 항목(적합/부적합)·구역 순회(양호/보통/불량)로 주제별 양호·보완·미흡 판정 → 문장 조합
+   판정: 점검한 것 없음 = 총평에서 뺌 · 모두 적합·양호 = 양호 · 부적합+불량 3건 이상 또는 점검한 것의 1/3 이상 = 미흡 · 그 밖(부적합·보통·불량 있음) = 보완
+   전반: 미흡 주제 2개 이상 = 미흡 · 보완·미흡 하나라도 = 보완 · 모두 양호 = 양호 */
+const MR = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const REVT = {
+  S: { g: { g: ['본선 관리 상태는 전반적으로 양호함.', 'Overall, the vessel was found to be well managed and maintained in good condition.'], y: ['본선 관리 상태는 대체로 양호하나 일부 개선이 필요함.', 'Onboard management was generally satisfactory; however, some areas require improvement.'], x: ['본선 관리 상태가 미흡하여 전반적인 개선이 필요함.', 'Onboard management was found unsatisfactory and requires overall improvement.'] },
+    t: [{ id: 'A', ko: '서류·안전관리', lab: 'M1–M11, M41', it: [...MR(1, 11), 41].map(n => 'M' + n), ar: [7], nm: ['서류 및 안전관리', 'documentation and safety management', 1], y: ['서류 및 안전관리(훈련·작업허가·가스측정 등)에 일부 보완이 필요함.', 'Documentation and safety management, including drills, permit-to-work and gas detection, require some improvement.'], x: ['서류 및 안전관리가 미흡하여 즉시 개선이 필요함.', 'Documentation and safety management were found inadequate and require immediate improvement.'] },
+      { id: 'B', ko: '항해·계류·보안', lab: 'M12–M21, M26–M27', it: [...MR(12, 21), 26, 27].map(n => 'M' + n), ar: [1, 3, 5], nm: ['항해·계류 및 보안 관리', 'navigation, mooring and security', 1], y: ['항해·계류 및 보안 관리에 일부 보완이 필요함.', 'Navigation, mooring and security arrangements require some improvement.'], x: ['항해·계류 및 보안 관리가 미흡하여 즉시 개선이 필요함.', 'Navigation, mooring and security arrangements were found inadequate and require immediate improvement.'] },
+      { id: 'C', ko: '화물·오염방지', lab: 'M22–M25', it: MR(22, 25).map(n => 'M' + n), ar: [2], nm: ['화물작업 및 오염방지 관리', 'cargo operations and pollution prevention', 1], y: ['화물작업 및 오염방지 관리(기록 포함)에 일부 보완이 필요함.', 'Cargo operations and pollution prevention, including related records, require some improvement.'], x: ['화물작업 및 오염방지 관리가 미흡하여 즉시 개선이 필요함.', 'Cargo operations and pollution prevention were found inadequate and require immediate improvement.'] },
+      { id: 'D', ko: '선원·거주', lab: 'M28–M40', it: MR(28, 40).map(n => 'M' + n), ar: [8, 9], nm: ['선원 및 거주구역 관리', 'crew matters and accommodation', 1], y: ['선원 교육·근로 및 거주구역 위생 관리에 일부 보완이 필요함.', 'Crew training, working arrangements and accommodation hygiene require some improvement.'], x: ['선원 교육·근로 및 거주구역 위생 관리가 미흡하여 즉시 개선이 필요함.', 'Crew training, working arrangements and accommodation hygiene were found inadequate and require immediate improvement.'] }] },
+  T: { g: { g: ['기관 및 기계 설비 관리 상태는 전반적으로 양호함.', 'Overall, the engine room and machinery were found to be well maintained.'], y: ['기관 설비 관리 상태는 대체로 양호하나 일부 개선이 필요함.', 'Machinery maintenance was generally satisfactory; however, some items require attention.'], x: ['기관 설비 관리 상태가 미흡하여 전반적인 개선이 필요함.', 'Machinery maintenance was found unsatisfactory and requires overall improvement.'] },
+    t: [{ id: 'A', ko: '기관 관리', lab: 'T1–T2', it: ['T1', 'T2'], ar: [12], nm: ['기관 관리', 'engine room maintenance', 0], y: ['기관 관리(계획정비·청결·누유)에 일부 보완이 필요함.', 'Engine room maintenance, including PMS, housekeeping and leakage control, requires some improvement.'], x: ['기관 관리가 미흡하여 즉시 개선이 필요함.', 'Engine room maintenance was found inadequate and requires immediate improvement.'] },
+      { id: 'B', ko: '비상·안전설비', lab: 'T3–T6, T10–T15', it: [...MR(3, 6), ...MR(10, 15)].map(n => 'T' + n), ar: [13, 14, 15, 16], nm: ['비상 및 안전설비', 'emergency and safety equipment', 0], y: ['비상설비·조타·소화·구명 설비 일부에 정비 및 보완이 필요함.', 'Some emergency, steering, fire-fighting and life-saving equipment requires maintenance.'], x: ['비상 및 안전설비 상태가 불량하여 즉시 조치가 필요함.', 'Emergency and safety equipment was not in proper order and requires immediate action.'] },
+      { id: 'C', ko: '오염방지·화물설비', lab: 'T7–T9, T16–T19', it: [...MR(7, 9), ...MR(16, 19)].map(n => 'T' + n), ar: [11], nm: ['오염방지 및 화물설비', 'pollution prevention and cargo equipment', 0], y: ['오염방지설비 및 화물설비(펌프룸 포함) 일부에 정비 및 보완이 필요함.', 'Some pollution prevention and cargo equipment, including the pump room, requires maintenance.'], x: ['오염방지 및 화물설비 상태가 불량하여 즉시 조치가 필요함.', 'Pollution prevention and cargo equipment was not in proper order and requires immediate action.'] },
+      { id: 'D', ko: '갑판설비·선체', lab: 'T20–T23', it: MR(20, 23).map(n => 'T' + n), ar: [4, 6, 10, 17], nm: ['갑판설비 및 선체', 'deck machinery and hull structure', 1], y: ['갑판설비 및 선체 일부에 정비 및 보완이 필요함.', 'Some deck machinery and parts of the hull structure require maintenance.'], x: ['갑판설비 및 선체 상태가 불량하여 즉시 조치가 필요함.', 'Deck machinery and the hull structure were in poor condition and require immediate action.'] }] } };
+const RVL = { g: '양호', y: '보완', x: '미흡' };
+/* 주제 하나 판정 → { a: 자동, v: 적용(바꾼 값 우선), n: 점검 수, why: 근거 } */
+function revTopic(r, k, t) { const P = r.parts[k] || {}, I = P.items || {}, AR = P.ar || {}, ov = ((P.rev || {}).ov || {})[t.id]; let n = 0, bad = 0, fair = 0; const B = [];
+  t.it.forEach(no => { const x = I[no]; if (!x || !x.r || x.r === 'NA') return; n++; if (x.r === 'N') { bad++; B.push(no); } });
+  t.ar.forEach(a => { const x = AR[a]; if (!x || !x.r || x.r === 'N') return; n++; if (x.r === 'P') { bad++; B.push('구역' + a + ' 불량'); } else if (x.r === 'F') { fair++; B.push('구역' + a + ' 보통'); } });
+  const a = !n ? '' : !bad && !fair ? 'g' : bad && (bad >= 3 || bad * 3 >= n) ? 'x' : 'y';
+  return { a, v: ov && n ? ov : a, ov: !!(ov && n), n, why: !n ? '점검 안 함' : B.length ? (bad ? `부적합·불량 ${bad}` : '') + (fair ? `${bad ? ' · ' : ''}보통 ${fair}` : '') + ' · ' + B.slice(0, 4).join(', ') + (B.length > 4 ? ' …' : '') : `${n}개 점검 · 모두 적합` }; }
+function revCalc(r, k) { const D = REVT[k]; if (!D) return null; const T = D.t.map(t => Object.assign({ t }, revTopic(r, k, t))), on = T.filter(x => x.v); if (!on.length) return { T, g: '', en: '', ko: '' };
+  const nx = on.filter(x => x.v === 'x').length, ga = nx >= 2 ? 'x' : on.some(x => x.v !== 'g') ? 'y' : 'g', gov = ((r.parts[k].rev || {}).ov || {}).G, g = gov || ga;
+  const good = on.filter(x => x.v === 'g'), lst = (a, en) => en ? (a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + (a.length > 2 || a.some(z => / and /.test(z)) ? ', and ' : ' and ') + a[a.length - 1]) : a.join(', '), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const EN = [D.g[g][1]], KO = [D.g[g][0]];
+  if (good.length) { EN.push(cap(lst(good.map(x => x.t.nm[1]), 1)) + (good.length > 1 || good[0].t.nm[2] ? ' were' : ' was') + ' found to be satisfactory.'); KO.push(lst(good.map(x => x.t.nm[0])) + ' 상태는 양호함.'); }
+  on.filter(x => x.v !== 'g').forEach(x => { EN.push(x.t[x.v][1]); KO.push(x.t[x.v][0]); });
+  return { T, g, ga, gov: !!gov, en: EN.join(' '), ko: KO.join(' ') }; }
+/* 직접 고친 글이면 그대로, 아니면 자동 글 (예전 보고서에 손으로 쓴 총평은 직접 고친 글로 봄) */
+const revMan = P => { const v = P.rev || {}; return v.man === 1 || (v.man == null && !!(v.t || '').trim()); };
+const revText = (r, k) => { const P = r.parts[k] || {}; if (revMan(P)) return (P.rev || {}).t || ''; const c = revCalc(r, k); return c ? c.en : ''; };
+function revBlock(r, k, locked) { const P = r.parts[k], man = revMan(P), c = revCalc(r, k) || { T: [] }, v = man ? (P.rev || {}).t || '' : c.en, op = S.revWhy === r.id + k;
+  const pick = (id, cur, auto) => `<span class="rvp">${['g', 'y', 'x'].map(z => `<button class="${z} ${cur === z ? 'on' : ''}" data-rvo="${id}" data-z="${z}" ${locked ? 'disabled' : ''}>${RVL[z]}</button>`).join('')}</span>`;
   return `<div class="card"><h3 style="margin-top:0">총평 – 본선 관리 상태 <span class="en">General review – onboard management</span></h3>
-    <div class="muted" style="font-size:13px;margin-bottom:6px">우리 팀이 본 본선 관리 상태를 적습니다. 선내 요청·건의사항이 있으면 함께 적습니다.</div>
-    <textarea class="i" id="revT" style="min-height:96px" ${locked ? 'disabled' : ''} placeholder="예: 안전관리 이행 상태 양호. 휴식시간 기록 일부 누락 — 지적 No.2">${esc(v)}</textarea></div>`; }
-function areaWire(r, k, m, locked) { const P = r.parts[k]; const rt = $('#revT', m); if (rt) rt.onchange = async () => { P.rev = { t: rt.value.trim(), u: now() }; await save(r); };
+    <div class="row" style="gap:6px;margin:2px 0 8px;flex-wrap:wrap">${man ? '<span class="chip">✍ 직접 고침</span>' : c.g ? `<span class="chip q">⚡ 점검 결과로 자동 작성</span><span class="chip ${c.g === 'g' ? 'ok' : c.g === 'y' ? 'warn' : 'err'}">전반: ${RVL[c.g]}</span>` : '<span class="chip">점검 결과를 입력하면 자동으로 써집니다</span>'}</div>
+    <textarea class="i" id="revT" style="min-height:190px;font-family:'Times New Roman',serif;font-size:15px;line-height:1.55" ${locked ? 'disabled' : ''} placeholder="점검 항목·구역 순회를 입력하면 영문 총평이 자동으로 써집니다. 직접 고쳐 써도 됩니다.">${esc(v)}</textarea>
+    ${!man && c.ko ? `<details class="rvko"><summary>국문으로 보기</summary><div>${esc(c.ko)}</div></details>` : ''}
+    <div class="row" style="gap:8px;margin-top:8px">${c.T.length ? `<button class="btn s" id="revWhy">${op ? '판정 근거 접기 ▴' : '판정 근거·바꾸기 ▾'}</button>` : ''}${man && !locked && c.en ? '<button class="btn s" id="revAuto">↻ 자동으로 다시 쓰기</button>' : ''}</div>
+    ${op ? `<div class="rvw"><div class="rvr"><div><b>전반</b><small>${c.g ? (c.gov ? '수정함' : '자동') + ' · 주제 판정으로 계산' : '—'}</small></div>${c.g ? pick('G', c.g) : ''}</div>
+      ${c.T.map(x => `<div class="rvr"><div><b>${esc(x.t.ko)}</b><small>${esc(x.t.lab)} · ${esc(x.why)}${x.ov ? ' · <b style="color:var(--blu)">수정함</b>' : ''}</small></div>${x.n ? pick(x.t.id, x.v) : '<span class="muted" style="font-size:12.5px">총평에서 뺌</span>'}</div>`).join('')}
+      <div class="muted" style="font-size:12px;margin-top:6px">판정을 누르면 바뀝니다 · 같은 값을 다시 누르면 자동으로 돌아감${man ? ' · 지금은 직접 고친 글이라 판정을 바꿔도 글은 그대로입니다 (↻ 자동으로 다시 쓰기)' : ''}</div></div>` : ''}</div>`; }
+function areaWire(r, k, m, locked) { const P = r.parts[k]; const rt = $('#revT', m);
+  /* 한 글자라도 고치면 직접 고친 글 — 그 뒤로 자동으로 바꾸지 않음 */
+  if (rt) rt.onchange = async () => { const c = revCalc(r, k), t = rt.value.trim(); P.rev = Object.assign({}, P.rev || {}, c && t === c.en ? { t: '', man: 0, u: now() } : { t, man: 1, u: now() }); await save(r); const y = window.scrollY; partView(r, k); window.scrollTo(0, y); };
+  const rw = $('#revWhy', m); if (rw) rw.onclick = () => { S.revWhy = S.revWhy === r.id + k ? '' : r.id + k; const y = window.scrollY; partView(r, k); window.scrollTo(0, y); };
+  const ra = $('#revAuto', m); if (ra) ra.onclick = async () => { const old = Object.assign({}, P.rev || {}); P.rev = Object.assign({}, old, { t: '', man: 0, u: now() }); await save(r); const y = window.scrollY; partView(r, k); window.scrollTo(0, y);
+    undoBar('자동 총평으로 바꿨습니다', async () => { P.rev = Object.assign({}, old, { u: now() }); await save(r); const y2 = window.scrollY; partView(r, k); window.scrollTo(0, y2); }); };
+  $$('[data-rvo]', m).forEach(b => b.onclick = async () => { const id = b.dataset.rvo, z = b.dataset.z, ov = Object.assign({}, (P.rev || {}).ov || {}), c = revCalc(r, k), auto = id === 'G' ? c.ga : (c.T.find(x => x.t.id === id) || {}).a;
+    if (ov[id] === z || (!ov[id] && auto === z)) delete ov[id]; else ov[id] = z; P.rev = Object.assign({}, P.rev || {}, { ov, u: now() }); await save(r); const y = window.scrollY; partView(r, k); window.scrollTo(0, y); });
   const keep = () => { const y = window.scrollY; partView(r, k); window.scrollTo(0, y); updTabs(r); };
   const put = async (n, fn) => { P.ar = Object.assign({}, P.ar || {}); const x = Object.assign({}, P.ar[n] || {}); fn(x); x.u = now(); P.ar[n] = x; if (!pv(r, k)) P.v = { date: ymd(), port: r.h.port || '', u: now() }; await save(r); };
   $$('.ar', m).forEach(el => { const n = el.dataset.an, a = AREAF.find(z => String(z.n) === n);
@@ -1514,9 +1566,7 @@ function confView(r) { const m = $('#pm'), E = r.ext || {}, er = E.r || {};
   const FX = isF(r), H = r.h, cd = H.cond || {}, roH = RO();
   m.innerHTML = `<h2>${FX ? 6 : 5}. ${L('본선 및 회사 확인', 'Confirmation by ship & office')}</h2>
     ${FX ? `<div class="card"><h3 style="margin-top:0">보고서 정보 <span class="en">Report header · SBM-07P-09F</span></h3>
-      <label class="f" style="margin-top:0">본선 상황 Vessel condition</label><div class="row" style="gap:4px 12px">${COND.map(([k, a, b]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-cd="${k}" ${cd[k] ? 'checked' : ''} ${roH ? 'disabled' : ''} style="width:20px;height:20px">${a} <span class="en">${b}</span></label>`).join('')}</div>
-      <input class="i" id="cdo" placeholder="기타 내용" value="${esc(cd.txt || '')}" ${roH ? 'disabled' : ''} style="margin-top:6px">
-      <div class="row" style="gap:8px;margin-top:4px"><div style="flex:1;min-width:140px"><label class="f">직전 방선 Marine <span class="en">(안품)</span></label><input class="i" type="date" id="pmD" value="${esc(H.pm || '')}" ${roH ? 'disabled' : ''}></div><div style="flex:1;min-width:140px"><label class="f">직전 방선 Technical <span class="en">(공무)</span></label><input class="i" type="date" id="ptD" value="${esc(H.pt || '')}" ${roH ? 'disabled' : ''}></div></div>
+      <div class="row" style="gap:8px;margin-top:0"><div style="flex:1;min-width:140px"><label class="f">직전 방선 Marine <span class="en">(안품)</span></label><input class="i" type="date" id="pmD" value="${esc(H.pm || '')}" ${roH ? 'disabled' : ''}></div><div style="flex:1;min-width:140px"><label class="f">직전 방선 Technical <span class="en">(공무)</span></label><input class="i" type="date" id="ptD" value="${esc(H.pt || '')}" ${roH ? 'disabled' : ''}></div></div>
       <div class="muted" style="font-size:12.5px;margin-top:6px">SIRE PIQ: 안품 = Marine, 공무 = Technical · 정식 방선은 6개월(±1개월), 7개월 초과 금지 · Marine·Technical 각각 14개월 초과 금지</div></div>` : ''}
     <div class="card"><h3>파트별 점검 현황</h3>${PS(r).map(p => { const s = partStat(r, p.k); return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="width:68px">${p.k} ${p.ko.replace(' 파트', '')}</b><span class="muted">${s.done}/${s.n}</span><span class="sp"></span>${s.signed ? `<span class="chip ok">✓ ${esc(s.name)}</span>` : '<span class="chip warn">미서명</span>'}</div>`; }).join('')}
       <div class="row" style="padding:6px 0"><b style="width:68px">지적</b><span class="muted">${findings(r).length}건</span></div></div>
@@ -1540,8 +1590,8 @@ function confView(r) { const m = $('#pm'), E = r.ext || {}, er = E.r || {};
   const svE = async () => { const o = { other: $('#eot').value.trim(), to: $('#eto').value, u: now() }; $$('[data-er]', m).forEach(c => o[c.dataset.er] = c.checked); r.ext.r = o; await save(r, true); S.extOpen = r.id; const y = window.scrollY; viewRep(r, 'C'); window.scrollTo(0, y); };
   const xd = $('#extD', m); if (xd) xd.addEventListener('toggle', () => { S.extOpen = xd.open ? r.id : ''; });
   $$('[data-er]', m).forEach(c => c.onchange = svE); $('#eot').onchange = svE; $('#eto').onchange = svE;
-  if (FX && !roH) { const svH = async () => { const c = { txt: $('#cdo').value.trim() }; $$('[data-cd]', m).forEach(x => c[x.dataset.cd] = x.checked); r.h = Object.assign({}, r.h, { cond: c, pm: $('#pmD').value, pt: $('#ptD').value, u: now() }); await save(r); };
-    $$('[data-cd]', m).forEach(x => x.onchange = svH); $('#cdo').onchange = svH; $('#pmD').onchange = svH; $('#ptD').onchange = svH; }
+  if (FX && !roH) { const svH = async () => { r.h = Object.assign({}, r.h, { pm: $('#pmD').value, pt: $('#ptD').value, u: now() }); await save(r); };
+    $('#pmD').onchange = svH; $('#ptD').onchange = svH; }
   $('#pvB').onclick = () => go('#/p/' + r.id); $('#expB').onclick = () => exportRep(r); const ib = $('#impB2'); if (ib) ib.onclick = importFile;
   const db = $('#delB'); if (db) db.onclick = () => delRep(r); const cn = $('#cnB'); if (cn) cn.onclick = () => cancelRep(r); }
 
@@ -1567,11 +1617,10 @@ async function docF(r) { const ph = {}; for (const id of photoIds(r)) ph[id] = a
     <table><colgroup><col style="width:22%"><col style="width:39%"><col style="width:39%"></colgroup>
     <tr><td class="lb">선 명<small>Ship's name</small></td><td colspan="2"><b>${esc(H.ship)}</b></td></tr>
     <tr><td class="lb">방선 일자/항구<small>Visit date/port by team</small></td><td colspan="2" style="line-height:1.55">${['S', 'T'].map(k => `<b>${TL[k][0]}:</b> ${vd(k)} <span class="g" style="float:right">→ PIQ: ${TL[k][1]}</span>`).join('<br>')}</td></tr>
-    <tr><td class="lb">직전 방선<small>Previous visit</small></td><td><b>Marine:</b> ${H.pm ? dot(H.pm) : ''}</td><td><b>Technical:</b> ${H.pt ? dot(H.pt) : ''}</td></tr>
-    <tr><td class="lb">본선 상황<small>Vessel condition</small></td><td colspan="2">${COND.map(([k, a, b]) => `${box(cd[k])} ${a} ${b}`).join('&nbsp;&nbsp; ')}${cd.oth && cd.txt ? ` (${esc(cd.txt)})` : ''}</td></tr></table>
+    <tr><td class="lb">직전 방선<small>Previous visit</small></td><td><b>Marine:</b> ${H.pm ? dot(H.pm) : ''}</td><td><b>Technical:</b> ${H.pt ? dot(H.pt) : ''}</td></tr></table>
     <div class="sh">1. 총평 – 본선 관리 상태 <span class="e">General review – onboard management overview</span></div>
     <table><colgroup><col style="width:18%"><col style="width:82%"></colgroup><tr><td colspan="2" class="g" style="background:#F1F4F9">선내 요청·건의사항이 있으면 함께 적는다. Include any requests from the vessel.</td></tr>
-    ${[['S', 'Marine<br>(SQOT 안품)', 'Marine'], ['T', 'Technical<br>(TST 공무)', 'Technical']].map(([k, a, b]) => `<tr style="height:40mm"><td class="lb">${a}<small>${b}</small></td><td style="vertical-align:top;white-space:pre-wrap">${esc(((r.parts[k].rev || {}).t) || '')}</td></tr>`).join('')}</table>
+    ${[['S', 'Marine<br>(SQOT 안품)', 'Marine'], ['T', 'Technical<br>(TST 공무)', 'Technical']].map(([k, a, b]) => `<tr style="height:40mm"><td class="lb">${a}<small>${b}</small></td><td style="vertical-align:top;white-space:pre-wrap">${esc(revText(r, k))}</td></tr>`).join('')}</table>
     <div class="g" style="margin-top:6px;line-height:1.45">※ 정식 방선은 6개월(±1개월) 간격으로 하며, 그 기간 안에 Marine(안품 SQOT)·Technical(공무 TST) 감독이 각 파트를 모두 점검하여 하나의 보고서로 완성한다. 간격은 7개월을 넘지 않는다.<br>
     ※ SIRE PIQ 신고 시 안품 감독의 점검은 Marine Superintendent 방선, 공무 감독의 점검은 Technical Superintendent 방선으로 신고한다. 두 파트와 구역 순회가 모두 끝난 보고서만 정식 방선(qualifying)으로 신고한다.<br>
     ※ 보고서는 전 구역의 상태를 기록해야 하므로 "구역 순회 확인"을 빠짐없이 작성한다. 사진 칸에 ● 표시된 항목은 증빙사진을 별지 1에 첨부하고, 그 밖의 항목은 필요시 첨부한다. 보고서 전체 사본은 본선에 보관한다 (최근 18개월 이상, 보존 3년).</div>`;
