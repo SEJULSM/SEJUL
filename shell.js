@@ -225,6 +225,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       const S0 = v ? [v] : (off ? U.VES : []), cb = keys => { const c = U.cellSum ? U.cellSum(S0, keys) : null; return c && c.show ? [c.show, c.c === 'y' ? 'y' : '', U.cellTip(c, S0.length)] : null; };
       const CNT = pms ? { jobs: cb(['pms']), defects: cb(['def']), ck: cb(['cert']), spares: cb(['inv']), cls: cb(['cls']), cal: cb(['cal']) } : { raList: cb(['rsk']), ptwList: r.act ? [r.act, 'b', T('작업 중 PTW', 'Active permits')] : null, dpa: cb(['rsk']) };
       if (!nav.querySelector('.sjtb-id')) nav.insertAdjacentHTML('afterbegin', `<span class="sjtb-id ${SUB}"><i>${U.ic((U.TOOLS().find(x => x[0] === SUB) || [])[2] || SUB, 17)}</i>${SUBN()}</span>`);
+      try { const bk = U.back && U.back(); if (bk && !nav.querySelector('.sjtb-back')) nav.insertAdjacentHTML('afterbegin', `<a class="sjtb-back" href="${U.esc(bk.h)}" data-sjback>‹ ${U.esc(bk.l)}</a>`); } catch (e) { }
       if (!nav.querySelector('.sjt-sw') && U.topSync) { nav.insertAdjacentHTML('beforeend', '<span class="sjt-gap"></span><span class="sjt-sw">' + U.topSync() + '</span>'); try { U.topSyncPaint(); } catch (e) { } }   /* 오른쪽 끝 동기화 버튼 — 방선 보고서와 같은 모양 */
       const btns = [...nav.querySelectorAll(':scope>button, :scope>.sjtb-more .sjtb-mm>button')];
       /* 사무실 DPA·회사 승인 탭 → 승인함(🔔)과 공통 결정 창으로 대체 — 탭 숨김 */
@@ -378,6 +379,12 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
         <button class="btn pri big" data-v9due="${n ? 'od' : 'd30'}">${n ? T('바로 실시 입력 →', 'Record now →') : T('작업 목록 보기 →', 'Job list →')}</button>`;
       const h1 = main.querySelector('h1'), ph = (h1 && (h1.closest('.sjx-ph') || h1)) || main.firstElementChild; if (ph) ph.insertAdjacentElement('afterend', h); else main.prepend(h); },
     sum() { const ships = MODE === 'admin' ? OFFICE.ships : (SHIP ? { [SHIP.ship.name]: SHIP } : {}), out = {};
+      /* v90: 결함 번호가 겹치면 (선박·사무실이 따로 등록) 먼저 등록한 쪽은 그대로, 나중 것에 새 번호 */
+      try { let fixed = 0; for (const db of Object.values(ships)) { if (!db || typeof DFS !== 'function' || typeof defNo !== 'function') continue; const by = {};
+          DFS(db).forEach(d => { if (d && d.no) (by[d.no] = by[d.no] || []).push(d); });
+          for (const L of Object.values(by)) { if (L.length < 2) continue; const k0 = d => String(((d.steps || [])[0] || {}).at || '') + '|' + d.id; L.sort((a, b) => k0(a).localeCompare(k0(b)));
+            for (const d of L.slice(1)) { const o = d.no; d.no = defNo(db); d.upd = Date.now(); (d.renum = d.renum || []).push([o, d.no, today()]); fixed++; } } }
+        if (fixed && typeof persist === 'function') { persist(); console.info('defect renumbered', fixed); } } catch (e) { console.warn('defNo fix', e); }
       for (const [n, db] of Object.entries(ships)) { try { try { if (typeof invSeed === 'function') invSeed(db); if (typeof invDedupe === 'function') invDedupe(db); } catch (e) { }   /* 인벤토리 기본 자료를 먼저 넣고 셈 — 재고 화면과 같은 숫자 */
         const { c } = shipStats(db), td = typeof opsTodo === 'function' ? opsTodo(db) : { O: [], S: [] };
         out[n] = { od: c.od, d7: c.d7, d30: c.d30, nd: c.nd, cri: c.cri, def: c.def, defA: c.defA, low: c.low, n: c.n, E: c.E, S: td.S.slice(0, 15), O: td.O.slice(0, 15),
@@ -594,7 +601,12 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
     document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-sjgo]'); if (g) { e.preventDefault(); location.hash = '#/' + g.dataset.sjgo; return; }
       const a = e.target.closest && e.target.closest('a[href*="?go="]'); if (!a) return; const u = new URL(a.href, location.href); if (u.pathname !== location.pathname) return; e.preventDefault();
       try { const o = JSON.parse(u.searchParams.get('go')); if (o.hash) location.hash = o.hash; if (o.attrs) setTimeout(() => fire(o.attrs), o.hash ? 250 : 0); } catch (er) { } }, true);
-    const q = BG ? null : new URLSearchParams(location.search).get('go'); if (q) { setTimeout(() => { try { const o = JSON.parse(q); if (o.view && typeof MODE !== 'undefined' && MODE === 'admin' && OFFICE.ships[o.view]) { OFFICE.sel = o.view; } if (o.hash) location.hash = o.hash; if (o.attrs) setTimeout(() => fire(o.attrs), 300); } catch (e) { } history.replaceState(null, '', location.pathname + location.hash); }, 900); }
+    const q = BG ? null : new URLSearchParams(location.search).get('go');
+    /* v90: 관리대장에서 온 경우 '‹ 관리대장' 돌아가기 (이 탭에서만 기억) · 그냥 연 경우 지움 */
+    try { const o0 = q ? JSON.parse(q) : null; if (o0 && o0.from) sessionStorage.setItem('sejul_back', JSON.stringify({ h: '../tools/reg.html?t=' + o0.from, l: T('관리대장', 'Registers'), t: Date.now() })); else if (!BG) sessionStorage.removeItem('sejul_back'); } catch (e) { }
+    const FNOK = { openDefect: 1, defForm: 1 };
+    if (q) { setTimeout(() => { try { const o = JSON.parse(q); if (o.view && typeof MODE !== 'undefined' && MODE === 'admin' && OFFICE.ships[o.view]) { OFFICE.sel = o.view; try { C.set('view', o.view); } catch (e) { } } if (o.hash) location.hash = o.hash; if (o.attrs) setTimeout(() => fire(o.attrs), 300);
+        if (o.fn && FNOK[o.fn]) setTimeout(() => { try { const fn = new Function('return typeof ' + o.fn + ' === "function" ? ' + o.fn + ' : null')(); if (fn) o.arg != null ? fn(o.arg) : fn(); } catch (er) { console.warn('go fn', er); } }, 350); } catch (e) { } history.replaceState(null, '', location.pathname + location.hash); }, 900); }
     addEventListener('storage', e => { if (/^sejul_common_(vessel|role|lang|company|pcname)$/.test(e.key || '')) { try { X.apply(); } catch (er) { } railRefresh(); } });
     addEventListener('pageshow', () => { try { X.apply(); } catch (er) { } railRefresh(); }); };
   /* ===== 긴 표 가볍게: 100줄 넘는 표는 80줄만 먼저 그리고, 아래로 내리면 200줄씩 더 보여 줌 (출력·검색은 전체 대상) ===== */

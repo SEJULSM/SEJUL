@@ -194,7 +194,8 @@ function bindTrend() { const el = $('#trend'), tip = $('#tip'); if (!el) return;
 /* 탭 아이콘 — 도구 색과 같게 (부적합 = 방선 초록 · 결함 = 빨강 · 계획정비 = 청록 · 종합 = 통계 분홍) */
 const TABIC = { nc: ['M4 21V4M4 4h12l-2 4 2 4H4', '#1E7A4E'], df: ['M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#C62828'], pm: ['pms', '#00838F'], all: ['M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z', '#B0306A'] };
 const tabIc = k => { const [p, c] = TABIC[k] || []; try { return p && UI && UI.ic ? `<i class="tic" style="--tc:${c}">${UI.ic(p, 16)}</i>` : ''; } catch (e) { return ''; } };
-function tabsHTML() { const T = [['nc', '부적합', '방선 지적'], ['df', '결함', '준비 중', 1], ['pm', '계획정비', '실시율·선대 비교'], ['all', '종합', '선박 점수판']];
+const ADM = () => !!(UI && UI.perm && UI.perm() === 'admin');   /* v90: 결함·계획정비 탭은 준비 중 — 관리자만 보임 */
+function tabsHTML() { const T = [['nc', '부적합', '방선 지적'], ...(ADM() ? [['df', '결함', '준비 중', 1], ['pm', '계획정비', '준비 중 (관리자만)']] : []), ['all', '종합', '선박 점수판']];
   return T.map(([k, a, b, dis]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" ${dis ? 'disabled title="해당 도구 완성 후 추가됩니다"' : ''}>${tabIc(k)}${a}<small>${b}</small></button>`).join(''); }
 function fltHTML() { const sh = VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v));
   return `<div class="flt"><label>기간</label><div class="seg">${PER.map(([k, l]) => `<button data-per="${k}" class="${S.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -303,9 +304,10 @@ function viewPM() { const U = UI, sp = U && U.sum ? U.sum('pms') : null, S9 = (s
 function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = tabsHTML();
   if (role() && role() !== 'office' && !(UI && UI.toolOn && UI.toolOn('stat'))) { $('#app').innerHTML = `<div class="card empty">통계·분석은 <b>사무실 전용</b>입니다.</div>`; return; }
   if (role() === 'ship') S.ship = APP.get('vessel') || S.ship;   /* v88: 선박 기기 = 자기 선박만 */
+  if (S.tab === 'pm' && !ADM()) S.tab = 'nc';
   if (S.tab === 'pm') { $('#app').innerHTML = viewPM(); bind(); return; }   /* 계획정비 — 방선 자료와 따로 (앱 요약 사용) */
   if (!DATA) { $('#app').innerHTML = ERR ? `<div class="card empty">${esc(ERR)}<br><br><button class="lnk" id="bTry">다시 시도</button></div>` : `<div class="load"><div class="spin"></div>방선 자료를 불러오는 중…</div>`; const b = $('#bTry'); if (b) b.onclick = () => { $('#app').innerHTML = '<div class="load"><div class="spin"></div>다시 불러오는 중…</div>'; loadSrc(); }; return; }
-  if (!['nc', 'all', 'pm'].includes(S.tab)) S.tab = 'nc';
+  if (!['nc', 'all', 'pm'].includes(S.tab) || (S.tab === 'pm' && !ADM())) S.tab = 'nc';
   $('#app').innerHTML = PH() ? fltPhone() + (S.tab === 'all' ? viewAllm() : viewNCm()) : fltHTML() + (S.tab === 'all' ? viewAll() : viewNC());
   bind(); }
 function bind() { $$('[data-tab]').forEach(b => b.onclick = () => { if (b.disabled) return; S.tab = b.dataset.tab; LS.set('sejul_stat_tab', S.tab); render(); scrollTo(0, 0); });

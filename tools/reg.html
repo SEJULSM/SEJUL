@@ -116,6 +116,9 @@ table.t td{white-space:nowrap}table.t td.w{white-space:normal;min-width:180px}
 @media(min-width:760px){.sh2{display:none}}
 @media print{.kpi.k4{grid-template-columns:repeat(4,1fr)}table.t{font-size:9.5pt}table.t td,table.t th{padding:4px 5px}.pr-h{display:flex!important;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:6px;margin-bottom:10px}.pr-h b{font-size:16pt}.fresh,.rl{display:none!important}.prt{display:block!important}}
 .pr-h{display:none}
+.rgm{position:fixed;inset:0;z-index:300;background:rgba(20,36,74,.35);display:flex;align-items:center;justify-content:center;padding:16px}.rgp{background:#fff;border-radius:16px;padding:16px 18px;width:min(520px,100%);box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.rgh{display:flex;align-items:center;margin-bottom:8px}.rgh b{flex:1;font-size:16px}.rgh button{border:0;background:#EEF1F5;border-radius:8px;width:32px;height:32px}
+.rgg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.rgg button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;font-weight:800}.rgg button small{display:block;font-weight:400;color:var(--mut);font-size:12px}.rgg button:hover{border-color:var(--blu);background:var(--bluBg)}
 </style></head>
 <body>
 <div class="hd sjt"><span class="sjt-id reg" id="sjtId"><i>🗂</i>관리대장</span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>🗂 관리대장 <span class="en" style="color:inherit;opacity:.7">Registers</span></b><small id="hsub">자료를 불러오는 중…</small></div>
@@ -162,7 +165,7 @@ const REG = {
     row: r => [`<b class="no">${esc(r.no || '—')}</b>`, esc(r.ship), dot(r.date), esc(NCSRC[r.src] || r.src || ''), `<span class="tt2">${esc(r.t || '')}</span>`, dot(r.due), dot(r.done), `<span class="tag ${STT[r.st] || ''}">${esc(r.stt || '')}</span>`, dot(r.vdate)],
     xl: r => [r.no, r.ship, r.date, NCSRC[r.src] || r.src || '', r.t, r.due, r.done, r.stt, r.cdate, r.vdate],
     xlh: ['번호 No.', '선박 Vessel', '발행일 Issued', '출처 Source', '부적합 내용 Description', '시정 기한 Due', '조치 완료 Done', '상태 Status', 'D.P 확인 DP confirmed', '종결(유효성 검증) Closed'],
-    href: r => `vst.html#/n/${encodeURIComponent(r.id)}` },
+    href: r => 'vst.html' + (r.go || `#/n/${encodeURIComponent(r.id)}`) },
   def: { key: 'sejul_reg_def', tool: 'pms', ko: '결함 관리대장', sh: '결함', en: 'Defects', ic: '🛠',
     open: r => r.st !== 'closed', closed: r => r.st === 'closed', cancel: () => false,
     kpi: R => [['전체', 'Total', R.length, ''], ['미결', 'Open', R.filter(r => r.st !== 'closed').length, ''], ['A 긴급 · CRITICAL (미결)', 'Urgent / critical', R.filter(r => r.st !== 'closed' && (r.sev === 'A' || r.cri)).length, 'err'], ['종결', 'Closed', R.filter(r => r.st === 'closed').length, 'ok']],
@@ -170,7 +173,7 @@ const REG = {
     row: r => [`<b class="no">${esc(r.no || '—')}</b>`, esc(r.ship), dot(r.date), esc(r.eq || ''), `<span class="tt2">${esc(r.t || '')}</span>`, `<span class="tag ${r.sev === 'A' ? 'err' : r.sev === 'C' ? '' : 'warn'}">${esc(r.sev || 'B')}</span>${r.cri ? '<span class="tag err">CRI</span>' : ''}`, stepHTML(r), r.st === 'closed' ? '<span class="tag ok">종결</span>' : `<span class="tag f">${esc(DSTEP[Math.min(r.step, 6)] || '')} 대기</span>`, dot(r.cdate)],
     xl: r => [r.no, r.ship, r.date, r.eq, r.t, r.sev + (r.cri ? ' / CRITICAL' : ''), `${Math.min(r.step, 7)}/7`, r.st === 'closed' ? '종결' : DSTEP[Math.min(r.step, 6)] + ' 대기', r.cdate],
     xlh: ['번호 No.', '선박 Vessel', '발견일 Found', '장비 Equipment', '결함 내용 Defect', '등급 Severity', '진행 Progress', '상태 Status', '종결일 Closed'],
-    href: r => UI && UI.goHref ? UI.goHref('../', 'pms', Object.assign({ attrs: { opsk: 'def', opsid: r.id, opsship: r.ship } }, OFF() ? { view: r.ship } : {})) : 'pms.html' },
+    href: r => UI && UI.goHref ? UI.goHref('../', 'pms', Object.assign({ hash: '#/defects', fn: 'openDefect', arg: r.id, from: 'def' }, OFF() ? { view: r.ship } : {})) : 'pms.html' },
   moc: { key: 'sejul_reg_moc', tool: 'rsk', ko: '변화관리대장', sh: '변화관리', en: 'MoC', ic: '🔄',
     open: r => r.stc !== 'closed', closed: r => r.stc === 'closed', cancel: () => false,
     kpi: R => [['전체', 'Total', R.length, ''], ['진행 중', 'In progress', R.filter(r => r.stc !== 'closed').length, ''], ['검토·승인 대기', 'Awaiting approval', R.filter(r => r.stc === 'wait').length, 'err'], ['종결', 'Closed', R.filter(r => r.stc === 'closed').length, 'ok']],
@@ -178,7 +181,7 @@ const REG = {
     row: r => [`<b class="no">${esc(r.no || '—')}</b>`, esc(r.ship), dot(r.date), esc(MCAT[r.cat] || r.cat || ''), `<span class="tag ${r.cls === 'emg' ? 'err' : r.cls === 'major' ? 'warn' : ''}">${esc(MCLS[r.cls] || r.cls || '')}</span>`, `<span class="tt2">${esc(r.t || '')}</span>`, r.dur === 'temp' ? '일시 ~' + dot(r.end) : '영구', `<span class="tag ${{ closed: 'ok', wait: 'warn', stop: 'err', act: 'f', ok: 'ok' }[r.stc] || ''}">${esc(r.stt || '')}</span>`, dot(r.cdate)],
     xl: r => [r.no, r.ship, r.date, MCAT[r.cat] || r.cat, MCLS[r.cls] || r.cls, r.t, r.dur === 'temp' ? '일시 ~' + (r.end || '') : '영구', r.stt, r.cdate],
     xlh: ['번호 No.', '선박 Vessel', '제안일 Proposed', '분류 Category', '구분 Class', '변화 내용 Change', '기간 Duration', '상태 Status', '종결일 Closed'],
-    href: r => UI && UI.goHref ? UI.goHref('../', 'rsk', Object.assign({ attrs: { a: 'open', k: 'moc', id: r.id } }, OFF() ? { view: r.ship } : {})) : 'rsk.html' }
+    href: r => UI && UI.goHref ? UI.goHref('../', 'rsk', Object.assign({ attrs: { a: 'open', k: 'moc', id: r.id }, from: 'moc' }, OFF() ? { view: r.ship } : {})) : 'rsk.html' }
 };
 const TABS = ['nc', 'def', 'moc'];
 function stepHTML(r) { const k = Math.min(r.step || 0, 7); return `<span class="stp">${DSTEP.map((_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span><small class="mut">${k}/7</small>`; }
@@ -204,16 +207,16 @@ function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = t
     ${seg('st', [['open', '미결'], ['closed', '종결'], ['all', '전체']])}
     <select id="fper" class="hide-s"><option value="all">전체 기간</option><option value="y"${S.per === 'y' ? ' selected' : ''}>올해</option><option value="12"${S.per === '12' ? ' selected' : ''}>최근 12개월</option></select>
     <input class="srch" id="fq" type="search" placeholder="번호·선박·내용 검색" value="${esc(S.q)}">
-    ${k === 'nc' && OFF() && role() === 'office' ? `<a class="btn p" href="vst.html#/n/new${S.ship ? '?ship=' + encodeURIComponent(S.ship) : ''}" style="margin-left:auto">＋ NC 등록</a>` : ''}</div>`;
+    ${k === 'nc' && OFF() && role() === 'office' ? `<a class="btn p" href="vst.html#/n/new${S.ship ? '?ship=' + encodeURIComponent(S.ship) : ''}" style="margin-left:auto">＋ NC 등록</a>` : ''}${k === 'def' && (!UI || !UI.toolOn || UI.toolOn('pms')) ? `<button class="btn p" id="bDefNew" style="margin-left:auto">＋ 결함 등록</button>` : ''}</div>`;
   const kpi = `<div class="kpi k4">${K.map(([l, e, v, c]) => `<div class="kp ${c && v ? c : ''}"><div class="l">${l} <span class="en">${e}</span></div><div class="v">${v}<small>건</small></div></div>`).join('')}</div>`;
   const fresh = `<div class="fresh noprint">${TABS.map(x => { const a = data(x).at; return `<span>${REG[x].ic} ${REG[x].ko}: <b>${a ? hm(a) : '자료 없음'}</b></span>`; }).join('')}</div>`;
   const prh = `<div class="pr-h"><div><b>${D.ko} <span style="font-size:11pt;font-weight:400">${D.en === 'MoC' ? 'Management of Change Register' : D.en + ' Register'}</span></b><div class="small">${S.ship || (OFF() ? '선대 전체 All vessels' : myShip())} · ${{ open: '미결', closed: '종결', all: '전체' }[S.st]} · ${{ all: '전체 기간', y: '올해', 12: '최근 12개월' }[S.per]}</div></div><div class="small">세줄선박관리㈜ · ${dot(ymd())} 출력 · ${R.length}건</div></div>`;
   let body;
   if (!d.at) body = `<div class="card empty">${D.ic} 아직 이 기기에 ${D.ko} 자료가 없습니다.<br><span class="small">[새로 고침]을 누르면 ${{ vst: '방선 보고서', pms: '계획정비', rsk: '위험성 관리' }[D.tool]} 자료를 모아 옵니다.</span><div style="margin-top:10px"><button class="btn" data-refresh>🔄 지금 모으기</button></div></div>`;
   else if (!R.length) body = `<div class="card empty">조건에 맞는 항목이 없습니다.${S.st === 'open' ? ' <button class="lnk" data-st="all">전체 보기 ›</button>' : ''}</div>`;
-  else if (PH()) body = `<div class="card"><ul class="rl">${R.map(r => { const c = D.row(r); return `<li${D.cancel(r) ? ' style="opacity:.55"' : ''}><a href="${esc(D.href(r))}"><div class="b"><b>${c[0]}</b><small>${esc(r.ship)} · ${dot(r.date)}</small><span class="tx">${esc(r.t || '')}</span></div><div style="text-align:right">${c[7]}</div><span class="ar">›</span></a></li>`; }).join('')}</ul></div>`;
-  else body = `<div class="card"><div class="tw"><table class="t"><tr>${D.cols.map(([a, b]) => `<th>${a} <span class="en">${b}</span></th>`).join('')}</tr>${R.map(r => `<tr data-href="${esc(D.href(r))}" class="${D.cancel(r) ? 'x' : ''}">${D.row(r).map((c, i) => `<td${/tt2/.test(c) ? ' class="w"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
-  $('#app').innerHTML = prh + flt + fresh + kpi + body + (k === 'nc' ? `<div class="pcnote noprint">NC 번호는 방선 보고서에 지적(부적합)을 저장하면 선박마다 자동으로 매겨지고 보고서에 기입됩니다 (예: KTS GOLD NC-${ymd().slice(0, 4)}-001).</div>` : k === 'def' ? `<div class="pcnote noprint">결함은 계획정비 도구에서 등록·처리합니다. 줄을 누르면 그 결함 화면이 열립니다.</div>` : `<div class="pcnote noprint">변화관리(MoC)는 위험성 관리 도구에서 작성·승인합니다. 줄을 누르면 그 MoC가 열립니다.</div>`);
+  else if (PH()) body = `<div class="card"><ul class="rl">${R.map(r => { const c = D.row(r); return `<li${D.cancel(r) ? ' style="opacity:.55"' : ''}><a href="${esc(D.href(r))}"${r.rep ? ` data-fc="${esc(r.fid)}"` : ''}><div class="b"><b>${c[0]}</b><small>${esc(r.ship)} · ${dot(r.date)}</small><span class="tx">${esc(r.t || '')}</span></div><div style="text-align:right">${c[7]}</div><span class="ar">›</span></a></li>`; }).join('')}</ul></div>`;
+  else body = `<div class="card"><div class="tw"><table class="t"><tr>${D.cols.map(([a, b]) => `<th>${a} <span class="en">${b}</span></th>`).join('')}</tr>${R.map(r => `<tr data-href="${esc(D.href(r))}"${r.rep ? ` data-fc="${esc(r.fid)}"` : ''} class="${D.cancel(r) ? 'x' : ''}">${D.row(r).map((c, i) => `<td${/tt2/.test(c) ? ' class="w"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+  $('#app').innerHTML = prh + flt + fresh + kpi + body + (k === 'nc' ? `<div class="pcnote noprint">NC 번호는 방선 지적을 저장하면 선박마다 자동으로 매겨지고 보고서에 기입됩니다 (예: KTS GOLD NC-${ymd().slice(0, 4)}-001). 내항선 방선 지적은 부적합 보고서 없이 방선 보고서의 그 지적에서 조치·현장 확인합니다.</div>` : k === 'def' ? `<div class="pcnote noprint">결함은 계획정비 자료에 저장됩니다 — ＋ 결함 등록 / 줄을 누르면 그 결함 화면이 바로 열리고, 위쪽 ‹ 관리대장으로 돌아옵니다.</div>` : `<div class="pcnote noprint">변화관리(MoC)는 위험성 관리 자료에 저장됩니다 — 줄을 누르면 그 MoC 화면이 바로 열리고, 위쪽 ‹ 관리대장으로 돌아옵니다.</div>`);
   bind(); }
 function bind() {
   $$('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; LS.set('sejul_reg_tab', S.tab); history.replaceState(null, '', '?t=' + S.tab); render(); });
@@ -222,9 +225,18 @@ function bind() {
   const fk = $('#fkind'); if (fk) fk.onchange = () => { S.kind = fk.value; if (S.ship && S.kind !== 'all' && (S.kind === 'f') !== isFV(S.ship)) S.ship = ''; render(); };
   const fp = $('#fper'); if (fp) fp.onchange = () => { S.per = fp.value; LS.set('sejul_reg_per', S.per); render(); };
   const fq = $('#fq'); if (fq) fq.oninput = () => { S.q = fq.value; clearTimeout(bind.t); bind.t = setTimeout(() => { render(); const f = $('#fq'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 250); };
-  $$('tr[data-href]').forEach(r => r.onclick = () => { location.href = r.dataset.href; });
+  $$('tr[data-href]').forEach(r => r.onclick = () => { fcSet(r.dataset.fc); backSet(r.dataset.href); location.href = r.dataset.href; });
+  $$('.rl a').forEach(a => a.addEventListener('click', () => { fcSet(a.dataset.fc); backSet(a.getAttribute('href')); }));
+  const bd = $('#bDefNew'); if (bd) bd.onclick = () => defNew();
   $$('[data-refresh]').forEach(b => b.onclick = () => refresh(true)); }
 
+function fcSet(id) { if (!id) return; try { sessionStorage.setItem('sejul_fc', id); } catch (e) { } }
+function backSet(href) { const m = /vst\.html(#\/[nr]\/[^/?]+)/.exec(href || ''); if (!m) return; try { sessionStorage.setItem('sejul_back', JSON.stringify({ h: '../tools/reg.html?t=nc', l: '관리대장', hs: m[1], t: Date.now() })); } catch (e) { } }
+/* 결함 등록: 계획정비의 결함 등록 창을 바로 엶 (선박 = 자기 선박 · 사무실 = 선박 고른 뒤) → 등록하면 결함 화면 · 다 쓰면 ‹ 관리대장 */
+function defGo(ship) { location.href = UI.goHref('../', 'pms', Object.assign({ hash: '#/defects', fn: 'defForm', from: 'def' }, OFF() ? { view: ship } : {})); }
+function defNew() { if (!OFF()) return defGo(myShip()); if (S.ship) return defGo(S.ship);
+  const bg = document.createElement('div'); bg.className = 'rgm'; bg.innerHTML = `<div class="rgp" role="dialog" aria-label="선박 고르기"><div class="rgh"><b>＋ 결함 등록 — 선박 고르기</b><button type="button" data-x aria-label="닫기">✕</button></div><p class="small mut" style="margin:0 0 10px">어느 선박의 결함인가요? 고르면 그 선박의 계획정비 결함 등록 창이 열립니다.</p><div class="rgg">${VES().map(v => `<button type="button" data-v="${esc(v)}">${esc(v)}<small>${isFV(v) ? '외항선' : '내항선'}</small></button>`).join('')}</div></div>`;
+  document.body.appendChild(bg); bg.onclick = e => { const b = e.target.closest('[data-v]'); if (b) return defGo(b.dataset.v); if (e.target === bg || e.target.closest('[data-x]')) bg.remove(); }; }
 /* ---------- 새로 고침: 숨은 창으로 각 도구를 열어 서버 동기화 + 목록 다시 만듦 ---------- */
 let BUSY = '', FR = null;
 const TN = { vst: '방선 보고서', pms: '계획정비', rsk: '위험성 관리' };

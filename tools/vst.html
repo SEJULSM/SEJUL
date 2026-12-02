@@ -557,7 +557,9 @@ const NCRC = [['safety', 'Recognition of safety criticality of the task'], ['cus
 /* 지적 원본 (방선 보고서·D.P.A 방선에서 온 NC) */
 function ncSrcF(x) { const k = x.ref.k, r = k === 'dp' ? DP[x.ref.rid] : R[x.ref.rid]; const f = r && r.fnd && r.fnd[x.ref.fid]; return r && f && !f.del ? { r, f } : null; }
 function ncInfo(x) { const o = ncSrcF(x), f = o ? o.f : null; return { desc: f ? f.desc || '' : x.h.desc || '', title: f ? f.title || '' : x.h.title || '', due: f ? f.due || '' : x.h.due || '', done: x.s.done || (f ? f.done || '' : ''), src: o }; }
-function ncState(x) { if (!ncLive(x)) return ['x', '취소']; const i = ncInfo(x), t0 = ymd(); if (x.v.vdate) return ['ok', '종결']; if (x.v.cdate) return ['b', '유효성 검증 대기']; if (i.done) return ['y', 'D.P 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; }
+const ncDom = x => x && x.h && x.h.src === 'vst' && x.ref && x.ref.rid;   /* v90: 내항선 방선 지적 = NC 번호만, 부적합 보고서는 만들지 않음 (방선 보고서 지적에서 조치·확인) */
+function ncState(x) { if (!ncLive(x)) return ['x', '취소']; const i = ncInfo(x), t0 = ymd();
+  if (ncDom(x)) { const f = i.src ? i.src.f : {}; if (f.ver) return ['ok', '종결']; if (f.done) return ['y', '현장 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; } if (x.v.vdate) return ['ok', '종결']; if (x.v.cdate) return ['b', '유효성 검증 대기']; if (i.done) return ['y', 'D.P 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; }
 async function saveN(x) { x.lu = now(); NC[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } }
 let NCBUSY = false;
 async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY = true; let n = 0; const dirty = new Set();
@@ -577,8 +579,10 @@ async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY =
   } catch (e) { console.warn('ncSync', e); } finally { NCBUSY = false; }
   if (n && !STATQ && !BGM) { const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName); if (!$('.mb') && !typing && !['p', 'x', 'y', 'n'].includes(route().v)) render(); }
   return n; }
+/* v90: 관리대장에서 내항선 NC를 누르면 그 지적으로 바로 내려가 표시 */
+{ const _fv = findView; findView = function () { const o = _fv.apply(this, arguments); setTimeout(() => { let id = ''; try { id = sessionStorage.getItem('sejul_fc') || ''; sessionStorage.removeItem('sejul_fc'); } catch (e) { } const c = id && document.querySelector(`[data-fc="${CSS.escape(id)}"]`); if (c) { c.scrollIntoView({ block: 'center' }); c.style.outline = '3px solid var(--gold,#E0A100)'; c.style.outlineOffset = '2px'; setTimeout(() => { c.style.outline = ''; }, 2500); } }, 80); return o; }; }
 /* 관리대장 도구용 목록 (sejul_reg_nc) */
-function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = ncInfo(x), st = ncState(x); return { id: x.id, ship: x.h.ship || '', no: x.no || '', date: x.h.date || '', src: x.h.src || '', t: (i.title || i.desc || '').replace(/\s+/g, ' ').slice(0, 120), due: i.due || '', done: i.done || '', cls: x.h.cls || '', st: st[0], stt: st[1], vdate: x.v.vdate || '', cdate: x.v.cdate || '' }; }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
+function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = ncInfo(x), st = ncState(x); return { id: x.id, ship: x.h.ship || '', no: x.no || '', date: x.h.date || '', src: x.h.src || '', t: (i.title || i.desc || '').replace(/\s+/g, ' ').slice(0, 120), due: i.due || '', done: i.done || '', cls: x.h.cls || '', st: st[0], stt: st[1], vdate: ncDom(x) ? ((i.src && i.src.f.ver) || '') : (x.v.vdate || ''), cdate: x.v.cdate || '', rep: ncDom(x) ? 1 : 0, rid: x.ref.rid || '', fid: x.ref.fid || '', go: ncDom(x) ? `#/r/${x.ref.rid}/F` : `#/n/${x.id}` }; }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
     localStorage.setItem('sejul_reg_nc', JSON.stringify({ at: Date.now(), off: isOffice(), rows })); } catch (e) { console.warn('ncReg', e); } }
 
 /* NC 화면 (#/n/<id> · #/n/new) */
@@ -702,11 +706,12 @@ addEventListener('hashchange', e => { try { const h = new URL(e.oldURL).hash || 
 const homePills = () => homeSeg().replace(/^<div class="seg sjt-hide" style="margin-bottom:12px">/, '').replace(/<\/div>$/, '');
 const sjtId = () => `<span class="sjt-id vst"><i>${UI && UI.ic && UI.TOOLS ? UI.ic(UI.TOOLS()[4][2], 17) : '📋'}</i>방선 보고서</span>`;
 function header(title, sub, back, home) { const P = home ? homePills() : '';
-  return `<header class="hd sjt ${back ? 'sub' : 'home'}"><a class="home" href="${back || '../index.html'}" aria-label="뒤로">${back ? '‹' : `<img src="../logo.svg" width="22" height="21" alt="">`}</a>${sjtId()}${P ? `<nav class="sjt-p">${P}</nav>` : ''}
+  const bk = UI && UI.back ? UI.back() : null;   /* v90: 관리대장에서 왔으면 ‹ 관리대장 */
+  return `<header class="hd sjt ${back ? 'sub' : 'home'}"><a class="home" href="${back || '../index.html'}" aria-label="뒤로">${back ? '‹' : `<img src="../logo.svg" width="22" height="21" alt="">`}</a>${bk ? `<a class="sjtb-back" href="${esc(bk.h)}" data-sjback>‹ ${esc(bk.l)}</a>` : ''}${sjtId()}${P ? `<nav class="sjt-p">${P}</nav>` : ''}
     <div class="tt"><b>${title}</b><small>${sub || ''}</small></div>${UI && UI.topSync ? `<span class="sjt-gap"></span><span class="sjt-sw">${UI.topSync()}</span>` : `<button class="ib" id="syncB" title="서버 동기화"><span class="sd" id="sdot"></span><span id="stxt" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></button>`}</header>`; }
 
 function render() { countPub(); vstSumPut(); const r = route(); if (!['p', 'x', 'y'].includes(r.v)) document.title = '감독 방선 보고서 SMM-3C-01F | Sejul Ship Management'; $('#print').style.display = 'none'; $('#app').style.display = ''; $('#app').onclick = null;
-  if (r.v === 'n') { if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) return viewNc(NC[r.id]); }
+  if (r.v === 'n') { if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x)) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); } catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } return viewNc(x); } }
   if (r.v === 'r' && rep(r.id)) return viewRep(rep(r.id), r.tab);
   if (r.v === 'p' && rep(r.id)) return viewPrint(rep(r.id));
   if (r.v === 's' && xrec(r.id)) return CEO() ? viewPrint(xrec(r.id), 'x') : viewSp(xrec(r.id));
@@ -1604,7 +1609,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 /* ---------- 지적사항 (공통) ---------- */
 function findView(r) { const verOk = !SHIP() && !CEO(), F = findings(r), m = $('#pm'), t0 = ymd(), no = id => F.findIndex(x => x.id === id) + 1, open = F.filter(f => !f.done), done = F.filter(f => f.done);
   const card = f => `<div class="card spc" data-fc="${f.id}" style="${f.done ? 'border-left:5px solid var(--ok)' : 'border-left:5px solid var(--err)'}">
-    <div class="hn"><span class="no" style="background:${f.done ? 'var(--ok)' : 'var(--err)'}">지적 No.${no(f.id)}</span>${f.item ? `<span class="chip">${esc(f.item)} ${esc(IT(r, f.item) ? IT(r, f.item).sh || IT(r, f.item).t.replace('[현장] ', '').slice(0, 14) : '')}</span>` : f.area ? `<span class="chip">구역 ${esc(f.area)}</span>` : '<span class="chip">기타</span>'}${isF(r) ? (f.ty === 'NC' && f.rno ? `<a class="chip ncl" href="#/n/NC_${r.id}_${f.id}" title="NC 열기">📌 ${esc(f.rno)}</a>` : `<span class="chip ${f.ty ? 'q' : 'warn'}">${f.ty === 'DF' ? '설비 결함 Defect' : f.ty === 'NC' ? '절차 부적합 NC' : '구분 미정'}${f.rno ? ' · ' + esc(f.rno) : ''}</span>`) : f.rno ? `<a class="chip ncl" href="#/n/NC_${r.id}_${f.id}" title="NC 열기">📌 ${esc(f.rno)}</a>` : ''}${f.ver ? '<span class="chip ok">현장 확인</span>' : ''}<span class="sp"></span>${RO() ? '' : '<button class="btn s" data-a="edit">✏ 수정</button>'}</div>
+    <div class="hn"><span class="no" style="background:${f.done ? 'var(--ok)' : 'var(--err)'}">지적 No.${no(f.id)}</span>${f.item ? `<span class="chip">${esc(f.item)} ${esc(IT(r, f.item) ? IT(r, f.item).sh || IT(r, f.item).t.replace('[현장] ', '').slice(0, 14) : '')}</span>` : f.area ? `<span class="chip">구역 ${esc(f.area)}</span>` : '<span class="chip">기타</span>'}${isF(r) ? (f.ty === 'NC' && f.rno ? `<a class="chip ncl" href="#/n/NC_${r.id}_${f.id}" title="NC 열기">📌 ${esc(f.rno)}</a>` : `<span class="chip ${f.ty ? 'q' : 'warn'}">${f.ty === 'DF' ? '설비 결함 Defect' : f.ty === 'NC' ? '절차 부적합 NC' : '구분 미정'}${f.rno ? ' · ' + esc(f.rno) : ''}</span>`) : f.rno ? `<span class="chip ncl" title="NC 관리대장 번호 (내항선은 부적합 보고서 없이 이 지적에서 조치·확인)">📌 ${esc(f.rno)}</span>` : ''}${f.ver ? '<span class="chip ok">현장 확인</span>' : ''}<span class="sp"></span>${RO() ? '' : '<button class="btn s" data-a="edit">✏ 수정</button>'}</div>
     <div style="margin-top:8px;white-space:pre-wrap;font-weight:600">${esc(f.desc || '(내용 없음)')}</div>
     <div class="muted" style="font-size:13px;margin-top:2px">조치기한 ${f.due ? dot(f.due) : '—'}${!f.done && f.due && f.due < t0 ? ' · <b style="color:var(--err)">기한 지남</b>' : ''}${f.by ? ' · ' + esc(f.by) : ''}</div>
     <div class="spg"><div class="spb"><div class="sph">지적 사진<small>Photo of finding</small></div><div class="th">${(f.ph || []).map(id => thumb(id, false)).join('') || '<span class="muted" style="font-size:13px">사진 없음</span>'}</div></div>

@@ -477,6 +477,7 @@ html body :is(.modal,.mb,.mbox,.sheet,.sjd-p,.sjx-dlg,dialog,[role=dialog]) :is(
  body .sjt-gap{display:block;flex:1 1 auto;min-width:8px}body .sjt-sw{display:inline-flex;flex:none;margin-left:auto;padding-left:6px}
  body .sjt-sync{display:inline-flex!important;align-items:center;gap:7px;flex:none;height:36px!important;min-height:0!important;width:auto!important;line-height:1!important;padding:0 12px!important;margin:0 0 0 auto!important;border:1px solid var(--sj-bd,#E1E6EE)!important;border-radius:9px!important;background:var(--sj-sf2,#F7F9FC)!important;color:var(--sj-tx,#1A2233)!important;font:700 13.5px 'Pretendard','Noto Sans KR','Malgun Gothic',system-ui,sans-serif!important;cursor:pointer;white-space:nowrap;box-shadow:none!important}
  body .sjt-sync:hover{background:var(--sj-sf3,#EEF1F6)!important}body .sjt-sync:disabled{opacity:.7}
+html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px;margin-right:8px;border-radius:10px;background:var(--sj-amb-bg,#FFF6D6);border:1px solid #F0D98A;color:#8A6400!important;font-weight:800;font-size:14px;text-decoration:none!important;white-space:nowrap;flex:none}html body .sjtb-back:hover{background:#FFEFB8}
  body .sjt-sync .sjd{position:static!important;transform:none!important;width:9px!important;height:9px!important;min-width:0!important;border-radius:50%!important;background:#8A94A6;display:inline-block!important;padding:0!important;margin:0!important;flex:none}body .sjt-sync .sjd.ok{background:#2FA36B}body .sjt-sync .sjd.warn{background:#E0A100}body .sjt-sync .sjd.err{background:#D93636}
  body .sjt-sync .tx{max-width:120px;overflow:hidden;text-overflow:ellipsis}
 }`;
@@ -712,7 +713,10 @@ html body :is(.modal,.mb,.mbox,.sheet,.sjd-p,.sjx-dlg,dialog,[role=dialog]) :is(
   /* v84 휴대폰: 아래 탭 = 홈 · 알림 · 설정 (도구 수와 상관없이 고정) · 도구 안 위 줄 왼쪽 = ‹ 홈 */
   U.phNav = function (act, base) { const T = U.T, t = (on, attrs, label, ic, bd) => `<a class="${on ? 'on' : ''}" ${attrs}>${U.ic(ic, 22)}<span>${label}</span>${bd || ''}</a>`;
     return `<nav class="sjb sjb-ph sjb3">${t(act === 'home', `href="${base}index.html"`, T('홈', 'Home'), 'home')}${t(false, 'href="#" data-sjinb', T('알림', 'Inbox'), 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', '<b class="sjb-n" data-sjinbn hidden></b>')}${t(act === 'settings', `href="${base}index.html#settings"`, T('설정', 'Settings'), 'set')}</nav>`; };
-  U.phBack = base => `<a class="sjm-bk" href="${base}index.html" aria-label="${U.T('앱 홈', 'App home')}">${U.ic('m15 18-6-6 6-6', 20)}<span>${U.T('홈', 'Home')}</span></a>`;
+  /* v90: 관리대장에서 다른 도구 화면으로 간 경우 돌아갈 곳 (이 탭에서만) */
+  U.back = () => { try { const b = JSON.parse(sessionStorage.getItem('sejul_back') || 'null'); return b && b.h && Date.now() - (b.t || 0) < 6 * 3600e3 && (!b.hs || location.hash.indexOf(b.hs) === 0) ? b : null; } catch (e) { return null; } };
+  U.phBack = base => { const b = U.back(); return b ? `<a class="sjm-bk" href="${U.esc(b.h)}" data-sjback aria-label="${U.esc(b.l)}">${U.ic('m15 18-6-6 6-6', 20)}<span>${U.esc(b.l)}</span></a>` : `<a class="sjm-bk" href="${base}index.html" aria-label="${U.T('앱 홈', 'App home')}">${U.ic('m15 18-6-6 6-6', 20)}<span>${U.T('홈', 'Home')}</span></a>`; };
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-sjback]')) { try { sessionStorage.removeItem('sejul_back'); } catch (x) { } } }, true);
   /* 도구 색 (PC 왼쪽 메뉴와 같은 색) — [바탕, 글자·아이콘] */
   U.PHC = { pms: ['#E0F7FA', '#00838F'], rsk: ['#FFF0E0', '#C25E00'], inv: ['#F0EAFF', '#6A3FB5'], cert: ['#FFF6D6', '#8A6400'], vst: ['#E3F6EC', '#1E7A4E'], stat: ['#FFE6F1', '#B0306A'], reg: ['#E8EAFE', '#3949AB'] };
   /* 휴대폰 아래 탭: 할 일(선대) · 승인 · 검색 · 기록(선박만) · 더보기 — 작성·편집은 PC·태블릿에서 */
