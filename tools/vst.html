@@ -479,7 +479,10 @@ function mrg(a, b) { if (a == null) return b; if (b == null) return a;
   if (typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) || Array.isArray(b)) return b;
   if ('u' in a || 'u' in b) return (b.u || 0) > (a.u || 0) ? b : a;
   const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => o[k] = mrg(a[k], b[k])); return o; }
-function mergeRep(a, b) { migr(a); migr(b); const o = mrg(a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); o.cdev = a.cdev || b.cdev; o.lu = Math.max(a.lu || 0, b.lu || 0); return norm(o); }
+/* v94.1: 지적 합칠 때 조치완료일·현장확인일·사진은 어느 쪽에 있든 지키기 (오래된 기기가 덮어써도 사라지지 않게) */
+function keepRes(o, a, b) { const FA = (a && a.fnd) || {}, FB = (b && b.fnd) || {}; Object.keys(o.fnd || {}).forEach(k => { const w = o.fnd[k], x = FA[k], y = FB[k]; if (!w || w.del || !x || !y) return; const l = w === x ? y : x; if (!l || l.del) return; let n = null;
+    ['done', 'ver'].forEach(f => { if (!w[f] && l[f]) { n = n || Object.assign({}, w); n[f] = l[f]; } }); ['cph', 'ph'].forEach(f => { const A0 = (n || w)[f] || [], u = [...new Set([...A0, ...(l[f] || [])])]; if (u.length !== A0.length) { n = n || Object.assign({}, w); n[f] = u; } }); if (n) o.fnd[k] = n; }); return o; }
+function mergeRep(a, b) { migr(a); migr(b); const o = keepRes(mrg(a, b), a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); o.cdev = a.cdev || b.cdev; o.lu = Math.max(a.lu || 0, b.lu || 0); return norm(o); }
 const sig = s => s && s.img && !s.cleared;
 const live = r => !(r.del && r.del.v);
 const itemsOf = (r, k) => PT(r, k).items.filter(it => !it.q || r.h.q);
@@ -506,7 +509,9 @@ const pv = (r, k) => { const v = r.parts[k] && r.parts[k].v; return v && v.date 
 function portsOf(r) { const P = [...new Set(PS(r).map(p => (pv(r, p.k) || {}).port).filter(Boolean).map(x => x.trim()))]; return P.length ? P : (r.h.port ? [r.h.port] : []); }   /* 팀별로 적은 항구 (다르면 모두 표시) */
 const portTxt = r => portsOf(r).map(esc).join(' / ');
 function visitLines(r) { const L = PS(r).map(p => [p.k, pv(r, p.k)]).filter(([, v]) => v); return L.length ? L.map(([k, v]) => `${dot(v.date)}${v.port ? ' ' + esc(v.port) : ''} <b>${TCODE[k]}</b>`) : [`${dot(r.h.date)}${r.h.port ? ' / ' + esc(r.h.port) : ''}`]; }
-const findings = r => Object.entries(r.fnd || {}).filter(([, f]) => f && !f.del).map(([id, f]) => Object.assign({ id }, f)).sort((a, b) => (a.at || 0) - (b.at || 0));
+/* v94.1: NC·결함 번호는 지적에 써 넣지 않고 보여 줄 때만 붙임 — 번호를 써 넣으면서 다른 기기의 완료 내용을 덮어쓰던 문제 */
+const RNO = (r, id, f) => { try { const x = NC['NC_' + r.id + '_' + id]; if (x && ncLive(x)) return x.no; if (f && f.ty === 'DF') { const M = (JSON.parse(localStorage.getItem('sejul_vdef_map') || '{}') || {}).m || {}; return M['VD_' + r.id + '_' + id] || f.rno || ''; } } catch (e) { } return (f && f.rno) || ''; };
+const findings = r => Object.entries(r.fnd || {}).filter(([, f]) => f && !f.del).map(([id, f]) => Object.assign({ id }, f, { rno: RNO(r, id, f) })).sort((a, b) => (a.at || 0) - (b.at || 0));
 function photoIds(r) { const s = new Set(); if (r.kind === 'dp') { Object.values(r.a || {}).forEach(v => (v && v.ph || []).forEach(i => s.add(i))); findings(r).forEach(f => [...(f.ph || []), ...(f.cph || [])].forEach(i => s.add(i))); return s; } if (r.kind === 'sp') { spItems(r).forEach(x => [...(x.ph || []), ...(x.cph || [])].forEach(i => s.add(i))); return s; } Object.values(r.parts || {}).forEach(P => P && [...Object.values(P.items || {}), ...Object.values(P.ar || {})].forEach(x => (x && x.ph || []).forEach(i => s.add(i))));   /* 외항선(S·T 두 파트)도 · 파트가 빠진 보고서도 안전하게 */ findings(r).forEach(f => [...(f.ph || []), ...(f.cph || [])].forEach(i => s.add(i))); return s; }
 function partStat(r, k) { const its = itemsOf(r, k), P = r.parts[k] || (r.parts[k] = { items: {} }), ar = areasOf(r, k), done = its.filter(it => P.items[it.no] && P.items[it.no].r).length + ar.filter(a => ((P.ar || {})[a.n] || {}).r).length; return { n: its.length + ar.length, done, signed: sig(P.sign), name: P.sign && P.sign.name }; }
 /* 같은 항목의 지적사항 사진 = 항목 증빙사진 (한 번만 촬영) */
@@ -525,8 +530,9 @@ function vstSumPut() { try { const t0 = ymd(), by = {};
   Object.values(R).filter(live).forEach(r => { const v = String(r.h.ship || '').trim(); if (!v) return; const b = by[v] = by[v] || { n: 0, last: '', f: false, open: 0, over: 0, draft: 0, O: [] };
     const E = r.ext || {}, er = E.r || {}, xto = er.to && sig(E.a) ? er.to : '', st = repState(r); b.n++; if (!st.done) b.draft++;
     if ((r.h.date || '') > b.last) { b.last = r.h.date || ''; b.f = isF(r); }
-    findings(r).forEach(f => { if (f.done) return; const due = xto && (!f.due || xto > f.due) ? xto : (f.due || ''); b.open++; const ov = !!(due && due < t0); if (ov) b.over++; if (b.O.length < 12) b.O.push([r.id, f.id, String(f.title || f.desc || '').slice(0, 60), due, ov ? 1 : 0]); }); });
+    findings(r).forEach(f => { if (f.done) return; if (isF(r) && (f.ty === 'NC' || f.ty === 'DF')) return;   /* v94: 외항선 NC·결함은 보고서·관리대장에서 따로 셈 */ const due = xto && (!f.due || xto > f.due) ? xto : (f.due || ''); b.open++; const ov = !!(due && due < t0); if (ov) b.over++; if (b.O.length < 12) b.O.push([r.id, f.id, String(f.title || f.desc || '').slice(0, 60), due, ov ? 1 : 0]); }); });
   Object.entries(by).forEach(([v, b]) => { if (!b.last) return; const d = new Date(b.last + 'T00:00:00'); if (isNaN(d)) return; d.setMonth(d.getMonth() + (b.f || isForeign(v) ? 6 : 1)); b.due = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
+  try { Object.values(NC).forEach(x => { if (!ncLive(x) || isDf(x) || ncDom(x) || ncTurn(x) !== 2) return; const v = x.h.ship, i = ncInfo(x), ov = !!(i.due && i.due < t0); const b = by[v] = by[v] || { n: 0, last: '', f: false, open: 0, over: 0, draft: 0, O: [] }; b.open++; if (ov) b.over++; if (b.O.length < 14) b.O.push(['NC:' + x.id, '', `NC ${x.no} — 시정조치${x.v.back ? ' (보완 요청)' : ''}`, i.due || '', ov ? 1 : 0]); }); } catch (e) { }
   localStorage.setItem('sejul_sum_vst', JSON.stringify({ at: Date.now(), off: isOffice(), v: by })); ncRegPut(); vdefPut();
   /* v87: 알림함(승인 대기)용 보고서 요약에서 이 기기에 없는 보고서·삭제된 보고서를 지움 — 지운 보고서가 승인함에 남던 것 */
   try { const P = (k, M, ok) => { const S = JSON.parse(localStorage.getItem(k) || '{}') || {}; let ch = 0; Object.keys(S).forEach(id => { const r = M[id]; if (!r) { delete S[id]; ch = 1; } else if (!ok(r) && S[id] && !S[id].del) { S[id].del = true; ch = 1; } }); if (ch) { localStorage.setItem(k, JSON.stringify(S)); try { window.SJUI && SJUI.inb && SJUI.inb.paint && SJUI.inb.paint(); } catch (e) { } } };
@@ -564,7 +570,7 @@ function ncInfo(x) { const o = ncSrcF(x), f = o ? o.f : null; return { desc: f ?
 const ncDom = x => x && x.h && x.h.src === 'vst' && x.ref && x.ref.rid;   /* v90: 내항선 방선 지적 = NC 번호만, 부적합 보고서는 만들지 않음 (방선 보고서 지적에서 조치·확인) */
 function ncState(x) { if (!ncLive(x)) return ['x', '취소']; const i = ncInfo(x), t0 = ymd();
   if (isDf(x)) { if (x.v.vdate) return ['ok', '종결']; if (i.done) return ['y', '사무실 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '조치 중']; }
-  if (ncDom(x)) { const f = i.src ? i.src.f : {}; if (f.ver) return ['ok', '종결']; if (f.done) return ['y', '현장 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; } if (x.v.vdate) return ['ok', '종결']; if (x.v.cdate) return ['b', '유효성 검증 대기']; if (i.done) return ['y', 'D.P 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; }
+  if (ncDom(x)) { const f = i.src ? i.src.f : {}; if (f.ver) return ['ok', '종결']; if (f.done) return ['y', '현장 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; } if (x.v.vdate) return ['ok', '종결']; if (x.v.cdate) return ['b', '유효성 검증 대기']; if (i.done || x.s.rep) return ['y', 'D.P 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; }
 async function saveN(x) { x.lu = now(); NC[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } }
 let NCBUSY = false;
 async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY = true; let n = 0; const dirty = new Set();
@@ -575,11 +581,11 @@ async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY =
     for (const [id, w] of Object.entries(want)) { let x = NC[id]; const d = w.r.h.date || ymd(), snap = { desc: w.f.desc || '', title: w.f.title || '', due: w.f.due || '' };
       if (!x) { x = normN({ id, kind: 'nc', ty: w.ty || 'nc', ct: t, cdev: DEV, nt: t, no: nextNo(w.ty, w.r.h.ship, d.slice(0, 4)), h: Object.assign({ ship: w.r.h.ship, date: d, src: w.src, by: w.f.by || '', u: t }, snap), ref: { rid: w.r.id, fid: w.fid, k: w.k }, lu: t }); NC[id] = x; await saveN(x); n++; }
       else { let ch = 0; if (x.del && x.del.v && x.del.auto) { x.del = { v: false, u: t }; ch = 1; } if (Object.keys(snap).some(k => (x.h[k] || '') !== snap[k]) || x.h.ship !== w.r.h.ship) { x.h = Object.assign({}, x.h, snap, { ship: w.r.h.ship, u: t }); ch = 1; } if (ch) { await saveN(x); n++; } }
-      const f = w.r.fnd[w.fid]; if (f && f.rno !== x.no) { w.r.fnd[w.fid] = Object.assign({}, f, { rno: x.no, u: Math.max(now(), (f.u || 0) + 1) }); dirty.add(w.r); } }
+    }
     for (const x of Object.values(NC)) { if (!x.ref.rid || want[x.id] || !ncLive(x) || isDf(x)) continue; x.del = { v: true, auto: 1, u: t, why: '지적 삭제 또는 구분 변경' }; await saveN(x); n++; }
     /* 같은 번호가 두 개 (두 기기가 동시에 등록) → 늦게 매긴 쪽에 새 번호 */
     const by = {}; Object.values(NC).forEach(x => { if (x.no) (by[x.no] = by[x.no] || []).push(x); });
-    for (const L of Object.values(by)) { if (L.length < 2) continue; L.sort((a, b) => (a.nt || 0) - (b.nt || 0) || String(a.id).localeCompare(String(b.id))); for (const x of L.slice(1)) { x.no = nextNo(x.ty, x.h.ship, String(x.h.date || ymd()).slice(0, 4)); x.rn = now(); await saveN(x); n++; const o = ncSrcF(x); if (o) { o.r.fnd[x.ref.fid] = Object.assign({}, o.f, { rno: x.no, u: now() }); dirty.add(o.r); } } }
+    for (const L of Object.values(by)) { if (L.length < 2) continue; L.sort((a, b) => (a.nt || 0) - (b.nt || 0) || String(a.id).localeCompare(String(b.id))); for (const x of L.slice(1)) { x.no = nextNo(x.ty, x.h.ship, String(x.h.date || ymd()).slice(0, 4)); x.rn = now(); await saveN(x); n++; } }
     for (const r of dirty) { await save(r, true); n++; }
     n += await vdefNo();
   } catch (e) { console.warn('ncSync', e); } finally { NCBUSY = false; }
@@ -594,11 +600,9 @@ function vdefPut() { try { if (!isOffice() || CEO()) return; const rows = [];
     Object.values(R).filter(r => r && r.h && r.h.ship && isF(r)).forEach(r => { const dead = !live(r); Object.entries(r.fnd || {}).forEach(([fid, f]) => { if (!f) return; const del = dead || f.del || f.ty !== 'DF';
       rows.push({ key: 'VD_' + r.id + '_' + fid, ship: r.h.ship, rid: r.id, fid, date: r.h.date || '', title: f.title || '', desc: f.desc || '', by: f.by || '', due: f.due || '', done: f.done || '', ver: f.ver || '', del: del ? 1 : 0 }); }); });
     const js = JSON.stringify(rows); if (LS_GET('sejul_vdef_h') !== js.length + ':' + rows.length || !LS_GET('sejul_vdef')) { localStorage.setItem('sejul_vdef', JSON.stringify({ at: Date.now(), rows })); localStorage.setItem('sejul_vdef_h', js.length + ':' + rows.length); } } catch (e) { console.warn('vdef', e); } }
-async function vdefNo() { if (!isOffice() || CEO()) return 0; let M = {}; try { M = (JSON.parse(LS_GET('sejul_vdef_map') || '{}') || {}).m || {}; } catch (e) { } let n = 0;
-  for (const r of Object.values(R)) { if (!r || !r.h || !isF(r) || !live(r)) continue; let ch = false; for (const [fid, f] of Object.entries(r.fnd || {})) { if (!f || f.del || f.ty !== 'DF') continue; const no = M['VD_' + r.id + '_' + fid]; if (no && f.rno !== no) { r.fnd[fid] = Object.assign({}, f, { rno: no, u: Math.max(now(), (f.u || 0) + 1) }); ch = true; } } if (ch) { await save(r, true); n++; } }
-  return n; }
+async function vdefNo() { return 0; }   /* v94.1: 지적에 번호·완료를 써 넣지 않음 (보여 줄 때만) */
 /* 관리대장 도구용 목록 (sejul_reg_nc) */
-function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = ncInfo(x), st = ncState(x); return { id: x.id, ship: x.h.ship || '', no: x.no || '', date: x.h.date || '', src: x.h.src || '', t: (i.title || i.desc || '').replace(/\s+/g, ' ').slice(0, 120), due: i.due || '', done: i.done || '', cls: x.h.cls || '', st: st[0], stt: st[1], vdate: ncDom(x) ? ((i.src && i.src.f.ver) || '') : (x.v.vdate || ''), cdate: x.v.cdate || '', rep: ncDom(x) ? 1 : 0, rid: x.ref.rid || '', fid: x.ref.fid || '', go: ncDom(x) ? `#/r/${x.ref.rid}/F` : `#/n/${x.id}`, ty: isDf(x) ? 'df' : 'nc', eq: x.h.eq || '', sev: x.h.sev || '', ph: ((x.s.ph || []).length + ((i.src && i.src.f.cph) || []).length) || 0 }; }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
+function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = ncInfo(x), st = ncState(x); return { id: x.id, ship: x.h.ship || '', no: x.no || '', date: x.h.date || '', src: x.h.src || '', t: (i.title || i.desc || '').replace(/\s+/g, ' ').slice(0, 120), due: i.due || '', done: i.done || '', cls: x.h.cls || '', st: st[0], stt: st[1], vdate: ncDom(x) ? ((i.src && i.src.f.ver) || '') : (x.v.vdate || ''), cdate: x.v.cdate || '', rep: ncDom(x) ? 1 : 0, rid: x.ref.rid || '', fid: x.ref.fid || '', go: ncDom(x) ? `#/r/${x.ref.rid}/F` : `#/n/${x.id}`, ty: isDf(x) ? 'df' : 'nc', who: st[0] === 'ok' || st[0] === 'x' ? '' : ncDom(x) ? ((i.src && i.src.f.done) ? 'off' : 'ship') : ({ 2: 'ship', 3: 'off', 4: 'off' })[ncTurn(x)] || '', back: x.v.back ? 1 : 0, eq: x.h.eq || '', sev: x.h.sev || '', ph: ((x.s.ph || []).length + ((i.src && i.src.f.cph) || []).length) || 0 }; }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
     localStorage.setItem('sejul_reg_nc', JSON.stringify({ at: Date.now(), off: isOffice(), rows: rows.filter(r => r.ty !== 'df') })); localStorage.setItem('sejul_reg_vdf', JSON.stringify({ at: Date.now(), off: isOffice(), rows: rows.filter(r => r.ty === 'df') })); } catch (e) { console.warn('ncReg', e); } }
 
 /* NC 화면 (#/n/<id> · #/n/new) */
@@ -630,7 +634,8 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHIP(), live0 = ncL
       <label class="f">유효성 검증 내용 <span class="en">Effectiveness verification</span></label>${ta('v.vc', x.v.vc, off && CAN('dpa'))}
       <div class="ncg"><div><label class="f">검증자 <span class="en">Person in verification</span></label>${inp('v.by', x.v.by, off && CAN('dpa'))}</div><div></div></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">유효성 검증 기간 중 같은 부적합이 다시 생기면 무효 — 직접·근본 원인을 다시 찾고 시정조치를 다시 세웁니다. 확인·검증은 D.P.A·관리자 계정만 입력합니다.</p></div>
-    <div class="ncbar"><span id="ncsv" class="muted">${live0 ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span>${off && !srcO && live0 ? '<button class="btn s r" id="ncdel">NC 취소</button>' : ''}<a class="btn s" href="../tools/reg.html?t=nc">📒 NC 관리대장</a></div></main>`;
+    <div class="ncbar"><span id="ncsv" class="muted">${live0 ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span>${off && !srcO && live0 ? '<button class="btn s r" id="ncdel">NC 취소</button>' : ''}<button class="btn s" id="ncPr">🖨 보고서 출력</button><a class="btn s" href="../tools/reg.html?t=nc">📒 NC 관리대장</a></div></main>`;
+  { const pb = $('#ncPr'); if (pb) pb.onclick = () => viewNcPrint(NC[x.id]); }
   const put = () => { clearTimeout(NCT); NCT = setTimeout(async () => { const t = now(), y = NC[x.id]; if (!y) return; const sec = { h: Object.assign({}, y.h), s: Object.assign({}, y.s), v: Object.assign({}, y.v) };
       $$('[data-nc]').forEach(el => { if (el.disabled) return; const [a, k] = el.dataset.nc.split('.'); sec[a][k] = el.value.trim(); });
       $$('[data-ncseg]').forEach(g => { const b = g.querySelector('button.on'); if (!b || b.disabled) return; const [a, k] = g.dataset.ncseg.split('.'); sec[a][k] = b.dataset.v; });
@@ -728,6 +733,120 @@ function newDfView() { if (CEO()) { toast('대표이사 계정은 보기만 합�
     const x = normN({ id: uid(shp ? 'DFS' : 'DFM'), kind: 'nc', ty: 'df', cby: shp ? 'ship' : 'office', ct: t, cdev: DEV, nt: t, no: dfNext(ship, d.slice(0, 4)), h: { ship, date: d, src: $('#nnC').value, by: $('#nnB').value.trim(), eq: $('#nnE').value.trim(), sev: $('#nnV').value, desc, due: $('#nnU').value, u: t }, lu: t });
     await saveN(x); toast('등록했습니다 — ' + x.no, 3000); go('#/n/' + x.id); }; }
 
+/* ===================== v94.1 지적 완료 복구 — 서버에 남은 모든 기기의 사본을 다시 읽어, 지적의 조치완료일·현장확인일·조치 사진을 되살림 ===================== */
+async function viewFix() { if (!isOffice() || CEO()) { toast('사무실 계정에서 합니다', 3000); return go('#/'); }
+  const C = window.SJCLOUD; $('#app').innerHTML = header('🛟 지적 완료 복구', '서버의 모든 기기 사본에서 되살림', '#/') + `<main class="ncv"><div class="card">
+    <p style="margin-top:0">각 기기(선박 PC·폰, 감독 폰·PC)가 서버에 올려 둔 방선 보고서 사본을 모두 읽어서, <b>어느 사본에든 남아 있는 조치완료일·현장확인일·조치 사진</b>을 이 기기의 보고서에 다시 넣습니다. 지운 지적은 되살리지 않습니다.</p>
+    <label class="f">선박</label><select class="i" id="fxS"><option value="">전체 선박</option>${VES().map(v => `<option>${esc(v)}</option>`).join('')}</select>
+    <button class="btn p w" id="fxGo" style="margin-top:12px">🛟 복구 시작</button><div id="fxOut" style="margin-top:12px"></div></div></main>`;
+  $('#fxGo').onclick = async () => { const out = $('#fxOut'), ship = $('#fxS').value, b = $('#fxGo'); if (!C || !C.rpc || !navigator.onLine) return toast('서버에 연결되지 않았습니다', 3000); b.disabled = true;
+    try { const L = ((await C.rpc('sj_list', { p_tool: 'vst' })) || []).filter(f => /^VST_/.test(f.name || '')), mine = Object.values(R).filter(r => !ship || r.h.ship === ship).map(r => r.id), want = L.filter(f => mine.some(id => f.name.startsWith('VST_' + id + '_')));
+      const res = {}; let k = 0;
+      for (const f of want) { k++; out.innerHTML = `<div class="muted">서버 사본 읽는 중… ${k} / ${want.length}</div>`;
+        let o = null; try { const b64 = await C.rpc('sj_get', { p_tool: 'vst', p_name: f.name }); if (b64) o = JSON.parse(await C.ungz(b64)); } catch (e) { console.warn('fix', f.name, e); } if (!o || !o.rep || !R[o.rep.id]) continue;
+        const r = R[o.rep.id], z = res[r.id] = res[r.id] || { r, n: 0, files: 0, items: [] }; z.files++;
+        Object.entries(o.rep.fnd || {}).forEach(([fid, g]) => { const a = r.fnd[fid]; if (!a || a.del || !g || g.del) return; const n = Object.assign({}, a); let ch = [];
+          if (!n.done && g.done) { n.done = g.done; ch.push('조치완료일 ' + g.done); } if (!n.ver && g.ver) { n.ver = g.ver; ch.push('현장확인일 ' + g.ver); }
+          const cph = [...new Set([...(n.cph || []), ...(g.cph || [])])]; if (cph.length > (n.cph || []).length) { ch.push('조치 사진 ' + (cph.length - (n.cph || []).length) + '장'); n.cph = cph; }
+          if (ch.length) { n.u = Math.max(now(), (a.u || 0) + 1); r.fnd[fid] = n; z.n++; z.items.push(`지적 — ${String(a.desc || a.title || '').slice(0, 40)}: ${ch.join(', ')}`); } }); }
+      const rows = Object.values(res); for (const z of rows) if (z.n) await save(z.r, true);
+      const fixed = rows.filter(z => z.n);
+      out.innerHTML = `<div class="${fixed.length ? 'ok' : 'muted'}" style="font-weight:800;margin-bottom:8px">${fixed.length ? `✅ 보고서 ${fixed.length}개 · 지적 ${fixed.reduce((s, z) => s + z.n, 0)}건 복구했습니다` : '되살릴 내용을 찾지 못했습니다 (서버 사본에도 완료 내용이 없음)'}</div>
+        <div class="muted" style="font-size:12.5px;margin-bottom:6px">읽은 서버 사본 ${want.length}개 · 보고서 ${rows.length}개</div>
+        ${fixed.map(z => `<div class="card" style="padding:10px;margin:6px 0"><b>${esc(z.r.h.ship)} · ${dot(z.r.h.date)}</b> <span class="muted">(사본 ${z.files}개)</span><div style="font-size:13px;margin-top:4px">${z.items.map(esc).join('<br>')}</div><a class="btn s" href="#/r/${z.r.id}/F" style="margin-top:6px">지적 보기 ›</a></div>`).join('')}
+        ${fixed.length ? '<p class="muted" style="font-size:12.5px">복구한 내용은 다음 동기화 때 서버와 다른 기기로 전달됩니다 — 위 오른쪽 [동기화]를 눌러 주세요.</p>' : ''}`;
+      if (fixed.length) { try { C.onSave && C.onSave(500); } catch (e) { } } } catch (e) { out.innerHTML = `<div class="issues">복구 중 오류: ${esc(e.message || e)}</div>`; }
+    b.disabled = false; }; }
+/* ===================== v94 NC 보고서 출력 (NON-CONFORMITY CORRECTIVE ACTION REPORT) — 하단 서식번호 없음, 내항·외항 공통 ===================== */
+function docNC(x) { const i = ncInfo(x), e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = v => v ? String(v).replace(/-/g, '.') + '.' : '', cb = (on, t) => `<span class="cbx">${on ? '■' : '□'}</span> ${t}`;
+  const rc = (() => { try { return JSON.parse(x.s.rc || '{}'); } catch (er) { return {}; } })(), src = x.h.src, cir = ['int', 'vst', 'vstF', 'dpa', 'self', 'oth'].includes(src) ? 'int' : src === 'ext' ? 'ext' : src;
+  const sg = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
+  const R = (l, v, cls) => `<tr><th>${l}</th><td colspan="3" class="${cls || ''}">${v}</td></tr>`;
+  return `<div class="doc ncdoc"><div class="pg">
+    <h1>NON-CONFORMITY CORRECTIVE ACTION REPORT</h1><div class="ncno">NC No. <b>${e(x.no)}</b></div>
+    <table class="nct"><colgroup><col style="width:24%"><col style="width:26%"><col style="width:24%"><col style="width:26%"></colgroup>
+      <tr><th>Team / Ship</th><td>${e(x.h.ship)}</td><th>Reported Date</th><td>${d2(x.h.date)}</td></tr>
+      <tr><th>NC Identified By</th><td>${e(x.h.by)}</td><th>NC Identified Date</th><td>${d2(x.h.date)}</td></tr>
+      ${R('Non-conformity contents', (i.title ? '<b>' + e(i.title) + '</b><br>' : '') + nl(i.desc), 'tall')}
+      ${R('Agreed Corrective action', nl(x.h.agreed), 'mid')}
+      ${R('Immediate Cause', nl(x.s.ic), 'mid')}
+      ${R('Root Cause', NCRC.map(([k, l]) => `<div>${cb(rc[k], l)}</div>`).join('') + `<div>${cb(!!x.s.rco, 'Others: ' + e(x.s.rco))}</div>`)}
+      <tr><th>Ship's P.I.C<br><small>Rank / Name / Sign</small></th><td>${e(x.s.pic || (x.s.sig && 'Master / ' + x.s.sig.name) || '')} ${sg(x.s.sig)}</td><th>Target date for<br>corrective action</th><td>${d2(i.due)}</td></tr>
+      ${R('Circumstances of Identification', [['int', 'Internal'], ['ext', 'External'], ['sire', 'SIRE / CDI'], ['psc', 'PSC / FSC']].map(([k, l]) => cb(cir === k, l)).join(' &nbsp; '))}
+      ${R('Relevant References', nl(x.h.refs))}
+      ${R('Classification', cb(x.h.cls === 'major', 'Major NC') + ' &nbsp; ' + cb(x.h.cls !== 'major', 'Minor NC'))}
+      ${R('Contents of Corrective Action', nl(x.s.ca), 'mid')}
+      ${R('Contents of Preventive Action', nl(x.s.pa), 'mid')}
+      <tr><th>Ship's P.I.C</th><td>${e(x.s.pic || (x.s.sig ? 'Master / ' + x.s.sig.name : ''))}</td><th>Actual Completion Date</th><td>${d2(x.s.done || i.done)}</td></tr>
+      <tr><th>Designated Person<br><small>Name / Sign</small></th><td>${e(x.v.dp)}</td><th>Completion Date</th><td>${d2(x.v.cdate)}</td></tr>
+      ${R('Target date for Effectiveness Verification', d2(x.v.vt))}
+      ${R('Effectiveness Verification Contents', nl(x.v.vc), 'mid')}
+      <tr><th>Verification Date</th><td>${d2(x.v.vdate)}</td><th>Person in Verification<br><small>Name / Sign</small></th><td>${e(x.v.by)}</td></tr>
+    </table>
+    <div class="ncflow"><b>NC process</b>: Identify NC → Make out NC Report → Set target date → Assignment of responsible person → Implement → Review → Closure → Set target date for effectiveness verification → Verify effectiveness → Close finally.<br>
+    If the same non-conformity recurs during the effectiveness verification period, the corrective action is regarded as invalid — the immediate and root causes shall be re-identified and the corrective action re-established.</div>
+    <div class="ncfoot">ISM CODE / SEJUL SHIP MANAGEMENT CO., LTD.</div></div></div>
+    <style>.ncdoc h1{font-size:15pt;font-style:italic;text-align:center;margin:0 0 4px;letter-spacing:.3px}.ncdoc .ncno{text-align:right;font-size:10pt;margin-bottom:6px}.nct{width:100%;border-collapse:collapse;font-size:9.5pt}.nct th,.nct td{border:1px solid #000;padding:4px 6px;vertical-align:middle;text-align:left}.nct th{font-family:'Arial Narrow',Arial,sans-serif;font-style:italic;font-weight:600;background:#F2F2F2}.nct th small{font-weight:400}
+    .nct td.tall{height:30mm;vertical-align:top}.nct td.mid{height:16mm;vertical-align:top}.cbx{font-size:10pt}.ncsgi{max-height:12mm;max-width:40mm;vertical-align:middle;margin-left:6px}.ncflow{font-size:8.5pt;margin-top:8px;border:1px solid #000;padding:5px 7px;line-height:1.4}.ncfoot{position:absolute;left:12mm;right:12mm;bottom:8mm;text-align:center;font-size:8.5pt;border-top:1px solid #000;padding-top:3px}</style>`; }
+function viewNcPrint(x) { const back = '#/n/' + x.id; document.title = `${x.h.ship}_NC_${x.no}_${x.h.date || ''}`.replace(/\s+/g, '_');
+  const P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}" id="npBk">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button></div><div id="pvw">${docNC(x)}</div>`;
+  $('#app').style.display = 'none'; P.style.display = 'block'; window.scrollTo(0, 0);
+  const fit = () => { const pv = $('#pvw'), d = pv && pv.querySelector('.doc'); if (!d) return; const w = P.clientWidth, k = Math.min(1, (w - 16) / 794); d.style.width = '794px'; d.style.transformOrigin = '0 0'; d.style.transform = k < 1 ? `scale(${k})` : ''; d.style.marginLeft = Math.max(0, (w - 794 * k) / 2) + 'px'; pv.style.height = (d.offsetHeight * k + 52) + 'px'; pv.style.overflow = 'hidden'; };
+  fit(); addEventListener('resize', fit);
+  $('#prB').onclick = () => window.print();
+  $('#npBk').onclick = ev => { ev.preventDefault(); P.style.display = 'none'; P.innerHTML = ''; $('#app').style.display = ''; document.title = 'SEJUL'; render(); }; }
+
+/* ===================== v94 NC 스마트폰 — 차례 4장 (① 사무실 발행 → ② 본선 원인·시정조치 + 선장 서명 → ③ D.P 확인 → ④ 유효성 검증·종결) ===================== */
+function ncTurn(x) { if (!ncLive(x)) return 0; if (x.v.vdate) return 5; if (x.v.cdate) return 4; if (x.s.rep) return 3; return 2; }
+const NCT_L = { 2: ['② 본선 원인·시정조치', 'ship'], 3: ['③ D.P 확인', 'off'], 4: ['④ 유효성 검증·종결', 'off'], 5: ['종결', ''] };
+function viewNcFlow(x) { const off = isOffice() && !CEO(), shp = SHIP(), dpa = off && CAN('dpa'), i = ncInfo(x), tn = ncTurn(x), e = v => esc(v || ''), st = ncState(x), srcO = i.src;
+  const rc = (() => { try { return JSON.parse(x.s.rc || '{}'); } catch (er) { return {}; } })();
+  const sum = (t, b, on) => `<details class="card ncfl ${on ? 'on' : ''}" ${on ? 'open' : ''}><summary class="nch">${t}</summary>${b}</details>`;
+  const ro = (l, v) => v ? `<div class="ncro"><span>${l}</span><b>${e(v).replace(/\n/g, '<br>')}</b></div>` : '';
+  const sig = g => g && g.img ? `<div class="ncsg"><img src="${g.img}" alt=""><small>${e(g.name)} · ${e(String(g.at ? new Date(g.at).toISOString().slice(0, 10) : ''))}</small></div>` : '';
+  const c1 = ro('출처', (NCSRC[x.h.src] || [x.h.src])[0]) + ro('지적일', dot(x.h.date)) + ro('지적자', x.h.by) + ro('부적합 내용', (i.title ? i.title + '\n' : '') + i.desc) + ro('시정조치 기한', dot(i.due)) + ro('근거', x.h.refs);
+  const can2 = tn === 2 && (shp || off) && !CEO();
+  const c2 = can2 ? `${x.v.back ? `<div class="issues">↩ 보완 요청: ${e(x.v.back)}</div>` : ''}
+      <label class="f">직접 원인 <span class="en">Immediate cause</span></label><textarea class="i" data-nc="s.ic">${e(x.s.ic)}</textarea>
+      <label class="f">근본 원인 <span class="en">Root cause</span> <span class="muted">(해당하는 것 모두)</span></label><div class="ncrc ph">${NCRC.map(([k, l]) => `<label><input type="checkbox" data-ncrc="${k}" ${rc[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      <label class="f">시정조치 <span class="en">Corrective action</span></label><textarea class="i" data-nc="s.ca" placeholder="이미 실시한 조치">${e(x.s.ca)}</textarea>
+      <label class="f">예방조치 <span class="en">Preventive action</span></label><textarea class="i" data-nc="s.pa" placeholder="앞으로 할 조치">${e(x.s.pa)}</textarea>
+      <label class="f">조치 사진</label>${photoBox(x, true)}
+      <div class="ncg"><div><label class="f">본선 담당</label><input class="i" data-nc="s.pic" value="${e(x.s.pic)}"></div><div><label class="f">조치 완료일</label><input class="i" type="date" data-nc="s.done" value="${e(x.s.done || i.done)}"></div></div>
+      <label class="f">선장 서명 <span class="en">Master</span></label><div id="ncSig">${sig(x.s.sig) || '<span class="muted">미서명</span>'}</div><button type="button" class="btn s" id="ncSg">✍ 선장 서명</button>
+      <button class="btn p w" id="ncRep" style="margin-top:12px">📤 회사로 보고</button>`
+    : ro('직접 원인', x.s.ic) + ro('근본 원인', NCRC.filter(([k]) => rc[k]).map(a => a[1]).join('\n') + (x.s.rco ? '\n' + x.s.rco : '')) + ro('시정조치', x.s.ca) + ro('예방조치', x.s.pa) + ro('조치 완료일', dot(x.s.done || i.done)) + ro('본선 담당', x.s.pic) + ((x.s.ph || []).length ? photoBox(x, false) : '') + sig(x.s.sig) + (tn === 2 ? '<p class="muted">🚢 본선 입력 대기</p>' : '');
+  const c3 = tn === 3 && dpa ? `<div class="ncg"><div><label class="f">D.P 확인자</label><input class="i" data-nc="v.dp" value="${e(x.v.dp || myName())}"></div><div><label class="f">확인일</label><input class="i" type="date" id="ncCd" value="${ymd()}"></div></div>
+      <div class="row" style="margin-top:12px;gap:8px"><button class="btn" id="ncBack">↩ 보완 요청</button><span class="sp"></span><button class="btn p" id="ncCf">✅ 확인</button></div>`
+    : ro('D.P 확인자', x.v.dp) + ro('확인일', dot(x.v.cdate)) + (tn === 3 ? `<p class="muted">🏢 ${dpa ? '' : 'D.P.A·관리자 '}확인 대기</p>` : '');
+  const c4 = tn === 4 && dpa ? `<div class="ncg"><div><label class="f">검증 목표일</label><input class="i" type="date" data-nc="v.vt" value="${e(x.v.vt)}"></div><div><label class="f">검증자</label><input class="i" data-nc="v.by" value="${e(x.v.by || myName())}"></div></div>
+      <label class="f">유효성 검증 내용</label><textarea class="i" data-nc="v.vc">${e(x.v.vc)}</textarea>
+      <button class="btn p w" id="ncCl" style="margin-top:12px">🏁 유효성 검증 완료 — 종결</button>`
+    : ro('유효성 검증 내용', x.v.vc) + ro('검증자', x.v.by) + ro('검증일', dot(x.v.vdate)) + (tn === 4 ? `<p class="muted">🏢 ${dpa ? '' : 'D.P.A·관리자 '}검증 대기</p>` : '');
+  $('#app').innerHTML = header(`📌 ${e(x.no)}`, `부적합(NC) · <span class="ncst ${st[0]}">${st[1]}</span>`, '../tools/reg.html?t=nc') + `<main id="pm" class="ncv">
+    ${tn === 0 ? `<div class="issues">이 NC는 취소되었습니다</div>` : ''}
+    <div class="ncturn">${[2, 3, 4].map(k => `<span class="${tn === k ? 'on' : tn > k ? 'ok' : ''}">${NCT_L[k][0]}</span>`).join('')}</div>
+    ${sum('① 사무실 발행 <span class="en">Issued</span>', c1, false)}
+    ${sum('② 본선 원인·시정조치 <span class="en">Ship</span>', c2, tn === 2)}
+    ${sum('③ D.P 확인 <span class="en">D.P confirmation</span>', c3, tn === 3)}
+    ${sum('④ 유효성 검증·종결 <span class="en">Verification</span>', c4, tn === 4 || tn === 5)}
+    ${srcO ? `<a class="btn s" href="#/r/${srcO.r.id}/F" style="margin-top:6px">🔗 감독 방선 ${dot(srcO.r.h.date)} · 지적</a>` : ''}
+    <div class="ncbar"><span id="ncsv" class="muted">${can2 || (dpa && (tn === 3 || tn === 4)) ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span><button class="btn s" id="ncPr">🖨 출력</button></div></main>`;
+  { const pb = $('#ncPr'); if (pb) pb.onclick = () => viewNcPrint(NC[x.id]); }
+  autoSaveN(x); if ((x.s.ph || []).length || can2) photoBind(x, can2);
+  $$('[data-ncrc]').forEach(cb => cb.onchange = async () => { const y = NC[x.id], o = {}; $$('[data-ncrc]').forEach(b => { if (b.checked) o[b.dataset.ncrc] = 1; }); y.s = Object.assign({}, y.s, { rc: JSON.stringify(o), u: now() }); await saveN(y); });
+  const q = id => $('#' + id), upd = async (fn, msg) => { await new Promise(r => setTimeout(r, 800)); const y = NC[x.id]; fn(y); await saveN(y); toast(msg, 3000); viewNcFlow(y); };
+  if (q('ncSg')) q('ncSg').onclick = () => signPad('선장 서명 Master', (x.s.sig || {}).name || '', async g => { const y = NC[x.id]; y.s = Object.assign({}, y.s, { sig: g, u: now() }); await saveN(y); q('ncSig').innerHTML = sig(g); });
+  if (q('ncRep')) q('ncRep').onclick = () => { const y = NC[x.id], ca = ($('[data-nc="s.ca"]') || {}).value || ''; if (!ca.trim()) return toast('시정조치 내용을 적어 주세요'); if (!(y.s.sig && y.s.sig.img)) return toast('선장 서명을 해 주세요');
+    upd(z => { z.s = Object.assign({}, z.s, { rep: ymd(), done: z.s.done || ymd(), u: now() }); z.v = Object.assign({}, z.v, { back: '', u: now() }); }, '회사로 보고했습니다 — D.P 확인을 기다립니다'); };
+  if (q('ncBack')) q('ncBack').onclick = () => { const m = prompt('보완 요청 내용 (본선에 전달)'); if (m == null) return; upd(z => { z.s = Object.assign({}, z.s, { rep: '', u: now() }); z.v = Object.assign({}, z.v, { back: m.trim() || '보완 요청', u: now() }); }, '본선에 보완 요청했습니다'); };
+  if (q('ncCf')) q('ncCf').onclick = () => { const dt = ($('[id="ncCd"]') || {}).value || ymd(); upd(z => { z.v = Object.assign({}, z.v, { cdate: dt, dp: z.v.dp || myName(), u: now() }); }, 'D.P 확인했습니다 — 유효성 검증 차례'); };
+  if (q('ncCl')) q('ncCl').onclick = () => ask('유효성 검증을 마치고 이 NC를 종결할까요?', () => upd(z => { z.v = Object.assign({}, z.v, { vdate: ymd(), by: z.v.by || myName(), u: now() }); }, '종결했습니다'), '종결');
+  paintSync(); }
+document.head.insertAdjacentHTML('beforeend', `<style>.ncturn{display:flex;gap:4px;margin:0 0 10px;overflow-x:auto}.ncturn span{flex:0 0 auto;white-space:nowrap;text-align:center;font-size:12.5px;font-weight:800;padding:7px 8px;border-radius:999px;background:#EEF1F5;color:#5B6578}.ncturn span.on{background:#FFF3C4;color:#7A5A00}.ncturn span.ok{background:#E3F6EA;color:#1E7A43}
+details.ncfl>summary{list-style:none;cursor:pointer}details.ncfl>summary::-webkit-details-marker{display:none}details.ncfl.on{border:2px solid #F0C64B}.ncro{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px dashed #E3E8EF}.ncro span{font-size:12.5px;color:#5B6578}.ncro b{font-weight:600;font-size:14.5px}
+.ncsg{margin:6px 0}.ncsg img{max-height:56px;max-width:200px;display:block}.ncsg small{color:#5B6578}.ncrc.ph label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;padding:5px 0}</style>`);
+
 document.head.insertAdjacentHTML('beforeend', `<style>.ncv .nch{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ncv .nch .en{font-weight:400;font-size:12px;color:var(--mut)}.ncv .nch .btn{margin-left:auto}.ncv .ncg{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:600px){.ncv .ncg{grid-template-columns:1fr}}.ncv .ncbox{border:1px solid #DDE3EC;border-radius:10px;padding:10px 12px;background:#F7F9FC;font-size:15px;line-height:1.5}.ncv .ncrc{display:grid;gap:6px;font-size:14px}.ncv .ncrc label{display:flex;gap:8px;align-items:flex-start}.ncv .ncrc .oth{align-items:center}.ncv .ncrc .oth .i{flex:1}.ncv .ncbar{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:4px}.ncv .ncbar .sp{flex:1}.ncst{font-weight:700;border-radius:8px;padding:1px 7px;font-size:12px}.ncst.r{background:#FDECEC;color:#C62828}.ncst.y{background:#FFF6D6;color:#8A6400}.ncst.b{background:#E8F0FB;color:#1F64B8}.ncst.ok{background:#E3F6EC;color:#1E7A4E}.ncst.n{background:#EEF1F6;color:#4A5568}.ncst.x{background:#EEF1F6;color:#9AA3B5;text-decoration:line-through}.chip.ncl{cursor:pointer;background:#FDECEC;color:#B42318}</style>`);
 
 
@@ -801,7 +920,8 @@ function header(title, sub, back, home) { const P = home ? homePills() : '';
     <div class="tt"><b>${title}</b><small>${sub || ''}</small></div>${UI && UI.topSync ? `<span class="sjt-gap"></span><span class="sjt-sw">${UI.topSync()}</span>` : `<button class="ib" id="syncB" title="서버 동기화"><span class="sd" id="sdot"></span><span id="stxt" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></button>`}</header>`; }
 
 function render() { countPub(); vstSumPut(); const r = route(); if (!['p', 'x', 'y'].includes(r.v)) document.title = '감독 방선 보고서 SMM-3C-01F | Sejul Ship Management'; $('#print').style.display = 'none'; $('#app').style.display = ''; $('#app').onclick = null;
-  if (r.v === 'n') { if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x)) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); } catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (SHIP() && phoneNow()) return viewSimple(x); return viewNc(x); } }
+  if (r.v === 'fix') return viewFix();
+  if (r.v === 'n') { if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x)) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); } catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (phoneNow()) return viewNcFlow(x); return viewNc(x); } }
   if (r.v === 'r' && rep(r.id)) return viewRep(rep(r.id), r.tab);
   if (r.v === 'p' && rep(r.id)) return viewPrint(rep(r.id));
   if (r.v === 's' && xrec(r.id)) return CEO() ? viewPrint(xrec(r.id), 'x') : viewSp(xrec(r.id));
@@ -1296,7 +1416,8 @@ function myTodo() { const out = [], t0 = ymd(), mp = myPart(), ms = myShip(), md
     if (!SHIP() && ['TST', 'ALL'].includes(teamCode())) { const cm = ymd().slice(0, 7), miss = VES().filter(v => !isForeign(v) && !Object.values(XS).some(x => live(x) && x.h.ship === v && (x.h.date || '').startsWith(cm)));
       if (miss.length && +ymd().slice(8) >= 20) out.push(['🗓', `이달 공무 특별점검 미작성 ${miss.length}척`, miss.join(' · '), 'sp']); } }
   return out; }
-function todoHTML() { const L = myTodo(); if (!L.length) return '';
+function todoHTML() { const fx = isOffice() && !CEO() ? `<a class="btn s" href="#/fix" style="margin:0 0 10px">🛟 지적 완료 복구 (서버 사본에서)</a>` : ''; return fx + todoHTML0(); }
+function todoHTML0() { const L = myTodo(); if (!L.length) return '';
   return `<div class="card todo"><div class="row" style="gap:8px;margin-bottom:2px"><h3 style="margin:0">📌 내 할 일</h3><span class="chip warn">${L.length}</span></div>
     ${L.slice(0, S.todoAll ? 99 : 6).map(([ic, t, sub, go2, cls]) => `<div class="tl" data-todo="${esc(go2)}"><span style="font-size:18px">${ic}</span><b style="${cls === 'err' ? 'color:var(--err)' : ''}">${esc(t)}${sub ? `<br><small>${esc(sub)}</small>` : ''}</b><span style="color:var(--mut);font-size:20px">›</span></div>`).join('')}
     ${L.length > 6 && !S.todoAll ? `<button class="btn s w" data-todoall="1" style="margin-top:6px">${L.length - 6}건 더 보기</button>` : ''}</div>`; }
@@ -1703,7 +1824,7 @@ function findView(r) { const verOk = !SHIP() && !CEO(), F = findings(r), m = $('
     <div style="margin-top:8px;white-space:pre-wrap;font-weight:600">${esc(f.desc || '(내용 없음)')}</div>
     <div class="muted" style="font-size:13px;margin-top:2px">조치기한 ${f.due ? dot(f.due) : '—'}${!f.done && f.due && f.due < t0 ? ' · <b style="color:var(--err)">기한 지남</b>' : ''}${f.by ? ' · ' + esc(f.by) : ''}</div>
     <div class="spg"><div class="spb"><div class="sph">지적 사진<small>Photo of finding</small></div><div class="th">${(f.ph || []).map(id => thumb(id, false)).join('') || '<span class="muted" style="font-size:13px">사진 없음</span>'}</div></div>
-      <div class="spb r"><div class="sph">시정조치 결과<small>조치 후 입력 · Result</small></div><div class="th">${(f.cph || []).map(id => thumb(id, !CEO())).join('') || '<span class="muted" style="font-size:13px">조치 완료 사진</span>'}</div>
+      ${isF(r) && (f.ty === 'NC' || f.ty === 'DF') ? rbox(r, f) : ''}<div class="spb r" ${isF(r) && (f.ty === 'NC' || f.ty === 'DF') ? 'hidden' : ''}><div class="sph">시정조치 결과<small>조치 후 입력 · Result</small></div><div class="th">${(f.cph || []).map(id => thumb(id, !CEO())).join('') || '<span class="muted" style="font-size:13px">조치 완료 사진</span>'}</div>
         ${CEO() ? '' : '<div class="act"><button class="btn s" data-a="cam">📷 촬영</button><button class="btn s" data-a="alb">🖼 앨범</button></div>'}
         <label class="f" style="font-size:13px">조치완료일 Done</label><input class="i" type="date" data-k="done" value="${esc(f.done || '')}" ${CEO() ? 'disabled' : ''}><label class="f" style="font-size:13px">현장확인일 Verified <span class="muted" style="font-weight:400">— 감독이 현장에서 확인</span></label>${!verOk ? `<div style="font-weight:700;padding:4px 2px">${f.ver ? dot(f.ver) : f.done ? '— 감독 확인 전' : '— 조치 완료 후 감독이 확인'}</div>` : `<input class="i" type="date" data-k="ver" value="${esc(f.ver || '')}" ${f.done || f.ver ? '' : 'disabled title="본선이 조치완료일을 넣은 뒤 입력합니다"'}>${f.done || f.ver ? '' : '<div class="muted" style="font-size:12px;margin-top:3px">본선 조치완료일 입력 후 입력할 수 있습니다</div>'}`}</div></div></div>`;
   const sec = (t, n, cls) => `<div class="row" style="margin:16px 0 8px;gap:8px"><h3 style="margin:0">${t}</h3><span class="chip ${cls}">${n}</span></div>`;
@@ -1950,7 +2071,7 @@ window.SJ_TOPSYNC = async () => { const C = window.SJCLOUD; if (!C || !C.sync ||
 async function syncNow() { const C = window.SJCLOUD; if (!C || !C.sync || !C.A) return toast('서버 동기화를 쓸 수 없는 상태입니다 — 앱 홈 › 설정에서 기기를 등록하세요', 4000); paintSync(); const n = await (C.syncWait ? C.syncWait(C.A) : C.sync(C.A, false)); paintSync(); toast(C.state.err ? '동기화 오류: ' + C.state.err : n ? `받은 변경 ${n}건` : '최신 상태입니다 — 다른 기기에서 방금 고친 내용은 잠시 뒤 자동으로 받습니다', 3500);
   if (!n && !C.state.err) [6000, 15000, 30000].forEach(d => setTimeout(() => { if (document.visibilityState === 'visible') C.sync(C.A).then(k => { paintSync(); if (k) toast(`받은 변경 ${k}건`, 2500); }).catch(() => { }); }, d)); }   /* 상대 기기가 아직 못 올렸을 때: 6·15·30초 뒤 다시 확인 */
 const cp = o => JSON.parse(JSON.stringify(o));
-const fixRes = (a, b) => { if (!a || a.del || !b || b.del || (b.u || 0) <= (a.u || 0)) return a; return Object.assign({}, a, { cph: b.cph || [], done: b.done || '', u: b.u }); };
+const fixRes = (a, b) => { if (!a || a.del || !b || b.del) return a; if ((b.u || 0) <= (a.u || 0)) { /* v94.1: 더 오래된 선박 사본이라도 회사 쪽에 없는 완료일·사진은 살림 */ const cph = [...new Set([...(a.cph || []), ...(b.cph || [])])]; if (a.done && cph.length === (a.cph || []).length) return a; return Object.assign({}, a, { cph, done: a.done || b.done || '' }); } return Object.assign({}, a, { cph: [...new Set([...(b.cph || []), ...(a.cph || []).filter(() => false)])], done: b.done || '', u: b.u }); };
 function fromShipR(a, b) { if (!a || !b) return null; const o = cp(a); o.fin = o.fin || {}; const allP = repState(a).all; ['master', 'ce'].forEach(k => { const v = mrg(a.fin && a.fin[k], b.fin && b.fin[k]); o.fin[k] = allP || !sig(v) ? v : (a.fin || {})[k]; });   /* 감독 3개 파트가 끝나기 전 본선 서명은 받지 않음 */ o.ext = o.ext || {}; o.ext.r = mrg(a.ext && a.ext.r, b.ext && b.ext.r);   /* 조치기한 연장 사유·기한: 본선도 적음 (D.P 승인·종결 서명은 회사만) */
   Object.keys(o.fnd || {}).forEach(id => { o.fnd[id] = fixRes(a.fnd[id], (b.fnd || {})[id]); }); return o; }
 function fromShipX(a, b) { if (!a || !b) return null; const o = cp(a); const ce2 = mrg(a.sp.ce, b.sp && b.sp.ce); o.sp.ce = sig(a.sp.sign) || !sig(ce2) ? ce2 : a.sp.ce;
