@@ -404,6 +404,11 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
         names.forEach(n => { try { const db = ships[n] || newDB(n), CI = typeof clsItems === 'function' ? clsItems(db) : [], st = CI.map(x => clsSt(x).st), coc = CI.filter((x, i) => x.cat === 'coc' && st[i] === 'd30').length, K = ships[n] && typeof calRows === 'function' ? calRows(db).map(x => x.s.st) : [];
           cert[n] = { cl: typeof clsAlerts === 'function' ? clsAlerts(db).length : 0, od: st.filter(x => x === 'od').length, win: st.filter(x => x === 'd7' || x === 'win').length, soon: st.filter(x => x === 'd30').length, kod: K.filter(x => ['od', 'd7', 'd30'].includes(x)).length, kover: K.filter(x => x === 'od').length }; } catch (e) { } }); } catch (e) { }
       localStorage.setItem('sejul_sum_pms', JSON.stringify({ at: Date.now(), mode: MODE, ships: out, cert })); try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { }
+      /* v89 관리대장: 결함 목록 (자료는 계획정비에 그대로 — 관리대장 도구는 이 목록을 보여 주고 누르면 결함 화면으로 감) */
+      try { const rows = []; for (const [n, db] of Object.entries(ships)) { (typeof DFS === 'function' ? DFS(db) : []).forEach(d => { if (!d || d.del) return; const k = typeof dStep === 'function' ? dStep(d) : 0, s6 = (d.steps || [])[6], en = (() => { try { return typeof eqName === 'function' ? eqName(db, d.eq) : ''; } catch (e) { return ''; } })();
+          rows.push({ id: d.id, ship: n, no: d.no || '', t: String(d.title || '').replace(/\s+/g, ' ').slice(0, 120), eq: String(en || '').slice(0, 60), sev: d.sev || 'B', cri: d.cri ? 1 : 0, date: d.found || '', step: k, st: d.st === 'closed' ? 'closed' : 'open', cdate: d.st === 'closed' && s6 ? (s6.d || s6.date || '') : '', src: d.src || '' }); }); }
+        rows.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
+        localStorage.setItem('sejul_reg_def', JSON.stringify({ at: Date.now(), mode: MODE, ships: Object.keys(ships), rows })); } catch (e) { console.warn('regDef', e); }
       /* 앱 전체 검색용 목록 (장비 · 작업 · 결함 · 품목) */
       try { const ix = {}; for (const [n, db] of Object.entries(ships)) { const cut = x => String(x || '').slice(0, 70);
           ix[n] = { e: eqList(db).map(e => [e.id, cut(e.name), e.sfi, cut(e.maker)]), j: db.master.jobs.map(j => [j.code, cut(j.desc), j.eq, j.pid || '']),
@@ -527,7 +532,11 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       /* 월별 건수 (월간 보고서용): 위험성 평가 · 작업허가 · TBM · MoC */
       const mo = (v, d, k) => { const ym = String(d || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(ym)) return; const b = g(v || '—'); b.mo = b.mo || {}; (b.mo[ym] = b.mo[ym] || { ra: 0, ptw: 0, tbm: 0, moc: 0 })[k]++; };
       (DB.ras || []).forEach(r => { mo(r.vessel, r.date, 'ra'); if (r.tbm && r.tbm.date) mo(r.vessel, r.tbm.date, 'tbm'); }); (DB.ptws || []).forEach(p => mo(p.vessel, p.from || p.issuedAt, 'ptw')); (DB.mocs || []).forEach(m => mo(m.vessel, m.date || m.propDate, 'moc'));
-      localStorage.setItem('sejul_sum_rsk', JSON.stringify({ at: Date.now(), site: DB.settings.site, crew: (DB.settings.crew || []).length, v: by })); try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { }
+      localStorage.setItem('sejul_sum_rsk', JSON.stringify({ at: Date.now(), site: DB.settings.site, crew: (DB.settings.crew || []).length, v: by }));
+      /* v89 관리대장: 변화관리(MoC) 목록 */
+      try { const rows = (DB.mocs || []).filter(m => m && !m.del).map(m => { let ms = ['', '']; try { ms = mocStatus(m); } catch (e) { } return { id: m.id, ship: m.vessel || '—', no: m.no || '', t: String(m.title || '').replace(/\s+/g, ' ').slice(0, 120), cat: m.cat || '', cls: m.cls || '', date: m.date || m.propDate || '', dur: m.dur || '', end: m.end || '', stc: ms[0], stt: ms[1], cdate: (m.close && m.close.apvDate) || '' }; })
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
+        localStorage.setItem('sejul_reg_moc', JSON.stringify({ at: Date.now(), site: DB.settings.site, rows })); } catch (e) { console.warn('regMoc', e); } try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { }
       try { const ix = {}, cut = x => String(x || '').slice(0, 80), add = (k, x, t) => ((ix[x.vessel || '—'] = ix[x.vessel || '—'] || []).push([k, x.id, x.no || '', cut(t)]));
         (DB.ras || []).forEach(x => add('ra', x, x.title)); (DB.ptws || []).forEach(x => add('ptw', x, x.desc || x.location)); (DB.mocs || []).forEach(x => add('moc', x, x.title)); (DB.rirs || []).forEach(x => add('rir', x, x.desc));
         localStorage.setItem('sejul_idx_rsk', JSON.stringify({ at: Date.now(), v: ix })); } catch (e) { } },
