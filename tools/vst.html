@@ -127,7 +127,7 @@ body.noen .it .pe,body.noen .it .tx .en,body.noen .spc .sph small{display:none}
  body.wide .sumP{position:static}}
 .card.rep.sel{outline:2.5px solid var(--navy)}
 /* 공무팀 특별 점검 */
-.spc .hn{display:flex;align-items:center;gap:8px}
+.spc .hn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:6px}.hn .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hn>.sp{min-width:0}.hn>.btn{flex:none}
 .spc .hn .no{background:var(--navy);color:#fff;border-radius:8px;font-weight:700;font-size:14px;padding:3px 10px}
 .spg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .spb{border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0;background:#FBFCFE}
@@ -501,7 +501,7 @@ const spOwner = () => SHIP() || !isOffice() || ['TST', 'ALL', ''].includes(teamC
 const spGuest = () => isOffice() && !CEO() && !spOwner();
 const canSp = () => true;
 const TEAMKO = t => ({ SQOT: '안품', TST: '공무', MAT: '해무', ALL: '전체' })[t] || t || '';
-const spMine = x => !!(x && x.buid && x.buid === MYUID());
+const spMine = x => !!x && (x.buid ? (x.buid === MYUID() || (!MYUID() && x.dev === DEV)) : (!!x.dev && x.dev === DEV));   /* v94.8: 로그인 정보가 아직 없을 때도 이 기기에서 만든 칸이면 내 칸 */
 function spIssues(r) { const out = []; spItems(r).forEach((x, i) => { const n = `지적 No.${i + 1}`; if (!x.title) out.push(`${n} — 제목이 없습니다`); if (!x.due) out.push(`${n} — 조치기한이 없습니다`); if (!(x.ph || []).length) out.push(`${n} — 지적 사진이 없습니다`); }); return out; }
 /* 팀별 방선 일자·항구 (팀마다 다른 날·다른 항구에 갈 수 있음) */
 const TCODE = { S: 'SQOT', T: 'TST', M: 'MAT' };
@@ -541,7 +541,9 @@ async function loadAll() { const a = await IDB.all('r'); R = {}; XS = {}; DP = {
   /* 예전 버전(보고서 안에 들어 있던 특별점검) → 따로 저장. id를 보고서 id로 정해 여러 기기에서 옮겨도 하나로 합쳐짐 */
   for (const r of Object.values(R)) { const o = r.sp || {}; if (!(Object.keys(o.items || {}).length || sig(o.sign) || sig(o.ce))) continue; const id = 'XS' + r.id; if (XS[id]) continue;
     const v = pv(r, 'T') || r.h; await save(normX({ id, kind: 'sp', cdev: r.cdev, ct: r.ct, h: { ship: r.h.ship, date: v.date || r.h.date, port: v.port || '', u: 1 }, sp: JSON.parse(JSON.stringify(o)), del: r.del }), true); } }
-async function save(r, silent) { setTimeout(() => { try { window.SJUI && SJUI.inb && SJUI.inb.paint(); } catch (e) { } }, 200); r.lu = now(); if (r.kind === 'sp') XS[r.id] = r; else if (r.kind === 'dp') DP[r.id] = r; else if (r.kind === 'nc') NC[r.id] = r; else R[r.id] = r; await IDB.put('r', r); if (r.kind !== 'nc' && r.kind !== 'sp' && !NCBUSY) setTimeout(() => ncSync().catch(() => { }), 0); if (window.SJCLOUD) { try { SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { }   /* 고친 뒤 1.5초 안에 서버로 */ try { if (r.kind === 'dp') SJCLOUD.dpNote && SJCLOUD.dpNote(r, true, true); else if (r.kind === 'sp') SJCLOUD.spNote && SJCLOUD.spNote(r, true, true); else if (r.kind !== 'nc') SJCLOUD.vstNote && SJCLOUD.vstNote(r, true, true); } catch (e) { } } if (!silent) paintSync(); }
+async function save(r, silent) { /* v94.8: 저장할 때 이 기기에 그 사이 들어온 다른 기기 변경과 합침 — 사진 찍는 사이 동기화로 받은 내용을 덮어쓰지 않게 */
+  try { const M0 = r.kind === 'sp' ? XS : r.kind === 'dp' ? DP : r.kind === 'nc' ? NC : R, c0 = M0[r.id]; if (c0 && c0 !== r) { const mg = r.kind === 'sp' ? mergeX : r.kind === 'dp' ? mergeD : r.kind === 'nc' ? mergeN : mergeRep, mm = mg(cp(c0), cp(r)); Object.keys(r).forEach(k => delete r[k]); Object.assign(r, mm); } } catch (e) { console.warn('save merge', e); }
+  setTimeout(() => { try { window.SJUI && SJUI.inb && SJUI.inb.paint(); } catch (e) { } }, 200); r.lu = now(); if (r.kind === 'sp') XS[r.id] = r; else if (r.kind === 'dp') DP[r.id] = r; else if (r.kind === 'nc') NC[r.id] = r; else R[r.id] = r; await IDB.put('r', r); if (r.kind !== 'nc' && r.kind !== 'sp' && !NCBUSY) setTimeout(() => ncSync().catch(() => { }), 0); if (window.SJCLOUD) { try { SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { }   /* 고친 뒤 1.5초 안에 서버로 */ try { if (r.kind === 'dp') SJCLOUD.dpNote && SJCLOUD.dpNote(r, true, true); else if (r.kind === 'sp') SJCLOUD.spNote && SJCLOUD.spNote(r, true, true); else if (r.kind !== 'nc') SJCLOUD.vstNote && SJCLOUD.vstNote(r, true, true); } catch (e) { } } if (!silent) paintSync(); }
 const rep = id => R[id] && live(R[id]) ? R[id] : null;
 const xrec = id => XS[id] && live(XS[id]) ? XS[id] : null;
 
@@ -584,8 +586,12 @@ async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY =
     }
     for (const x of Object.values(NC)) { if (!x.ref.rid || want[x.id] || !ncLive(x) || isDf(x)) continue; x.del = { v: true, auto: 1, u: t, why: '지적 삭제 또는 구분 변경' }; await saveN(x); n++; }
     /* v94.7: 취소된 NC 중 조치가 하나도 없던 것은 번호를 풀어 다시 씀 (시험으로 만들었다 지운 지적 등) */
-    { const work = x => !!(x.s.ca || x.s.ic || x.s.pa || x.s.done || x.s.rep || (x.s.ph || []).length || x.v.cdate || x.v.vdate || x.v.dp);
-      for (const x of Object.values(NC)) { if (!x.no || ncLive(x) || work(x)) continue; x.rel = x.no; x.no = ''; x.rn = now(); await saveN(x); n++; } }
+    { const work = x => !!(x.s.ca || x.s.ic || x.s.pa || x.s.done || x.s.rep || (x.s.ph || []).length || x.v.cdate || x.v.vdate || x.v.dp || (() => { try { return ncInfo(x).done; } catch (e) { return ''; } })());
+      for (const x of Object.values(NC)) { if (!x.no || ncLive(x) || work(x)) continue; x.rel = x.no; x.no = ''; x.rn = now(); await saveN(x); n++; }
+      /* v94.10: 빈 번호가 생기면 아직 아무 조치도 없는 NC를 앞 번호로 당김 (선박·연도마다, 번호 순서대로) — 예: 007~012가 비면 013·014 → 007·008 */
+      const RX = /^(.*) (NC|DF)-(\d{4})-(\d+)$/, held = {}; Object.values(NC).forEach(x => { const m = RX.exec(x.no || ''); if (m) (held[m[1] + '|' + m[2] + '|' + m[3]] = held[m[1] + '|' + m[2] + '|' + m[3]] || new Set()).add(+m[4]); });
+      const C2 = Object.values(NC).filter(x => x.no && ncLive(x) && !work(x)).map(x => [x, RX.exec(x.no)]).filter(a => a[1]).sort((a, b) => (+a[1][4]) - (+b[1][4]) || String(a[0].id).localeCompare(String(b[0].id)));
+      for (const [x, m] of C2) { const H = held[m[1] + '|' + m[2] + '|' + m[3]]; let f = 1; while (H.has(f)) f++; if (f < +m[4]) { H.delete(+m[4]); H.add(f); x.no = `${m[1]} ${m[2]}-${m[3]}-${String(f).padStart(3, '0')}`; x.rn = now(); await saveN(x); n++; } } }
     /* 같은 번호가 두 개 (두 기기가 동시에 등록) → 늦게 매긴 쪽에 새 번호 */
     const by = {}; Object.values(NC).forEach(x => { if (x.no) (by[x.no] = by[x.no] || []).push(x); });
     for (const L of Object.values(by)) { if (L.length < 2) continue; L.sort((a, b) => (a.nt || 0) - (b.nt || 0) || String(a.id).localeCompare(String(b.id))); for (const x of L.slice(1)) { x.no = nextNo(x.ty, x.h.ship, String(x.h.date || ymd()).slice(0, 4)); x.rn = now(); await saveN(x); n++; } }
