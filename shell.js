@@ -381,7 +381,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       const h1 = main.querySelector('h1'), ph = (h1 && (h1.closest('.sjx-ph') || h1)) || main.firstElementChild; if (ph) ph.insertAdjacentElement('afterend', h); else main.prepend(h); },
     sum() { const ships = MODE === 'admin' ? OFFICE.ships : (SHIP ? { [SHIP.ship.name]: SHIP } : {}), out = {};
       /* v93: 외항선 방선의 '설비 결함 Defect' 지적 → 그 선박 결함(결함 관리대장)으로 자동 등록 (id = VD_보고서_지적 고정 → 여러 사무실 기기가 만들어도 하나로 합쳐짐) */
-      try { if (MODE === 'admin' && typeof newDefect === 'function') { const V = JSON.parse(localStorage.getItem('sejul_vdef') || 'null'); let ch = 0;
+      try { if (false && MODE === 'admin' && typeof newDefect === 'function') { const V = JSON.parse(localStorage.getItem('sejul_vdef') || 'null'); let ch = 0;   /* v95: 관리대장(def.js)이 맡음 */
           ((V && V.rows) || []).forEach(x => { const db = ships[x.ship]; if (!db) return; const L = DFS(db), d0 = L.find(d => d.id === x.key); db.delDef = db.delDef || {};
             if (x.del) { if (d0 && d0.st !== 'closed' && (typeof dStep !== 'function' || dStep(d0) <= 1)) { db.delDef[d0.id] = Date.now(); db.defects = L.filter(d => d.id !== d0.id); ch++; } return; }
             if (d0) { d0.vdone = x.done || ''; d0.vver = x.ver || ''; return; }
@@ -396,7 +396,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
             for (const d of L.slice(1)) { const o = d.no; d.no = defNo(db); d.upd = Date.now(); (d.renum = d.renum || []).push([o, d.no, today()]); fixed++; } } }
         if (fixed && typeof persist === 'function') { persist(); console.info('defect renumbered', fixed); } } catch (e) { console.warn('defNo fix', e); }
       /* v93: 방선 지적 → 결함 번호("SUNNY QUEEN D-2026-001")를 방선 보고서로 돌려줌 */
-      try { if (MODE === 'admin') { const m = {}; Object.entries(ships).forEach(([n, db]) => DFS(db).forEach(d => { if (d.vref && d.no) m[d.id] = n + ' ' + d.no; })); const js = JSON.stringify(m);
+      try { if (false && MODE === 'admin') { const m = {}; Object.entries(ships).forEach(([n, db]) => DFS(db).forEach(d => { if (d.vref && d.no) m[d.id] = n + ' ' + d.no; })); const js = JSON.stringify(m);
           if (localStorage.getItem('sejul_vdef_map_h') !== js) { localStorage.setItem('sejul_vdef_map', JSON.stringify({ at: Date.now(), m })); localStorage.setItem('sejul_vdef_map_h', js); } } } catch (e) { }
       for (const [n, db] of Object.entries(ships)) { try { try { if (typeof invSeed === 'function') invSeed(db); if (typeof invDedupe === 'function') invDedupe(db); } catch (e) { }   /* 인벤토리 기본 자료를 먼저 넣고 셈 — 재고 화면과 같은 숫자 */
         const { c } = shipStats(db), td = typeof opsTodo === 'function' ? opsTodo(db) : { O: [], S: [] };
@@ -419,14 +419,14 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
           fw: (() => { const a = Array(26).fill(0), t0 = Date.parse(today()); try { calcAll(db).forEach(x => { if (!x.s.due) return; const d = Math.floor((Date.parse(x.s.due) - t0) / (7 * 864e5)); if (d >= 0 && d < 26) a[d]++; }); } catch (e) { } return a; })(),
           P: (db.ppr || []).filter(r => r.st === 'req').slice(0, 30).map(r => [r.id, r.no + ' ' + String(r.desc || '').slice(0, 50) + ' → ' + r.due + (r.cri ? ' (CRI)' : '')]),
           Q: (db.ppr || []).filter(r => (r.st === 'ok' || r.st === 'rej') && Date.now() - (r.upd || 0) < 30 * 864e5).slice(-30).map(r => [r.id, r.no + ' ' + String(r.desc || '').slice(0, 50) + (r.st === 'ok' ? ' → ' + (r.dDue || r.due) : ' — ' + String(r.dNote || '').slice(0, 60)), r.st]),
-          DFE: MODE === 'admin' ? DFS(db).map(d => { const L = (d.fl && d.fl.ev) || [], x = L[L.length - 1]; return x && ['confirm', 'back1', 'back3', 'close'].includes(x.k) && Date.now() - x.at < 3 * 864e5 ? [d.id, `${n} ${d.no} ${String(d.title || '').slice(0, 50)}`, x.k, x.at, String(x.msg || '').slice(0, 80)] : null; }).filter(Boolean).slice(-30) : [] }; } catch (e) { } }
+          DFE: false ? DFS(db).map(d => { const L = (d.fl && d.fl.ev) || [], x = L[L.length - 1]; return x && ['confirm', 'back1', 'back3', 'close'].includes(x.k) && Date.now() - x.at < 3 * 864e5 ? [d.id, `${n} ${d.no} ${String(d.title || '').slice(0, 50)}`, x.k, x.at, String(x.msg || '').slice(0, 80)] : null; }).filter(Boolean).slice(-30) : [] }; } catch (e) { } }
       /* 증서·검사: 선급 검사는 KR 증서 자료에서 오므로 사무실은 8척 모두 셈 (그 선박의 계획정비 자료가 아직 없어도) */
       const cert = {}; try { const names = new Set(Object.keys(ships)); if (MODE === 'admin' && typeof KR_DB !== 'undefined') Object.keys(KR_DB).forEach(k => names.add(k));
         names.forEach(n => { try { const db = ships[n] || newDB(n), CI = typeof clsItems === 'function' ? clsItems(db) : [], st = CI.map(x => clsSt(x).st), coc = CI.filter((x, i) => x.cat === 'coc' && st[i] === 'd30').length, K = ships[n] && typeof calRows === 'function' ? calRows(db).map(x => x.s.st) : [];
           cert[n] = { cl: typeof clsAlerts === 'function' ? clsAlerts(db).length : 0, od: st.filter(x => x === 'od').length, win: st.filter(x => x === 'd7' || x === 'win').length, soon: st.filter(x => x === 'd30').length, kod: K.filter(x => ['od', 'd7', 'd30'].includes(x)).length, kover: K.filter(x => x === 'od').length }; } catch (e) { } }); } catch (e) { }
       localStorage.setItem('sejul_sum_pms', JSON.stringify({ at: Date.now(), mode: MODE, ships: out, cert })); try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { }
       /* v89 관리대장: 결함 목록 (자료는 계획정비에 그대로 — 관리대장 도구는 이 목록을 보여 주고 누르면 결함 화면으로 감) */
-      try { const rows = []; for (const [n, db] of Object.entries(ships)) { (typeof DFS === 'function' ? DFS(db) : []).forEach(d => { if (!d || d.del) return; const k = typeof dStep === 'function' ? dStep(d) : 0, s6 = (d.steps || [])[6], en = (() => { try { return typeof eqName === 'function' ? eqName(db, d.eq) : ''; } catch (e) { return ''; } })();
+      if (false) try { const rows = []; for (const [n, db] of Object.entries(ships)) { (typeof DFS === 'function' ? DFS(db) : []).forEach(d => {   /* v95: 결함 목록은 관리대장(def.js)이 만듦 */ if (!d || d.del) return; const k = typeof dStep === 'function' ? dStep(d) : 0, s6 = (d.steps || [])[6], en = (() => { try { return typeof eqName === 'function' ? eqName(db, d.eq) : ''; } catch (e) { return ''; } })();
           rows.push({ id: d.id, ship: n, no: d.no || '', t: String(d.title || '').replace(/\s+/g, ' ').slice(0, 120), eq: String(en || '').slice(0, 60), sev: d.sev || 'B', cri: d.cri ? 1 : 0, date: d.found || '', step: k, st: d.st === 'closed' ? 'closed' : 'open', cdate: d.st === 'closed' && s6 ? (s6.d || s6.date || '') : '', src: d.vref ? 'vst' : (((d.steps || [])[0] || {}).f || {}).src || '', job: d.hid ? 1 : 0, rid: d.vref ? d.vref.rid : '', fid: d.vref ? d.vref.fid : '', vdone: d.vdone || '', vver: d.vver || '', ph: (d.rph || []).length + (d.fph || []).length, s5: ((d.steps || [])[4] || {}).d || '', turn: window.sjDTurn ? sjDTurn(d) : 0, due: ((((d.steps || [])[2] || {}).f) || {}).target || '', back: (d.fl && d.fl.back) ? 1 : 0, ...(() => { /* v94.16: 분류(2.8.1) · 특별 관리 · 선급·기국 통보 · 24시간 경고 */ try { const c = window.sjDCat ? sjDCat(d) : null, S = d.steps || [], f3 = ((S[3] || {}).f) || {}, f0 = ((S[0] || {}).f) || {}, L = (d.fl && d.fl.ev) || [], rp = L.filter(x => x.k === 'report').pop(), tn = window.sjDTurn ? sjDTurn(d) : 0;
             const w24 = d.st === 'closed' ? '' : tn === 1 && d.found && Date.now() - Date.parse(d.found) > 864e5 ? 'S' : tn === 2 && rp && Date.now() - rp.at > 864e5 ? 'O' : '';
             return { cat: c ? c.cats : [], sp: c && c.special ? 1 : 0, fbk: c ? c.src : '', srcO: f0.srcO || '', cls: f3.cls === 'req' ? (f3.clsD || '?') : '', flg: f3.flg === 'req' ? (f3.flgD || '?') : '', inc: f0.incNo || '', w24 }; } catch (e) { return {}; } })(), ev: (() => { const L = (d.fl && d.fl.ev) || []; const x = L[L.length - 1]; return x ? [x.k, x.at] : null; })() }); }); }
@@ -1018,7 +1018,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       const q = id2 => o.querySelector('#' + id2), val = id2 => (q(id2) || {}).value ? q(id2).value.trim() : '', sv = k => { const b = o.querySelector(`[data-seg="${k}"] button.on`); return b ? b.dataset.v : ''; };
       const deps = () => o.querySelectorAll('[data-dep]').forEach(x => { const k = x.dataset.dep; x.hidden = !(sv(k) === 'yes' || sv(k) === 'req' || sv(k) === 'ok'); }); deps(); bindAuto(o);
       if (q('dfCri')) q('dfCri').onclick = () => { d.criM = c.cri ? 'n' : 'y'; if ((d.criM === 'y') === c.criA) delete d.criM; syncSev(d); keep(); d.upd = Date.now(); persist(); try { render(); } catch (e2) { } window.sjDefFlow(id); };
-      q('dfFull').onclick = () => { keep(); o.remove(); try { go('defects'); } catch (e2) { } setTimeout(() => openDefect(id), 150); };
+      q('dfFull').onclick = () => { keep(); o.remove(); try { window.sjUncover && sjUncover(); } catch (e2) { } try { go('defects'); } catch (e2) { } setTimeout(() => openDefect(id), 150); };
       { const b9 = q('ph9'); if (b9) { const can9 = canX && (tn === 3 || tn === 4 || tn === 2), p9 = () => { b9.innerHTML = can9 || (d.dph || []).length ? phHTML(d.dph || [], can9) : ''; phBindK(b9, db, d, can9, 'dph', p9); }; p9(); } }
       o.addEventListener('click', ev2 => { const b = ev2.target.closest('[data-seg] button'); if (!b) return; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); deps(); });
       o.querySelectorAll('[data-sg]').forEach(b => b.onclick = async () => { const k = b.dataset.sg, r = await sigPad(b.dataset.sgl, (g[k] || {}).name || myNm()); if (!r) return; d.sigs = Object.assign({}, d.sigs || {}, { [k]: r }); if (k === 'dpa') d.sigs.dpa6 = r; d.upd = Date.now(); persist(); keep(); window.sjDefFlow(id); });
@@ -1057,11 +1057,36 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
     window.sjRegDefSimple = window.sjDefFlow; FNOK_ADD.sjDefFlow = 1;
     /* 할 일·알림 문구: 차례 4장 기준 (선박 S · 사무실 O) */
     const wrapOps = (n = 0) => { try { if (typeof opsTodo === 'function' && !opsTodo.sjfl) { const o0 = opsTodo; opsTodo = function (db) { const r = o0.apply(this, arguments); try { r.O = r.O.filter(x => x[0] !== 'def'); r.S = r.S.filter(x => x[0] !== 'def');
-              for (const d of DFS(db)) { if (d.st === 'closed') continue; const tn = dTurn(d), t = `${d.no} ${d.title}`, bk = (d.fl || {}).back;
+              for (const d of []) { if (d.st === 'closed') continue; const tn = dTurn(d), t = `${d.no} ${d.title}`, bk = (d.fl || {}).back;   /* v95: 결함 차례는 관리대장 요약(sejul_sum_reg) */
                 if (tn === 1) r.S.push(['def', d.id, T('결함 ① 본선 보고 (24시간)', 'Defect ① report (24 h)') + (bk ? ' — ' + T('보완 요청', 'revise') : ''), t]);
                 if (tn === 2) r.O.push(['def', d.id, T('결함 ② 회사 확인 — 본선 보고 접수', 'Defect ② office review'), t]);
                 if (tn === 3) r.S.push(['def', d.id, T('결함 ③ 수리·완료 보고', 'Defect ③ repair & completion') + (bk ? ' — ' + T('보완 요청', 'revise') : ''), t]);
                 if (tn === 4) r.O.push(['def', d.id, T('결함 ④ 회사 종결 — 공무팀장·DPA 서명', 'Defect ④ close — TST leader / DPA'), t]); } } catch (e) { } return r; }; opsTodo.sjfl = 1; return; } } catch (e) { } if (n < 60) setTimeout(() => wrapOps(n + 1), 500); }; wrapOps();
+    /* ===== v95: 결함 자료를 관리대장(도구 'def')으로 옮김 =====
+       · 계획정비의 결함을 관리대장 저장소(IndexedDB 'sejul_def')에 그대로 복사 (번호·서명·사진·단계 기록) → d.mig 표시
+       · 관리대장이 서버에 올린 것이 확인되면 (DEF_<id>_ 올림 기록 또는 서버에서 받은 표시) 계획정비에서 지움 (삭제 표시 delDef → 다른 기기도 지움)
+       · 정비 작업 '이상'으로 생긴 결함도 같은 길로 관리대장에 등록됨
+       · 장비 목록(이름·SFI·중요장비)을 관리대장 등록 서식용으로 넣어 줌 */
+    const DEFDB = (() => { let p = null; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('sejul_def', 1); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('d')) d.createObjectStore('d', { keyPath: 'id' }); if (!d.objectStoreNames.contains('eq')) d.createObjectStore('eq', { keyPath: 'ship' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+      const tx = async (st, m, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction(st, m), s = t.objectStore(st); let out; const q = fn(s); if (q) q.onsuccess = () => out = q.result; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }); };
+      return { get: (st, k) => tx(st, 'readonly', s => s.get(k)), put: (st, v) => tx(st, 'readwrite', s => s.put(v)) }; })();
+    let defBusy = false;
+    const defTick = async () => { if (defBusy || typeof DFS !== 'function') return; defBusy = true; try { const ships = MODE === 'admin' ? (OFFICE.ships || {}) : (SHIP && SHIP.ship ? { [SHIP.ship.name]: SHIP } : {}); let ch = 0, nd = 0;
+        const pushed = (() => { try { return Object.keys(JSON.parse(localStorage.getItem('sejul_cloud_def_pushed') || '{}')); } catch (e) { return []; } })(), onSrv = id => pushed.some(k => k.indexOf('DEF_' + id + '_') === 0);
+        for (const [n, db] of Object.entries(ships)) { if (!db) continue;
+          try { const L = (typeof eqList === 'function' ? eqList(db) : []).map(e => ({ id: e.id, name: e.name || '', sfi: e.sfi || '', cri: !!e.cri })), js = JSON.stringify(L), hk = 'sejul_def_eqh_' + n, hv = js.length + ':' + L.length + ':' + (L[0] ? L[0].id : '');
+            if (L.length && localStorage.getItem(hk) !== hv) { await DEFDB.put('eq', { ship: n, list: L, at: Date.now() }); localStorage.setItem(hk, hv); } } catch (e) { }
+          const A = DFS(db); for (const d of A.slice()) { if (!d || !d.id) continue; const x = await DEFDB.get('d', d.id);
+            if (!x) { const c = JSON.parse(JSON.stringify(d)); delete c.mig; c.ship = n; c.from = 'pms'; c.ct = c.ct || Date.parse(String((((c.steps || [])[0]) || {}).at || '').replace(' ', 'T')) || Date.parse(c.found || '') || Date.now();
+              try { c.eqN = typeof eqName === 'function' ? (eqName(db, d.eq) || '') : ''; } catch (e) { } c.upd = Math.max(c.upd || 0, 1); await DEFDB.put('d', c); nd++;
+              const ids = [...(d.fph || []), ...(d.rph || [])]; if (ids.length) { let P = []; try { P = JSON.parse(localStorage.getItem('sejul_def_phpend') || '[]'); } catch (e) { } localStorage.setItem('sejul_def_phpend', JSON.stringify([...new Set([...P, ...ids])])); } }
+            if (BG) continue;
+            if (!d.mig) { d.mig = 1; ch++; }
+            if ((x && x._rx) || onSrv(d.id)) { const i = A.indexOf(d); if (i >= 0) A.splice(i, 1); (db.delDef || (db.delDef = {}))[d.id] = Math.max(Date.now(), (d.upd || 0) + 1); ch++; } } }
+        if (nd) { localStorage.setItem('sejul_cloud_def_dirty', String(Date.now())); localStorage.setItem('sejul_def_mig_at', String(Date.now())); }
+        if (ch && typeof persist === 'function') persist(); } catch (e) { console.warn('defTick', e); } defBusy = false; };
+    setTimeout(defTick, 3500); setInterval(defTick, 60e3);
+    { const wrapN = (n = 0) => { if (typeof newDefect === 'function' && !newDefect.sjmig) { const n0 = newDefect; newDefect = function () { const r = n0.apply(this, arguments); setTimeout(defTick, 1500); return r; }; newDefect.sjmig = 1; return; } if (n < 60) setTimeout(() => wrapN(n + 1), 500); }; wrapN(); }
     /* v94.15: 결함은 관리대장에서만 — 계획정비 화면에는 결함 메뉴·목록·등록이 없고, 결함을 누르면 관리대장으로 가서 열림
        (계획정비 점검의 '이상'은 지금처럼 결함으로 자동 등록되어 관리대장에 올라감) */
     if (!C.embed) {

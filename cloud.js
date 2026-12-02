@@ -88,7 +88,7 @@
   C.syncWait = async function (A) { for (let i = 0; i < 100 && C.state.busy; i++) await new Promise(r => setTimeout(r, 300)); C.state.again = null; return C.sync(A); };
   /* 알림용 요약 올리기 — 선박: 자기 선박의 계획정비·위험성 요약 / 사무실: 선박별 DPA 결정 (바뀐 것만) */
   C.sumPush = async function () { const m = C.me(); if (!m || m.status !== 'approved' || !navigator.onLine || (m.user && m.user.perm === 'ceo')) return;
-    const rd = k => { try { return JSON.parse(LS('sejul_sum_' + k) || 'null'); } catch (e) { return null; } }, sp = rd('pms'), sr = rd('rsk'), out = [];
+    const rd = k => { try { if (window.SJUI && SJUI.sum) return SJUI.sum(k); return JSON.parse(LS('sejul_sum_' + k) || 'null'); } catch (e) { return null; } }, sp = rd('pms'), sr = rd('rsk'), out = [];
     if (m.role === 'ship') { const v = m.ship, s = sp && sp.ships && sp.ships[v], r = sr && sr.v && sr.v[v];
       if (s && sp.mode !== 'admin') out.push(['pms', v, { od: s.od || 0, d7: s.d7 || 0, d30: s.d30 || 0, cri: s.cri || 0, def: s.def || 0, defA: s.defA || 0, low: s.low || 0, D: s.D || [], R: s.R || [], P: s.P || [] }]);
       if (r && sr.site !== 'office') out.push(['rsk', v, { draft: r.draft || 0, waitN: r.wait || 0, stop: r.stop || 0, act: r.act || 0, moc: r.moc || 0, wait: (r.items || []).filter(x => x[0] === 'wait' || x[0] === 'mocw').map(x => [x[1], x[2]]), ptw: r.ptw || [] }]); }
@@ -128,7 +128,7 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(800); else if (LS('sejul_cloud_' + A.tool + '_dirty')) C.sync(A); });   /* 다른 앱으로 넘어갈 때 안 올린 변경이 있으면 바로 올림 */   /* 앱을 다시 볼 때 바로 받기 */
     C.kick = kick; C.onSave = (d) => { try { if (!LS('sejul_cloud_' + A.tool + '_dirty')) LSS('sejul_cloud_' + A.tool + '_dirty', String(Date.now())); } catch (e) { } C.badge(); kick(d || 15000); }; };
   /* 서버로 아직 안 보낸 변경이 있는지 (도구별 표시 시각) */
-  C.dirty = () => ['pms', 'rsk', 'vst'].map(t => +LS('sejul_cloud_' + t + '_dirty') || 0).filter(Boolean).sort()[0] || 0;
+  C.dirty = () => ['pms', 'rsk', 'vst', 'def'].map(t => +LS('sejul_cloud_' + t + '_dirty') || 0).filter(Boolean).sort()[0] || 0;
 })();
 
 /* ===== 감독 방선 보고서 알림 (사무실 기기) =====

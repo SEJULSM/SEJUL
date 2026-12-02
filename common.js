@@ -3,10 +3,16 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.03.0900';
+  C.ver = '2026.12.03.0950';
   C.inApp = true;
   /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
   C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
+  /* v94.17: 관리대장에서 결함 등록·결함 화면을 열 때 계획정비 화면이 잠깐 보이지 않게 가림 (등록 서식·결함 카드만 보임) */
+  try { const g0 = C.embed ? new URLSearchParams(location.search).get('go') : null, f0 = g0 ? (JSON.parse(g0) || {}).fn : '';
+    if (f0 === 'sjRegDefNew' || f0 === 'sjDefFlow') { const de = document.documentElement; de.classList.add('sj-cover');
+      const st = document.createElement('style'); st.textContent = 'html.sj-cover body>*:not(.sjrd):not(.sjsp):not(.sj-toast):not(.sjph-v){visibility:hidden!important}html.sj-cover body{background:var(--sj-bg,#F3F5F9)!important}html.sj-cover body:before{content:"' + '불러오는 중… Loading…' + '";position:fixed;top:40%;left:0;right:0;text-align:center;color:#5B6578;font-size:15px}html.sj-cover body:has(.sjrd):before{content:none}'; de.appendChild(st);
+      const rdy = () => { try { parent.postMessage({ kind: 'SEJUL-PANE-READY' }, location.origin); } catch (e) { } }; new MutationObserver((m, ob) => { if (document.querySelector('.sjrd')) { ob.disconnect(); setTimeout(rdy, 30); } }).observe(de, { childList: true, subtree: true });
+      window.sjUncover = () => { de.classList.remove('sj-cover'); rdy(); }; setTimeout(() => { if (!document.querySelector('.sjrd')) window.sjUncover(); else rdy(); }, 8000); } } catch (e) { }
   if (C.embed) { const de = document.documentElement; de.classList.add('sj-embed'); const st = document.createElement('style'); st.textContent = 'html.sj-embed .sjr,html.sj-embed .sjmob,html.sj-embed .sjb,html.sj-embed #top,html.sj-embed header.top,html.sj-embed header.hd.sjt,html.sj-embed .sjtb-back,html.sj-embed #mtab,html.sj-embed #sjUpd,html.sj-embed .sj-toast1{display:none!important}html.sj-embed body{padding-left:0!important;padding-top:0!important;padding-bottom:0!important}html.sj-embed main{padding-bottom:24px!important}html.sj-embed body .tabs{top:0!important}html.sj-embed body .itb{top:54px!important}html.sj-embed body .pvbar{top:0!important}'; de.appendChild(st);
     document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href*="reg.html"],a[href$="index.html"]'); if (!a) return; e.preventDefault(); e.stopPropagation(); try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (x) { } }, true); }
   /* 도구별 키 ↔ 공통 키 */

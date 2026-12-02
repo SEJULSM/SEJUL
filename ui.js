@@ -30,7 +30,10 @@
   U.kindLabel = k => { const x = U.KINDS.find(y => y[0] === (k === 'laptop' ? 'pc' : k)); return x ? x[1] + ' ' + U.T(x[2], x[3]) : '—'; };
   U.officeOK = () => { const m = U.me(); return !!(m && m.role === 'office' && m.status === 'approved'); };
   U.code = id => { const h = String(id || '').replace(/-/g, '').toUpperCase(); return h ? h.slice(0, 4) + '-' + h.slice(4, 8) : '—'; };
-  U.sum = k => { try { return JSON.parse(localStorage.getItem('sejul_sum_' + k) || 'null'); } catch (e) { return null; } };
+  U.sum = k => { let r = null; try { r = JSON.parse(localStorage.getItem('sejul_sum_' + k) || 'null'); } catch (e) { return null; }
+    /* v95: 결함은 관리대장(def)이 직접 관리 — 계획정비 요약의 결함 숫자·차례를 관리대장 요약으로 바꿔 씀 */
+    if (k === 'pms' && r && r.ships) { try { const g = JSON.parse(localStorage.getItem('sejul_sum_reg') || 'null'); if (g && g.ships) Object.entries(r.ships).forEach(([v, s]) => { if (!s) return; const x = g.ships[v] || {}; s.def = x.def || 0; s.defA = x.defA || 0; s.O = (s.O || []).filter(i => i[0] !== 'def').concat(x.O || []); s.S = (s.S || []).filter(i => i[0] !== 'def').concat(x.S || []); s.D = x.D || []; s.DFE = x.DFE || []; }); } catch (e) { } }
+    return r; };
   U.ago = t => { if (!t) return '—'; const m = (Date.now() - new Date(t)) / 60e3; return m < 2 ? U.T('방금', 'just now') : m < 60 ? Math.round(m) + U.T('분 전', ' min ago') : m < 1440 ? Math.round(m / 60) + U.T('시간 전', ' h ago') : Math.round(m / 1440) + U.T('일 전', ' d ago'); };
   const P = {
     home: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M10 21v-6h4v6',
@@ -518,7 +521,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   const guard = () => { const t = U.curTool(); if (t && t !== 'vst' && U.role() && !U.toolOn(t)) location.replace(U.lite() ? 'vst.html' : '../index.html'); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', guard); else setTimeout(guard, 0);
   addEventListener('sejul-tools', () => { guard(); if (U.curTool() === 'vst') { const r = document.querySelector('.sjr'); if (r && r.classList.contains('sj-lite') !== U.lite() && !document.querySelector('.mb') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) location.reload(); } });
-  U.toolOf = k => k === 'req' ? 'inv' : k === 'cls' || k === 'cal' ? 'cert' : 'pms';
+  U.toolOf = k => k === 'req' ? 'inv' : k === 'cls' || k === 'cal' ? 'cert' : k === 'def' ? 'reg' : 'pms';
   /* 증서·검사 '할 일' — 배지·선박 고르기·증서 홈이 같은 정의: 선급 검사(기한 초과 + 검사 기간 중) + 검교정 기한 초과 */
   U.certN = s => !s ? 0 : (s.cl != null ? s.cl : (s.O || []).filter(x => x[0] === 'cls').length) + (s.kod || 0);
   U.certTxt = s => { const T = U.T, a = s.cl != null ? s.cl : (s.O || []).filter(x => x[0] === 'cls').length, k = s.kod || 0; return a + k ? T(`선급 검사 ${a}개 / 검교정 ${k}개`, `Surveys ${a} / calibration ${k}`) : T('할 일 없음', 'Nothing due'); };
@@ -533,7 +536,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   U.cell = function (v, k) { const T = U.T, off = U.role() === 'office', sp = U.sum('pms'), sr = U.sum('rsk'), sv = U.sum('vst');
     const s = sp && sp.ships && sp.ships[v], c = (sp && sp.cert && sp.cert[v]) || null, r = sr && sr.v && sr.v[v], q = sv && sv.v && sv.v[v], P = [], add = (n, col, t, f) => { if (n > 0) P.push([n, col, t, f ? 1 : 0]); };
     if (k === 'pms') { if (!s || !s.n) return null; add(s.od, 'r', T('기한 초과', 'Overdue')); add(s.d7, 'y', T('7일 이내', '≤ 7 days')); }
-    else if (k === 'def') { if (!s || !s.n) return null; add(s.defA || 0, 'r', T('미결 결함 (A등급)', 'Open defects (grade A)')); add((s.def || 0) - (s.defA || 0), 'r', T('미결 결함', 'Open defects')); }
+    else if (k === 'def') { if (!s || !s.n) return null; add(s.defA || 0, 'r', T('미결 결함 (특별 관리)', 'Open defects (special)')); add((s.def || 0) - (s.defA || 0), 'r', T('미결 결함', 'Open defects')); }
     else if (k === 'rsk') { if (!r) return null; add(r.stop, 'r', T('작업 중지 — 보완', 'Stopped — revise')); add(r.wait, 'y', T('DPA·회사 승인 대기', 'Awaiting DPA / company')); if (!off) add(r.draft, 'y', T('작성 중 위험성 평가', 'Draft RA')); }
     else if (k === 'inv') { if (!s || !s.n) return null; if (off) add(s.rq != null ? s.rq : (s.O || []).filter(x => x[0] === 'req').length, 'y', T('청구 처리 대기', 'Requisitions to process')); else add(s.low, 'y', T('최소 재고 미달', 'Below minimum')); }
     else if (k === 'cert' || k === 'cls' || k === 'cal') { const x = c || s; if (!x) return null; const a = x.cl != null ? x.cl : (x.O || []).filter(y => y[0] === 'cls').length, ao = Math.min(a, x.od || 0), kk = x.kod || 0, ko = Math.min(kk, x.kover || 0);
@@ -626,7 +629,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     if (s) { if (s.od) out.push({ k: 'p', pd: 1, bar: 'r', due: ['r', T('초과', 'Overdue')], t: T(`기한 초과 작업 ${s.od}건`, `${s.od} overdue jobs`), sub: (s.cri ? T(`중요장비 ${s.cri}건 포함 · `, `${s.cri} critical · `) : '') + T(`장비 ${(s.E || {}).od || 0}대`, `${(s.E || {}).od || 0} equipment`), act: T('목록 보기', 'View'), href: g('pms', { attrs: { v9due: 'od' } }) });
       if (s.d7) out.push({ k: 'p', pd: 1, bar: 'y', due: ['y', T('7일 이내', '≤ 7 days')], t: T(`7일 안에 할 작업 ${s.d7}건`, `${s.d7} jobs due in 7 days`), sub: T(`장비 ${(s.E || {}).d7 || 0}대`, `${(s.E || {}).d7 || 0} equipment`), act: T('목록 보기', 'View'), href: g('pms', { attrs: { v9due: 'd7' } }) });
       (s.S || []).forEach(([k, id, what, tx]) => out.push({ k: k === 'cls' ? 'c' : k === 'req' ? 'i' : 'p', bar: k === 'cls' ? 'y' : '', due: ['g', ''], t: what, sub: tx, act: T('열기', 'Open'), href: g(U.toolOf(k), { attrs: { opsk: k, opsid: id } }) }));
-      if (s.def) out.push({ k: 'p', bar: s.defA ? 'r' : '', due: ['g', ''], t: T(`미결 결함 ${s.def}건`, `${s.def} open defects`), sub: s.defA ? T(`특별 관리 ${s.defA}건`, `${s.defA} special`) : T('결함 보고 진행 중', 'In progress'), act: T('결함', 'Defects'), href: g('pms', { hash: '#/defects' }) });
+      if (s.def) out.push({ k: 'p', bar: s.defA ? 'r' : '', due: ['g', ''], t: T(`미결 결함 ${s.def}건`, `${s.def} open defects`), sub: s.defA ? T(`특별 관리 ${s.defA}건`, `${s.defA} special`) : T('결함 보고 진행 중', 'In progress'), act: T('결함', 'Defects'), href: g('reg', { t: 'def' }) });
       if (s.low) out.push({ k: 'p', bar: '', due: ['g', '—'], t: T(`재고 부족 ${s.low}품목`, `${s.low} items below minimum`), sub: T('최소 재고 아래 — 청구서에 담기', 'Below minimum stock — add to a requisition'), act: T('청구서', 'Requisition'), href: g('inv', { hash: '#/spares' }) }); }
     const r = sr && sr.v && sr.v[v];
     if (r) { const lab = { draft: T('작성 중 위험성 평가', 'Draft RA'), wait: T('DPA 승인 대기', 'Awaiting DPA'), stop: T('작업 중지 — 보완 필요', 'Stopped — revise'), mocw: T('MoC 회사 승인 대기', 'MoC awaiting approval') };

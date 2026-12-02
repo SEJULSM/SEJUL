@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
 <title>관리대장 | Sejul Ship Management</title>
 <script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true; /* 서버 연결은 숨은 도구 화면(방선·계획정비·위험성)이 맡음 */</script>
-<script src="../ui.js"></script><script src="../cloud.js"></script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="def.js"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
@@ -123,7 +123,7 @@ table.t td .od{color:var(--err);font-weight:800}
 .pbar{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;min-height:54px}
 .pbk{border:1px solid #F0D98A;background:var(--warnBg);color:#8A6400;border-radius:10px;height:38px;padding:0 14px;font-weight:800;white-space:nowrap}
 .pbar .pt{flex:1;min-width:0}.pbar .pt b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbar .pt small{display:block;color:var(--mut);font-size:12.5px}
-.pane iframe{flex:1;width:100%;border:0;background:var(--bg)}
+.pane iframe{flex:1;width:100%;border:0;background:var(--bg)}.pane{position:fixed}.pane.ld:after{content:'불러오는 중… Loading…';position:absolute;top:45%;left:0;right:0;text-align:center;color:var(--mut,#5B6578);font-size:15px}
 body.pane-on{overflow:hidden}
 .rgm{position:fixed;inset:0;z-index:300;background:rgba(20,36,74,.35);display:flex;align-items:center;justify-content:center;padding:16px}.rgp{background:#fff;border-radius:16px;padding:16px 18px;width:min(520px,100%);box-shadow:0 12px 40px rgba(0,0,0,.2)}
 .rgh{display:flex;align-items:center;margin-bottom:8px}.rgh b{flex:1;font-size:16px}.rgh button{border:0;background:#EEF1F5;border-radius:8px;width:32px;height:32px}
@@ -257,20 +257,21 @@ function bind() {
 
 function fcSet(id) { if (!id) return; try { sessionStorage.setItem('sejul_fc', id); } catch (e) { } }
 /* 결함 등록: 계획정비의 결함 등록 창을 바로 엶 (선박 = 자기 선박 · 사무실 = 선박 고른 뒤) → 등록하면 결함 화면 · 다 쓰면 ‹ 관리대장 */
-function defGo(ship) { openPane(toolU('pms', Object.assign({ hash: '#/defects', fn: 'sjRegDefNew', arg: ship || '' }, OFF() && ship ? { view: ship } : {})), '＋ 결함 등록', ship || '결함 관리대장 · 번호 자동 (선박마다)'); }
+function defGo(ship) { if (window.SJDEF) SJDEF.ready().then(() => SJDEF.newForm(ship || '')); }   /* v95: 결함은 관리대장이 직접 저장 (def.js) */
 /* ---------- 관리대장 안에서 바로 보기: 원래 도구 화면을 이 화면 안에 띄움 (자료·저장은 원래 도구 그대로) ---------- */
 let CUR = [];
-function openRow(r) { const D = REG[S.tab], o = D.pane(r); if (o.fc) fcSet(o.fc); openPane(o.u, `${S.tab === 'def' ? dfNo(r) : (r.no || '')} ${r.t || ''}`.trim(), `${r.ship || ''}${r.date ? ' · ' + dot(r.date) : ''}${o.fc ? ' · 방선 보고서 지적' : ''}`); }
-function openPane(u, title, sub) { const P = $('#pane'); $('#pT').textContent = title || ''; $('#pS').textContent = sub || ''; $('#pFr').src = u; P.hidden = false; document.body.classList.add('pane-on');
+function openRow(r) { if (S.tab === 'def' && r._p && window.SJDEF) { SJDEF.ready().then(() => SJDEF.open(r.id)); return; } const D = REG[S.tab], o = D.pane(r); if (o.fc) fcSet(o.fc); openPane(o.u, `${S.tab === 'def' ? dfNo(r) : (r.no || '')} ${r.t || ''}`.trim(), `${r.ship || ''}${r.date ? ' · ' + dot(r.date) : ''}${o.fc ? ' · 방선 보고서 지적' : ''}`); }
+function openPane(u, title, sub) { const P = $('#pane'); $('#pT').textContent = title || ''; $('#pS').textContent = sub || ''; const fr = $('#pFr');
+  /* v94.17: 결함 등록·결함 카드는 다른 도구 화면이 잠깐 비치지 않게 다 그려진 뒤 보여 줌 */ if (/sjRegDefNew|sjDefFlow/.test(decodeURIComponent(u))) { fr.style.visibility = 'hidden'; P.classList.add('ld'); clearTimeout(openPane.t); openPane.t = setTimeout(() => { fr.style.visibility = ''; P.classList.remove('ld'); }, 8000); } else { fr.style.visibility = ''; P.classList.remove('ld'); } fr.src = u; P.hidden = false; document.body.classList.add('pane-on');
   if (!history.state || !history.state.pane) history.pushState({ pane: 1 }, ''); }
 function closePane(fromPop) { const P = $('#pane'); if (P.hidden) return; P.hidden = true; document.body.classList.remove('pane-on'); $('#pFr').src = 'about:blank'; if (!fromPop && history.state && history.state.pane) history.back(); setTimeout(render, 300); }
 addEventListener('popstate', () => closePane(true));
-addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kind === 'SEJUL-PANE-CLOSE') closePane(); });
+addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kind === 'SEJUL-PANE-CLOSE') closePane(); if (e.origin === location.origin && e.data && e.data.kind === 'SEJUL-PANE-READY') { const f = $('#pFr'); if (f) f.style.visibility = ''; $('#pane').classList.remove('ld'); } });
 function defNew() { defGo(OFF() ? S.ship : myShip()); }
 /* ---------- 새로 고침: 숨은 창으로 각 도구를 열어 서버 동기화 + 목록 다시 만듦 ---------- */
 let BUSY = '', FR = null;
 const TN = { vst: '방선 보고서', pms: '계획정비', rsk: '위험성 관리' };
-const SRCQ = [['vst', 'sejul_reg_nc'], ['pms', 'sejul_reg_def'], ['rsk', 'sejul_reg_moc']];
+const SRCQ = [['vst', 'sejul_reg_nc'], ['pms', 'sejul_sum_pms'], ['rsk', 'sejul_reg_moc']];   /* 계획정비: 결함 자료 이전·장비 목록용 */
 function refresh(force) { if (refresh.p) return refresh.p;
   const on = k => !UI || !UI.toolOn || UI.toolOn(k), Q = SRCQ.filter(([t, key]) => on(t) && (force || (() => { const d = J(key); return !d || Date.now() - (d.at || 0) > 10 * 60e3; })()));
   if (!Q.length) return Promise.resolve(0);
@@ -296,20 +297,25 @@ function toast(m) { if (UI && UI.toast) return UI.toast(m, 2600); alert(m); }
 
 /* ---------- 시작 ---------- */
 (function boot() {
+  /* v95: 앱 홈이 숨은 창으로 결함 자료만 동기화·요약 (?bgdef=1) — 화면 없음 */
+  if (q0.get('bgdef') === '1') { if (window.SJDEF) SJDEF.ready().then(async () => { try { if (window.SJCLOUD && SJCLOUD.syncWait) await SJCLOUD.syncWait(SJDEF.adapter); } catch (e) { } SJDEF.flush(); }); return; }
   try { if (UI && UI.css) { const st = document.createElement('style'); st.textContent = UI.css; document.head.appendChild(st); const w = document.createElement('div');
       if (UI.rail) { w.innerHTML = UI.rail('reg', '../'); document.body.classList.add('rail', 'sjm-on'); }
       [...w.children].forEach(x => document.body.appendChild(x)); UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
   try { if (UI && UI.ic && UI.IC_RG) $('#sjtId i').innerHTML = UI.ic(UI.IC_RG, 17); } catch (e) { }
   if (UI && UI.topSync) { $('#syncSlot').outerHTML = UI.topSync(); $('#bRe').classList.add('noPC'); }
   window.SJ_TOPCLOUD = () => { try { return FR && FR.contentWindow && FR.contentWindow.SJCLOUD && FR.contentWindow.SJCLOUD.A ? FR.contentWindow.SJCLOUD : null; } catch (e) { return null; } };
-  window.SJ_TOPSYNC = () => refresh(true);
+  window.SJ_TOPSYNC = () => Promise.all([window.SJDEF ? SJDEF.sync() : 0, refresh(true)]).then(() => { render(); return 0; });
   $('#pBk').onclick = () => closePane();
   $('#bXl').onclick = exportXL; $('#bPr').onclick = () => print();
   if (UI && UI.toolOn && !UI.toolOn('reg')) { $('#app').innerHTML = '<div class="card empty">관리대장은 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
   render(); setTimeout(() => refresh(false), 600);
+  /* v95: 결함 관리대장 동기화 (도구 'def') */
+  if (window.SJDEF) SJDEF.ready().then(() => { render(); try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(SJDEF.adapter); SJCLOUD.kick && SJCLOUD.kick(800); } } catch (e) { } });
+  try { const g0 = q0.get('go'); if (g0) { const o = JSON.parse(g0) || {}, a = o.attrs || {}; if (a.opsk === 'def' && a.opsid) { S.tab = 'def'; render(); SJDEF.ready().then(() => SJDEF.open(a.opsid)); } else if (o.t && TABS.includes(o.t)) { S.tab = o.t; render(); } history.replaceState(null, '', location.pathname + '?t=' + S.tab); } } catch (e) { }
   if (q0.get('new') === '1' && S.tab === 'def') setTimeout(() => defGo(q0.get('ship') || (OFF() ? '' : myShip())), 300);
   /* v94.15: 다른 도구(계획정비 등)에서 결함을 누르면 관리대장으로 와서 바로 열림 (?t=def&open=<결함 id>) */
-  { const oid = q0.get('open'); if (oid) { let k = 0; const tryOpen = () => { const r = data(S.tab).R.find(x => x.id === oid); if (r) { history.replaceState(history.state, '', location.pathname + '?t=' + S.tab); return openRow(r); } if (++k < 20) setTimeout(tryOpen, 500); else toast && toast('결함을 찾지 못했습니다 — 동기화 후 다시 여세요'); }; setTimeout(tryOpen, 350); } }
+  { const oid = q0.get('open'); if (oid) { let k = 0; const tryOpen = () => { const r = data(S.tab).R.find(x => x.id === oid) || (S.tab === 'def' && window.SJDEF && SJDEF.get(oid) ? { id: oid, _p: 1 } : null); if (r) { history.replaceState(history.state, '', location.pathname + '?t=' + S.tab); return openRow(r); } if (++k < 20) setTimeout(tryOpen, 500); else toast && toast('결함을 찾지 못했습니다 — 동기화 후 다시 여세요'); }; setTimeout(tryOpen, 350); } }
   let pw = PH(); addEventListener('resize', () => { if (PH() !== pw) { pw = PH(); render(); } });
 })();
 </script>
