@@ -3,7 +3,7 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.02.1750';
+  C.ver = '2026.12.02.1820';
   C.inApp = true;
   /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
   C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
@@ -52,8 +52,12 @@
   C.updHas = false;
   /* 지금 업데이트해도 안전한가: 입력 중·팝업 열림·방금 조작 중이면 기다림 */
   let lastAct = Date.now(), fresh = Date.now(); ['pointerdown', 'keydown', 'input', 'touchstart'].forEach(ev => addEventListener(ev, () => lastAct = Date.now(), true));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh = Date.now(); });   /* 앱을 켜거나 다시 돌아온 직후 30초 = 아직 입력 전 → 바로 업데이트 */
-  C.updSafe = function () { const a = document.activeElement; if (a && a.matches && a.matches('input:not([type=button]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable=true]')) return false;
+  /* v94.4: 사진 찍기·고르기(카메라 앱으로 나감) 중에는 업데이트로 새로 고치지 않음 — 찍은 사진이 들어가지 않던 문제 */
+  C.pickAt = 0; try { const ck = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { C.pickAt = Date.now(); const end = () => setTimeout(() => { C.pickAt = 0; }, 15000); this.addEventListener('change', end, { once: true }); this.addEventListener('cancel', end, { once: true }); } return ck.apply(this, arguments); }; } catch (e) { }
+  addEventListener('click', e => { const t = e.target; if (t && t.matches && t.matches('input[type=file]')) C.pickAt = Date.now(); }, true);
+  const picking = () => C.pickAt && Date.now() - C.pickAt < 5 * 60e3;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !picking()) fresh = Date.now(); });   /* 앱을 켜거나 다시 돌아온 직후 30초 = 아직 입력 전 → 바로 업데이트 (사진 찍고 돌아온 때는 제외) */
+  C.updSafe = function () { if (picking()) return false; const a = document.activeElement; if (a && a.matches && a.matches('input:not([type=button]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable=true]')) return false;
     if ([...document.querySelectorAll('.modal,#modal,dialog[open],.sjs:not([hidden]),.sjq:not([hidden]),#mback .modal')].some(m => m.offsetParent || (m.getClientRects && m.getClientRects().length))) return false;
     return document.visibilityState !== 'visible' || Date.now() - fresh < 30000 || Date.now() - lastAct > 8000; };
   /* 새 버전 안내 띠 (위쪽) — 서버에 새 버전이 보이면 바로 띄움. [지금 업데이트] = 즉시 적용 (받는 중이면 다 받은 뒤 바로) */

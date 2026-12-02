@@ -734,7 +734,7 @@ function newDfView() { if (CEO()) { toast('대표이사 계정은 보기만 합�
     await saveN(x); toast('등록했습니다 — ' + x.no, 3000); go('#/n/' + x.id); }; }
 
 /* ===================== v94.1 지적 완료 복구 — 서버에 남은 모든 기기의 사본을 다시 읽어, 지적의 조치완료일·현장확인일·조치 사진을 되살림 ===================== */
-async function viewFix() { if (!isOffice() || CEO()) { toast('사무실 계정에서 합니다', 3000); return go('#/'); }
+async function viewFix() { if (!isOffice() || !CAN('admin')) { toast('관리자 계정만 할 수 있습니다', 3000); return go('#/'); }
   const C = window.SJCLOUD; $('#app').innerHTML = header('🛟 지적 완료 복구', '서버의 모든 기기 사본에서 되살림', '#/') + `<main class="ncv"><div class="card">
     <p style="margin-top:0">각 기기(선박 PC·폰, 감독 폰·PC)가 서버에 올려 둔 방선 보고서 사본을 모두 읽어서, <b>어느 사본에든 남아 있는 조치완료일·현장확인일·조치 사진</b>을 이 기기의 보고서에 다시 넣습니다. 지운 지적은 되살리지 않습니다.</p>
     <label class="f">선박</label><select class="i" id="fxS"><option value="">전체 선박</option>${VES().map(v => `<option>${esc(v)}</option>`).join('')}</select>
@@ -857,7 +857,10 @@ async function shrink(file) { let src, w, h;
   const k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.62); }
 function pickPhotos(camera) { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (camera) i.setAttribute('capture', 'environment'); else i.multiple = true;
-  i.onchange = async () => { const out = []; for (const f of i.files || []) { try { out.push(await shrink(f)); } catch (e) { toast('사진을 읽지 못했습니다'); } } res(out); }; i.click(); }); }
+  i.style.cssText = 'position:fixed;left:-999px;width:1px;height:1px;opacity:0'; document.body.appendChild(i); window.__sjPick = i;   /* 화면에 붙여 둠 — 카메라 앱에 다녀오는 동안 사라지지 않게 */
+  const done = out => { try { i.remove(); } catch (e) { } if (window.__sjPick === i) window.__sjPick = null; res(out); };
+  i.addEventListener('cancel', () => done([]));
+  i.onchange = async () => { const out = []; for (const f of i.files || []) { try { out.push(await shrink(f)); } catch (e) { toast('사진을 읽지 못했습니다 — 앨범에서 다시 골라 주세요', 4000); } } done(out); }; i.click(); }); }
 
 /* ---------- 파일 저장 (저장 위치 직접 선택) ---------- */
 async function saveFile(blob, name, desc, accept) {
@@ -937,7 +940,7 @@ function repState(x) { const sp = PS(x).map(p => partStat(x, p.k)), all = sp.eve
 function repCard(x) { const st = repState(x), F = findings(x), VP = visParts(), open = F.filter(f => !f.done).length, mp = myPart();
   const c = SHIP() ? '' : PS(x).map((p, i) => { const z = st.sp[i]; return `<span class="mc ${z.signed ? 'ok' : z.done ? 'warn' : ''} ${mp === p.k && VP.length === 1 ? 'me' : ''}">${p.k} ${z.signed ? '✓' : z.done + '/' + z.n}</span>`; }).join('');
   return `<div class="card rep rc" data-open="${x.id}" style="cursor:pointer"><div class="r1"><span class="nm">${esc(x.h.ship || '선박 미지정')}</span><span class="dt">${dot(x.h.date).slice(5)}</span><span class="sp"></span>${CEO() ? `${!sig(x.fin.ceo) && ceoReady(x) ? `<button class="btn s p ib2" data-cs="${x.id}">✍ 서명</button>` : ''}<button class="btn s ${sig(x.fin.ceo) || !ceoReady(x) ? 'p' : ''} ib2" data-pv="${x.id}">📄 보기 · 출력</button>` : `<button class="btn s p ib2" data-go2="#/r/${x.id}" title="보고서 열기">📂 열기</button><button class="btn s ib2" data-pv="${x.id}" title="보고서 보기 · 출력">📄</button><button class="btn s ib2" data-menu="${x.id}" aria-label="메뉴">⋯</button>`}</div>
-    <div class="r2"><span class="mc ${x.h.q || isF(x) ? 'q' : ''}">${isF(x) ? '🌐 외항 6개월' : x.h.q ? '분기' : '월간'}${portTxt(x) ? ' · ' + portTxt(x) : ''}</span>${c}${F.length ? `${open ? `<span class="mc err fc" data-go2="#/r/${x.id}/F" title="지적 목록 열기">● 미결 ${open}</span>` : ''}${F.length - open ? `<span class="mc q fc" data-go2="#/r/${x.id}/F" title="지적 목록 열기">✓ 완료 ${F.length - open}</span>` : ''}` : '<span class="mc">지적 없음</span>'}<span class="mc ${st.fin === 4 ? 'ok' : ''}">확인 ${st.fin}/4</span></div></div>`; }
+    <div class="r2"><span class="mc ${x.h.q || isF(x) ? 'q' : ''}">${isF(x) ? '🌐 외항 6개월' : x.h.q ? '분기' : '월간'}${portTxt(x) ? ' · ' + portTxt(x) : ''}</span>${c}${F.length ? `${open ? `<span class="mc err fc" data-go2="#/r/${x.id}/F" title="지적 목록 열기">● 미결 ${open}</span>` : ''}${F.length - open ? `<span class="mc ${open ? 'q' : 'ok'} fc" data-go2="#/r/${x.id}/F" title="지적 목록 열기">✓ ${open ? '완료' : '지적 모두 완료'} ${F.length - open}</span>` : ''}` : '<span class="mc">지적 없음</span>'}<span class="mc ${st.fin === 4 ? 'ok' : ''}">확인 ${st.fin}/4</span></div></div>`; }
 /* ---------- 홈: [방선 보고서] [공무 특별점검] ---------- */
 const hIc = k => UI && UI.ic ? `<span style="display:inline-flex;opacity:.85">${UI.ic(k === 'rep' ? UI.TOOLS()[4][2] : k === 'sp' ? UI.IC_SP : UI.IC_DP, 16)}</span>` : { rep: '📄', sp: '🔧', dp: '🛡' }[k];
 const PHN = () => { try { return !!(UI && UI.phone && UI.phone()); } catch (e) { return false; } };   /* v84 휴대폰: 아래 탭이 홈·알림·설정이라 방선/특별점검/D.P.A 전환을 화면 위에 둠 */
@@ -1416,7 +1419,7 @@ function myTodo() { const out = [], t0 = ymd(), mp = myPart(), ms = myShip(), md
     if (!SHIP() && ['TST', 'ALL'].includes(teamCode())) { const cm = ymd().slice(0, 7), miss = VES().filter(v => !isForeign(v) && !Object.values(XS).some(x => live(x) && x.h.ship === v && (x.h.date || '').startsWith(cm)));
       if (miss.length && +ymd().slice(8) >= 20) out.push(['🗓', `이달 공무 특별점검 미작성 ${miss.length}척`, miss.join(' · '), 'sp']); } }
   return out; }
-function todoHTML() { const fx = isOffice() && !CEO() ? `<a class="btn s" href="#/fix" style="margin:0 0 10px">🛟 지적 완료 복구 (서버 사본에서)</a>` : ''; return fx + todoHTML0(); }
+function todoHTML() { const fx = isOffice() && CAN('admin') ? `<a class="btn s" href="#/fix" style="margin:0 0 10px">🛟 지적 완료 복구 (서버 사본에서)</a>` : ''; return fx + todoHTML0(); }
 function todoHTML0() { const L = myTodo(); if (!L.length) return '';
   return `<div class="card todo"><div class="row" style="gap:8px;margin-bottom:2px"><h3 style="margin:0">📌 내 할 일</h3><span class="chip warn">${L.length}</span></div>
     ${L.slice(0, S.todoAll ? 99 : 6).map(([ic, t, sub, go2, cls]) => `<div class="tl" data-todo="${esc(go2)}"><span style="font-size:18px">${ic}</span><b style="${cls === 'err' ? 'color:var(--err)' : ''}">${esc(t)}${sub ? `<br><small>${esc(sub)}</small>` : ''}</b><span style="color:var(--mut);font-size:20px">›</span></div>`).join('')}

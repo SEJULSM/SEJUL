@@ -1,18 +1,18 @@
 {
- "v": "2026.12.02.1750",
+ "v": "2026.12.02.1820",
  "files": {
   "./cloud.js": "1f1149135601",
-  "./common.js": "11245c853b6a",
+  "./common.js": "1ca93808ac71",
   "./fonts/OFL.txt": "f38d14d76f99",
   "./fonts/Pretendard-Bold.subset.woff2": "2d1cd41df640",
   "./fonts/Pretendard-Regular.subset.woff2": "5f473645511d",
-  "./index.html": "2d4c06f801e6",
+  "./index.html": "ceaa64178431",
   "./lib/pdf.min.js": "4463aee3549b",
   "./lib/pdf.worker.min.js": "c3d04ea27491",
   "./lib/xlsx.full.min.js": "7f749f81a45a",
   "./logo.svg": "665eba4391b1",
   "./manifest.webmanifest": "8adbaa8dde34",
-  "./shell.js": "e14792d2b7f6",
+  "./shell.js": "22a24ca7956a",
   "./sj2-apple-touch-icon.png": "2065330754be",
   "./sj2-favicon.png": "e3900b161f1a",
   "./sj2-icon-192.png": "01a0c9cfe925",
@@ -22,7 +22,7 @@
   "./tools/reg.html": "f995634e4196",
   "./tools/rsk.html": "d5781792c756",
   "./tools/stat.html": "bba3f491ed13",
-  "./tools/vst.html": "2336faa93036",
+  "./tools/vst.html": "5a1917ad0e2b",
   "./ui.js": "4dd427d2698c"
  }
 }
