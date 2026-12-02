@@ -560,7 +560,7 @@ function ncNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) 
 const isDf = x => !!x && x.ty === 'df';
 function dfNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' DF-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship) return; const m = re.exec(x.no || ''); if (m) mx = Math.max(mx, +m[1]); }); return `${ship} DF-${yr}-${String(mx + 1).padStart(3, '0')}`; }
 const nextNo = (ty, ship, yr) => ty === 'df' ? dfNext(ship, yr) : ncNext(ship, yr);
-function mergeN(a, b) { const o = mrg(a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); const A = (a.rn || 0) !== (b.rn || 0) ? ((a.rn || 0) > (b.rn || 0) ? a : b) : ((a.nt || Infinity) <= (b.nt || Infinity) ? a : b); o.no = A.no || a.no || b.no; o.nt = A.nt || a.nt || b.nt; o.rn = Math.max(a.rn || 0, b.rn || 0) || undefined; o.lu = Math.max(a.lu || 0, b.lu || 0); return normN(o); }
+function mergeN(a, b) { const o = mrg(a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); const A = (a.rn || 0) !== (b.rn || 0) ? ((a.rn || 0) > (b.rn || 0) ? a : b) : ((a.nt || Infinity) <= (b.nt || Infinity) ? a : b); o.no = A.rn && 'no' in A ? A.no : (A.no || a.no || b.no); o.nt = A.nt || a.nt || b.nt; o.rn = Math.max(a.rn || 0, b.rn || 0) || undefined; o.lu = Math.max(a.lu || 0, b.lu || 0); return normN(o); }
 async function applyN(o) { const a = NC[o.id]; if (!a) { NC[o.id] = normN(o); await IDB.put('r', NC[o.id]); return 1; } const m = mergeN(a, normN(o)); if (JSON.stringify(a) !== JSON.stringify(m)) { NC[o.id] = m; await IDB.put('r', m); return 1; } return 0; }
 const NCSRC = { vst: ['방선 (내항선)', 'Supervisor visit'], vstF: ['방선 (외항선)', 'Supervisor visit'], dpa: ['D.P.A 방선', 'D.P.A visit'], int: ['내부 심사', 'Internal audit'], ext: ['외부 심사 (선급·기국)', 'External audit'], sire: ['SIRE / CDI', 'SIRE / CDI'], psc: ['PSC / FSC', 'PSC / FSC'], self: ['자체 발견', 'Self-identified'], oth: ['기타', 'Other'] };
 const NCRC = [['safety', 'Recognition of safety criticality of the task'], ['custom', 'Custom & practice surrounding use of procedure'], ['proc', 'Procedures accessible, helpful, understood & accurate'], ['team', 'Team dynamics, communications & coordination'], ['stress', 'Stress, workload, fatigue, time constraints'], ['morale', 'Morale, motivation, nervousness'], ['ergo', 'Workplace ergonomics (signage, tools, layout, space, noise, light, heat)'], ['hmi', 'Human-Machine Interface (controls, alarms)'], ['learn', 'Opportunity to learn or practice']];
@@ -580,9 +580,12 @@ async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY =
     Object.values(DP).filter(live).sort((a, b) => (a.h.date || '').localeCompare(b.h.date || '')).forEach(x => { if (!x.h.ship) return; Object.entries(x.fnd || {}).filter(([, f]) => f && !f.del).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).forEach(([fid, f]) => { want['NC_' + x.id + '_' + fid] = { r: x, fid, f, src: 'dpa', k: 'dp' }; }); });
     for (const [id, w] of Object.entries(want)) { let x = NC[id]; const d = w.r.h.date || ymd(), snap = { desc: w.f.desc || '', title: w.f.title || '', due: w.f.due || '' };
       if (!x) { x = normN({ id, kind: 'nc', ty: w.ty || 'nc', ct: t, cdev: DEV, nt: t, no: nextNo(w.ty, w.r.h.ship, d.slice(0, 4)), h: Object.assign({ ship: w.r.h.ship, date: d, src: w.src, by: w.f.by || '', u: t }, snap), ref: { rid: w.r.id, fid: w.fid, k: w.k }, lu: t }); NC[id] = x; await saveN(x); n++; }
-      else { let ch = 0; if (x.del && x.del.v && x.del.auto) { x.del = { v: false, u: t }; ch = 1; } if (Object.keys(snap).some(k => (x.h[k] || '') !== snap[k]) || x.h.ship !== w.r.h.ship) { x.h = Object.assign({}, x.h, snap, { ship: w.r.h.ship, u: t }); ch = 1; } if (ch) { await saveN(x); n++; } }
+      else { let ch = 0; if (x.del && x.del.v && x.del.auto) { x.del = { v: false, u: t }; ch = 1; if (!x.no) { x.no = nextNo(x.ty, x.h.ship, String(x.h.date || d).slice(0, 4)); x.rn = now(); } } if (Object.keys(snap).some(k => (x.h[k] || '') !== snap[k]) || x.h.ship !== w.r.h.ship) { x.h = Object.assign({}, x.h, snap, { ship: w.r.h.ship, u: t }); ch = 1; } if (ch) { await saveN(x); n++; } }
     }
     for (const x of Object.values(NC)) { if (!x.ref.rid || want[x.id] || !ncLive(x) || isDf(x)) continue; x.del = { v: true, auto: 1, u: t, why: '지적 삭제 또는 구분 변경' }; await saveN(x); n++; }
+    /* v94.7: 취소된 NC 중 조치가 하나도 없던 것은 번호를 풀어 다시 씀 (시험으로 만들었다 지운 지적 등) */
+    { const work = x => !!(x.s.ca || x.s.ic || x.s.pa || x.s.done || x.s.rep || (x.s.ph || []).length || x.v.cdate || x.v.vdate || x.v.dp);
+      for (const x of Object.values(NC)) { if (!x.no || ncLive(x) || work(x)) continue; x.rel = x.no; x.no = ''; x.rn = now(); await saveN(x); n++; } }
     /* 같은 번호가 두 개 (두 기기가 동시에 등록) → 늦게 매긴 쪽에 새 번호 */
     const by = {}; Object.values(NC).forEach(x => { if (x.no) (by[x.no] = by[x.no] || []).push(x); });
     for (const L of Object.values(by)) { if (L.length < 2) continue; L.sort((a, b) => (a.nt || 0) - (b.nt || 0) || String(a.id).localeCompare(String(b.id))); for (const x of L.slice(1)) { x.no = nextNo(x.ty, x.h.ship, String(x.h.date || ymd()).slice(0, 4)); x.rn = now(); await saveN(x); n++; } }
@@ -1851,6 +1854,7 @@ function findView(r) { const verOk = !SHIP() && !CEO(), F = findings(r), m = $('
 
 function findEdit(r, fid, item0, o0) { if (CEO()) return; if (SHIP() && !fid) return toast(SHIPMSG, 3000); const ro = SHIP(), dis = ro ? 'disabled' : '', FX = isF(r), ar0 = o0 && o0.area; const f = fid ? Object.assign({}, r.fnd[fid]) : { item: item0 || '', desc: ar0 ? `[구역 ${ar0.n} ${ar0.t}] ` : '', due: '', done: '', ver: '', title: '', ty: '', rno: '', area: ar0 ? String(ar0.n) : '', ph: item0 && IT(r, item0) ? [...((r.parts[IT(r, item0).part].items[item0] || {}).ph || [])] : ar0 ? [...(((r.parts[ar0.k].ar || {})[ar0.n] || {}).ph || [])] : [] }, no = fid ? findings(r).findIndex(x => x.id === fid) + 1 : findings(r).length + 1;
   const opts = PS(r).map(p => `<optgroup label="${p.ko}">${p.items.filter(it => !it.q || r.h.q).map(it => `<option value="${it.no}" ${f.item === it.no ? 'selected' : ''}>${it.no} ${esc(it.sh || it.t.replace('[현장] ', ''))}</option>`).join('')}</optgroup>`).join('');
+  const DR = o0 && o0.draft; if (DR) Object.assign(f, { item: DR.item || f.item, desc: DR.desc || f.desc, due: DR.due || f.due, title: DR.title || f.title, done: DR.done || f.done, ph: DR.ph || f.ph, cph: DR.cph || f.cph });
   let ph = [...(f.ph || [])], cph = [...(f.cph || [])];
   modal(`<h3>지적사항 No.${no} <button class="x" data-x>✕</button></h3>
     <label class="f">관련 항목 Item No.</label><select class="i" id="fi" ${dis}><option value="">기타 (항목 없음)</option>${opts}</select>
@@ -1869,12 +1873,15 @@ function findEdit(r, fid, item0, o0) { if (CEO()) return; if (SHIP() && !fid) re
     const th = async () => { for (const [el, L] of [['#fth', ph], ['#cth', cph]]) { $(el, m).innerHTML = L.map(id => thumb(id, !(ro && el === '#fth'))).join(''); fillThumbs($(el, m)); } }; th();
     $('#fth', m).onclick = e => { if (ro) { const im = e.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph); return; } const d = e.target.closest('[data-dx]'); if (d) { e.stopPropagation(); return ask('이 사진을 삭제할까요?', () => { ph = ph.filter(i => i !== d.dataset.dx); th(); }, '삭제', true); } const im = e.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph, () => { ph = ph.filter(i => i !== im.dataset.ph); th(); }); };
     $('#cth', m).onclick = e => { const d = e.target.closest('[data-dx]'); if (d) { e.stopPropagation(); return ask('이 사진을 삭제할까요?', () => { cph = cph.filter(i => i !== d.dataset.dx); th(); }, '삭제', true); } const im = e.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph, () => { cph = cph.filter(i => i !== im.dataset.ph); th(); }); };
-    const add = async (cam, L) => { const s = await pickPhotos(cam); for (const d of s) { const id = uid('P'); await photoPut(id, d, r.id, true); L.push(id); } th(); };
+    /* v94.6: 쓰는 중인 지적(사진 포함)을 바로바로 임시 저장 — 카메라에 다녀오는 사이 폰이 앱을 다시 켜도 이어서 쓰기 */
+    const DK = 'sejul_vst_fdraft', draft = () => { try { localStorage.setItem(DK, JSON.stringify({ rid: r.id, fid: fid || '', item: $('#fi', m).value, desc: $('#fdsc', m).value, due: $('#fdue', m).value, title: $('#ftt', m).value, done: $('#fdone', m).value, ph, cph, at: Date.now() })); } catch (e) { } }, undraft = () => { try { localStorage.removeItem(DK); } catch (e) { } };
+    m.addEventListener('input', draft); m.addEventListener('change', draft); m.addEventListener('click', e => { if (e.target.closest('[data-x]')) undraft(); }, true);
+    const add = async (cam, L) => { draft(); const s = await pickPhotos(cam); for (const d of s) { const id = uid('P'); await photoPut(id, d, r.id, true); L.push(id); } th(); draft(); if (s.length) toast(`사진 ${s.length}장 넣음 — [저장]을 눌러 주세요`, 2500); };
     if (!ro) { $('#fcam', m).onclick = () => add(true, ph); $('#falb', m).onclick = () => add(false, ph); }
     $('#ccam', m).onclick = () => add(true, cph); $('#calb', m).onclick = () => add(false, cph);
-    $('#fok', m).onclick = async () => { if (ro) { const o = Object.assign({}, r.fnd[fid], { done: $('#fdone', m).value, cph, u: now() }); r.fnd[fid] = o; await save(r); close(); toast('시정조치 결과 저장'); return viewRep(r, S.tab); } const desc = $('#fdsc', m).value.trim(); if (!desc) return toast('지적 내용을 적어 주세요'); const t = now(), me = ME.get();
+    $('#fok', m).onclick = async () => { if (ro) { const o = Object.assign({}, r.fnd[fid], { done: $('#fdone', m).value, cph, u: now() }); r.fnd[fid] = o; await save(r); undraft(); close(); toast('시정조치 결과 저장'); return viewRep(r, S.tab); } const desc = $('#fdsc', m).value.trim(); if (!desc) return toast('지적 내용을 적어 주세요'); const t = now(), me = ME.get();
       const o = Object.assign(f, FX ? { ty: ($('#fty button.on', m) || { dataset: {} }).dataset.ty || '', rno: $('#frno', m).value.trim() } : {}, { item: $('#fi', m).value, desc, due: $('#fdue', m).value, title: $('#ftt', m).value.trim(), done: $('#fdone', m).value, ver: $('#fver', m).value, ph, cph, u: t });
-      if (!fid) { o.at = t; o.by = me.name || ''; o.dev = DEV; } r.fnd[fid || uid('F')] = o; await save(r); close(); toast('지적사항 저장'); viewRep(r, S.tab); };
+      if (!fid) { o.at = t; o.by = me.name || ''; o.dev = DEV; } r.fnd[fid || uid('F')] = o; await save(r); undraft(); close(); toast('지적사항 저장'); viewRep(r, S.tab); };
     const d = $('#fdel', m); if (d) d.onclick = () => ask('이 지적사항을 삭제할까요?', async () => { r.fnd[fid] = { del: true, u: now() }; await save(r); close(); viewRep(r, S.tab); }, '삭제', true);
   }); }
 
@@ -2150,6 +2157,8 @@ function statPost() { try { parent.postMessage(statData(), location.origin); } c
   /* 올릴 사진 미리 불러오기 */
   for (const id of PEND.get()) { try { await photo(id); } catch (e) { } }
   render();
+  /* v94.6: 쓰다 만 지적사항이 있으면 (사진 찍다 앱이 다시 켜진 경우) 이어서 쓰기 */
+  try { const DR = JSON.parse(localStorage.getItem('sejul_vst_fdraft') || 'null'); if (DR && R[DR.rid] && Date.now() - (DR.at || 0) < 12 * 3600e3 && !CEO()) setTimeout(() => ask(`작성 중이던 지적사항이 있습니다${(DR.ph || []).length + (DR.cph || []).length ? ` (사진 ${(DR.ph || []).length + (DR.cph || []).length}장)` : ''} — ${R[DR.rid].h.ship} · ${dot(R[DR.rid].h.date)}\n이어서 쓸까요?`, () => { go('#/r/' + DR.rid + '/F'); setTimeout(() => findEdit(R[DR.rid], DR.fid || null, DR.item || '', { draft: DR }), 400); }, '이어서 쓰기'), 700); } catch (e) { }
   try { if (window.SJCLOUD && SJCLOUD.dpaLastLoad) SJCLOUD.dpaLastLoad().then(() => { if (!route().v && S.home === 'dp') render(); }); } catch (e) { }
   try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(window.SJ_VST); setInterval(paintSync, 5000);
     /* 창을 닫거나 다른 화면으로 넘어갈 때 보낼 변경이 있으면 바로 보냄 · 다시 보이면 바로 받음 */
