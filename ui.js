@@ -777,6 +777,8 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     const PMSON = () => U.toolOn('pms') || U.toolOn('inv') || U.toolOn('cert');   /* 숨긴 도구의 알림·요청은 보이지 않음 */
     const load = () => { let o; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } o = o && o.it ? o : { it: [], sc: {} }; o.sc = o.sc || {}; return o; };
     const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
+    /* v94.11: 예전에 쌓인 방선 '진행 중' 알림(파트 완료·서명 취소·지적 추가·등록·정보 변경·사진 추가)을 한 번 정리 */
+    try { if (!localStorage.getItem('sejul_inbox_v9411')) { const o = load(), RX = /(파트 점검 완료|서명 취소 — 수정 중|지적사항 \d+건 추가|특별점검 지적 \d+건 추가|부적합 \d+건 추가|방선 보고서 등록|공무 특별점검 등록|D\.P\.A 방선 등록|보고서 정보 변경|조치 사진 추가|part completed|reopened|finding\(s\) added|item\(s\) added|report created|details changed)/; o.it = (o.it || []).filter(x => !RX.test(String(x.t || ''))); save(o); localStorage.setItem('sejul_inbox_v9411', '1'); } } catch (e) { }
     const h = t => { let x = 0; for (const c of String(t || '')) x = (x * 31 + c.charCodeAt(0)) | 0; return (x >>> 0).toString(36); };
     const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     function events() { const T = U.T, role = U.role(), off = role === 'office', sp = PMSON() ? U.sum('pms') : null, sr = U.toolOn('rsk') ? U.sum('rsk') : null, E = [];

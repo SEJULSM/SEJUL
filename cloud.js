@@ -33,15 +33,16 @@
   const hash = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36) + ':' + s.length; };
   /* 상태 표시 */
   C.state = { busy: false, last: null, err: '', up: 0, down: 0 };
-  C.badge = () => { if (window.SJUI && SJUI.syncPaint) SJUI.syncPaint(); const b = document.getElementById('sjAppHome'); if (!b) return; let c = b.querySelector('.cl'); if (!c) { c = document.createElement('i'); c.className = 'cl'; b.appendChild(c); }
+  C.badge = () => { if (window.SJUI && SJUI.syncPaint) SJUI.syncPaint(); try { if (typeof window.paintSync === 'function') setTimeout(window.paintSync, 0); } catch (e) { } const b = document.getElementById('sjAppHome'); if (!b) return; let c = b.querySelector('.cl'); if (!c) { c = document.createElement('i'); c.className = 'cl'; b.appendChild(c); }
     const m = C.me(), s = C.state; c.textContent = !m || m.status === 'none' ? '' : m.status !== 'approved' ? ' ☁⏳' : s.err ? ' ☁⚠' : s.busy ? ' ☁…' : s.last ? ' ☁✓' : ' ☁';
     b.title = '앱 홈 · App home' + (m && m.status === 'approved' ? `\n서버 동기화: ${s.err ? '오류 — ' + s.err : s.last ? new Date(s.last).toLocaleTimeString() + ' (올림 ' + s.up + ' · 받음 ' + s.down + ')' : '대기'}` : m && m.status === 'pending' ? '\n서버 동기화: 사무실 승인 대기' : ''); };
   /* 동기화 한 번: 올리기 → 받기 */
-  C.sync = async function (A, force) { if (A && C.state.busy) { C.state.again = A; return 0; }   /* 동기화 중이면 버리지 않고 끝난 뒤 한 번 더 */
+  C.sync = async function (A, force) { if (A && C.state.busy && Date.now() - (C.state.t0 || 0) > 240e3) C.state.busy = false;   /* v94.12: 4분 넘게 멈춘 동기화는 풀고 다시 */
+    if (A && C.state.busy) { C.state.again = A; return 0; }   /* 동기화 중이면 버리지 않고 끝난 뒤 한 번 더 */
     if (!A || !navigator.onLine) return 0; let m = C.me();
     try { if (!m || !m.at || Date.now() - m.at > 10 * 60e3) m = await C.refresh(); } catch (e) { C.state.err = e.message; C.badge(); return 0; }
     if (!m || m.status !== 'approved') { C.badge(); return 0; }
-    C.state.busy = true; C.badge(); let n = 0;
+    C.state.busy = true; C.state.t0 = Date.now(); C.badge(); let n = 0;
     try { const tool = A.tool, pushed = JSON.parse(LS('sejul_cloud_' + tool + '_pushed') || '{}'), seen = JSON.parse(LS('sejul_cloud_' + tool + '_seen') || '{}');
       const files = A.files(m) || [], mine = new Set(files.map(f => f.name)); C.state.up = 0; C.state.down = 0;
       const bg = !!(window.SJAPP && SJAPP.bg);   /* 앱 홈이 요약만 만들려고 연 보이지 않는 창: 올리기·저장 없이 받아서 계산만 (열려 있는 도구 화면의 자료를 덮어쓰지 않게) */
@@ -55,7 +56,7 @@
       const list = await C.rpc('sj_list', { p_tool: tool }) || [];
       for (const r of list) { if (r.mine || mine.has(r.name)) continue; const at = new Date(r.saved_at).toISOString(); if (!force && !bg && seen[r.name] && seen[r.name] >= at) continue;
         const b64 = await C.rpc('sj_get', { p_tool: tool, p_name: r.name }); if (!b64) continue;
-        try { const o = JSON.parse(await C.ungz(b64)); n += (await A.apply(o, r)) || 0; } catch (e) { console.warn('cloud apply', r.name, e); }
+        try { const o = JSON.parse(await C.ungz(b64)); n += (await A.apply(o, r)) || 0; } catch (e) { console.warn('cloud apply', r.name, e); continue; }   /* v94.12: 받기 실패한 파일은 다음 동기화 때 다시 받음 */
         seen[r.name] = at; C.state.down++; }
       if (!bg) LSS('sejul_cloud_' + tool + '_seen', JSON.stringify(seen));
       if (n) { if (bg) { try { render(); } catch (e) { } } else await A.after(n); }
@@ -130,7 +131,7 @@
   C.vstMerge = mrg;
   /* 보고서 요약 (알림 비교용) */
   const dig = r => { const h = r.h || {}, P = r.parts || {}, F = Object.entries(r.fnd || {}).filter(([, f]) => f && !f.del);
-    return { s: h.ship || '', d: h.date || '', q: !!h.q, fx: !!h.f, p: h.port || '', del: !!(r.del && r.del.v), into: (r.del && r.del.into) || '',
+    return { s: h.ship || '', d: h.date || '', q: !!h.q, fx: !!h.f, p: h.port || '', del: !!(r.del && r.del.v), into: (r.del && r.del.into) || '', pk: ['S', 'T', 'M'].filter(k => P[k]),
       sg: Object.fromEntries(['S', 'T', 'M'].map(k => [k, sg(P[k] && P[k].sign) ? P[k].sign.name || '✓' : ''])),
       f: Object.fromEntries(F.map(([id, f]) => [id, [f.desc || '', f.done || '', (f.cph || []).length]])),
       fin: Object.fromEntries(Object.keys(FN).map(k => [k, sg((r.fin || {})[k]) ? r.fin[k].name || '✓' : ''])),
@@ -138,14 +139,12 @@
   C.vstNote = function (r, quiet, post) { if (!r || !r.id) return 0; const S = J('sejul_vst_sum', {}), o = S[r.id], n = dig(r); S[r.id] = n; LSS('sejul_vst_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', show = !quiet && role === 'office'; if (!show && !post) return 0;
     const head = `${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vst:${r.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/r/' + r.id });
-    if (!o) { if (!n.del) K('new', T('방선 보고서 등록', 'Visit report created'), `${n.fx ? T('외항선 6개월', 'Foreign-going 6-monthly') : n.q ? T('분기', 'Quarterly') : T('월간', 'Monthly')}${n.p ? ' · ' + n.p : ''}`); }
+    /* v94.11 알림 줄이기: 진행 중 알림(등록·정보 변경·파트별 완료·서명 취소·지적 추가)은 보내지 않고, 점검이 다 끝났을 때 한 줄 + 조치 완료(묶음) + 확인 서명 + 삭제만 */
+    if (!o) { }
     else if (n.del && !o.del) { if (n.into) K('merged', T('같은 달 보고서가 하나로 합쳐졌습니다', 'Duplicate report merged'), T('두 감독이 따로 만든 보고서를 먼저 만든 보고서로 합침', 'Merged into the earlier report')); else K('del:' + Date.now(), T('방선 보고서 삭제', 'Visit report deleted')); }
     else if (!n.del) {
-      if (o.d !== n.d || o.q !== n.q || o.p !== n.p || o.s !== n.s) K('h:' + n.s + n.d + n.q + n.p, T('보고서 정보 변경', 'Report details changed'), `${n.fx ? T('외항선 6개월', 'Foreign-going 6-monthly') : n.q ? T('분기', 'Quarterly') : T('월간', 'Monthly')}${n.p ? ' · ' + n.p : ''}`);
-      Object.keys(PN).forEach(k => { if (n.sg[k] && n.sg[k] !== (o.sg || {})[k]) K(`sg:${k}:${n.sg[k]}:${Date.now()}`, T(`${PN[k][0]} 파트 점검 완료`, `${PN[k][1]} part completed`), n.sg[k]);
-        else if (!n.sg[k] && (o.sg || {})[k]) K(`un:${k}:${Date.now()}`, T(`${PN[k][0]} 파트 서명 취소 — 수정 중`, `${PN[k][1]} part reopened`), o.sg[k]); });
-      const nf = Object.keys(n.f).filter(id => !(o.f || {})[id]); if (nf.length) K('f:' + nf.join(','), T(`지적사항 ${nf.length}건 추가`, `${nf.length} finding(s) added`), nf.map(id => n.f[id][0]).join(' / ').slice(0, 120));
-      Object.keys(n.f).forEach(id => { const a = (o.f || {})[id], b = n.f[id]; if (a && b[1] && !a[1]) K('fd:' + id, T('지적사항 조치 완료', 'Finding closed'), b[0].slice(0, 80)); });
+      const allS = x => (x.pk || Object.keys(PN)).every(k => (x.sg || {})[k]); if (allS(n) && !allS(o)) { const F = Object.values(n.f); K('done:' + (n.pk || []).map(k => n.sg[k]).join(','), T(`방선 점검 완료 — 지적 ${F.length}건`, `Visit completed — ${F.length} finding(s)`), F.map(f => f[0]).join(' / ').slice(0, 120) || T('지적 없음', 'No findings')); }
+      const fd = Object.keys(n.f).filter(id => { const a = (o.f || {})[id], b = n.f[id]; return a && b[1] && !a[1]; }); if (fd.length) K('fd:' + fd.join(','), T(`지적 조치 완료 ${fd.length}건`, `${fd.length} finding(s) closed`), fd.map(id => n.f[id][0]).join(' / ').slice(0, 120));
       Object.keys(FN).forEach(k => { if (n.fin[k] && n.fin[k] !== (o.fin || {})[k]) K(`fin:${k}:${n.fin[k]}`, T(`${FN[k][0]} 확인 서명`, `${FN[k][1]} signed`), n.fin[k]); }); }
     if (post) C.notePost('vst', n.s, E, r.ct); if (!show || !E.length) return 0;
     try { if (window.SJUI && SJUI.inb && SJUI.inb.add) SJUI.inb.add(E); } catch (e) { }
@@ -158,13 +157,11 @@
   C.spNote = function (x, quiet, post) { if (!x || !x.id) return 0; const b0 = LS('sejul_vsx_base'); if (!b0) LSS('sejul_vsx_base', String(Date.now())); if (!b0 || Date.now() - +b0 < 3e5) { quiet = true; post = false; } /* 처음 5분: 기존 특별점검을 기준으로만 기록 (알림 폭주 방지) */ const S = J('sejul_vsx_sum', {}), o = S[x.id], n = digX(x); S[x.id] = n; LSS('sejul_vsx_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', team = (window.SJAPP && SJAPP.get && SJAPP.get('team')) || '', show = !quiet && role === 'office' && ['', 'TST', 'ALL'].includes(team); if (!show && !post) return 0;
     const head = `🔧 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vsx:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/s/' + x.id });
-    if (!o) { if (!n.del) K('new', T('공무 특별점검 등록', 'Technical inspection created'), n.p); }
+    if (!o) { }
     else if (n.del && !o.del) K('del:' + Date.now(), T('공무 특별점검 삭제', 'Technical inspection deleted'));
     else if (!n.del) {
-      const ni = Object.keys(n.i).filter(id => !(o.i || {})[id]); if (ni.length) K('i:' + ni.join(','), T(`특별점검 지적 ${ni.length}건 추가`, `${ni.length} item(s) added`), ni.map(id => n.i[id][0] || T('(제목 없음)', '(no title)')).join(' / ').slice(0, 120));
-      Object.keys(n.i).forEach(id => { const a = (o.i || {})[id], b = n.i[id]; if (a && b[1] && !a[1]) K('d:' + id, T('특별점검 시정조치 완료', 'Corrective action done'), b[0].slice(0, 80)); else if (a && b[2] > a[2] && !b[1]) K('c:' + id + ':' + b[2], T('특별점검 조치 사진 추가', 'Action photo added'), b[0].slice(0, 80)); });
-      if (n.g1 && n.g1 !== o.g1) K('g1:' + n.g1, T('공무 감독 점검 완료 · 서명', 'Superintendent signed'), n.g1);
-      else if (!n.g1 && o.g1) K('u1:' + Date.now(), T('공무 감독 서명 취소 — 수정 중', 'Superintendent signature cleared'), o.g1);
+      const di = Object.keys(n.i).filter(id => { const a = (o.i || {})[id], b = n.i[id]; return a && b[1] && !a[1]; }); if (di.length) K('d:' + di.join(','), T(`특별점검 시정조치 완료 ${di.length}건`, `${di.length} corrective action(s) done`), di.map(id => n.i[id][0]).join(' / ').slice(0, 120));
+      if (n.g1 && n.g1 !== o.g1) { const I = Object.values(n.i); K('g1:' + n.g1, T(`공무 특별점검 완료 — 지적 ${I.length}건`, `Technical inspection done — ${I.length} item(s)`), I.map(i => i[0]).join(' / ').slice(0, 120) || n.g1); }
       if (n.g2 && n.g2 !== o.g2) K('g2:' + n.g2, T('기관장 확인 서명', 'C/E confirmed'), n.g2);
       if (n.g3 && n.g3 !== o.g3) K('g3:' + n.g3, T('D.P.A 검토 서명', 'D.P.A reviewed'), n.g3); }
     if (post) C.notePost('vsx', n.s, E, x.ct); if (!show || !E.length) return 0;
@@ -179,15 +176,14 @@
     const S = J('sejul_vsd_sum', {}), o = S[x.id], n = digD(x); S[x.id] = n; LSS('sejul_vsd_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', perm = window.SJUI && SJUI.perm ? SJUI.perm() : '', me = (C.user && C.user() || {}).uid || '', show = !quiet && role === 'office' && (['dpa', 'admin', 'ceo'].includes(perm) || (n.px && n.px === me)); if (!show && !post) return 0;
     const head = `🛡 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b, to) => E.push({ k: `vsd:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/d/' + x.id, to: to || '' });
-    if (!o) { if (!n.del) K('new', n.ty === 'P' ? T(`D.P.A 방선 위임 — ${n.pxn}`, `D.P.A visit delegated — ${n.pxn}`) : T('D.P.A 방선 등록', 'D.P.A visit created'), n.ty === 'P' ? T('위임받은 감독이 작성합니다', 'Proxy superintendent fills it in') : '', n.px); }
+    if (!o) { if (!n.del && n.ty === 'P') K('new', n.ty === 'P' ? T(`D.P.A 방선 위임 — ${n.pxn}`, `D.P.A visit delegated — ${n.pxn}`) : T('D.P.A 방선 등록', 'D.P.A visit created'), n.ty === 'P' ? T('위임받은 감독이 작성합니다', 'Proxy superintendent fills it in') : '', n.px); }
     else if (n.del && !o.del) K('del:' + Date.now(), T('D.P.A 방선 삭제', 'D.P.A visit deleted'));
     else if (!n.del) {
       if (n.ty === 'P' && n.px && n.px !== o.px) K('px:' + n.px, T(`D.P.A 방선 위임 — ${n.pxn}`, `D.P.A visit delegated — ${n.pxn}`), T('위임받은 감독이 작성합니다', 'Proxy superintendent fills it in'), n.px);
-      const nf = Object.keys(n.f).filter(id => !(o.f || {})[id]); if (nf.length) K('f:' + nf.join(','), T(`부적합 ${nf.length}건 추가`, `${nf.length} NC(s) added`), nf.map(id => n.f[id][0]).join(' / ').slice(0, 120));
-      Object.keys(n.f).forEach(id => { const a = (o.f || {})[id], b = n.f[id]; if (a && b[1] && !a[1]) K('fd:' + id, T('부적합 조치 완료', 'NC closed'), b[0].slice(0, 80)); });
+      const fd = Object.keys(n.f).filter(id => { const a = (o.f || {})[id], b = n.f[id]; return a && b[1] && !a[1]; }); if (fd.length) K('fd:' + fd.join(','), T(`부적합 조치 완료 ${fd.length}건`, `${fd.length} NC(s) closed`), fd.map(id => n.f[id][0]).join(' / ').slice(0, 120));
       const GN = { vis: ['방선자 서명 (점검 완료)', 'Visitor signed'], mas: ['선장 확인 서명', 'Master signed'], dpa: ['D.P.A 검토 서명', 'D.P.A reviewed'], ceo: ['대표이사 서명', 'C.E.O signed'] };
       Object.keys(GN).forEach(k => { if (n.g[k] && n.g[k] !== (o.g || {})[k]) K(`g:${k}:${n.g[k]}`, T(GN[k][0], GN[k][1]), n.g[k]); });
-      if (!n.g.vis && (o.g || {}).vis) K('u:' + Date.now(), T('방선자 서명 취소 — 수정 중', 'Visitor signature cleared'), o.g.vis, n.px); }
+      }
     if (post) C.notePost('vsd', n.s, E, x.ct); if (!show || !E.length) return 0;
     try { if (window.SJUI && SJUI.inb && SJUI.inb.add) SJUI.inb.add(E); } catch (e) { }
     return E.length; };
