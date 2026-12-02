@@ -486,7 +486,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   U.TOOLS = () => [['pms', U.T('계획정비', 'Maintenance'), 'pms'], ['rsk', U.T('위험성 관리', 'Risk'), 'rsk'], ['inv', U.T('재고·구매', 'Stores & purchasing'), 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8'], ['cert', U.T('증서·검사', 'Certificates & surveys'), 'M12 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM9 14.5 8 22l4-2 4 2-1-7.5M5 3h14'], ['vst', U.T('방선 보고서', 'Visit report'), 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4']];
   /* 도구 공개 설정 (관리자가 설정에서 정함 · 서버 sj_config 'tools'): 'admin' = 관리자만 보임. 관리자 기기는 항상 전부 보임 */
   U.toolCfg = () => { try { return JSON.parse(localStorage.getItem('sejul_tools') || '{}') || {}; } catch (e) { return {}; } };
-  U.TOOLDEF = { stat: 'office', reg: 'office' };   /* v88: 도구마다 전체 공개 · 사무실만 · 관리자만 (통계·분석은 기본 사무실만) */
+  U.TOOLDEF = { stat: 'office', reg: 'all' };   /* v88: 도구마다 전체 공개 · 사무실만 · 관리자만 (통계·분석은 기본 사무실만) */
   U.toolOn = k => { const off = U.role() === 'office'; if (U.perm() === 'admin') return true; const m = U.me(); if (!m || m.status !== 'approved') return true; const v = U.toolCfg()[k] || U.TOOLDEF[k] || 'all'; return v === 'all' || (v === 'office' && off); };
   U.lite = () => !!U.role() && !['pms', 'rsk', 'inv', 'cert'].some(U.toolOn);   /* 방선 보고서만 쓰는 화면 */
   U.canSp = () => true;   /* v75: 공무 특별점검은 모든 감독이 봄 (다른 팀은 보기 + 지적 칸 추가 — 권한은 방선 보고서 안에서) */

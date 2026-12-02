@@ -379,12 +379,24 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
         <button class="btn pri big" data-v9due="${n ? 'od' : 'd30'}">${n ? T('바로 실시 입력 →', 'Record now →') : T('작업 목록 보기 →', 'Job list →')}</button>`;
       const h1 = main.querySelector('h1'), ph = (h1 && (h1.closest('.sjx-ph') || h1)) || main.firstElementChild; if (ph) ph.insertAdjacentElement('afterend', h); else main.prepend(h); },
     sum() { const ships = MODE === 'admin' ? OFFICE.ships : (SHIP ? { [SHIP.ship.name]: SHIP } : {}), out = {};
+      /* v91: 외항선 방선의 '설비 결함 Defect' 지적 → 그 선박 결함으로 자동 등록 (id = VD_보고서_지적 고정 → 여러 사무실 기기가 만들어도 하나로 합쳐짐) */
+      try { if (MODE === 'admin' && typeof newDefect === 'function') { const V = JSON.parse(localStorage.getItem('sejul_vdef') || 'null'); let ch = 0;
+          ((V && V.rows) || []).forEach(x => { const db = ships[x.ship]; if (!db) return; const L = DFS(db), d0 = L.find(d => d.id === x.key); db.delDef = db.delDef || {};
+            if (x.del) { if (d0 && d0.st !== 'closed' && (typeof dStep !== 'function' || dStep(d0) <= 1)) { db.delDef[d0.id] = Date.now(); db.defects = L.filter(d => d.id !== d0.id); ch++; } return; }
+            if (d0) { if (d0.vdone !== (x.done || '') || d0.vver !== (x.ver || '')) { d0.vdone = x.done || ''; d0.vver = x.ver || ''; } return; }
+            const t1 = String(x.title || String(x.desc || '').split('\n')[0] || '').trim().slice(0, 80) || T('방선 지적 결함', 'Visit finding defect');
+            const d = newDefect(db, { eq: '', title: t1, desc: x.desc || '', found: x.date || today(), by: x.by || T('감독', 'Superintendent'), sev: 'B', src: 'other', srcO: T('감독 방선 (외항선)', 'Superintendent visit (foreign)') });
+            d.id = x.key; d.vref = { rid: x.rid, fid: x.fid }; d.vdone = x.done || ''; d.vver = x.ver || ''; if (d.steps.length > 1) d.steps.length = 1;   /* STEP 2(상세·임시조치)는 본선이 입력 */ d.upd = Date.now(); L.push(d); ch++; });
+          if (ch && typeof persist === 'function') persist(); } } catch (e) { console.warn('vdef', e); }
       /* v90: 결함 번호가 겹치면 (선박·사무실이 따로 등록) 먼저 등록한 쪽은 그대로, 나중 것에 새 번호 */
       try { let fixed = 0; for (const db of Object.values(ships)) { if (!db || typeof DFS !== 'function' || typeof defNo !== 'function') continue; const by = {};
           DFS(db).forEach(d => { if (d && d.no) (by[d.no] = by[d.no] || []).push(d); });
           for (const L of Object.values(by)) { if (L.length < 2) continue; const k0 = d => String(((d.steps || [])[0] || {}).at || '') + '|' + d.id; L.sort((a, b) => k0(a).localeCompare(k0(b)));
             for (const d of L.slice(1)) { const o = d.no; d.no = defNo(db); d.upd = Date.now(); (d.renum = d.renum || []).push([o, d.no, today()]); fixed++; } } }
         if (fixed && typeof persist === 'function') { persist(); console.info('defect renumbered', fixed); } } catch (e) { console.warn('defNo fix', e); }
+      /* v91: 방선 지적 → 결함 번호를 방선 보고서로 돌려줌 (지적 번호 칸 자동 기입) */
+      try { if (MODE === 'admin') { const m = {}; Object.values(ships).forEach(db => DFS(db).forEach(d => { if (d.vref && d.no) m[d.id] = d.no; })); const js = JSON.stringify(m);
+          if (localStorage.getItem('sejul_vdef_map_h') !== js) { localStorage.setItem('sejul_vdef_map', JSON.stringify({ at: Date.now(), m })); localStorage.setItem('sejul_vdef_map_h', js); } } } catch (e) { }
       for (const [n, db] of Object.entries(ships)) { try { try { if (typeof invSeed === 'function') invSeed(db); if (typeof invDedupe === 'function') invDedupe(db); } catch (e) { }   /* 인벤토리 기본 자료를 먼저 넣고 셈 — 재고 화면과 같은 숫자 */
         const { c } = shipStats(db), td = typeof opsTodo === 'function' ? opsTodo(db) : { O: [], S: [] };
         out[n] = { od: c.od, d7: c.d7, d30: c.d30, nd: c.nd, cri: c.cri, def: c.def, defA: c.defA, low: c.low, n: c.n, E: c.E, S: td.S.slice(0, 15), O: td.O.slice(0, 15),
@@ -413,7 +425,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       localStorage.setItem('sejul_sum_pms', JSON.stringify({ at: Date.now(), mode: MODE, ships: out, cert })); try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { }
       /* v89 관리대장: 결함 목록 (자료는 계획정비에 그대로 — 관리대장 도구는 이 목록을 보여 주고 누르면 결함 화면으로 감) */
       try { const rows = []; for (const [n, db] of Object.entries(ships)) { (typeof DFS === 'function' ? DFS(db) : []).forEach(d => { if (!d || d.del) return; const k = typeof dStep === 'function' ? dStep(d) : 0, s6 = (d.steps || [])[6], en = (() => { try { return typeof eqName === 'function' ? eqName(db, d.eq) : ''; } catch (e) { return ''; } })();
-          rows.push({ id: d.id, ship: n, no: d.no || '', t: String(d.title || '').replace(/\s+/g, ' ').slice(0, 120), eq: String(en || '').slice(0, 60), sev: d.sev || 'B', cri: d.cri ? 1 : 0, date: d.found || '', step: k, st: d.st === 'closed' ? 'closed' : 'open', cdate: d.st === 'closed' && s6 ? (s6.d || s6.date || '') : '', src: d.src || '' }); }); }
+          rows.push({ id: d.id, ship: n, no: d.no || '', t: String(d.title || '').replace(/\s+/g, ' ').slice(0, 120), eq: String(en || '').slice(0, 60), sev: d.sev || 'B', cri: d.cri ? 1 : 0, date: d.found || '', step: k, st: d.st === 'closed' ? 'closed' : 'open', cdate: d.st === 'closed' && s6 ? (s6.d || s6.date || '') : '', src: d.vref ? 'vst' : (((d.steps || [])[0] || {}).f || {}).src || '', rid: d.vref ? d.vref.rid : '', fid: d.vref ? d.vref.fid : '', vdone: d.vdone || '', vver: d.vver || '' }); }); }
         rows.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
         localStorage.setItem('sejul_reg_def', JSON.stringify({ at: Date.now(), mode: MODE, ships: Object.keys(ships), rows })); } catch (e) { console.warn('regDef', e); }
       /* 앱 전체 검색용 목록 (장비 · 작업 · 결함 · 품목) */
@@ -603,10 +615,10 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       try { const o = JSON.parse(u.searchParams.get('go')); if (o.hash) location.hash = o.hash; if (o.attrs) setTimeout(() => fire(o.attrs), o.hash ? 250 : 0); } catch (er) { } }, true);
     const q = BG ? null : new URLSearchParams(location.search).get('go');
     /* v90: 관리대장에서 온 경우 '‹ 관리대장' 돌아가기 (이 탭에서만 기억) · 그냥 연 경우 지움 */
-    try { const o0 = q ? JSON.parse(q) : null; if (o0 && o0.from) sessionStorage.setItem('sejul_back', JSON.stringify({ h: '../tools/reg.html?t=' + o0.from, l: T('관리대장', 'Registers'), t: Date.now() })); else if (!BG) sessionStorage.removeItem('sejul_back'); } catch (e) { }
+    try { const o0 = q ? JSON.parse(q) : null; if (o0 && o0.from) sessionStorage.setItem('sejul_back', JSON.stringify({ h: '../tools/reg.html?t=' + o0.from, l: T('관리대장', 'Registers'), t: Date.now() })); else if (!BG && !C.embed) sessionStorage.removeItem('sejul_back'); } catch (e) { }
     const FNOK = { openDefect: 1, defForm: 1 };
     if (q) { setTimeout(() => { try { const o = JSON.parse(q); if (o.view && typeof MODE !== 'undefined' && MODE === 'admin' && OFFICE.ships[o.view]) { OFFICE.sel = o.view; try { C.set('view', o.view); } catch (e) { } } if (o.hash) location.hash = o.hash; if (o.attrs) setTimeout(() => fire(o.attrs), 300);
-        if (o.fn && FNOK[o.fn]) setTimeout(() => { try { const fn = new Function('return typeof ' + o.fn + ' === "function" ? ' + o.fn + ' : null')(); if (fn) o.arg != null ? fn(o.arg) : fn(); } catch (er) { console.warn('go fn', er); } }, 350); } catch (e) { } history.replaceState(null, '', location.pathname + location.hash); }, 900); }
+        if (o.fn && FNOK[o.fn]) setTimeout(() => { try { const fn = new Function('return typeof ' + o.fn + ' === "function" ? ' + o.fn + ' : null')(); if (fn) o.arg != null ? fn(o.arg) : fn(); } catch (er) { console.warn('go fn', er); } }, 350); } catch (e) { } history.replaceState(null, '', location.pathname + (C.embed ? '?embed=1' : '') + location.hash); }, 900); }
     addEventListener('storage', e => { if (/^sejul_common_(vessel|role|lang|company|pcname)$/.test(e.key || '')) { try { X.apply(); } catch (er) { } railRefresh(); } });
     addEventListener('pageshow', () => { try { X.apply(); } catch (er) { } railRefresh(); }); };
   /* ===== 긴 표 가볍게: 100줄 넘는 표는 80줄만 먼저 그리고, 아래로 내리면 200줄씩 더 보여 줌 (출력·검색은 전체 대상) ===== */

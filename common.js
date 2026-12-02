@@ -3,8 +3,12 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.02.1650';
+  C.ver = '2026.12.02.1700';
   C.inApp = true;
+  /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
+  C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
+  if (C.embed) { const de = document.documentElement; de.classList.add('sj-embed'); const st = document.createElement('style'); st.textContent = 'html.sj-embed .sjr,html.sj-embed .sjmob,html.sj-embed .sjb,html.sj-embed #top,html.sj-embed header.top,html.sj-embed header.hd.sjt,html.sj-embed .sjtb-back,html.sj-embed #mtab,html.sj-embed #sjUpd,html.sj-embed .sj-toast1{display:none!important}html.sj-embed body{padding-left:0!important;padding-top:0!important;padding-bottom:0!important}html.sj-embed main{padding-bottom:24px!important}html.sj-embed body .tabs{top:0!important}html.sj-embed body .itb{top:54px!important}html.sj-embed body .pvbar{top:0!important}'; de.appendChild(st);
+    document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href*="reg.html"],a[href$="index.html"]'); if (!a) return; e.preventDefault(); e.stopPropagation(); try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (x) { } }, true); }
   /* 도구별 키 ↔ 공통 키 */
   const MAP = {
     pcname: ['sejul_pms_pcname', '_rskPcName'],
