@@ -10,6 +10,7 @@
   const CO0 = { dpaName: 'Noh You Seok', dpaPhone: '+82-10-6588-7959', dpaEmail: 'nohys@sejulsm.com', sqEmail: 'sjsm@sejulsm.com' };
   C.company = () => { let o = {}; try { o = JSON.parse(C.get('company') || '{}') || {}; } catch (e) { } Object.keys(CO0).forEach(k => { if (!o[k]) o[k] = CO0[k]; }); return o; };
   C.mode = () => U.role() === 'office' && U.officeOK() ? 'office' : 'ship';
+  const FNOK_ADD = {};
   const TOOL = /rsk\.html/.test(location.pathname) ? 'rsk' : 'pms', SUB = TOOL === 'rsk' ? 'rsk' : (window.SJ_SUB = window.SJ_SUB || (['inv', 'cert'].includes(new URLSearchParams(location.search).get('sub')) ? new URLSearchParams(location.search).get('sub') : '')) || 'pms';   /* 재고·구매(inv)·증서·검사(cert)는 계획정비와 같은 묶음·같은 자료 */
   const SUBN = () => ({ pms: T('계획정비', 'Maintenance'), rsk: T('위험성 관리', 'Risk'), inv: T('재고·구매', 'Stores & purchasing'), cert: T('증서·검사', 'Certificates & surveys') })[SUB];
   const BG = new URLSearchParams(location.search).has('bg'); C.bg = BG;   /* 앱 홈이 요약만 만들려고 보이지 않게 연 창 */
@@ -379,14 +380,14 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
         <button class="btn pri big" data-v9due="${n ? 'od' : 'd30'}">${n ? T('바로 실시 입력 →', 'Record now →') : T('작업 목록 보기 →', 'Job list →')}</button>`;
       const h1 = main.querySelector('h1'), ph = (h1 && (h1.closest('.sjx-ph') || h1)) || main.firstElementChild; if (ph) ph.insertAdjacentElement('afterend', h); else main.prepend(h); },
     sum() { const ships = MODE === 'admin' ? OFFICE.ships : (SHIP ? { [SHIP.ship.name]: SHIP } : {}), out = {};
-      /* v91: 외항선 방선의 '설비 결함 Defect' 지적 → 그 선박 결함으로 자동 등록 (id = VD_보고서_지적 고정 → 여러 사무실 기기가 만들어도 하나로 합쳐짐) */
+      /* v93: 외항선 방선의 '설비 결함 Defect' 지적 → 그 선박 결함(결함 관리대장)으로 자동 등록 (id = VD_보고서_지적 고정 → 여러 사무실 기기가 만들어도 하나로 합쳐짐) */
       try { if (MODE === 'admin' && typeof newDefect === 'function') { const V = JSON.parse(localStorage.getItem('sejul_vdef') || 'null'); let ch = 0;
           ((V && V.rows) || []).forEach(x => { const db = ships[x.ship]; if (!db) return; const L = DFS(db), d0 = L.find(d => d.id === x.key); db.delDef = db.delDef || {};
             if (x.del) { if (d0 && d0.st !== 'closed' && (typeof dStep !== 'function' || dStep(d0) <= 1)) { db.delDef[d0.id] = Date.now(); db.defects = L.filter(d => d.id !== d0.id); ch++; } return; }
-            if (d0) { if (d0.vdone !== (x.done || '') || d0.vver !== (x.ver || '')) { d0.vdone = x.done || ''; d0.vver = x.ver || ''; } return; }
+            if (d0) { d0.vdone = x.done || ''; d0.vver = x.ver || ''; return; }
             const t1 = String(x.title || String(x.desc || '').split('\n')[0] || '').trim().slice(0, 80) || T('방선 지적 결함', 'Visit finding defect');
-            const d = newDefect(db, { eq: '', title: t1, desc: x.desc || '', found: x.date || today(), by: x.by || T('감독', 'Superintendent'), sev: 'B', src: 'other', srcO: T('감독 방선 (외항선)', 'Superintendent visit (foreign)') });
-            d.id = x.key; d.vref = { rid: x.rid, fid: x.fid }; d.vdone = x.done || ''; d.vver = x.ver || ''; if (d.steps.length > 1) d.steps.length = 1;   /* STEP 2(상세·임시조치)는 본선이 입력 */ d.upd = Date.now(); L.push(d); ch++; });
+            const d = newDefect(db, { eq: '', title: t1, desc: x.desc || t1, found: x.date || today(), by: x.by || T('감독', 'Superintendent'), sev: 'B', src: 'other', srcO: T('감독 방선 (외항선)', 'Superintendent visit (foreign)') });
+            d.id = x.key; d.vref = { rid: x.rid, fid: x.fid }; d.reg = 1; d.vdone = x.done || ''; d.vver = x.ver || ''; if (d.steps.length > 1) d.steps.length = 1; d.upd = Date.now(); L.push(d); ch++; });
           if (ch && typeof persist === 'function') persist(); } } catch (e) { console.warn('vdef', e); }
       /* v90: 결함 번호가 겹치면 (선박·사무실이 따로 등록) 먼저 등록한 쪽은 그대로, 나중 것에 새 번호 */
       try { let fixed = 0; for (const db of Object.values(ships)) { if (!db || typeof DFS !== 'function' || typeof defNo !== 'function') continue; const by = {};
@@ -394,8 +395,8 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
           for (const L of Object.values(by)) { if (L.length < 2) continue; const k0 = d => String(((d.steps || [])[0] || {}).at || '') + '|' + d.id; L.sort((a, b) => k0(a).localeCompare(k0(b)));
             for (const d of L.slice(1)) { const o = d.no; d.no = defNo(db); d.upd = Date.now(); (d.renum = d.renum || []).push([o, d.no, today()]); fixed++; } } }
         if (fixed && typeof persist === 'function') { persist(); console.info('defect renumbered', fixed); } } catch (e) { console.warn('defNo fix', e); }
-      /* v91: 방선 지적 → 결함 번호를 방선 보고서로 돌려줌 (지적 번호 칸 자동 기입) */
-      try { if (MODE === 'admin') { const m = {}; Object.values(ships).forEach(db => DFS(db).forEach(d => { if (d.vref && d.no) m[d.id] = d.no; })); const js = JSON.stringify(m);
+      /* v93: 방선 지적 → 결함 번호("SUNNY QUEEN D-2026-001")를 방선 보고서로 돌려줌 */
+      try { if (MODE === 'admin') { const m = {}; Object.entries(ships).forEach(([n, db]) => DFS(db).forEach(d => { if (d.vref && d.no) m[d.id] = n + ' ' + d.no; })); const js = JSON.stringify(m);
           if (localStorage.getItem('sejul_vdef_map_h') !== js) { localStorage.setItem('sejul_vdef_map', JSON.stringify({ at: Date.now(), m })); localStorage.setItem('sejul_vdef_map_h', js); } } } catch (e) { }
       for (const [n, db] of Object.entries(ships)) { try { try { if (typeof invSeed === 'function') invSeed(db); if (typeof invDedupe === 'function') invDedupe(db); } catch (e) { }   /* 인벤토리 기본 자료를 먼저 넣고 셈 — 재고 화면과 같은 숫자 */
         const { c } = shipStats(db), td = typeof opsTodo === 'function' ? opsTodo(db) : { O: [], S: [] };
@@ -425,7 +426,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       localStorage.setItem('sejul_sum_pms', JSON.stringify({ at: Date.now(), mode: MODE, ships: out, cert })); try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { }
       /* v89 관리대장: 결함 목록 (자료는 계획정비에 그대로 — 관리대장 도구는 이 목록을 보여 주고 누르면 결함 화면으로 감) */
       try { const rows = []; for (const [n, db] of Object.entries(ships)) { (typeof DFS === 'function' ? DFS(db) : []).forEach(d => { if (!d || d.del) return; const k = typeof dStep === 'function' ? dStep(d) : 0, s6 = (d.steps || [])[6], en = (() => { try { return typeof eqName === 'function' ? eqName(db, d.eq) : ''; } catch (e) { return ''; } })();
-          rows.push({ id: d.id, ship: n, no: d.no || '', t: String(d.title || '').replace(/\s+/g, ' ').slice(0, 120), eq: String(en || '').slice(0, 60), sev: d.sev || 'B', cri: d.cri ? 1 : 0, date: d.found || '', step: k, st: d.st === 'closed' ? 'closed' : 'open', cdate: d.st === 'closed' && s6 ? (s6.d || s6.date || '') : '', src: d.vref ? 'vst' : (((d.steps || [])[0] || {}).f || {}).src || '', rid: d.vref ? d.vref.rid : '', fid: d.vref ? d.vref.fid : '', vdone: d.vdone || '', vver: d.vver || '' }); }); }
+          rows.push({ id: d.id, ship: n, no: d.no || '', t: String(d.title || '').replace(/\s+/g, ' ').slice(0, 120), eq: String(en || '').slice(0, 60), sev: d.sev || 'B', cri: d.cri ? 1 : 0, date: d.found || '', step: k, st: d.st === 'closed' ? 'closed' : 'open', cdate: d.st === 'closed' && s6 ? (s6.d || s6.date || '') : '', src: d.vref ? 'vst' : (((d.steps || [])[0] || {}).f || {}).src || '', job: d.hid ? 1 : 0, rid: d.vref ? d.vref.rid : '', fid: d.vref ? d.vref.fid : '', vdone: d.vdone || '', vver: d.vver || '', ph: (d.rph || []).length, s5: ((d.steps || [])[4] || {}).d || '' }); }); }
         rows.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
         localStorage.setItem('sejul_reg_def', JSON.stringify({ at: Date.now(), mode: MODE, ships: Object.keys(ships), rows })); } catch (e) { console.warn('regDef', e); }
       /* 앱 전체 검색용 목록 (장비 · 작업 · 결함 · 품목) */
@@ -618,7 +619,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
     try { const o0 = q ? JSON.parse(q) : null; if (o0 && o0.from) sessionStorage.setItem('sejul_back', JSON.stringify({ h: '../tools/reg.html?t=' + o0.from, l: T('관리대장', 'Registers'), t: Date.now() })); else if (!BG && !C.embed) sessionStorage.removeItem('sejul_back'); } catch (e) { }
     const FNOK = { openDefect: 1, defForm: 1 };
     if (q) { setTimeout(() => { try { const o = JSON.parse(q); if (o.view && typeof MODE !== 'undefined' && MODE === 'admin' && OFFICE.ships[o.view]) { OFFICE.sel = o.view; try { C.set('view', o.view); } catch (e) { } } if (o.hash) location.hash = o.hash; if (o.attrs) setTimeout(() => fire(o.attrs), 300);
-        if (o.fn && FNOK[o.fn]) setTimeout(() => { try { const fn = new Function('return typeof ' + o.fn + ' === "function" ? ' + o.fn + ' : null')(); if (fn) o.arg != null ? fn(o.arg) : fn(); } catch (er) { console.warn('go fn', er); } }, 350); } catch (e) { } history.replaceState(null, '', location.pathname + (C.embed ? '?embed=1' : '') + location.hash); }, 900); }
+        if (o.fn && (FNOK[o.fn] || FNOK_ADD[o.fn])) setTimeout(() => { try { const fn = new Function('return typeof ' + o.fn + ' === "function" ? ' + o.fn + ' : null')(); if (fn) o.arg != null ? fn(o.arg) : fn(); } catch (er) { console.warn('go fn', er); } }, 350); } catch (e) { } history.replaceState(null, '', location.pathname + (C.embed ? '?embed=1' : '') + location.hash); }, 900); }
     addEventListener('storage', e => { if (/^sejul_common_(vessel|role|lang|company|pcname)$/.test(e.key || '')) { try { X.apply(); } catch (er) { } railRefresh(); } });
     addEventListener('pageshow', () => { try { X.apply(); } catch (er) { } railRefresh(); }); };
   /* ===== 긴 표 가볍게: 100줄 넘는 표는 80줄만 먼저 그리고, 아래로 내리면 200줄씩 더 보여 줌 (출력·검색은 전체 대상) ===== */
@@ -810,6 +811,98 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
     early();
     return { start, show, hide, paint }; })();
   if (document.readyState !== 'loading') setTimeout(PP.start, 0); else addEventListener('DOMContentLoaded', () => setTimeout(PP.start, 0));
+  /* ===================== v93 결함 관리대장 = 계획정비 결함 (7단계) =====================
+     · 등록은 관리대장 한 곳 (간단 서식 · 장비는 선택) · 계획정비 '＋ 결함 등록'은 관리대장으로 보냄
+     · 외항선 방선 'Defect' 지적 → 결함 자동 등록 (sejul_vdef → id VD_보고서_지적 고정) · 번호를 방선 지적에 돌려줌
+     · STEP 5 수리 결과에 사진 (사진은 결함 자료와 따로 저장·동기화 — PMSP 파일)
+     · 스마트폰: 수리 내역 · 사진 · 완료일만 */
+  if (TOOL === 'pms' && SUB === 'pms') (function () {
+    const esc = U.esc, td = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const shipDb = n => typeof MODE !== 'undefined' && MODE === 'admin' ? (OFFICE.ships || {})[n] : (SHIP && SHIP.ship && SHIP.ship.name === n ? SHIP : null);
+    const fullNo = (db, d) => `${(db && db.ship && db.ship.name) || ''} ${d.no || ''}`.trim();
+    /* ---- 사진 저장 (IndexedDB) + 동기화용 ---- */
+    const PDB = (() => { let p = null; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('sejul_pmsph', 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+      const tx = async (m, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction('p', m), s = t.objectStore('p'); let out; const q = fn(s); if (q) q.onsuccess = () => out = q.result; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }); };
+      return { get: id => tx('readonly', s => s.get(id)), put: v => tx('readwrite', s => s.put(v)) }; })();
+    const MEM = new Map(), PK = 'sejul_pms_phpend', pend = () => { try { return JSON.parse(localStorage.getItem(PK) || '[]'); } catch (e) { return []; } }, pendSet = a => { try { localStorage.setItem(PK, JSON.stringify(a)); } catch (e) { } };
+    (async () => { for (const id of pend()) { try { const o = await PDB.get(id); if (o) MEM.set(id, o); } catch (e) { } } })();
+    window.SJPMSPH = {
+      files(m) { const out = [], keep = [], pushed = (() => { try { return JSON.parse(localStorage.getItem('sejul_cloud_pms_pushed') || '{}'); } catch (e) { return {}; } })(); for (const id of pend()) { if (pushed[`PMSP_${id}.json`]) continue; const o = MEM.get(id); if (!o) { keep.push(id); continue; } if (m && m.role === 'ship' && o.ship !== m.ship) continue; keep.push(id); out.push({ name: `PMSP_${id}.json`, ship: o.ship, core: id, obj: { kind: 'SEJUL-PMSP', id, ship: o.ship, data: o.data } }); } if (keep.length !== pend().length) pendSet(keep); return out; },
+      async recv(o) { if (!o || !o.id || !o.data) return 0; try { const a = await PDB.get(o.id); if (!a) await PDB.put({ id: o.id, ship: o.ship, data: o.data, at: Date.now() }); } catch (e) { } return 0; },
+      sent(name) { const id = String(name || '').replace(/^PMSP_|\.json$/g, ''); const a = pend().filter(x => x !== id); pendSet(a); } };
+    const phPut = async (data, ship) => { const id = 'PP' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), o = { id, ship, data, at: Date.now() }; await PDB.put(o); MEM.set(id, o); pendSet([...pend(), id]); return id; };
+    const phGet = async id => { const m = MEM.get(id); if (m) return m.data; try { const o = await PDB.get(id); return o ? o.data : null; } catch (e) { return null; } };
+    const shrink = file => new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.62)); }; im.onerror = () => res(null); im.src = URL.createObjectURL(file); });
+    const pick = cam => new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) i.setAttribute('capture', 'environment'); else i.multiple = true; i.onchange = async () => { const out = []; for (const f of i.files || []) { const d = await shrink(f); if (d) out.push(d); } res(out); }; i.click(); });
+    const view = async id => { const src = await phGet(id); const v = document.createElement('div'); v.className = 'sjph-v'; v.innerHTML = src ? `<img src="${src}" alt="">` : `<p>${T('사진을 아직 받지 못했습니다 — 동기화 후 다시', 'Photo not downloaded yet')}</p>`; v.onclick = () => v.remove(); document.body.appendChild(v); };
+    const phHTML = (L, can) => `<div class="sjph-r">${can ? `<button type="button" class="btn sm" data-sjph="cam">📷 ${T('촬영', 'Camera')}</button><button type="button" class="btn sm" data-sjph="alb">🖼 ${T('앨범', 'Album')}</button>` : ''}</div><div class="sjph-t">${L.length ? L.map(id => `<span class="sjph-i"><img data-sjpi="${id}" alt=""><b>${can ? `<i data-sjpx="${id}">✕</i>` : ''}</b></span>`).join('') : `<small class="muted">${T('사진 없음', 'No photos')}</small>`}</div>`;
+    const phFill = async box => { for (const im of box.querySelectorAll('img[data-sjpi]')) { const s = await phGet(im.dataset.sjpi); if (s) im.src = s; } };
+    const phBind = (box, db, d, can, after) => { phFill(box); box.onclick = async e => { const b = e.target.closest('[data-sjph]'); if (b) { const L = await pick(b.dataset.sjph === 'cam'); if (!L.length) return; const ids = []; for (const x of L) ids.push(await phPut(x, db.ship.name)); d.rph = [...(d.rph || []), ...ids]; d.upd = Date.now(); persist(); after(); return; }
+        const x = e.target.closest('[data-sjpx]'); if (x) { e.stopPropagation(); if (!confirm(T('이 사진을 지울까요?', 'Delete this photo?'))) return; d.rph = (d.rph || []).filter(i => i !== x.dataset.sjpx); d.upd = Date.now(); persist(); after(); return; }
+        const im = e.target.closest('img[data-sjpi]'); if (im) view(im.dataset.sjpi); }; };
+    /* ---- 결함 화면(PC): STEP 5 수리 결과 아래 사진 칸 ---- */
+    const ph5 = () => { try { const c = document.getElementById('dfsC4'); if (!c || c.querySelector('.sjph5')) return; const db = cur(), d = db && DFS(db).find(x => x.id === DEFF.open); if (!d) return;
+        const can = !(typeof readonly === 'function' && readonly()) && d.st !== 'closed', box = document.createElement('div'); box.className = 'sjph5';
+        const paint = () => { box.innerHTML = `<div class="sjph-h">📷 ${T('수리 사진', 'Repair photos')} <small>${T('수리 전·후 · 교환 부품 · 시운전', 'Before/after, parts, test run')}</small></div>` + phHTML(d.rph || [], can); phBind(box, db, d, can, paint); };
+        paint(); c.appendChild(box); } catch (e) { console.warn('ph5', e); } };
+    new MutationObserver(() => { clearTimeout(ph5.t); ph5.t = setTimeout(ph5, 60); }).observe(document.documentElement, { childList: true, subtree: true });
+    /* ---- 결함 보고서 출력: 번호에 선박 이름 ---- */
+    const wrapPrt = (n = 0) => { try { if (typeof prtDefRep === 'function') { if (prtDefRep.sjno) return; const p0 = prtDefRep; prtDefRep = function (db, id) { let h = p0.apply(this, arguments); try { const d = DFS(db).find(x => x.id === id); if (d && d.no && h) h = h.split(d.no).join(fullNo(db, d)); } catch (e) { } return h; }; prtDefRep.sjno = 1; return; } } catch (e) { } if (n < 60) setTimeout(() => wrapPrt(n + 1), 500); }; wrapPrt();
+    /* ---- 관리대장 결함 등록 서식 (NC 등록과 같은 모양) ---- */
+    const ov = html => { let o = document.getElementById('sjrd'); if (o) o.remove(); o = document.createElement('div'); o.id = 'sjrd'; o.className = 'sjrd'; o.innerHTML = html; document.body.appendChild(o); return o; };
+    const SRC = [['self', T('자체 발견', 'Self-identified')], ['class', T('선급 검사', 'Class survey')], ['psc', 'PSC / FSC'], ['sire', 'SIRE / CDI'], ['other', T('기타', 'Other')]];
+    window.sjRegDefNew = ship0 => { const off = MODE === 'admin', names = off ? (U.VES || []).filter(n => (OFFICE.ships || {})[n]) : (SHIP ? [SHIP.ship.name] : []), miss = off ? (U.VES || []).filter(n => !(OFFICE.ships || {})[n]) : [];
+      if (!names.length) { toast(T('계획정비 자료가 있는 선박이 없습니다 — 동기화 후 다시', 'No vessel data yet')); return; }
+      const ship = names.includes(ship0) ? ship0 : names[0];
+      const o = ov(`<div class="sjrd-c"><div class="sjrd-h">🛠 ${T('결함 등록', 'Report defect')}<small>${T('결함 관리대장 · 번호 자동 (선박마다)', 'Defect register · number auto')}</small></div>
+        <label>${T('선박', 'Ship')} <em>Ship</em></label><select id="rdS" ${off ? '' : 'disabled'}>${names.map(n => `<option ${n === ship ? 'selected' : ''}>${esc(n)}</option>`).join('')}${miss.map(n => `<option disabled>${esc(n)} — ${T('계획정비 자료 없음', 'no PMS data')}</option>`).join('')}</select>
+        <div class="sjrd-g"><div><label>${T('발견일', 'Date found')} <em>Date</em></label><input id="rdD" type="date" value="${td()}" max="${td()}"></div><div><label>${T('발견자', 'Found by')} <em>Found by</em></label><input id="rdB" placeholder="${T('예: C/E 홍길동 / 공무감독', 'e.g. C/E, superintendent')}"></div></div>
+        <label>${T('출처', 'Source')} <em>Source</em></label><select id="rdC">${SRC.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><input id="rdO" placeholder="${T('기타 출처', 'Other source')}" hidden>
+        <div class="sjrd-g"><div><label>${T('장비 (선택)', 'Equipment (optional)')} <em>Equipment</em></label><input id="rdE" list="rdEL" placeholder="${T('찾기 — 모르면 비워 두세요 (본선이 나중에 지정)', 'Search — leave blank if unknown')}"><datalist id="rdEL"></datalist></div>
+          <div><label>${T('등급', 'Severity')} <em>Severity</em></label><select id="rdV"><option value="A">A ${T('긴급', 'Urgent')}</option><option value="B" selected>B ${T('중요', 'Major')}</option><option value="C">C ${T('경미', 'Minor')}</option></select></div></div>
+        <label>${T('결함 제목', 'Defect title')} <em>Title</em></label><input id="rdT" placeholder="${T('예: No.2 Ballast pump gland 누유', 'e.g. No.2 ballast pump gland leak')}">
+        <label>${T('결함 내용', 'Description')} <em>Description</em></label><textarea id="rdX"></textarea>
+        <p class="sjrd-e" id="rdErr"></p>
+        <div class="sjrd-b"><button type="button" class="btn" id="rdNo">${T('취소', 'Cancel')}</button><button type="button" class="btn pri" id="rdOk">${T('등록 — 번호 자동 생성', 'Register — number auto')}</button></div>
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">${T('등록하면 결함 보고서(7단계)가 열립니다 — STEP 2(상세·임시조치)부터 본선이 이어서 입력합니다.', 'The 7-step defect report opens; the ship continues from STEP 2.')}</p></div>`);
+      const S = () => shipDb(o.querySelector('#rdS').value), eqs = () => { const db = S(); try { return db ? eqList(db) : []; } catch (e) { return []; } };
+      const fillEq = () => { o.querySelector('#rdEL').innerHTML = eqs().map(e => `<option value="${esc((e.sfi ? e.sfi + ' ' : '') + e.name)}">`).join(''); }; fillEq();
+      o.querySelector('#rdS').onchange = fillEq; o.querySelector('#rdC').onchange = e => { o.querySelector('#rdO').hidden = e.target.value !== 'other'; };
+      o.querySelector('#rdNo').onclick = () => { o.remove(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e) { } } };
+      o.querySelector('#rdOk').onclick = () => { const v = id => o.querySelector(id).value.trim(), err = t => { o.querySelector('#rdErr').textContent = t; }; const n = o.querySelector('#rdS').value, db = S();
+        if (!db) return err(T('이 선박의 계획정비 자료가 없습니다', 'No PMS data for this vessel')); const ti = v('#rdT') || v('#rdX').split('\n')[0].slice(0, 80); if (!ti) return err(T('결함 제목이나 내용을 적어 주세요', 'Enter a title or description'));
+        const eqTx = v('#rdE'), eq = eqTx ? (eqs().find(e => (e.sfi ? e.sfi + ' ' : '') + e.name === eqTx || e.name === eqTx) || {}).id || '' : '';
+        if (eqTx && !eq) return err(T('장비를 목록에서 고르거나 비워 두세요', 'Pick equipment from the list or leave it blank'));
+        const d = newDefect(db, { eq, title: ti, desc: v('#rdX') || ti, found: v('#rdD') || td(), by: v('#rdB'), sev: v('#rdV'), src: v('#rdC'), srcO: v('#rdO') }); if (d.steps.length > 1) d.steps.length = 1; d.reg = 1; d.upd = Date.now();
+        DFS(db).push(d); persist(); o.remove(); toast(T('등록했습니다 — ', 'Registered — ') + fullNo(db, d));
+        if (off) { OFFICE.sel = n; try { C.set('view', n); } catch (e) { } } go('defects'); setTimeout(() => openDefect(d.id), 150); }; };
+    /* ---- 스마트폰: 수리 내역 · 사진 · 완료일만 ---- */
+    window.sjRegDefSimple = id => { const db = cur(), d = db && DFS(db).find(x => x.id === id); if (!d) { toast(T('결함을 찾지 못했습니다 — 동기화 후 다시', 'Defect not found — sync and retry')); return; }
+      const s4 = d.steps[4] || {}, ro = (typeof readonly === 'function' && readonly()) || d.st === 'closed', k = typeof dStep === 'function' ? dStep(d) : 0;
+      const o = ov(`<div class="sjrd-c"><div class="sjrd-h">🛠 ${esc(fullNo(db, d))}<small>${d.st === 'closed' ? T('종결', 'Closed') : `STEP ${Math.min(k + 1, 7)} ${T('진행 중', 'in progress')}`}</small></div>
+        <div class="sjrd-x"><b>${esc(d.title || '')}</b>${d.desc && d.desc !== d.title ? '<br>' + esc(d.desc) : ''}<small>${esc(db.ship.name)} · ${esc(d.found || '')}${d.eq ? ' · ' + esc((eqById(db, d.eq) || {}).name || '') : ''}</small></div>
+        <label>${T('수리·조치 내역', 'Repair / action')} <em>Repair details</em></label><textarea id="rsT" ${ro ? 'disabled' : ''} placeholder="${T('무엇을 했는지 짧게 (교환 부품 · 시운전 결과)', 'What was done')}">${esc(s4.t || '')}</textarea>
+        <label>${T('수리 사진', 'Photos')} <em>Photos</em></label><div id="rsP"></div>
+        <label>${T('수리 완료일', 'Completed on')} <em>Completed</em></label><input id="rsD" type="date" value="${esc(s4.d || '')}" max="${td()}" ${ro ? 'disabled' : ''}>
+        ${ro ? '' : `<button type="button" class="btn pri" id="rsOk" style="width:100%;margin-top:12px">✅ ${T('수리·조치 완료', 'Mark repaired')}</button>`}
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">${T('나머지 단계(원인·선급 보고·예방조치·서명)는 PC 관리대장 결함 화면에서 합니다.', 'Other steps are done on PC.')}</p></div>`);
+      const box = o.querySelector('#rsP'), paint = () => { box.innerHTML = phHTML(d.rph || [], !ro); phBind(box, db, d, !ro, paint); }; paint();
+      const ok = o.querySelector('#rsOk'); if (ok) ok.onclick = () => { const t = o.querySelector('#rsT').value.trim(), dd = o.querySelector('#rsD').value || td(); if (!t) { toast(T('수리·조치 내역을 적어 주세요', 'Enter repair details')); return; }
+        d.steps[4] = Object.assign({}, d.steps[4] || {}, { d: dd, by: (d.steps[4] || {}).by || (MODE === 'admin' ? T('사무실', 'Office') : 'C/E'), t, at: typeof nowStr === 'function' ? nowStr() : new Date().toISOString(), f: Object.assign({ svc: 'na' }, ((d.steps[4] || {}).f) || {}) }); d.upd = Date.now(); persist();
+        toast(T('저장했습니다 — 수리 결과(STEP 5)', 'Saved — STEP 5')); o.remove(); try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e) { } }; };
+    /* 계획정비 안 '＋ 결함 등록' → 관리대장 등록 서식 */
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="defNew"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const v = MODE === 'admin' ? (OFFICE.sel || C.get('view') || '') : '';
+      if (C.embed) return window.sjRegDefNew(v); location.href = '../tools/reg.html?t=def&new=1' + (v ? '&ship=' + encodeURIComponent(v) : ''); }, true);
+    const st = document.createElement('style'); st.textContent = `.sjph5{margin:10px 16px 14px;padding:10px 12px;border:1px dashed #C9D1DD;border-radius:12px;background:#FAFBFD}.sjph-h{font-weight:800;font-size:14px;margin-bottom:6px}.sjph-h small{font-weight:400;color:#5B6578;margin-left:6px}
+.sjph-r{display:flex;gap:8px;margin-bottom:6px}.sjph-t{display:flex;flex-wrap:wrap;gap:8px}.sjph-i{position:relative;width:92px;height:92px;border-radius:10px;overflow:hidden;background:#EEF1F5}.sjph-i img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}.sjph-i i{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;cursor:pointer}
+.sjph-v{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px}.sjph-v img{max-width:100%;max-height:100%;border-radius:8px}.sjph-v p{color:#fff}
+.sjrd{position:fixed;inset:0;z-index:1500;background:var(--sj-bg,#F3F5F9);overflow:auto;padding:16px}.sjrd-c{max-width:840px;margin:0 auto;background:#fff;border:1px solid #DDE3EC;border-radius:16px;padding:16px 18px}
+.sjrd-h{font-weight:800;font-size:18px;margin-bottom:6px}.sjrd-h small{display:block;font-weight:400;font-size:12.5px;color:#5B6578}.sjrd label{display:block;font-weight:800;font-size:14px;margin:12px 0 5px}.sjrd label em{font-style:normal;font-weight:400;font-size:12px;color:#5B6578;margin-left:4px}
+.sjrd input,.sjrd select,.sjrd textarea{width:100%;box-sizing:border-box;border:1px solid #C9D1DD;border-radius:10px;padding:9px 11px;font:inherit;font-size:15px;background:#fff}.sjrd textarea{min-height:84px}.sjrd input#rdO{margin-top:6px}
+.sjrd-g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:600px){.sjrd-g{grid-template-columns:1fr}}.sjrd-b{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.sjrd-b .btn{height:44px;justify-content:center;font-weight:800}
+.sjrd-e{color:#C62828;font-weight:700;margin:8px 0 0;min-height:1em}.sjrd-x{border:1px solid #DDE3EC;border-radius:10px;padding:10px 12px;background:#F7F9FC;font-size:15px;line-height:1.5}.sjrd-x small{display:block;color:#5B6578;font-size:13px;margin-top:4px}`; document.head.appendChild(st);
+    FNOK_ADD.sjRegDefNew = 1; FNOK_ADD.sjRegDefSimple = 1;
+  })();
   /* 재고·구매 / 증서·검사 (휴대폰): 위에 '‹ 정비' 단추 */
   try { if (U.phone && U.phone() && !BG && TOOL === 'pms' && SUB !== 'pms') addEventListener('load', () => { const b = document.createElement('a'); b.className = 'sjpp-back'; b.href = 'pms.html'; b.innerHTML = U.ic('M15 18l-6-6 6-6', 16) + '<span>' + T('정비 홈', 'PMS home') + '</span>'; document.body.appendChild(b); }); } catch (e) { }
   if (document.readyState === 'complete') setTimeout(boot, 50); else addEventListener('load', () => setTimeout(boot, 50));

@@ -232,11 +232,11 @@
   const fs = s => String(s || '').replace(/[^A-Za-z0-9가-힣_-]+/g, '_');
   const PMS = { tool: 'pms', pc: () => SJ.pcLabel('pms'),
     files(m) { const s = SJ.pcSlug('pms'), base = { pc: SJ.pcId('pms'), pcName: SJ.pcLabel('pms') };
-      if (MODE === 'admin') { if (m.role !== 'office') return []; return Object.entries(OFFICE.ships || {}).map(([k, d]) => ({ name: `PMS_OFFICE_${s}__${fs(k)}.json`, ship: k, core: d, obj: Object.assign({ type: 'office', app: APP.name, schema: APP.schema, office: { ships: { [k]: d }, adminHash: OFFICE.adminHash } }, base) })); }
+      if (MODE === 'admin') { if (m.role !== 'office') return []; return Object.entries(OFFICE.ships || {}).map(([k, d]) => ({ name: `PMS_OFFICE_${s}__${fs(k)}.json`, ship: k, core: d, obj: Object.assign({ type: 'office', app: APP.name, schema: APP.schema, office: { ships: { [k]: d }, adminHash: OFFICE.adminHash } }, base) })).concat(window.SJPMSPH ? SJPMSPH.files(m) : []); }
       if (!SHIP || /^__/.test(SHIP.ship.name)) return []; if (m.role === 'ship' && SHIP.ship.name !== m.ship) return [];
-      return [{ name: `PMS_${fs(SHIP.ship.name)}_${s}.json`, ship: SHIP.ship.name, core: SHIP, obj: Object.assign(wrapShipData(SHIP), base) }]; },
+      return [{ name: `PMS_${fs(SHIP.ship.name)}_${s}.json`, ship: SHIP.ship.name, core: SHIP, obj: Object.assign(wrapShipData(SHIP), base) }].concat(window.SJPMSPH ? SJPMSPH.files(m) : []); },
     track() { const M = new Map(), dbs = MODE === 'admin' ? Object.entries(OFFICE.ships || {}) : (SHIP ? [[SHIP.ship.name, SHIP]] : []); for (const [v, d] of dbs) { (d.reqs || []).forEach(r => M.set(v + '|rq|' + r.id, [r.upd || 0, (r.no || L('청구서', 'Requisition'))])); (d.defects || []).forEach(x => M.set(v + '|df|' + x.id, [x.upd || 0, (x.no || L('결함', 'Defect'))])); ((d.cls || {}).items || []).forEach(x => { if (x.upd !== x.kra) M.set(v + '|cl|' + x.id, [x.upd || 0, x.ko || '']); }); } return M; },
-    apply(o) { if (MODE !== 'admin' && o.type === 'office' && SHIP && !(o.office.ships || {})[SHIP.ship.name]) return 0; return pmsApplyObj(o); },
+    apply(o) { if (o && o.kind === 'SEJUL-PMSP') { if (window.SJPMSPH) SJPMSPH.recv(o); return 0; } if (MODE !== 'admin' && o.type === 'office' && SHIP && !(o.office.ships || {})[SHIP.ship.name]) return 0; return pmsApplyObj(o); },
     async after(n) { SY.base = {}; trackAll(); await KV.set('ship', SHIP); await KV.set('office', OFFICE); try { resetHistory(); } catch (e) { } if (pmsBusy()) { SY.pending += n; renderTop(); } else { render(); toast(L('🔄 최신 자료로 갱신됨', '🔄 Updated with the latest data')); } } };
   const RSK = { tool: 'rsk', pc: () => fsPcLabel(),
     files(m) { const base = { kind: 'SEJUL-RSK-DATA', app: APP_VER, pc: fsPc(), pcName: fsPcLabel() };

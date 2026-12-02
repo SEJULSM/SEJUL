@@ -165,6 +165,10 @@ const hm = t => { if (!t) return ''; const d = new Date(t); return `${pad(d.getM
 const NCSRC = { vst: '방선 (내항선)', vstF: '방선 (외항선)', dpa: 'D.P.A 방선', int: '내부 심사', ext: '외부 심사', sire: 'SIRE / CDI', psc: 'PSC / FSC', self: '자체 발견', oth: '기타' };
 const DSTEP = ['기본 정보', '상세·임시 조치', '회사 확인', '선급·기국 보고', '수리 결과', '시정·예방조치', '회사 검토·유효성'];
 const MCAT = { org: '조직·인원', equip: '설비·장비', ops: '운항·절차', temp: '일시적 변화' }, MCLS = { minor: '경미', major: '중요', emg: '긴급' };
+const dfNo = r => r._p ? `${r.ship} ${r.no || ''}` : (r.no || '—');
+const PSRC = { self: '자체 발견', class: '선급 검사', psc: 'PSC / FSC', sire: 'SIRE / CDI', other: '기타', vst: '방선 (외항선)' };
+const dfSrc = r => r._p ? (r.src === 'vst' ? '방선 (외항선)' : r.job ? '정비 작업 (이상)' : PSRC[r.src] || '자체 발견') : (DFSRC[r.src] || r.src || '');
+const DFSRC = { vstF: '방선 (외항선)', self: '자체 발견', cls: '선급 검사', psc: 'PSC / FSC', sire: 'SIRE / CDI', oth: '기타' };
 const STT = { ok: 'ok', r: 'err', y: 'warn', b: 'warn', n: 'f', x: '' };
 const REG = {
   nc: { key: 'sejul_reg_nc', tool: 'vst', ko: 'NC 관리대장', sh: 'NC', en: 'Non-conformity', ic: '📌',
@@ -175,14 +179,15 @@ const REG = {
     xl: r => [r.no, r.ship, r.date, NCSRC[r.src] || r.src || '', r.t, r.due, r.done, r.stt, r.cdate, r.vdate],
     xlh: ['번호 No.', '선박 Vessel', '발행일 Issued', '출처 Source', '부적합 내용 Description', '시정 기한 Due', '조치 완료 Done', '상태 Status', 'D.P 확인 DP confirmed', '종결(유효성 검증) Closed'],
     pane: r => (r.rid && (r.rep || PH())) ? { u: 'vst.html?embed=1#/r/' + encodeURIComponent(r.rid) + '/F', fc: r.fid } : { u: 'vst.html?embed=1#/n/' + encodeURIComponent(r.id) } },
-  def: { key: 'sejul_reg_def', tool: 'pms', ko: '결함 관리대장', sh: '결함', en: 'Defects', ic: '🛠',
-    open: r => r.st !== 'closed', closed: r => r.st === 'closed', cancel: () => false,
-    kpi: R => [['전체', 'Total', R.length, ''], ['미결', 'Open', R.filter(r => r.st !== 'closed').length, ''], ['A 긴급 · CRITICAL (미결)', 'Urgent / critical', R.filter(r => r.st !== 'closed' && (r.sev === 'A' || r.cri)).length, 'err'], ['종결', 'Closed', R.filter(r => r.st === 'closed').length, 'ok']],
-    cols: [['번호', 'No.'], ['선박', 'Vessel'], ['발견일', 'Found'], ['장비', 'Equipment'], ['결함 내용', 'Defect'], ['등급', 'Sev.'], ['진행', 'Progress'], ['상태', 'Status'], ['종결일', 'Closed']],
-    row: r => [`<b class="no">${esc(r.no || '—')}</b>`, esc(r.ship), dot(r.date), r.eq ? esc(r.eq) : r.src === 'vst' ? '<span class="tag f">감독 방선</span><small class="mut">장비 미지정</small>' : '', `<span class="tt2">${esc(r.t || '')}</span>`, `<span class="tag ${r.sev === 'A' ? 'err' : r.sev === 'C' ? '' : 'warn'}">${esc(r.sev || 'B')}</span>${r.cri ? '<span class="tag err">CRI</span>' : ''}`, stepHTML(r), (r.st === 'closed' ? '<span class="tag ok">종결</span>' : `<span class="tag f">${esc(DSTEP[Math.min(r.step, 6)] || '')} 대기</span>`) + (r.vdone && r.st !== 'closed' ? `<small class="s2">본선 조치 ${dot(r.vdone)}${r.vver ? ' · 현장 확인' : ''}</small>` : ''), dot(r.cdate)],
-    xl: r => [r.no, r.ship, r.date, r.eq, r.t, r.sev + (r.cri ? ' / CRITICAL' : ''), `${Math.min(r.step, 7)}/7`, r.st === 'closed' ? '종결' : DSTEP[Math.min(r.step, 6)] + ' 대기', r.cdate],
-    xlh: ['번호 No.', '선박 Vessel', '발견일 Found', '장비 Equipment', '결함 내용 Defect', '등급 Severity', '진행 Progress', '상태 Status', '종결일 Closed'],
-    pane: r => (r.rid && PH()) ? { u: 'vst.html?embed=1#/r/' + encodeURIComponent(r.rid) + '/F', fc: r.fid } : { u: toolU('pms', Object.assign({ hash: '#/defects', fn: 'openDefect', arg: r.id }, OFF() ? { view: r.ship } : {})) } },
+  def: { key: 'sejul_reg_vdf', key2: 'sejul_reg_def', tool: 'vst', ko: '결함 관리대장', sh: '결함', en: 'Defects', ic: '🛠',
+    open: r => r._p ? r.st !== 'closed' : (r.st !== 'ok' && r.st !== 'x'), closed: r => r._p ? r.st === 'closed' : r.st === 'ok', cancel: r => !r._p && r.st === 'x',
+    kpi: R => { const o = r => r._p ? r.st !== 'closed' : (r.st !== 'ok' && r.st !== 'x'); return [['전체', 'Total', R.filter(r => r._p || r.st !== 'x').length, ''], ['미결', 'Open', R.filter(o).length, ''], ['A 긴급 · 기한 초과 (미결)', 'Urgent / overdue', R.filter(r => o(r) && (r.sev === 'A' || r.cri || r.st === 'r')).length, 'err'], ['종결', 'Closed', R.filter(r => r._p ? r.st === 'closed' : r.st === 'ok').length, 'ok']]; },
+    cols: [['번호', 'No.'], ['선박', 'Vessel'], ['발견일', 'Found'], ['출처', 'Source'], ['장비·위치', 'Equipment'], ['결함 내용', 'Defect'], ['등급', 'Sev.'], ['상태', 'Status'], ['종결일', 'Closed']],
+    row: r => [`<b class="no">${esc(dfNo(r))}</b>`, esc(r.ship), dot(r.date), esc(dfSrc(r)), esc(r.eq || ''), `<span class="tt2">${esc(r.t || '')}</span>`, `<span class="tag ${r.sev === 'A' ? 'err' : r.sev === 'C' ? '' : 'warn'}">${esc(r.sev || 'B')}</span>${r.cri ? '<span class="tag err">CRI</span>' : ''}`,
+      r._p ? (r.st === 'closed' ? '<span class="tag ok">종결</span>' : `<span class="tag f">STEP ${Math.min(r.step + 1, 7)} ${esc(DSTEP[Math.min(r.step, 6)] || '')}</span>`) + (r.s5 && r.st !== 'closed' ? `<small class="s2">수리 완료 ${dot(r.s5)}</small>` : '') + (r.ph ? `<small class="s2">📷 ${r.ph}</small>` : '') : `<span class="tag ${STT[r.st] || ''}">${esc(r.stt || '')}</span>${r.ph ? `<small class="s2">📷 ${r.ph}</small>` : ''}`, dot(r._p ? r.cdate : r.vdate)],
+    xl: r => [dfNo(r), r.ship, r.date, dfSrc(r), r.eq, r.t, (r.sev || 'B') + (r.cri ? ' / CRITICAL' : ''), r._p ? (r.st === 'closed' ? '종결' : `STEP ${Math.min(r.step + 1, 7)} ${DSTEP[Math.min(r.step, 6)]}`) : r.stt, r._p ? (r.s5 || '') : (r.done || ''), r._p ? r.cdate : r.vdate],
+    xlh: ['번호 No.', '선박 Vessel', '발견일 Found', '출처 Source', '장비·위치 Equipment', '결함 내용 Defect', '등급 Severity', '상태 Status', '조치 완료 Done', '종결일 Closed'],
+    pane: r => r._p ? { u: toolU('pms', Object.assign({ hash: '#/defects', fn: PH() ? 'sjRegDefSimple' : 'openDefect', arg: r.id }, OFF() ? { view: r.ship } : {})) } : (r.rid && PH()) ? { u: 'vst.html?embed=1#/r/' + encodeURIComponent(r.rid) + '/F', fc: r.fid } : { u: 'vst.html?embed=1#/n/' + encodeURIComponent(r.id) } },
   moc: { key: 'sejul_reg_moc', tool: 'rsk', ko: '변화관리대장', sh: '변화관리', en: 'MoC', ic: '🔄',
     open: r => r.stc !== 'closed', closed: r => r.stc === 'closed', cancel: () => false,
     kpi: R => [['전체', 'Total', R.length, ''], ['진행 중', 'In progress', R.filter(r => r.stc !== 'closed').length, ''], ['검토·승인 대기', 'Awaiting approval', R.filter(r => r.stc === 'wait').length, 'err'], ['종결', 'Closed', R.filter(r => r.stc === 'closed').length, 'ok']],
@@ -199,7 +204,7 @@ function stepHTML(r) { const k = Math.min(r.step || 0, 7); return `<span class="
 /* ---------- 상태 ---------- */
 const q0 = new URLSearchParams(location.search);
 const S = { tab: TABS.includes(q0.get('t')) ? q0.get('t') : (TABS.includes(LS.get('sejul_reg_tab')) ? LS.get('sejul_reg_tab') : 'nc'), st: LS.get('sejul_reg_st') || 'open', per: LS.get('sejul_reg_per') || 'all', kind: 'all', ship: q0.get('ship') || '', q: '' };
-function data(k) { const d = J(REG[k].key); let R = d && Array.isArray(d.rows) ? d.rows : []; if (!OFF()) { const v = myShip().toUpperCase(); R = R.filter(r => String(r.ship || '').toUpperCase() === v); } return { at: d ? d.at : 0, R }; }
+function data(k) { const d = J(REG[k].key), d2 = REG[k].key2 ? J(REG[k].key2) : null; let R = [...(d && Array.isArray(d.rows) ? d.rows : []), ...(d2 && Array.isArray(d2.rows) ? d2.rows.map(r => Object.assign({ _p: 1 }, r)) : [])].sort((a, b) => (b.date || '').localeCompare(a.date || '')); if (!OFF()) { const v = myShip().toUpperCase(); R = R.filter(r => String(r.ship || '').toUpperCase() === v); } return { at: Math.max(d ? d.at || 0 : 0, d2 ? d2.at || 0 : 0), R }; }
 function rows(k) { const D = REG[k], t0 = ymd(), y = t0.slice(0, 4), m12 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return ymd(d); })(), q = S.q.trim().toLowerCase();
   return data(k).R.filter(r => (!S.ship || r.ship === S.ship) && (S.kind === 'all' || (S.kind === 'f') === isFV(r.ship))
     && (S.per === 'all' || (S.per === 'y' ? String(r.date || '').slice(0, 4) === y : (r.date || '') >= m12))
@@ -217,7 +222,7 @@ function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = t
     ${seg('st', [['open', '미결'], ['closed', '종결'], ['all', '전체']])}
     <select id="fper" class="hide-s"><option value="all">전체 기간</option><option value="y"${S.per === 'y' ? ' selected' : ''}>올해</option><option value="12"${S.per === '12' ? ' selected' : ''}>최근 12개월</option></select>
     <input class="srch" id="fq" type="search" placeholder="번호·선박·내용 검색" value="${esc(S.q)}">
-    ${k === 'nc' && OFF() && role() === 'office' ? `<button class="btn p" id="bNcNew" style="margin-left:auto">＋ NC 등록</button>` : ''}${k === 'def' && (!UI || !UI.toolOn || UI.toolOn('pms')) ? `<button class="btn p" id="bDefNew" style="margin-left:auto">＋ 결함 등록</button>` : ''}</div>`;
+    ${k === 'nc' && OFF() && role() === 'office' ? `<button class="btn p" id="bNcNew" style="margin-left:auto">＋ NC 등록</button>` : ''}${k === 'def' && !(UI && UI.perm && UI.perm() === 'ceo') ? `<button class="btn p" id="bDefNew" style="margin-left:auto">＋ 결함 등록</button>` : ''}</div>`;
   const kpi = `<div class="kpi k4">${K.map(([l, e, v, c]) => `<div class="kp ${c && v ? c : ''}"><div class="l">${l} <span class="en">${e}</span></div><div class="v">${v}<small>건</small></div></div>`).join('')}</div>`;
   const fresh = `<div class="fresh noprint">${TABS.map(x => { const a = data(x).at; return `<span>${REG[x].ic} ${REG[x].ko}: <b>${a ? hm(a) : '자료 없음'}</b></span>`; }).join('')}</div>`;
   const prh = `<div class="pr-h"><div><b>${D.ko} <span style="font-size:11pt;font-weight:400">${D.en === 'MoC' ? 'Management of Change Register' : D.en + ' Register'}</span></b><div class="small">${S.ship || (OFF() ? '선대 전체 All vessels' : myShip())} · ${{ open: '미결', closed: '종결', all: '전체' }[S.st]} · ${{ all: '전체 기간', y: '올해', 12: '최근 12개월' }[S.per]}</div></div><div class="small">세줄선박관리㈜ · ${dot(ymd())} 출력 · ${R.length}건</div></div>`;
@@ -226,7 +231,7 @@ function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = t
   else if (!R.length) body = `<div class="card empty">조건에 맞는 항목이 없습니다.${S.st === 'open' ? ' <button class="lnk" data-st="all">전체 보기 ›</button>' : ''}</div>`;
   else if (PH()) body = `<div class="card"><ul class="rl">${R.map((r, i) => { const c = D.row(r); return `<li${D.cancel(r) ? ' style="opacity:.55"' : ''}><a href="#" data-k="${i}"><div class="b"><b>${c[0]}</b><small>${esc(r.ship)} · ${dot(r.date)}</small><span class="tx">${esc(r.t || '')}</span></div><div style="text-align:right">${c[7]}</div><span class="ar">›</span></a></li>`; }).join('')}</ul></div>`;
   else body = `<div class="card"><div class="tw"><table class="t"><tr>${D.cols.map(([a, b]) => `<th>${a} <span class="en">${b}</span></th>`).join('')}</tr>${R.map((r, i) => `<tr data-k="${i}" class="${D.cancel(r) ? 'x' : ''}">${D.row(r).map((c, i) => `<td${/tt2/.test(c) ? ' class="w"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
-  CUR = R; $('#app').innerHTML = prh + flt + fresh + kpi + body + (k === 'nc' ? `<div class="pcnote noprint">NC 번호는 방선 지적을 저장하면 선박마다 자동으로 매겨지고 보고서에 기입됩니다 (예: KTS GOLD NC-${ymd().slice(0, 4)}-001). 내항선 방선 지적은 부적합 보고서 없이 방선 보고서의 그 지적에서 조치·현장 확인합니다.</div>` : k === 'def' ? `<div class="pcnote noprint">결함은 계획정비 자료에 저장됩니다 — ＋ 결함 등록 / 줄을 누르면 그 결함 화면이 바로 열리고, 위쪽 ‹ 관리대장으로 돌아옵니다.</div>` : `<div class="pcnote noprint">변화관리(MoC)는 위험성 관리 자료에 저장됩니다 — 줄을 누르면 그 MoC 화면이 바로 열리고, 위쪽 ‹ 관리대장으로 돌아옵니다.</div>`);
+  CUR = R; $('#app').innerHTML = prh + flt + fresh + kpi + body + (k === 'nc' ? `<div class="pcnote noprint">NC 번호는 방선 지적을 저장하면 선박마다 자동으로 매겨지고 보고서에 기입됩니다 (예: KTS GOLD NC-${ymd().slice(0, 4)}-001). 내항선 방선 지적은 부적합 보고서 없이 방선 보고서의 그 지적에서 조치·현장 확인합니다.</div>` : k === 'def' ? `<div class="pcnote noprint">결함 관리대장 = 관리대장에서 등록 · 외항선 방선 'Defect' 지적(자동) · 정비 작업 '이상'(자동). 흐름은 결함 보고서 7단계, 번호는 선박마다 자동 (예: KTS GOLD D-2026-001).</div>` : `<div class="pcnote noprint">변화관리(MoC)는 위험성 관리 자료에 저장됩니다 — 줄을 누르면 그 MoC 화면이 바로 열리고, 위쪽 ‹ 관리대장으로 돌아옵니다.</div>`);
   bind(); }
 function bind() {
   $$('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; LS.set('sejul_reg_tab', S.tab); history.replaceState(null, '', '?t=' + S.tab); render(); });
@@ -242,28 +247,25 @@ function bind() {
 
 function fcSet(id) { if (!id) return; try { sessionStorage.setItem('sejul_fc', id); } catch (e) { } }
 /* 결함 등록: 계획정비의 결함 등록 창을 바로 엶 (선박 = 자기 선박 · 사무실 = 선박 고른 뒤) → 등록하면 결함 화면 · 다 쓰면 ‹ 관리대장 */
-function defGo(ship) { const bg = $('.rgm'); if (bg) bg.remove(); openPane(toolU('pms', Object.assign({ hash: '#/defects', fn: 'defForm' }, OFF() ? { view: ship } : {})), '＋ 결함 등록', ship); }
+function defGo(ship) { openPane(toolU('pms', Object.assign({ hash: '#/defects', fn: 'sjRegDefNew', arg: ship || '' }, OFF() && ship ? { view: ship } : {})), '＋ 결함 등록', ship || '결함 관리대장 · 번호 자동 (선박마다)'); }
 /* ---------- 관리대장 안에서 바로 보기: 원래 도구 화면을 이 화면 안에 띄움 (자료·저장은 원래 도구 그대로) ---------- */
 let CUR = [];
-function openRow(r) { const D = REG[S.tab], o = D.pane(r); if (o.fc) fcSet(o.fc); openPane(o.u, `${r.no || ''} ${r.t || ''}`.trim(), `${r.ship || ''}${r.date ? ' · ' + dot(r.date) : ''}${o.fc ? ' · 방선 보고서 지적' : ''}`); }
+function openRow(r) { const D = REG[S.tab], o = D.pane(r); if (o.fc) fcSet(o.fc); openPane(o.u, `${S.tab === 'def' ? dfNo(r) : (r.no || '')} ${r.t || ''}`.trim(), `${r.ship || ''}${r.date ? ' · ' + dot(r.date) : ''}${o.fc ? ' · 방선 보고서 지적' : ''}`); }
 function openPane(u, title, sub) { const P = $('#pane'); $('#pT').textContent = title || ''; $('#pS').textContent = sub || ''; $('#pFr').src = u; P.hidden = false; document.body.classList.add('pane-on');
   if (!history.state || !history.state.pane) history.pushState({ pane: 1 }, ''); }
 function closePane(fromPop) { const P = $('#pane'); if (P.hidden) return; P.hidden = true; document.body.classList.remove('pane-on'); $('#pFr').src = 'about:blank'; if (!fromPop && history.state && history.state.pane) history.back(); setTimeout(render, 300); }
 addEventListener('popstate', () => closePane(true));
 addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kind === 'SEJUL-PANE-CLOSE') closePane(); });
-function defNew() { if (!OFF()) return defGo(myShip()); if (S.ship) return defGo(S.ship);
-  const bg = document.createElement('div'); bg.className = 'rgm'; bg.innerHTML = `<div class="rgp" role="dialog" aria-label="선박 고르기"><div class="rgh"><b>＋ 결함 등록 — 선박 고르기</b><button type="button" data-x aria-label="닫기">✕</button></div><p class="small mut" style="margin:0 0 10px">어느 선박의 결함인가요? 고르면 그 선박의 계획정비 결함 등록 창이 열립니다.</p><div class="rgg">${VES().map(v => `<button type="button" data-v="${esc(v)}">${esc(v)}<small>${isFV(v) ? '외항선' : '내항선'}</small></button>`).join('')}</div></div>`;
-  document.body.appendChild(bg); bg.onclick = e => { const b = e.target.closest('[data-v]'); if (b) return defGo(b.dataset.v); if (e.target === bg || e.target.closest('[data-x]')) bg.remove(); }; }
+function defNew() { defGo(OFF() ? S.ship : myShip()); }
 /* ---------- 새로 고침: 숨은 창으로 각 도구를 열어 서버 동기화 + 목록 다시 만듦 ---------- */
 let BUSY = '', FR = null;
 const TN = { vst: '방선 보고서', pms: '계획정비', rsk: '위험성 관리' };
+const SRCQ = [['vst', 'sejul_reg_nc'], ['pms', 'sejul_reg_def'], ['rsk', 'sejul_reg_moc']];
 function refresh(force) { if (refresh.p) return refresh.p;
-  const on = k => !UI || !UI.toolOn || UI.toolOn(k), Q = TABS.map(k => REG[k].tool).filter(on).filter(t => force || (() => { const d = J(REG[TABS.find(k => REG[k].tool === t)].key); return !d || Date.now() - (d.at || 0) > 10 * 60e3; })());
+  const on = k => !UI || !UI.toolOn || UI.toolOn(k), Q = SRCQ.filter(([t, key]) => on(t) && (force || (() => { const d = J(key); return !d || Date.now() - (d.at || 0) > 10 * 60e3; })()));
   if (!Q.length) return Promise.resolve(0);
-  const T0 = Date.now(); let again = 0;
-  return refresh.p = new Promise(res => { const next = () => { if (!Q.length && !again && on('vst') && ((J('sejul_vdef_map') || {}).at || 0) > T0) { again = 1; Q.push('vst'); }   /* 방선 Defect → 결함 번호가 새로 생기면 방선 보고서에 한 번 더 넣음 */
-    const t = Q.shift(); if (!t) { BUSY = ''; FR = null; refresh.p = null; paintSub(); render(); return res(0); }
-    BUSY = TN[t]; paintSub(); const key = REG[TABS.find(k => REG[k].tool === t)].key, at0 = (J(key) || {}).at || 0, f = document.createElement('iframe');
+  return refresh.p = new Promise(res => { const next = () => { const q = Q.shift(); if (!q) { BUSY = ''; FR = null; refresh.p = null; paintSub(); render(); return res(0); } const [t, key] = q;
+    BUSY = TN[t]; paintSub(); const at0 = (J(key) || {}).at || 0, f = document.createElement('iframe');
     f.className = 'sjbg'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;width:1200px;height:800px;left:-3000px;top:0;border:0;visibility:hidden;pointer-events:none';
     f.src = t + '.html?bg=1'; document.body.appendChild(f); FR = f; const t0 = Date.now();
     const iv = setInterval(() => { const at = (J(key) || {}).at || 0; if ((at > at0 && Date.now() - t0 > 6000) || Date.now() - t0 > 45000) { clearInterval(iv); f.remove(); render(); setTimeout(next, 300); } }, 1000); }; next(); }); }
@@ -295,6 +297,7 @@ function toast(m) { if (UI && UI.toast) return UI.toast(m, 2600); alert(m); }
   $('#bXl').onclick = exportXL; $('#bPr').onclick = () => print();
   if (UI && UI.toolOn && !UI.toolOn('reg')) { $('#app').innerHTML = '<div class="card empty">관리대장은 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
   render(); setTimeout(() => refresh(false), 600);
+  if (q0.get('new') === '1' && S.tab === 'def') setTimeout(() => defGo(q0.get('ship') || (OFF() ? '' : myShip())), 300);
   let pw = PH(); addEventListener('resize', () => { if (PH() !== pw) { pw = PH(); render(); } });
 })();
 </script>
