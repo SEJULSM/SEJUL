@@ -37,6 +37,8 @@
     const m = C.me(), s = C.state; c.textContent = !m || m.status === 'none' ? '' : m.status !== 'approved' ? ' ☁⏳' : s.err ? ' ☁⚠' : s.busy ? ' ☁…' : s.last ? ' ☁✓' : ' ☁';
     b.title = '앱 홈 · App home' + (m && m.status === 'approved' ? `\n서버 동기화: ${s.err ? '오류 — ' + s.err : s.last ? new Date(s.last).toLocaleTimeString() + ' (올림 ' + s.up + ' · 받음 ' + s.down + ')' : '대기'}` : m && m.status === 'pending' ? '\n서버 동기화: 사무실 승인 대기' : ''); };
   /* 동기화 한 번: 올리기 → 받기 */
+  /* 동시에 k개씩 돌리기 — 하나가 실패하면 나머지는 끝까지 하고 첫 오류를 던짐 */
+  const pool = async (L, k, fn) => { let i = 0, err = null; const w = async () => { while (i < L.length) { const x = L[i++]; try { await fn(x); } catch (e) { if (!err) err = e; } } }; await Promise.all(Array.from({ length: Math.min(k, L.length) }, w)); if (err) throw err; };
   C.sync = async function (A, force) { if (A && C.state.busy && Date.now() - (C.state.t0 || 0) > 240e3) C.state.busy = false;   /* v94.12: 4분 넘게 멈춘 동기화는 풀고 다시 */
     if (A && C.state.busy) { C.state.again = A; return 0; }   /* 동기화 중이면 버리지 않고 끝난 뒤 한 번 더 */
     if (!A || !navigator.onLine) return 0; let m = C.me();
@@ -48,18 +50,32 @@
       const bg = !!(window.SJAPP && SJAPP.bg);   /* 앱 홈이 요약만 만들려고 연 보이지 않는 창: 올리기·저장 없이 받아서 계산만 (열려 있는 도구 화면의 자료를 덮어쓰지 않게) */
       const d0 = LS('sejul_cloud_' + tool + '_dirty') || '', pushAt0 = +LS('sejul_cloud_' + tool + '_pushAt') || 0; let pre = null; try { pre = !bg && A.track ? A.track() : null; } catch (e) { }
       const ro = (m && m.user && m.user.perm === 'ceo' && tool !== 'vst');   /* 대표이사 계정: 보기만 — 계획정비·위험성 자료는 서버로 올리지 않음 */
-      for (const f of bg || ro ? [] : files) { const core = JSON.stringify(f.core), h = hash(core); if (!force && pushed[f.name] === h) continue;
-        const at = new Date().toISOString(), body = await C.gz(JSON.stringify(Object.assign({}, f.obj, { savedAt: at })));
-        await C.rpc('sj_put', { p_tool: tool, p_name: f.name, p_ship: f.ship, p_body: body, p_size: body.length, p_saved_at: at, p_pc: A.pc() }); pushed[f.name] = h; seen[f.name] = at; C.state.up++; }
+      /* v94.13: 여러 파일을 동시에 올림 (보고서 먼저, 사진은 뒤에) — 한 개씩 차례로 하던 것보다 빠름 */
+      const upQ = (bg || ro ? [] : files).map(f => [f, hash(JSON.stringify(f.core))]).filter(([f, h]) => force || pushed[f.name] !== h).sort((a, b) => (/P_/.test(a[0].name) ? 1 : 0) - (/P_/.test(b[0].name) ? 1 : 0));
+      let upErr = null; await pool(upQ, 4, async ([f, h]) => { const at = new Date().toISOString(), body = await C.gz(JSON.stringify(Object.assign({}, f.obj, { savedAt: at })));
+        await C.rpc('sj_put', { p_tool: tool, p_name: f.name, p_ship: f.ship, p_body: body, p_size: body.length, p_saved_at: at, p_pc: A.pc() }); pushed[f.name] = h; seen[f.name] = at; C.state.up++; }).catch(e => { upErr = e; });   /* 올리기가 하나 실패해도 받기는 계속 */
       if (!bg) LSS('sejul_cloud_' + tool + '_pushed', JSON.stringify(pushed));
-      if (!bg) { if ((LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); LSS('sejul_cloud_' + tool + '_pushAt', String(Date.now())); }   /* 보낼 변경 표시 지움 */
-      const list = await C.rpc('sj_list', { p_tool: tool }) || [];
-      for (const r of list) { if (r.mine || mine.has(r.name)) continue; const at = new Date(r.saved_at).toISOString(); if (!force && !bg && seen[r.name] && seen[r.name] >= at) continue;
-        const b64 = await C.rpc('sj_get', { p_tool: tool, p_name: r.name }); if (!b64) continue;
-        try { const o = JSON.parse(await C.ungz(b64)); n += (await A.apply(o, r)) || 0; } catch (e) { console.warn('cloud apply', r.name, e); continue; }   /* v94.12: 받기 실패한 파일은 다음 동기화 때 다시 받음 */
-        seen[r.name] = at; C.state.down++; }
+      if (!bg && !upErr) { if ((LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); LSS('sejul_cloud_' + tool + '_pushAt', String(Date.now())); }   /* 보낼 변경 표시 지움 */
+      /* v94.14: 서버에 sj_list2가 있으면 지난번 이후 바뀐 파일만 목록으로 받음 (없으면 전체 목록) */
+      const curK = 'sejul_cloud_' + tool + '_lcur', cur0 = !force && !bg ? LS(curK) : '', fast = C.noFast !== true; let list, maxUp = '', partial = false;
+      if (fast) { try { list = await C.rpc('sj_list2', { p_tool: tool, p_since: cur0 || null }) || []; partial = !!cur0; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
+      if (!list) list = await C.rpc('sj_list', { p_tool: tool }) || [];
+      list.forEach(r => { if (r.up_at && r.up_at > maxUp) maxUp = r.up_at; }); let fail = 0;
+      /* v94.13: 받을 파일을 동시에 6개씩 내려받고, 합치기(apply)는 차례대로 — 같은 보고서를 두 파일이 동시에 고치지 않게 */
+      const dnQ = list.filter(r => !(r.mine || mine.has(r.name))).map(r => [r, new Date(r.saved_at).toISOString()]).filter(([r, at]) => force || bg || !(seen[r.name] && seen[r.name] >= at)).sort((a, b) => (/P_/.test(a[0].name) ? 1 : 0) - (/P_/.test(b[0].name) ? 1 : 0));
+      let chain = Promise.resolve();
+      const applyOne = (r, at, b64) => { const step = chain.then(async () => { try { const o = JSON.parse(await C.ungz(b64)); n += (await A.apply(o, r)) || 0; seen[r.name] = at; C.state.down++; } catch (e) { fail++; console.warn('cloud apply', r.name, e); } }); chain = step; return step; };   /* 받기 실패한 파일은 다음 동기화 때 다시 */
+      /* v94.14: 서버에 sj_get_many가 있으면 여러 파일을 한 번에 (최대 25개 · 약 2MB씩) */
+      const groups = []; if (C.noMany !== true) { let g = [], sz = 0; for (const q of dnQ) { const z = +q[0].size || 0; if (g.length && (g.length >= 25 || sz + z > 2e6)) { groups.push(g); g = []; sz = 0; } g.push(q); sz += z; } if (g.length) groups.push(g); }
+      if (groups.length) { try { await pool(groups, 3, async g => { const rows = await C.rpc('sj_get_many', { p_tool: tool, p_names: g.map(q => q[0].name) }) || [], B = {}; rows.forEach(x => B[x.name] = x.body);
+            for (const [r, at] of g) { if (B[r.name]) await applyOne(r, at, B[r.name]); else fail++; } }); }
+        catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) { C.noMany = true; groups.length = 0; } else { upErr = upErr || e; fail++; } } }
+      if (C.noMany === true) await pool(dnQ.filter(([r, at]) => !(seen[r.name] && seen[r.name] >= at)), 6, async ([r, at]) => { const b64 = await C.rpc('sj_get', { p_tool: tool, p_name: r.name }); if (!b64) return; await applyOne(r, at, b64); }).catch(e => { upErr = upErr || e; fail++; });
+      await chain; C.state.files = list.length; C.state.dur = Date.now() - C.state.t0;
+      if (!bg && !force && maxUp && !fail && !upErr) { const t = new Date(new Date(maxUp).getTime() - 120e3).toISOString(); if (!cur0 || t > cur0) LSS(curK, t); }   /* 다음에는 이 시각(2분 겹침) 뒤에 올라온 것만 — 받기 실패가 있으면 그대로 둠 */
       if (!bg) LSS('sejul_cloud_' + tool + '_seen', JSON.stringify(seen));
       if (n) { if (bg) { try { render(); } catch (e) { } } else await A.after(n); }
+      if (upErr) throw upErr;
       /* 충돌 알림: 지난 동기화 뒤 이 기기에서 고친 항목을 다른 기기의 더 새 내용이 덮었을 때 */
       try { if (n && pre && pushAt0) { const post = A.track(), lost = []; pre.forEach((v, k) => { if (v[0] > pushAt0) { const q = post.get(k); if (!q || q[0] !== v[0]) lost.push(v[1]); } });
         if (lost.length && window.SJUI && SJUI.toast) { const en = (SJAPP.get('lang') || 'ko') === 'en', names = lost.slice(0, 3).join(', ') + (lost.length > 3 ? ' …' : '');
