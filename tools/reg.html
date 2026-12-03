@@ -212,7 +212,7 @@ function stepHTML(r) { const k = Math.min(r.step || 0, 7); return `<span class="
 
 /* ---------- 상태 ---------- */
 const q0 = new URLSearchParams(location.search);
-const S = { who: 'all', tab: TABS.includes(q0.get('t')) ? q0.get('t') : (TABS.includes(LS.get('sejul_reg_tab')) ? LS.get('sejul_reg_tab') : 'nc'), st: LS.get('sejul_reg_st') || 'open', per: LS.get('sejul_reg_per') || 'all', kind: 'all', ship: q0.get('ship') || '', q: '' };
+const S = { who: 'all', tab: TABS.includes(q0.get('t')) ? q0.get('t') : (TABS.includes(LS.get('sejul_reg_tab')) ? LS.get('sejul_reg_tab') : 'nc'), st: LS.get('sejul_reg_st') || 'open', per: LS.get('sejul_reg_per') || 'all', kind: 'all', ship: q0.get('ship') || (OFF() ? (APP.get('view') || '') : ''), q: '' };   /* v96: 보는 선박은 도구끼리 같이 씀 */
 function data(k) { const d = J(REG[k].key), d2 = REG[k].key2 ? J(REG[k].key2) : null; let R = [...(d && Array.isArray(d.rows) ? d.rows : []), ...(d2 && Array.isArray(d2.rows) ? d2.rows.map(r => Object.assign({ _p: 1 }, r)) : [])].filter(r => r._p || r.st !== 'x').sort((a, b) => (b.date || '').localeCompare(a.date || ''));   /* v94.5: 취소·삭제된 NC·결함은 관리대장에 안 보임 */ if (!OFF()) { const v = myShip().toUpperCase(); R = R.filter(r => String(r.ship || '').toUpperCase() === v); } return { at: Math.max(d ? d.at || 0 : 0, d2 ? d2.at || 0 : 0), R }; }
 function rows(k) { const D = REG[k], t0 = ymd(), y = t0.slice(0, 4), m12 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return ymd(d); })(), q = S.q.trim().toLowerCase();
   return data(k).R.filter(r => (!S.ship || r.ship === S.ship) && (S.kind === 'all' || (S.kind === 'f') === isFV(r.ship))
@@ -246,7 +246,7 @@ function bind() {
   $$('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; LS.set('sejul_reg_tab', S.tab); history.replaceState(null, '', '?t=' + S.tab); render(); });
   $$('[data-st]').forEach(b => b.onclick = () => { S.st = b.dataset.st; LS.set('sejul_reg_st', S.st); render(); });
   $$('[data-who]').forEach(b => b.onclick = () => { S.who = b.dataset.who; render(); });
-  const fs = $('#fship'); if (fs) fs.onchange = () => { S.ship = fs.value; render(); };
+  const fs = $('#fship'); if (fs) fs.onchange = () => { S.ship = fs.value; try { if (OFF() && APP.set) APP.set('view', fs.value); } catch (e) { } render(); };
   const fk = $('#fkind'); if (fk) fk.onchange = () => { S.kind = fk.value; if (S.ship && S.kind !== 'all' && (S.kind === 'f') !== isFV(S.ship)) S.ship = ''; render(); };
   const fp = $('#fper'); if (fp) fp.onchange = () => { S.per = fp.value; LS.set('sejul_reg_per', S.per); render(); };
   const fq = $('#fq'); if (fq) fq.oninput = () => { S.q = fq.value; clearTimeout(bind.t); bind.t = setTimeout(() => { render(); const f = $('#fq'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 250); };

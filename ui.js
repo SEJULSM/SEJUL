@@ -768,7 +768,9 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-sjves]'); if (!a || !U.phone() || (!a.dataset.sjves && !U.onPhoneShip)) return; e.preventDefault(); e.stopImmediatePropagation(); document.querySelectorAll('.sjs').forEach(sh => sh.hidden = true); C.set('view', a.dataset.sjves); U.phoneShip(a.dataset.sjves); }, true);
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-sjves]'); if (!a) return; const n = a.dataset.sjves; C.set('view', n);
     document.querySelectorAll('.sjs').forEach(sh => sh.hidden = true);
-    if (!n && a.getAttribute('href') !== 'index.html') return; e.preventDefault(); if (U.onView) U.onView(n); }, true);
+    if (!n && a.getAttribute('href') !== 'index.html') return; e.preventDefault();
+    /* v96: 도구 화면의 왼쪽 선박 = 그 선박 요약(앱 홈의 선박 화면) · 도구 안 선박 바꾸기는 위쪽 선박 칸 */ if (n && /\/tools\//.test(location.pathname)) { location.href = '../index.html'; return; }
+    if (U.onView) U.onView(n); }, true);
   /* 보는 선박 바꾸기 (사무실) */
   document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-sjview]'); if (!s) return; C.set('view', s.value); if (U.onView) U.onView(s.value); });
 
