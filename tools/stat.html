@@ -100,7 +100,7 @@ table.t td:first-child b{white-space:nowrap}table.t.sm td:first-child{white-spac
 .tic{display:inline-flex;font-style:normal;color:var(--tc);margin-right:6px;vertical-align:-3px}button.on .tic{color:inherit}#ptabs button .tic,#tabs button .tic{flex:none}
 </style></head>
 <body>
-<div class="hd sjt"><span class="sjt-id stat" id="sjtId"><i>📊</i>통계·분석</span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>📊 통계·분석 <span class="en" style="color:inherit;opacity:.7">Analytics</span></b><small id="hsub">자료를 불러오는 중…</small></div>
+<div class="hd sjt"><span class="sjt-id stat" id="sjtId"><i>📊</i>통계·분석</span><span class="vslot" id="vslot"></span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>📊 통계·분석 <span class="en" style="color:inherit;opacity:.7">Analytics</span></b><small id="hsub">자료를 불러오는 중…</small></div>
  <span id="syncSlot"></span><button class="ib" id="bRe" data-sjtsync title="서버와 지금 동기화하고 다시 계산">🔄<span class="tx"> 새로 고침</span></button>
  <button class="ib" id="bXl" title="엑셀로 저장">📥<span class="tx"> 엑셀</span></button>
  <button class="ib" id="bPr" title="출력·PDF">🖨<span class="tx"> 출력</span></button></div>
@@ -134,7 +134,7 @@ const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
 const fmtP = v => v == null ? '—' : v + '%';
 
 let DATA = null, ERR = '';
-const S = { tab: 'nc',   /* 들어올 때는 항상 첫 탭(부적합) */ per: LS.get('sejul_stat_per') || '6', kind: LS.get('sejul_stat_kind') || 'all', ship: (() => { try { return window.SJUI && SJUI.role && SJUI.role() === 'office' ? (SJAPP.get('view') || '') : ''; } catch (e) { return ''; } })() };   /* v96: 보는 선박 공유 */
+const S = { tab: 'nc',   /* 들어올 때는 항상 첫 탭(부적합) */ per: LS.get('sejul_stat_per') || '6', kind: LS.get('sejul_stat_kind') || 'all', ship: '' };
 
 /* ---------- 자료 받기 ---------- */
 function loadSrc() { ERR = ''; const f = $('#src'); f.src = 'vst.html?statdata=1&t=' + Date.now(); clearTimeout(loadSrc.t); loadSrc.t = setTimeout(() => { if (!DATA) { ERR = '방선 자료를 받지 못했습니다. 방선 보고서를 한 번 연 뒤 다시 시도하세요.'; render(); } }, 20000); }
@@ -200,7 +200,7 @@ function tabsHTML() { const T = [['nc', '부적합', '방선 지적'], ...(ADM()
 function fltHTML() { const sh = VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v));
   return `<div class="flt"><label>기간</label><div class="seg">${PER.map(([k, l]) => `<button data-per="${k}" class="${S.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <label>구분</label><div class="seg">${[['all', '전체'], ['d', '내항선'], ['f', '외항선']].map(([k, l]) => `<button data-kind="${k}" class="${S.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <label>선박</label><select id="fship"><option value="">전체 선박</option>${sh.map(v => `<option ${S.ship === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>`; }
+    <label class="vsl-pc-hide">선박</label><select id="fship" class="vsl-pc-hide"><option value="">전체 선박</option>${sh.map(v => `<option ${S.ship === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>`; }
 function prHead(title) { const M = months(); return `<div class="pr-only" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #14244A;padding-bottom:4px"><b style="font-size:16pt">${title}</b><span class="small">SEJUL SHIP MANAGEMENT CO., LTD. · 출력 ${dot(ymd())}</span></div>
   <div class="small" style="margin-top:4px">기간 ${M[0].replace('-', '.')} ~ ${M[M.length - 1].replace('-', '.')} · 구분 ${{ all: '전체', d: '내항선', f: '외항선' }[S.kind]} · 선박 ${S.ship || '전체'} · 자료: 감독 방선 보고서</div></div>`; }
 const kp = (l, v, s, cls, j) => `<div class="kp ${cls || ''}" ${j ? `data-jump="${j}" role="button" tabindex="0" title="눌러서 자세히 보기"` : ''}><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`;
@@ -313,7 +313,8 @@ function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = t
 function bind() { $$('[data-tab]').forEach(b => b.onclick = () => { if (b.disabled) return; S.tab = b.dataset.tab; LS.set('sejul_stat_tab', S.tab); render(); scrollTo(0, 0); });
   $$('[data-per]').forEach(b => b.onclick = () => { S.per = b.dataset.per; LS.set('sejul_stat_per', S.per); render(); });
   $$('[data-kind]').forEach(b => b.onclick = () => { S.kind = b.dataset.kind; LS.set('sejul_stat_kind', S.kind); if (S.ship && (S.kind === 'f') !== isFV(S.ship) && S.kind !== 'all') S.ship = ''; render(); });
-  const fs = $('#fship'); if (fs) fs.onchange = () => { S.ship = fs.value; try { if (SJUI.role() === 'office') SJAPP.set('view', fs.value); } catch (e) { } render(); };
+  const fs = $('#fship'); if (fs) fs.onchange = () => { S.ship = fs.value; render(); };
+  { const vs = $('#vslot'); if (vs) { vs.innerHTML = UI && UI.vesSel && role() !== 'ship' ? UI.vesSel(S.ship, 'data-stship', VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v))) : ''; const sl = vs.querySelector('select'); if (sl) sl.onchange = () => { S.ship = sl.value; render(); }; } }
   const fp = $('#fper'); if (fp) fp.onchange = () => { S.per = fp.value; LS.set('sejul_stat_per', S.per); render(); };
   const fk = $('#fkind'); if (fk) fk.onchange = () => { S.kind = fk.value; LS.set('sejul_stat_kind', S.kind); if (S.ship && S.kind !== 'all' && (S.kind === 'f') !== isFV(S.ship)) S.ship = ''; render(); };
   $$('[data-ship]').forEach(r => r.onclick = () => { S.ship = S.ship === r.dataset.ship ? '' : r.dataset.ship; render(); scrollTo(0, 0); });

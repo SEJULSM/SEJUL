@@ -310,7 +310,7 @@ const FINAL = [['master', '선장', 'Master'], ['ce', '기관장 (안전관리�
 const FORMF = { code: 'SBM-07P-09F/R-3', foot: 'FILE 17-4 · P.I.C: CAPT · P.I.T: SQT · Interval: 6 Months · Preservation: 3Y', co: 'SEJUL SHIP MANAGEMENT CO., LTD.' };
 const IF = (no, t, te, b, ph, sh) => ({ no, t, te, p: '', pe: '', ph, b: 'SIRE ' + b, q: false, sh });
 const PARTSF = [
-  { k: 'S', ko: 'Marine 파트 (안품)', en: 'Marine (SQOT)', sup: ['Marine 감독 (안품)', 'Marine superintendent (SQOT)'], items: [
+  { k: 'S', ko: 'Marine 파트', en: 'Marine (SQOT)', sup: ['Marine 감독 (안품)', 'Marine superintendent (SQOT)'], items: [
     IF("M1", "증서·서류 목록 관리 및 유효기간 (전자증서 유효성 확인 포함)", "Certificates & documents listed and valid; e-certificates verified.", "2", 0, "증서·서류 목록 관리 및 유효기간"),
     IF("M2", "안전관리매뉴얼·절차서·서식 최신본 비치 및 개정 내용 교육", "Latest SMS manuals, procedures and forms on board; revisions briefed to crew.", "2", 0, "안전관리매뉴얼·절차서·서식 최신본 비"),
     IF("M3", "비상훈련 계획대로 실시·기록 (시나리오·평가·개선사항 포함)", "Drills carried out as scheduled and recorded, incl. scenario, evaluation and lessons.", "5", 1, "비상훈련 계획대로 실시·기록"),
@@ -352,7 +352,7 @@ const PARTSF = [
     IF("M39", "의약품·의료품 비치 및 유효기간, 병실 상태", "Medicines and medical stores on board and in date; hospital in good order.", "3", 0, "의약품·의료품 비치 및 유효기간"),
     IF("M40", "흡연구역 지정 및 준수", "Smoking areas designated and rules followed.", "5", 0, "흡연구역 지정 및 준수"),
     IF("M41", "비상탈출로 표시·장애물 없음, 화재제어도·구명설비배치도·비상배치표·IMO 심볼 게시", "Escape routes marked and clear; fire control plan, LSA plan, muster list and IMO symbols posted.", "5·11", 0, "비상탈출로 표시·장애물 없음")] },
-  { k: 'T', ko: 'Technical 파트 (공무)', en: 'Technical (TST)', sup: ['Technical 감독 (공무)', 'Technical superintendent (TST)'], items: [
+  { k: 'T', ko: 'Technical 파트', en: 'Technical (TST)', sup: ['Technical 감독 (공무)', 'Technical superintendent (TST)'], items: [
     IF("T1", "기관일지 기록, PMS 작업·보고 이행, 중요설비 예비품 관리", "Engine log book kept; PMS jobs completed and reported; critical spares managed.", "10", 1, "기관일지 기록"),
     IF("T2", "기관구역 청결: 누유·빌지, 고온 표면 보호·단열재 유류오염 없음", "Machinery spaces clean: no leaks, bilges clean, hot surfaces protected, lagging free of oil.", "10", 1, "기관구역 청결"),
     IF("T3", "연료·윤활유 원격 차단장치·급속폐쇄밸브 (고정 개방 금지), 측심관 자동폐쇄장치", "Remote fuel/lube oil shut-offs and quick-closing valves (not held open); self-closing sounding pipes.", "10", 0, "연료·윤활유 원격 차단장치·급속폐쇄밸"),
@@ -614,6 +614,7 @@ async function vdefNo() { return 0; }   /* v94.1: 지적에 번호·완료를 �
 function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = ncInfo(x), st = ncState(x); return { id: x.id, ship: x.h.ship || '', no: x.no || '', date: x.h.date || '', src: x.h.src || '', t: (i.title || i.desc || '').replace(/\s+/g, ' ').slice(0, 120), due: i.due || '', done: i.done || '', cls: x.h.cls || '', st: st[0], stt: st[1], vdate: ncDom(x) ? ((i.src && i.src.f.ver) || '') : (x.v.vdate || ''), cdate: x.v.cdate || '', rep: ncDom(x) ? 1 : 0, rid: x.ref.rid || '', fid: x.ref.fid || '', go: ncDom(x) ? `#/r/${x.ref.rid}/F` : `#/n/${x.id}`, ty: isDf(x) ? 'df' : 'nc', who: st[0] === 'ok' || st[0] === 'x' ? '' : ncDom(x) ? ((i.src && i.src.f.done) ? 'off' : 'ship') : ({ 2: 'ship', 3: 'off', 4: 'off' })[ncTurn(x)] || '', back: x.v.back ? 1 : 0, eq: x.h.eq || '', sev: x.h.sev || '', ph: ((x.s.ph || []).length + ((i.src && i.src.f.cph) || []).length) || 0 }; }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
     localStorage.setItem('sejul_reg_nc', JSON.stringify({ at: Date.now(), off: isOffice(), rows: rows.filter(r => r.ty !== 'df') })); localStorage.setItem('sejul_reg_vdf', JSON.stringify({ at: Date.now(), off: isOffice(), rows: rows.filter(r => r.ty === 'df') })); } catch (e) { console.warn('ncReg', e); } }
 
+document.addEventListener('change', e => { const sl = e.target.closest && e.target.closest('[data-vstship]'); if (!sl) return; S.fship = sl.value; render(); });   /* v96.2: 위쪽 선박 칸 */
 /* NC 화면 (#/n/<id> · #/n/new) */
 let NCT = null;
 function viewNc(x) { const off = isOffice() && !CEO(), shp = SHIP(), live0 = ncLive(x), i = ncInfo(x), st = ncState(x), dis = c => c && live0 ? '' : 'disabled';
@@ -655,8 +656,8 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHIP(), live0 = ncL
   pm.addEventListener('click', ev => { const b = ev.target.closest('[data-ncseg] button'); if (!b || b.disabled) return; b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); put(); });
   const d = $('#ncdel'); if (d) d.onclick = () => ask('이 NC를 취소할까요? 번호는 다시 쓰지 않고 대장에 "취소"로 남습니다.', async () => { x.del = { v: true, u: now(), why: '사무실에서 취소' }; await saveN(x); viewNc(x); }, 'NC 취소', true);
   paintSync(); }
-function newNcView() { if (!isOffice() || CEO()) { toast('NC 직접 등록은 사무실 계정에서 합니다', 3000); return go('#/'); }
-  const q = new URLSearchParams((location.hash.split('?')[1]) || ''), ships = VES();
+function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000); return go('#/'); }   /* v96.2: 본선도 NC 등록 (자기 선박) */
+  const q = new URLSearchParams((location.hash.split('?')[1]) || ''), ships = isOffice() ? VES() : [myShip()].filter(Boolean);
   $('#app').innerHTML = header('📌 NC 등록', '부적합(NC) 관리대장 · 방선 밖에서 나온 NC (심사·PSC·SIRE 등)', '../tools/reg.html?t=nc') + `<main id="pm" class="ncv"><div class="card">
     <label class="f">선박 <span class="en">Ship</span></label><select class="i" id="nnS">${ships.map(v => `<option ${v === q.get('ship') ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
     <label class="f">지적일 <span class="en">Identified date</span></label><input class="i" type="date" id="nnD" value="${ymd()}">
@@ -666,7 +667,7 @@ function newNcView() { if (!isOffice() || CEO()) { toast('NC 직접 등록은 �
     <label class="f">시정조치 기한 <span class="en">Target date</span></label><input class="i" type="date" id="nnU">
     <div class="row" style="margin-top:14px"><a class="btn sp" href="../tools/reg.html?t=nc">취소</a><button class="btn p sp" id="nnOk">등록 — 번호 자동 생성</button></div></div></main>`;
   $('#nnOk').onclick = async () => { const ship = $('#nnS').value, d = $('#nnD').value || ymd(), desc = $('#nnT').value.trim(); if (!ship) return toast('선박을 고르세요'); if (!desc) return toast('부적합 내용을 적어 주세요'); const t = now();
-    const x = normN({ id: uid('NCM'), kind: 'nc', ct: t, cdev: DEV, nt: t, no: ncNext(ship, d.slice(0, 4)), h: { ship, date: d, src: $('#nnC').value, by: $('#nnB').value.trim(), desc, due: $('#nnU').value, u: t }, lu: t });
+    const x = normN({ id: uid(isOffice() ? 'NCM' : 'NCS'), kind: 'nc', ct: t, cdev: DEV, nt: t, ...(isOffice() ? {} : { cby: 'ship' }), no: ncNext(ship, d.slice(0, 4)), h: { ship, date: d, src: $('#nnC').value, by: $('#nnB').value.trim(), desc, due: $('#nnU').value, u: t }, lu: t });
     await saveN(x); toast('등록했습니다 — ' + x.no, 3000); go('#/n/' + x.id); }; }
 /* ===================== v92 결함(DF) 관리대장 — NC와 같은 방식 (계획정비와 따로) =====================
    · 외항선 방선 '설비 결함 Defect' 지적 → 자동 등록 · 관리대장 [＋ 결함 등록] (사무실·선박 모두)
@@ -835,7 +836,7 @@ function viewNcFlow(x) { const off = isOffice() && !CEO(), shp = SHIP(), dpa = o
   $('#app').innerHTML = header(`📌 ${e(x.no)}`, `부적합(NC) · <span class="ncst ${st[0]}">${st[1]}</span>`, '../tools/reg.html?t=nc') + `<main id="pm" class="ncv">
     ${tn === 0 ? `<div class="issues">이 NC는 취소되었습니다</div>` : ''}
     <div class="ncturn">${[2, 3, 4].map(k => `<span class="${tn === k ? 'on' : tn > k ? 'ok' : ''}">${NCT_L[k][0]}</span>`).join('')}</div>
-    ${sum('① 사무실 발행 <span class="en">Issued</span>', c1, false)}
+    ${sum((x.cby === 'ship' ? '① 본선 발행' : '① 사무실 발행') + ' <span class="en">Issued</span>', c1, false)}
     ${sum('② 본선 원인·시정조치 <span class="en">Ship</span>', c2, tn === 2)}
     ${sum('③ D.P 확인 <span class="en">D.P confirmation</span>', c3, tn === 3)}
     ${sum('④ 유효성 검증·종결 <span class="en">Verification</span>', c4, tn === 4 || tn === 5)}
@@ -1459,7 +1460,6 @@ function ceoSign(id) { const r = R[id]; if (!r || !CEO()) return; if (!ceoReady(
   signPad('C.E.O', myName(), async s => { r.fin.ceo = s; await save(r); pushNow(); toast('C.E.O 확인 서명을 저장했습니다'); render(); }); }
 function viewList() { if (S.home === 'dp' && !SHIP()) return viewListDp(); if (canSp() && S.home === 'sp') return viewListSp(); const ms = myShip(); let list = Object.values(R).filter(live);
   if (ms) list = list.filter(x => x.h.ship === ms);
-  if (S.fship == null) { try { S.fship = isOffice() && WIDE() && window.SJAPP && SJAPP.get ? (SJAPP.get('view') || '') : ''; } catch (e) { S.fship = ''; } }   /* v96: 보는 선박 공유 */
   const fs = S.fship || ''; if (fs) list = list.filter(x => x.h.ship === fs);
   list.sort((a, b) => (b.h.date || '').localeCompare(a.h.date || '') || b.ct - a.ct);
   const cur = ymd().slice(0, 7), mon = S.mon && S.mon <= cur ? S.mon : cur, ships = ms ? [ms] : VES(), mp = myPart(), tm = TEAMS.find(t => t[0] === teamCode());
@@ -1479,7 +1479,7 @@ function viewList() { if (S.home === 'dp' && !SHIP()) return viewListDp(); if (c
     ${(SHIP() || !CAN('admin') ? [] : dupGroups()).map((g, i) => `<div class="issues" style="background:var(--warnBg);border-color:#F0C46A">⚠ <b>${esc(g[0].h.ship)} ${+g[0].h.date.slice(5, 7)}월 보고서 ${g.length}건</b> — 선박당 한 달에 1건이어야 합니다. <button class="btn s g" data-mg="${i}" style="margin-left:6px">하나로 합치기</button></div>`).join('')}
     ${isOffice() && !teamCode() ? `<div class="issues" style="background:var(--warnBg);border-color:#F0C46A">이 기기의 소속 팀이 정해지지 않아 모든 파트가 보입니다. <button class="btn s" id="teamB" style="margin-left:6px">팀 고르기</button></div>` : ''}
     <div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px;gap:6px"><button class="btn s" id="mPrev" aria-label="이전 달" style="min-height:32px;padding:2px 10px">‹</button><h3 style="margin:0">${mon.slice(0, 4) !== cur.slice(0, 4) ? mon.slice(0, 4) + '년 ' : ''}${+mon.slice(5)}월 방선 현황</h3><button class="btn s" id="mNext" aria-label="다음 달" style="min-height:32px;padding:2px 10px" ${mon >= cur ? 'disabled' : ''}>›</button>${mon !== cur ? '<button class="btn s" id="mNow" style="min-height:32px;padding:2px 10px">이번 달</button>' : ''}<span class="sp"></span>${ships.filter(v => !isForeign(v)).length ? `<span class="muted" style="font-size:12px">${ships.filter(v => !isForeign(v) && Object.values(R).some(x => live(x) && !isF(x) && x.h.ship === v && (x.h.date || '').startsWith(mon))).length}/${ships.filter(v => !isForeign(v)).length}척</span>` : ''}</div><div class="vg">${ships.map(cell).join('')}</div></div>
-    ${!ms && list.length && WIDE() ? `<select class="i" id="fship"><option value="">전체 선박 All vessels</option>${VES().map(s => `<option ${s === fs ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : ''}
+    ${!ms && list.length && WIDE() ? `<select class="i vsl-pc-hide" id="fship"><option value="">전체 선박 All vessels</option>${VES().map(s => `<option ${s === fs ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : ''}
     ${SHIP() ? (L3 => L3.length ? `<div class="sec"><h3>🛡 D.P.A 방선</h3><span class="chip warn">${L3.length}</span>${hp('안전관리책임자(D.P.A) 연 1회 방선입니다. 선장 확인 서명과 부적합 조치 결과를 입력합니다.')}</div>${L3.map(dpCard).join('')}` : '')(Object.values(DP).filter(live).filter(o => o.h.ship === ms && (!dpState(o).ok || dpState(o).open))) : ''}
     <div class="sec"><h3>진행 중</h3><span class="chip warn">${prog.length}</span>${hp('서명이 남은 보고서입니다. 지난달 것도 끝날 때까지 여기에 남습니다.')}</div>
     ${prog.length ? prog.map(repCard).join('') : '<div class="muted" style="padding:6px 2px 4px">진행 중인 방선이 없습니다.</div>'}
@@ -1491,7 +1491,8 @@ function viewList() { if (S.home === 'dp' && !SHIP()) return viewListDp(); if (c
   const mb = $('#moreB'); if (mb) mb.onclick = () => { S.showDone = 1; render(); }; const dB = $('#doneB'); if (dB) dB.onclick = () => { S.doneOpen = !S.doneOpen; if (!S.doneOpen) S.showDone = 0; render(); };
   $('#mPrev').onclick = () => { S.mon = mAdd(mon, -1); S.showDone = 0; render(); }; $('#mNext').onclick = () => { S.mon = mAdd(mon, 1); S.showDone = 0; render(); };
   const mn = $('#mNow'); if (mn) mn.onclick = () => { S.mon = ''; render(); };
-  const f = $('#fship'); if (f) f.onchange = () => { S.fship = f.value; try { if (isOffice() && SJAPP.set) SJAPP.set('view', f.value); } catch (e) { } render(); };
+  const f = $('#fship'); if (f) f.onchange = () => { S.fship = f.value; render(); };
+  try { const id0 = document.querySelector('header.hd .sjt-id'); if (id0 && isOffice() && !ms && UI && UI.vesSel) id0.insertAdjacentHTML('afterend', `<span class="vslot">${UI.vesSel(S.fship || '', 'data-vstship', VES())}</span>`); } catch (e) { }   /* v96.2: 위쪽 선박 칸 (도구 이름 옆) */
   $('#app').onclick = e => { const hm2 = e.target.closest('[data-home]'); if (hm2) return setHome(hm2.dataset.home); if (e.target.closest('[data-dopen],[data-dpr],[data-dcs],[data-dmenu]') && dpListClick(e)) return; const pv0 = e.target.closest('[data-pv]'); if (pv0) { e.stopPropagation(); return go('#/p/' + pv0.dataset.pv); } const cs = e.target.closest('[data-cs]'); if (cs) { e.stopPropagation(); return ceoSign(cs.dataset.cs); } const mn = e.target.closest('[data-menu]'); if (mn) { e.stopPropagation(); return repMenu(R[mn.dataset.menu]); }
     const mg = e.target.closest('[data-mg]'); if (mg) return mergeAsk(dupGroups()[+mg.dataset.mg]);
     const fg = e.target.closest('[data-foreign]'); if (fg) return toast(`${fg.dataset.foreign} — ${FMSG}`, 3500);
@@ -1910,7 +1911,7 @@ function confView(r) { const m = $('#pm'), E = r.ext || {}, er = E.r || {};
     ${FX ? `<div class="card"><h3 style="margin-top:0">보고서 정보 <span class="en">Report header · SBM-07P-09F</span></h3>
       <div class="row" style="gap:8px;margin-top:0"><div style="flex:1;min-width:140px"><label class="f">직전 방선 Marine <span class="en">(안품)</span></label><input class="i" type="date" id="pmD" value="${esc(H.pm || '')}" ${roH ? 'disabled' : ''}></div><div style="flex:1;min-width:140px"><label class="f">직전 방선 Technical <span class="en">(공무)</span></label><input class="i" type="date" id="ptD" value="${esc(H.pt || '')}" ${roH ? 'disabled' : ''}></div></div>
       <div class="muted" style="font-size:12.5px;margin-top:6px">SIRE PIQ: 안품 = Marine, 공무 = Technical · 정식 방선은 6개월(±1개월), 7개월 초과 금지 · Marine·Technical 각각 14개월 초과 금지</div></div>` : ''}
-    <div class="card"><h3>파트별 점검 현황</h3>${PS(r).map(p => { const s = partStat(r, p.k); return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="width:68px">${p.k} ${p.ko.replace(' 파트', '')}</b><span class="muted">${s.done}/${s.n}</span><span class="sp"></span>${s.signed ? `<span class="chip ok">✓ ${esc(s.name)}</span>` : '<span class="chip warn">미서명</span>'}</div>`; }).join('')}
+    <div class="card"><h3>파트별 점검 현황</h3>${PS(r).map(p => { const s = partStat(r, p.k); return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="min-width:96px;white-space:nowrap">${p.ko.replace(' 파트', '')}</b><span class="muted">${s.done}/${s.n}</span><span class="sp"></span>${s.signed ? `<span class="chip ok">✓ ${esc(s.name)}</span>` : '<span class="chip warn">미서명</span>'}</div>`; }).join('')}
       <div class="row" style="padding:6px 0"><b style="width:68px">지적</b><span class="muted">${findings(r).length}건</span></div></div>
     <h3 style="margin-top:16px">본선 확인 서명 <span class="en">Ship</span></h3>
     ${FINAL.slice(0, 2).map(([k, a, b]) => sgRow(a, b, r.fin[k], 'fin.' + k)).join('')}
@@ -2112,7 +2113,7 @@ window.SJ_VST = {
     PEND.set(pend); return out; },
   async apply(o) { if (!o) return 0;
     if (o.kind === 'SEJUL-VSN') { if (!o.nc || !o.nc.id) return 0; let d = o.nc; const a = NC[d.id];   /* 선박 기기에서 온 NC: 원인·시정조치·예방조치(s)만 받아들임 */
-      if (o.role === 'ship') { const own = d.ty === 'df' && d.cby === 'ship' && String(d.id).startsWith('DFS'); if (!a) { if (!own) return 0; d = Object.assign({}, d, { v: {} }); } else d = Object.assign(cp(a), { s: mrg(a.s, d.s || {}) }, own ? { h: mrg(a.h, d.h || {}), del: d.del && (!a.del || (d.del.u || 0) > (a.del.u || 0)) ? d.del : a.del } : {}); } else if (o.perm === 'ceo') return 0; return applyN(d); }
+      if (o.role === 'ship') { const own = d.cby === 'ship' && ((d.ty === 'df' && String(d.id).startsWith('DFS')) || String(d.id).startsWith('NCS')); if (!a) { if (!own) return 0; d = Object.assign({}, d, { v: {} }); } else d = Object.assign(cp(a), { s: mrg(a.s, d.s || {}) }, own ? { h: mrg(a.h, d.h || {}), del: d.del && (!a.del || (d.del.u || 0) > (a.del.u || 0)) ? d.del : a.del } : {}); } else if (o.perm === 'ceo') return 0; return applyN(d); }
     if (o.kind === 'SEJUL-VSD') { if (!o.dp || !o.dp.id) return 0; let d = o.dp; const a = DP[d.id];
       if (a && o.role === 'ship' && !SHIP()) d = fromShipD(a, d); else if (a && o.role === 'office') d = fromOfficeD(a, d, o.perm, o.uid); else if (!a && o.role === 'ship') return 0;
       if (!d) return 0; const n = await applyD(d); if (n && DP[d.id]) try { SJCLOUD.dpNote && SJCLOUD.dpNote(DP[d.id]); } catch (e) { } return n; }

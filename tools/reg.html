@@ -112,7 +112,7 @@ table.t td .tt2{font-weight:700}table.t td .s2{display:block;font-size:12px;colo
 .rl .ar{color:#B6BECB;font-size:20px;line-height:1;align-self:center}
 .fresh{font-size:12.5px;color:var(--mut);margin:-4px 0 10px;display:flex;gap:12px;flex-wrap:wrap}.fresh b{color:var(--ink)}
 table.t td{white-space:nowrap}table.t td.w{white-space:normal;min-width:180px}
-@media(max-width:759px){.kpi.k4{grid-template-columns:repeat(2,1fr)}.flt .srch,.flt .btn.p,.fresh,.pcnote{display:none!important}.flt .hide-s{display:none}.lg2{display:none}.kp .v{font-size:22px}}
+@media(max-width:759px){.kpi.k4{grid-template-columns:repeat(2,1fr)}.flt .srch,.fresh,.pcnote{display:none!important}.flt .btn.p{margin-left:0!important;width:100%;justify-content:center;height:44px;font-weight:800}.flt .hide-s{display:none}.lg2{display:none}.kp .v{font-size:22px}}
 @media(min-width:760px){.sh2{display:none}}
 @media print{.kpi.k4{grid-template-columns:repeat(4,1fr)}table.t{font-size:9.5pt}table.t td,table.t th{padding:4px 5px}.pr-h{display:flex!important;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:6px;margin-bottom:10px}.pr-h b{font-size:16pt}.fresh,.rl{display:none!important}.prt{display:block!important}}
 .pr-h{display:none}
@@ -130,7 +130,7 @@ body.pane-on{overflow:hidden}
 .rgg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.rgg button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;font-weight:800}.rgg button small{display:block;font-weight:400;color:var(--mut);font-size:12px}.rgg button:hover{border-color:var(--blu);background:var(--bluBg)}
 </style></head>
 <body>
-<div class="hd sjt"><span class="sjt-id reg" id="sjtId"><i>🗂</i>관리대장</span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>🗂 관리대장 <span class="en" style="color:inherit;opacity:.7">Registers</span></b><small id="hsub">자료를 불러오는 중…</small></div>
+<div class="hd sjt"><span class="sjt-id reg" id="sjtId"><i>🗂</i>관리대장</span><span class="vslot" id="vslot"></span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>🗂 관리대장 <span class="en" style="color:inherit;opacity:.7">Registers</span></b><small id="hsub">자료를 불러오는 중…</small></div>
  <span id="syncSlot"></span><button class="ib" id="bRe" data-sjtsync title="각 도구 자료를 지금 다시 모음">🔄<span class="tx"> 새로 고침</span></button>
  <button class="ib" id="bXl" title="엑셀로 저장">📥<span class="tx"> 엑셀</span></button>
  <button class="ib" id="bPr" title="출력·PDF">🖨<span class="tx"> 출력</span></button></div>
@@ -212,7 +212,7 @@ function stepHTML(r) { const k = Math.min(r.step || 0, 7); return `<span class="
 
 /* ---------- 상태 ---------- */
 const q0 = new URLSearchParams(location.search);
-const S = { who: 'all', tab: TABS.includes(q0.get('t')) ? q0.get('t') : (TABS.includes(LS.get('sejul_reg_tab')) ? LS.get('sejul_reg_tab') : 'nc'), st: LS.get('sejul_reg_st') || 'open', per: LS.get('sejul_reg_per') || 'all', kind: 'all', ship: q0.get('ship') || (OFF() ? (APP.get('view') || '') : ''), q: '' };   /* v96: 보는 선박은 도구끼리 같이 씀 */
+const S = { who: 'all', tab: TABS.includes(q0.get('t')) ? q0.get('t') : (TABS.includes(LS.get('sejul_reg_tab')) ? LS.get('sejul_reg_tab') : 'nc'), st: LS.get('sejul_reg_st') || 'open', per: LS.get('sejul_reg_per') || 'all', kind: 'all', ship: q0.get('ship') || '', q: '' };   /* v96.2: 들어올 때는 전체 선박 */
 function data(k) { const d = J(REG[k].key), d2 = REG[k].key2 ? J(REG[k].key2) : null; let R = [...(d && Array.isArray(d.rows) ? d.rows : []), ...(d2 && Array.isArray(d2.rows) ? d2.rows.map(r => Object.assign({ _p: 1 }, r)) : [])].filter(r => r._p || r.st !== 'x').sort((a, b) => (b.date || '').localeCompare(a.date || ''));   /* v94.5: 취소·삭제된 NC·결함은 관리대장에 안 보임 */ if (!OFF()) { const v = myShip().toUpperCase(); R = R.filter(r => String(r.ship || '').toUpperCase() === v); } return { at: Math.max(d ? d.at || 0 : 0, d2 ? d2.at || 0 : 0), R }; }
 function rows(k) { const D = REG[k], t0 = ymd(), y = t0.slice(0, 4), m12 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return ymd(d); })(), q = S.q.trim().toLowerCase();
   return data(k).R.filter(r => (!S.ship || r.ship === S.ship) && (S.kind === 'all' || (S.kind === 'f') === isFV(r.ship))
@@ -227,11 +227,11 @@ function paintSub() { const a = TABS.map(k => data(k)), n = a.reduce((s, x) => s
 function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = tabsHTML(); paintSub();
   const k = S.tab, D = REG[k], d = data(k), R = rows(k), K = D.kpi(d.R.filter(r => (!S.ship || r.ship === S.ship) && (S.kind === 'all' || (S.kind === 'f') === isFV(r.ship))));
   const ves = VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v)), seg = (key, ops) => `<div class="seg">${ops.map(([v, l]) => `<button data-${key}="${v}" class="${S[key] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  const flt = `<div class="flt noprint">${OFF() ? `<select id="fkind" class="hide-s"><option value="all">내항·외항 전체</option><option value="d"${S.kind === 'd' ? ' selected' : ''}>내항선</option><option value="f"${S.kind === 'f' ? ' selected' : ''}>외항선</option></select><select id="fship"><option value="">전체 선박 All vessels</option>${ves.map(v => `<option${S.ship === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>` : ''}
+  const flt = `<div class="flt noprint">${OFF() ? `<select id="fkind" class="hide-s"><option value="all">내항·외항 전체</option><option value="d"${S.kind === 'd' ? ' selected' : ''}>내항선</option><option value="f"${S.kind === 'f' ? ' selected' : ''}>외항선</option></select><select id="fship" class="vsl-pc-hide"><option value="">전체 선박 All vessels</option>${ves.map(v => `<option${S.ship === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>` : ''}
     ${seg('st', [['open', '미결'], ['closed', '종결'], ['all', '전체']])}${k !== 'moc' ? seg('who', [['all', '모든 차례'], ['off', '🏢 사무실 차례'], ['ship', '🚢 본선 차례']]) : ''}
     <select id="fper" class="hide-s"><option value="all">전체 기간</option><option value="y"${S.per === 'y' ? ' selected' : ''}>올해</option><option value="12"${S.per === '12' ? ' selected' : ''}>최근 12개월</option></select>
     <input class="srch" id="fq" type="search" placeholder="번호·선박·내용 검색" value="${esc(S.q)}">
-    ${k === 'nc' && OFF() && role() === 'office' ? `<button class="btn p" id="bNcNew" style="margin-left:auto">＋ NC 등록</button>` : ''}${k === 'def' && !(UI && UI.perm && UI.perm() === 'ceo') ? `<button class="btn p" id="bDefNew" style="margin-left:auto">＋ 결함 등록</button>` : ''}</div>`;
+    ${k === 'nc' && !(UI && UI.perm && UI.perm() === 'ceo') ? `<button class="btn p" id="bNcNew" style="margin-left:auto">＋ NC 등록</button>` : ''}${k === 'def' && !(UI && UI.perm && UI.perm() === 'ceo') ? `<button class="btn p" id="bDefNew" style="margin-left:auto">＋ 결함 등록</button>` : ''}</div>`;
   const kpi = `<div class="kpi k4">${K.map(([l, e, v, c]) => `<div class="kp ${c && v ? c : ''}"><div class="l">${l} <span class="en">${e}</span></div><div class="v">${v}<small>건</small></div></div>`).join('')}</div>`;
   const fresh = `<div class="fresh noprint">${TABS.map(x => { const a = data(x).at; return `<span>${REG[x].ic} ${REG[x].ko}: <b>${a ? hm(a) : '자료 없음'}</b></span>`; }).join('')}</div>`;
   const prh = `<div class="pr-h"><div><b>${D.ko} <span style="font-size:11pt;font-weight:400">${D.en === 'MoC' ? 'Management of Change Register' : D.en + ' Register'}</span></b><div class="small">${S.ship || (OFF() ? '선대 전체 All vessels' : myShip())} · ${{ open: '미결', closed: '종결', all: '전체' }[S.st]} · ${{ all: '전체 기간', y: '올해', 12: '최근 12개월' }[S.per]}</div></div><div class="small">세줄선박관리㈜ · ${dot(ymd())} 출력 · ${R.length}건</div></div>`;
@@ -246,7 +246,8 @@ function bind() {
   $$('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; LS.set('sejul_reg_tab', S.tab); history.replaceState(null, '', '?t=' + S.tab); render(); });
   $$('[data-st]').forEach(b => b.onclick = () => { S.st = b.dataset.st; LS.set('sejul_reg_st', S.st); render(); });
   $$('[data-who]').forEach(b => b.onclick = () => { S.who = b.dataset.who; render(); });
-  const fs = $('#fship'); if (fs) fs.onchange = () => { S.ship = fs.value; try { if (OFF() && APP.set) APP.set('view', fs.value); } catch (e) { } render(); };
+  const fs = $('#fship'); if (fs) fs.onchange = () => { S.ship = fs.value; render(); };
+  const vs = $('#vslot'); if (vs) { vs.innerHTML = OFF() && UI && UI.vesSel ? UI.vesSel(S.ship, 'data-regship', VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v))) : ''; const sl = vs.querySelector('select'); if (sl) sl.onchange = () => { S.ship = sl.value; render(); }; }
   const fk = $('#fkind'); if (fk) fk.onchange = () => { S.kind = fk.value; if (S.ship && S.kind !== 'all' && (S.kind === 'f') !== isFV(S.ship)) S.ship = ''; render(); };
   const fp = $('#fper'); if (fp) fp.onchange = () => { S.per = fp.value; LS.set('sejul_reg_per', S.per); render(); };
   const fq = $('#fq'); if (fq) fq.oninput = () => { S.q = fq.value; clearTimeout(bind.t); bind.t = setTimeout(() => { render(); const f = $('#fq'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 250); };

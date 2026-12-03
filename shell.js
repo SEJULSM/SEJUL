@@ -11,6 +11,9 @@
   C.company = () => { let o = {}; try { o = JSON.parse(C.get('company') || '{}') || {}; } catch (e) { } Object.keys(CO0).forEach(k => { if (!o[k]) o[k] = CO0[k]; }); return o; };
   C.mode = () => U.role() === 'office' && U.officeOK() ? 'office' : 'ship';
   const FNOK_ADD = {};
+  /* v96.2: 도구에 새로 들어오면 '전체 선박' (사무실) — 선박을 넘겨받은 경우(?go 의 view)만 그 선박 · 새로 고침·뒤로 가기는 그대로 */
+  try { if (!new URLSearchParams(location.search).has('bg') && !C.embed && U.role() === 'office') { const nv = (performance.getEntriesByType && (performance.getEntriesByType('navigation')[0] || {}).type) || 'navigate'; let gv = ''; try { gv = (JSON.parse(new URLSearchParams(location.search).get('go') || '{}') || {}).view || ''; } catch (e) { }
+      if (nv === 'navigate' && !gv) C.set('view', ''); } } catch (e) { }
   const TOOL = /rsk\.html/.test(location.pathname) ? 'rsk' : 'pms', SUB = TOOL === 'rsk' ? 'rsk' : (window.SJ_SUB = window.SJ_SUB || (['inv', 'cert'].includes(new URLSearchParams(location.search).get('sub')) ? new URLSearchParams(location.search).get('sub') : '')) || 'pms';   /* 재고·구매(inv)·증서·검사(cert)는 계획정비와 같은 묶음·같은 자료 */
   const SUBN = () => ({ pms: T('계획정비', 'Maintenance'), rsk: T('위험성 관리', 'Risk'), inv: T('재고·구매', 'Stores & purchasing'), cert: T('증서·검사', 'Certificates & surveys') })[SUB];
   const BG = new URLSearchParams(location.search).has('bg'); C.bg = BG;   /* 앱 홈이 요약만 만들려고 보이지 않게 연 창 */
@@ -42,11 +45,10 @@ body{background:var(--sjx-bg)!important;font-family:'Pretendard','Noto Sans KR',
 .sjx-home{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:#ffffff1f;color:var(--sj-on,#FFFFFF);text-decoration:none;font-size:18px;flex:none;margin-right:4px}
 .sjx-card{border:1px solid var(--sjx-line);border-radius:14px;background:var(--sj-sf,#FFFFFF);padding:14px 16px;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .sjx-card .tx{flex:1;min-width:220px;font-size:14px;color:var(--sj-tx,#1A2233);line-height:1.55}.sjx-card b{color:var(--sjx-ink);font-size:14px}
-.sjtb-ves{display:inline-flex;align-items:center;gap:4px;margin:0 6px 0 2px;flex:none;border:1px solid var(--sj-blu-bd,#B5CDEE);background:var(--sj-sf,#FFF);border-radius:10px;padding:0 4px 0 8px;height:34px}.sjtb-ves>span{font-size:14px}.sjtb-ves select{border:0;background:transparent;font:inherit;font-weight:700;font-size:14px;color:var(--sj-tx,#1A2233);padding:4px 2px;max-width:160px;cursor:pointer;outline:none}
 .sjx-flt{background:var(--sj-sf,#FFF);border:1px solid var(--sjx-line,#E1E6EE);border-radius:14px;padding:16px 18px}.sjx-flh h2{margin:0;font-size:18px}.sjx-flh small{color:var(--sj-tx2,#4A5568)}.sjx-flw{overflow-x:auto;margin-top:12px}
 .sjx-ft{width:100%;border-collapse:collapse;font-size:14px}.sjx-ft th{background:var(--sj-sf2,#F7F9FC);text-align:center;font-weight:700;font-size:13px;padding:9px 8px;border-bottom:1px solid var(--sj-blu-bd,#B5CDEE);white-space:nowrap}.sjx-ft th:first-child,.sjx-ft td:first-child{text-align:left}
 .sjx-ft td{padding:10px 8px;border-bottom:1px solid var(--sjx-line,#E1E6EE);text-align:center}.sjx-ft tbody tr[data-sjpick]{cursor:pointer}.sjx-ft tbody tr[data-sjpick]:hover td{background:var(--sj-blu-bg,#E8F0FB)}.sjx-ft .nz{color:var(--sj-red-fg,#C62828)}.sjx-ft .z{color:var(--sj-tx3,#8A94A6)}.sjx-ft tr.tot td{font-weight:800;background:var(--sj-sf2,#F7F9FC)}
-@media(max-width:899px){.sjtb-ves{height:32px;margin-right:4px}.sjtb-ves select{max-width:118px;font-size:13px}.sjx-flt{padding:12px}.sjx-ft{font-size:13px}.sjx-ft th{white-space:normal}}
+@media(max-width:899px){.sjtb-ves{height:32px;margin-right:4px}.sjtb-ves select{max-width:118px;font-size:13px!important}.sjx-flt{padding:12px}.sjx-ft{font-size:13px}.sjx-ft th{white-space:normal}}
 .sjx-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}.sjx-pick button{text-align:left;background:var(--sj-sf,#FFFFFF);border:1px solid var(--sjx-line);border-radius:14px;padding:16px;font:inherit;cursor:pointer;min-height:64px}.sjx-pick button:hover{border-color:var(--sj-bd3,#9AA4B2)}.sjx-pick b{display:block;font-size:16px}.sjx-pick small{color:var(--sjx-mut)}.sjx-empty{background:var(--sj-sf,#FFFFFF);border:1px solid var(--sjx-line);border-radius:16px;padding:28px;margin:8px 0;font-size:14px;line-height:1.7;color:var(--sj-tx,#1A2233)}.sjx-empty h2{margin:0 0 6px;font-size:20px;color:var(--sjx-ink)}
 .sjx-srv{border:2px solid var(--sj-blu,#1F64B8);background:var(--sj-sf2,#F7F9FC);border-radius:14px;padding:14px 16px;margin:8px 0;font-size:14px;line-height:1.65;color:var(--sj-tx,#1A2233)}.sjx-srv b{font-size:16px}.sjx-srv .btn{margin-top:8px}
 .sjx-dd{position:relative;display:inline-block}.sjx-dd>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none}.sjx-dd>summary::-webkit-details-marker{display:none}
@@ -236,7 +238,7 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       ${U.VES.map(v => `<tr data-sjpick="${U.esc(v)}"><td><b>${U.esc(v)}</b>${fx(v)}</td>${has(v) ? COLS.map(c => `<td>${n0(+c[1](v) || 0)}</td>`).join('') : `<td colspan="${COLS.length}" class="z">${T('아직 받은 자료 없음', 'No data yet')}</td>`}</tr>`).join('')}
       <tr class="tot"><td>${T('합계', 'Total')}</td>${tot.map(x => `<td>${n0(x)}</td>`).join('')}</tr></tbody></table></div></div>`; };
   /* v96: 위쪽 선박 선택 칸 (사무실) — 모든 도구 같은 자리 · 고른 선박은 도구끼리 같이 씀 (C.view) */
-  const vesSel = () => { const v = C.get('view') || ''; return `<label class="sjtb-ves" title="${T('보는 선박', 'Vessel')}"><span>🚢</span><select data-sjview aria-label="${T('보는 선박', 'Vessel')}"><option value="">${T('전체 선박', 'All vessels')}</option>${U.VES.map(n => `<option ${n === v ? 'selected' : ''}>${U.esc(n)}</option>`).join('')}</select></label>`; };
+  const vesSel = () => U.vesSel(C.get('view') || '', 'data-sjview');
   const navDeco = () => { try { const pms = TOOL === 'pms', nav = document.querySelector(pms ? '#top .sj-nav' : 'header.top #nav'); if (!nav) return;
       const key = b => pms ? b.dataset.go : b.dataset.v, off = U.role() === 'office', v = off ? (C.get('view') || '') : (C.get('vessel') || '');
       const sp = (U.sum('pms') || {}).ships || {}, s = sp[v] || {}, r = ((U.sum('rsk') || {}).v || {})[v] || {};
