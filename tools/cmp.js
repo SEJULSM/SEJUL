@@ -126,6 +126,15 @@
     ld(PDFBASE + 'pdf.worker.min.js').then(() => ld(PDFBASE + 'pdf.min.js')).then(res, rej); });
   const PDFBASE = (() => { try { const s = document.currentScript && document.currentScript.src; return s ? new URL('../lib/', s).href : '../lib/'; } catch (e) { return '../lib/'; } })();
   const HAN = /[가-힣]/;
+
+  /* v97.9 포스터 그림 — 회차에 붙은 그림(새 회차: PDF 쪽을 그림으로) · 없으면 앱에 넣어 둔 1·2회차 포스터 */
+  const POST0 = { 'CR2026-1': ['poster/CR2026-1-1.jpg', 'poster/CR2026-1-2.jpg'], 'CR2026-2': ['poster/CR2026-2-1.jpg'] };
+  const POSTBASE = (() => { try { const s = document.currentScript && document.currentScript.src; return s ? new URL('./', s).href : ''; } catch (e) { return ''; } })();
+  const posters = r => !r ? [] : (r.poster && r.poster.length ? r.poster : (POST0[r.id] || []).map(u => POSTBASE + u));
+  async function posterImgs(buf, max) { await loadPdf(); const doc = await pdfjsLib.getDocument({ data: buf }).promise, out = [];
+    for (let i = 1; i <= Math.min(doc.numPages, max || 2); i++) { const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), sc = 820 / v0.width, v = pg.getViewport({ scale: sc }), cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); await pg.render({ canvasContext: cx, viewport: v }).promise; out.push(cv.toDataURL('image/jpeg', 0.72)); }
+    return out; }
   async function parsePoster(buf) { await loadPdf(); const doc = await pdfjsLib.getDocument({ data: buf }).promise, P = [];
     for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i), tc = await pg.getTextContent(); P.push(tc.items.filter(t => t.str && t.str.trim()).map(t => ({ s: t.str.trim(), x: t.transform[4], y: t.transform[5], h: Math.round(t.height || Math.abs(t.transform[3]) || 10), w: t.width || 0 }))); }
     const all = P.flat(), txt = all.map(t => t.s).join('\n'), out = { pages: P.length, chars: txt.length, rules: [] };
@@ -159,5 +168,5 @@
     return out; }
 
   const SJCMP = window.SJCMP = { DEV, CATS, GRADES, items0, guide0, grade, get db() { return DB; }, rounds, evals, code, status, current, locked, evalScore, shipRound, roundRes, yearRes, years, shipRows,
-    canAdmin, canEval, OFF, CEO, shipOpen, me, myShip, newRound, putRound, delRound, newEval, putEval, delEval, adapter: A, sync, parsePoster, on: f => L.push(f), reload: () => { DB = load(); emit(); }, persist };
+    canAdmin, canEval, OFF, CEO, shipOpen, me, myShip, newRound, putRound, delRound, newEval, putEval, delEval, adapter: A, sync, parsePoster, posters, posterImgs, on: f => L.push(f), reload: () => { DB = load(); emit(); }, persist };
 })();
