@@ -177,7 +177,7 @@ body.bnav main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 }
 .sjb a,.sjr a{text-decoration:none}
 body.bnav .pvbar{top:0}
-.ceoc{min-width:92px}.ceoc.ok{background:#F0FAF4;border-color:#9AD3B0;color:#1B7A43}.ceoc:disabled{opacity:1;background:#F1F4F9;color:#9AA3B2;border-style:dashed;cursor:not-allowed}.ceob{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:860px;margin:10px auto;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:14.5px}.ceob.go{border-color:#E8B93C;background:#FFF9E6}.ceob.ok{border-color:#9AD3B0;background:#F0FAF4}.ceob>.btn,.ceob .ceobt{margin-left:auto}.ceob .ceobt{display:flex;gap:6px}.ceoi img{max-height:34px}
+.ceoc{min-width:92px}@media(max-width:560px){.ceoc{min-width:0;padding-left:9px!important;padding-right:9px!important}.ceoc .lg{display:none}}.ceoc.go{background:#FFF4D6;border-color:#E8B93C;color:#8A5A00;font-weight:700}.mc.wl{background:#FFF7E6;color:#8A5A00;white-space:normal}.ceoc.ok{background:#F0FAF4;border-color:#9AD3B0;color:#1B7A43}.ceoc:disabled{opacity:1;background:#F1F4F9;color:#9AA3B2;border-style:dashed;cursor:not-allowed}.ceob{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:860px;margin:10px auto;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:14.5px}.ceob.go{border-color:#E8B93C;background:#FFF9E6}.ceob.ok{border-color:#9AD3B0;background:#F0FAF4}.ceob>.btn,.ceob .ceobt{margin-left:auto}.ceob .ceobt{display:flex;gap:6px}.ceoi img{max-height:34px}
 @media print{.sjb{display:none!important}}
 /* ============ 출력 (서식 SMM-3C-01F R-4) ============ */
 .pv{background:#E6E9EF;padding:12px 0 40px;overflow-x:auto}
@@ -959,8 +959,8 @@ function repState(x) { const sp = PS(x).map(p => partStat(x, p.k)), all = sp.eve
   return { sp, all, fin, done: all && fin === 4, mine: myPart() ? sp[PS(x).findIndex(p => p.k === myPart())] : null }; }
 function repCard(x) { const st = repState(x), F = findings(x), VP = visParts(), open = F.filter(f => !f.done).length, mp = myPart();
   const c = SHIP() ? '' : PS(x).map((p, i) => { const z = st.sp[i]; return `<span class="mc ${z.signed ? 'ok' : z.done ? 'warn' : ''} ${mp === p.k && VP.length === 1 ? 'me' : ''}">${p.k} ${z.signed ? '✓' : z.done + '/' + z.n}</span>`; }).join('');
-  return `<div class="card rep rc" data-open="${x.id}" style="cursor:pointer"><div class="r1"><span class="nm">${esc(x.h.ship || '선박 미지정')}</span><span class="dt">${dot(x.h.date).slice(5)}</span><span class="sp"></span>${CEO() ? `<button class="btn s ib2" data-pv="${x.id}">📄 보기 · 출력</button>${ceoCB('data-cs', x, 'p')}` : `<button class="btn s p ib2" data-go2="#/r/${x.id}" title="보고서 열기">📂 열기</button><button class="btn s ib2" data-pv="${x.id}" title="보고서 보기 · 출력">📄</button><button class="btn s ib2" data-menu="${x.id}" aria-label="메뉴">⋯</button>`}</div>
-    <div class="r2"><span class="mc ${x.h.q || isF(x) ? 'q' : ''}">${isF(x) ? '🌐 외항 6개월' : x.h.q ? '분기' : '월간'}${portTxt(x) ? ' · ' + portTxt(x) : ''}</span>${c}${F.length ? `${open ? `<span class="mc err fc" data-go2="#/r/${x.id}/F" title="지적 목록 열기">● 미결 ${open}</span>` : ''}${F.length - open ? `<span class="mc ${open ? 'q' : 'ok'} fc" data-go2="#/r/${x.id}/F" title="지적 목록 열기">✓ ${open ? '완료' : '지적 모두 완료'} ${F.length - open}</span>` : ''}` : '<span class="mc">지적 없음</span>'}<span class="mc ${st.fin === 4 ? 'ok' : ''}">확인 ${st.fin}/4</span></div></div>`; }
+  return `<div class="card rep rc" data-open="${x.id}" style="cursor:pointer"><div class="r1"><span class="nm">${esc(x.h.ship || '선박 미지정')}</span><span class="dt">${dot(x.h.date).slice(5)}</span><span class="sp"></span>${CEO() ? `<button class="btn s ib2" data-pv="${x.id}">📄 보기 · 출력</button>${ceoCB('data-cs', x, 'p')}` : `<button class="btn s p ib2" data-go2="#/r/${x.id}" title="보고서 열기">📂 열기</button><button class="btn s ib2" data-pv="${x.id}" title="보고서 보기 · 출력">📄</button>${myCB(x, 'p')}<button class="btn s ib2" data-menu="${x.id}" aria-label="메뉴">⋯</button>`}</div>
+    <div class="r2"><span class="mc ${x.h.q || isF(x) ? 'q' : ''}">${isF(x) ? '🌐 외항 6개월' : x.h.q ? '분기' : '월간'}${portTxt(x) ? ' · ' + portTxt(x) : ''}</span>${c}${F.length ? `${open ? `<span class="mc err fc" data-go2="#/r/${x.id}/F" title="지적 목록 열기">● 미결 ${open}</span>` : ''}${F.length - open ? `<span class="mc ${open ? 'q' : 'ok'} fc" data-go2="#/r/${x.id}/F" title="지적 목록 열기">✓ ${open ? '완료' : '지적 모두 완료'} ${F.length - open}</span>` : ''}` : '<span class="mc">지적 없음</span>'}${leftChip(x, 'p')}</div></div>`; }
 /* ---------- 홈: [방선 보고서] [공무 특별점검] ---------- */
 const hIc = k => UI && UI.ic ? `<span style="display:inline-flex;opacity:.85">${UI.ic(k === 'rep' ? UI.TOOLS()[4][2] : k === 'sp' ? UI.IC_SP : UI.IC_DP, 16)}</span>` : { rep: '📄', sp: '🔧', dp: '🛡' }[k];
 const PHN = () => { try { return !!(UI && UI.phone && UI.phone()); } catch (e) { return false; } };   /* v84 휴대폰: 아래 탭이 홈·알림·설정이라 방선/특별점검/D.P.A 전환을 화면 위에 둠 */
@@ -968,8 +968,8 @@ const homeSeg = () => !isOffice() && PHN() && canSp() ? `<div class="seg sjt-hid
 function setHome(v) { S.home = v; LS.set('sejul_vst_home', v); S.mon = S.mon || ''; try { UI.vstHomePaint && UI.vstHomePaint(); } catch (e) { } if (route().v) { go('#/'); } else render(); window.scrollTo(0, 0); }
 window.SJ_VSTHOME = v => setHome(v === 'sp' && canSp() ? 'sp' : v === 'dp' && isOffice() ? 'dp' : 'rep');   /* 왼쪽 메뉴·아래 탭에서 */
 function spCard(x) { const st = spState(x);
-  return `<div class="card rep rc" data-sopen="${x.id}" style="cursor:pointer"><div class="r1"><span class="nm">🔧 ${esc(x.h.ship || '선박 미지정')}</span><span class="dt">${dot(x.h.date).slice(5)}</span><span class="sp"></span>${CEO() ? `<button class="btn s ib2" data-sprint="${x.id}">📄 보기 · 출력</button>${ceoCB('data-xcs', x, 'x')}` : `<button class="btn s p ib2" data-go2="#/s/${x.id}" title="특별점검 열기">📂 열기</button><button class="btn s ib2" data-sprint="${x.id}" title="출력">📄</button><button class="btn s ib2" data-smenu="${x.id}" aria-label="메뉴">⋯</button>`}</div>
-    <div class="r2"><span class="mc ${st.n ? 'warn' : ''}">지적 ${st.n}</span><span class="mc ${st.n && st.done === st.n ? 'ok' : st.n ? 'warn' : ''}">조치 ${st.done}/${st.n}</span>${st.over ? `<span class="mc err">기한 지남 ${st.over}</span>` : ''}${(n => `<span class="mc ${n === 3 ? 'ok' : ''}" title="공무 감독 ${st.sg1 ? '✓' : '—'} · 기관장 ${st.sg2 ? '✓' : '—'} · D.P.A ${st.sg3 ? '✓' : '—'}">서명 ${n}/3</span>`)([st.sg1, st.sg2, st.sg3].filter(Boolean).length)}</div></div>`; }
+  return `<div class="card rep rc" data-sopen="${x.id}" style="cursor:pointer"><div class="r1"><span class="nm">🔧 ${esc(x.h.ship || '선박 미지정')}</span><span class="dt">${dot(x.h.date).slice(5)}</span><span class="sp"></span>${CEO() ? `<button class="btn s ib2" data-sprint="${x.id}">📄 보기 · 출력</button>${ceoCB('data-xcs', x, 'x')}` : `<button class="btn s p ib2" data-go2="#/s/${x.id}" title="특별점검 열기">📂 열기</button><button class="btn s ib2" data-sprint="${x.id}" title="출력">📄</button>${myCB(x, 'x')}<button class="btn s ib2" data-smenu="${x.id}" aria-label="메뉴">⋯</button>`}</div>
+    <div class="r2"><span class="mc ${st.n ? 'warn' : ''}">지적 ${st.n}</span><span class="mc ${st.n && st.done === st.n ? 'ok' : st.n ? 'warn' : ''}">조치 ${st.done}/${st.n}</span>${st.over ? `<span class="mc err">기한 지남 ${st.over}</span>` : ''}${leftChip(x, 'x')}</div></div>`; }
 function viewListSp() { const ms = myShip(); let list = Object.values(XS).filter(live); if (ms) list = list.filter(x => x.h.ship === ms);
   list.sort((a, b) => (b.h.date || '').localeCompare(a.h.date || '') || b.ct - a.ct);
   const cur = ymd().slice(0, 7), mon = S.mon && S.mon <= cur ? S.mon : cur, ships = ms ? [ms] : VES();
@@ -1091,9 +1091,9 @@ async function loadOU() { try { const C = window.SJCLOUD; if (!C || !C.rpc) retu
 /* ---------- 목록 ---------- */
 function dpCard(x) { const st = dpState(x), ceoOk = st.vis && st.mas && (!st.needDpa || st.dpa);
   const btns = CEO() ? `<button class="btn s ib2" data-dpr="${x.id}">📄 보기 · 출력</button>${ceoCB('data-dcs', x, 'y')}`
-    : `<button class="btn s p ib2" data-go2="#/d/${x.id}" title="열기">📂 열기</button><button class="btn s ib2" data-dpr="${x.id}" title="보기 · 출력">📄</button>${SHIP() ? '' : `<button class="btn s ib2" data-dmenu="${x.id}" aria-label="메뉴">⋯</button>`}`;
+    : `<button class="btn s p ib2" data-go2="#/d/${x.id}" title="열기">📂 열기</button><button class="btn s ib2" data-dpr="${x.id}" title="보기 · 출력">📄</button>${myCB(x, 'y')}${SHIP() ? '' : `<button class="btn s ib2" data-dmenu="${x.id}" aria-label="메뉴">⋯</button>`}`;
   return `<div class="card rep rc" data-dopen="${x.id}" style="cursor:pointer"><div class="r1"><span class="nm">🛡 ${esc(x.h.ship || '선박 미지정')}</span><span class="dt">${dot(x.h.date).slice(5)}</span><span class="sp"></span>${btns}</div>
-    <div class="r2">${dpProxy(x) ? `<span class="mc warn">위임 ${esc(x.h.pxn || '—')}</span>` : '<span class="mc">D.P.A 직접</span>'}${SHIP() ? '' : `<span class="mc ${st.A === st.An ? 'ok' : ''}">A ${st.A}/${st.An}</span><span class="mc ${st.phOk === st.phN ? 'ok' : 'warn'}">사진 ${st.phOk}/${st.phN}</span>`}<span class="mc ${st.open ? 'err' : st.F ? 'ok' : ''}">지적 ${st.F}${st.open ? ` · 미조치 ${st.open}` : ''}</span><span class="mc ${st.ok ? 'ok' : ''}">서명 ${st.n}/${st.ns}</span></div></div>`; }
+    <div class="r2">${dpProxy(x) ? `<span class="mc warn">위임 ${esc(x.h.pxn || '—')}</span>` : '<span class="mc">D.P.A 직접</span>'}${SHIP() ? '' : `<span class="mc ${st.A === st.An ? 'ok' : ''}">A ${st.A}/${st.An}</span><span class="mc ${st.phOk === st.phN ? 'ok' : 'warn'}">사진 ${st.phOk}/${st.phN}</span>`}<span class="mc ${st.open ? 'err' : st.F ? 'ok' : ''}">지적 ${st.F}${st.open ? ` · 미조치 ${st.open}` : ''}</span>${leftChip(x, 'y')}</div></div>`; }
 function viewListDp() { const ms = myShip(), cur = String(new Date().getFullYear()); let yr = S.dyr && S.dyr <= cur ? S.dyr : cur;
   const list = Object.values(DP).filter(live).filter(x => !ms || x.h.ship === ms).sort((a, b) => (b.h.date || '').localeCompare(a.h.date || '') || b.ct - a.ct);
   const prog = list.filter(x => !dpState(x).ok), done = list.filter(x => dpState(x).ok && (x.h.date || '').startsWith(yr)), ships = ms ? [ms] : VES();
@@ -1473,10 +1473,34 @@ const ceoReadyX = x => spDone(x) && sig(x.sp.ce) && sig(x.sp.dpa);
 function ceoSignX(id) { const x = XS[id]; if (!x || !CEO()) return; S.prevH = location.hash || '#/'; return go('#/x/' + id); if (!ceoReadyX(x)) return toast('공무 감독·기관장·D.P.A 서명이 모두 끝나야 서명할 수 있습니다', 3500);
   signPad('대표이사 C.E.O', myName(), async s => { x.sp.ceo = s; await save(x); pushNow(); toast('C.E.O 승인 서명을 저장했습니다'); render(); }); }
 /* 대표이사 화면(보기·출력) 위쪽: C.E.O 서명 칸 — 서명됨 / 지금 서명 / 남은 서명 안내 */
+/* v96.12: 목록 카드 — 남은 서명(누가 안 했는지) · 내 서명 버튼(선박·감독·D.P.A) */
+function whoLeft(r, kind) { if (kind === 'y') { const st = dpState(r); return [!st.vis && '방선자', !st.mas && '선장', st.needDpa && !st.dpa && 'D.P.A 검토', !st.ceo && 'C.E.O'].filter(Boolean); }
+  if (kind === 'x') return [!spDone(r) && '공무 감독', !sig(r.sp.ce) && '기관장', !sig(r.sp.dpa) && 'D.P.A', !sig(r.sp.ceo) && 'C.E.O'].filter(Boolean);
+  return [...PS(r).filter(p => !partStat(r, p.k).signed).map(p => p.ko.replace(' 파트', '') + ' 감독'), ...[['master', '선장'], ['ce', '기관장'], ['dpa', 'D.P.A'], ['ceo', 'C.E.O']].filter(([k]) => !sig(r.fin[k])).map(([, l]) => l)]; }
+function leftChip(r, kind) { const L = whoLeft(r, kind); return L.length ? `<span class="mc wl" title="${esc('아직 서명하지 않은 사람: ' + L.join(' · '))}">✍ 남은 서명 · ${esc(L.join(' · '))}</span>` : '<span class="mc ok">✓ 서명 모두 완료</span>'; }
+function mySign(r, kind) { if (CEO()) return null; const id = r.id;
+  if (kind === 'y') { const st = dpState(r), h = '#/d/' + id + '/K';
+    if (SHIP()) return st.mas ? { s: 'done', h } : st.vis ? { s: 'go', h } : { s: 'wait', h, t: '방선자 서명 후에 선장이 서명합니다' };
+    const cv = dpProxy(r) ? dpIsPx(r) : CAN('dpa'), cd = st.needDpa && CAN('dpa') && !dpIsPx(r);
+    if (cv && !st.vis) return { s: 'go', h }; if (cd && !st.dpa) return st.vis && st.mas ? { s: 'go', h } : { s: 'wait', h, t: '방선자·선장 서명 후에 D.P.A가 검토 서명합니다' };
+    return cv || cd ? { s: 'done', h } : null; }
+  if (kind === 'x') { const h = '#/s/' + id;
+    if (SHIP()) return sig(r.sp.ce) ? { s: 'done', h } : spDone(r) ? { s: 'go', h } : { s: 'wait', h, t: '공무 감독 서명 후에 기관장이 서명합니다' };
+    const ow = teamCode() === 'TST', dp = CAN('dpa');
+    if (ow && !spDone(r)) return { s: 'go', h }; if (dp && !sig(r.sp.dpa)) return spDone(r) && sig(r.sp.ce) ? { s: 'go', h } : { s: 'wait', h, t: '공무 감독·기관장 서명 후에 D.P.A가 서명합니다' };
+    return ow || dp ? { s: 'done', h } : null; }
+  const st = repState(r), h = '#/r/' + id + '/C';
+  if (SHIP()) { const d = sig(r.fin.master) && sig(r.fin.ce); return d ? { s: 'done', h } : st.all ? { s: 'go', h } : { s: 'wait', h, t: '감독 파트 서명이 모두 끝나야 선장·기관장이 서명합니다' }; }
+  const mp = myPart(), hasP = !!mp && PS(r).some(p => p.k === mp), pd = hasP && partStat(r, mp).signed, dp = CAN('dpa');
+  if (hasP && !pd) return { s: 'go', h: '#/r/' + id + '/' + mp };
+  if (dp && !sig(r.fin.dpa)) return st.all && sig(r.fin.master) && sig(r.fin.ce) ? { s: 'go', h } : { s: 'wait', h, t: 'D.P.A는 감독 파트·선장·기관장 서명 후에 서명합니다' };
+  return hasP || dp ? { s: 'done', h: hasP && !dp ? '#/r/' + id + '/' + mp : h } : null; }
+function myCB(r, kind) { const m = mySign(r, kind); if (!m) return '';
+  return m.s === 'done' ? `<button class="btn s ib2 ceoc ok" data-go2="${m.h}" title="내 서명 완료 — 눌러서 서명 칸 보기">✅ <span class="lg">내 </span>서명</button>` : m.s === 'go' ? `<button class="btn s ib2 ceoc go" data-go2="${m.h}" title="내가 서명할 차례입니다">✍ 서명</button>` : `<button class="btn s ib2 ceoc" disabled title="${esc((m.t || '') + ' — 남은 서명: ' + whoLeft(r, kind).join(' · '))}">✍ <span class="lg">서명 </span>대기</button>`; }
 function ceoMiss(r, kind) { const xk = kind === 'x', yk = kind === 'y'; return yk ? (st => [!st.vis && '방선자', !st.mas && '선장', st.needDpa && !st.dpa && 'D.P.A 검토'].filter(Boolean))(dpState(r)) : xk ? [!spDone(r) && '공무 감독', !sig(r.sp.ce) && '기관장', !sig(r.sp.dpa) && 'D.P.A'].filter(Boolean) : [...PS(r).filter(p => !partStat(r, p.k).signed).map(p => p.ko.replace(' 파트', '') + ' 감독'), ...['master', 'ce', 'dpa'].filter(k => !sig(r.fin[k])).map(k => ({ master: '선장', ce: '기관장', dpa: 'D.P.A' })[k])]; }
 /* v96.10: 목록 카드의 C.E.O 서명 칸 — 서명됨 / 서명(차례) / 서명 대기(비활성) */
 function ceoCB(attr, r, kind) { const xk = kind === 'x', yk = kind === 'y', done = sig(yk ? r.sg.ceo : xk ? r.sp.ceo : r.fin.ceo), ready = yk ? (st => st.vis && st.mas && (!st.needDpa || st.dpa))(dpState(r)) : xk ? ceoReadyX(r) : ceoReady(r);
-  return done ? `<button class="btn s ib2 ceoc ok" ${attr}="${r.id}" title="C.E.O 서명 완료 — 눌러서 보기 · 다시 서명 · 취소">✅ 서명됨</button>` : ready ? `<button class="btn s p ib2 ceoc go" ${attr}="${r.id}">✍ 서명</button>` : `<button class="btn s ib2 ceoc" disabled title="${esc('남은 서명: ' + ceoMiss(r, kind).join(' · '))}">✍ 서명 대기</button>`; }
+  return done ? `<button class="btn s ib2 ceoc ok" ${attr}="${r.id}" title="C.E.O 서명 완료 — 눌러서 보기 · 다시 서명 · 취소">✅ 서명<span class="lg">됨</span></button>` : ready ? `<button class="btn s p ib2 ceoc go" ${attr}="${r.id}">✍ 서명</button>` : `<button class="btn s ib2 ceoc" disabled title="${esc('남은 서명: ' + ceoMiss(r, kind).join(' · '))}">✍ <span class="lg">서명 </span>대기</button>`; }
 function ceoBar(r, kind) { if (!CEO()) return ''; const xk = kind === 'x', yk = kind === 'y';
   const done = yk ? r.sg.ceo : xk ? r.sp.ceo : r.fin.ceo, ready = yk ? (st => st.vis && st.mas && (!st.needDpa || st.dpa))(dpState(r)) : xk ? ceoReadyX(r) : ceoReady(r);
   const miss = ceoMiss(r, kind);
