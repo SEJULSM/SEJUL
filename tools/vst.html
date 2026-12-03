@@ -177,6 +177,7 @@ body.bnav main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 }
 .sjb a,.sjr a{text-decoration:none}
 body.bnav .pvbar{top:0}
+.ceob{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:860px;margin:10px auto;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:14.5px}.ceob.go{border-color:#E8B93C;background:#FFF9E6}.ceob.ok{border-color:#9AD3B0;background:#F0FAF4}.ceob .btn{margin-left:auto}.ceoi img{max-height:34px}
 @media print{.sjb{display:none!important}}
 /* ============ 출력 (서식 SMM-3C-01F R-4) ============ */
 .pv{background:#E6E9EF;padding:12px 0 40px;overflow-x:auto}
@@ -533,7 +534,11 @@ function vstSumPut() { try { const t0 = ymd(), by = {};
     findings(r).forEach(f => { if (f.done) return; if (isF(r) && (f.ty === 'NC' || f.ty === 'DF')) return;   /* v94: 외항선 NC·결함은 보고서·관리대장에서 따로 셈 */ const due = xto && (!f.due || xto > f.due) ? xto : (f.due || ''); b.open++; const ov = !!(due && due < t0); if (ov) b.over++; if (b.O.length < 12) b.O.push([r.id, f.id, String(f.title || f.desc || '').slice(0, 60), due, ov ? 1 : 0]); }); });
   Object.entries(by).forEach(([v, b]) => { if (!b.last) return; const d = new Date(b.last + 'T00:00:00'); if (isNaN(d)) return; d.setMonth(d.getMonth() + (b.f || isForeign(v) ? 6 : 1)); b.due = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
   try { Object.values(NC).forEach(x => { if (!ncLive(x) || isDf(x) || ncDom(x) || ncTurn(x) !== 2) return; const v = x.h.ship, i = ncInfo(x), ov = !!(i.due && i.due < t0); const b = by[v] = by[v] || { n: 0, last: '', f: false, open: 0, over: 0, draft: 0, O: [] }; b.open++; if (ov) b.over++; if (b.O.length < 14) b.O.push(['NC:' + x.id, '', `NC ${x.no} — 시정조치${x.v.back ? ' (보완 요청)' : ''}`, i.due || '', ov ? 1 : 0]); }); } catch (e) { }
-  localStorage.setItem('sejul_sum_vst', JSON.stringify({ at: Date.now(), off: isOffice(), v: by })); ncRegPut(); vdefPut();
+  /* v96.5: 대표이사 서명 차례 (D.P.A 서명까지 끝난 보고서 · 특별점검 · D.P.A 방선) — 대표이사 '오늘 할 일'·알림은 이것만 */
+  let CS = []; try { Object.values(R).filter(live).forEach(r => { if (!sig(r.fin.ceo) && ceoReady(r)) CS.push([r.h.ship, '#/p/' + r.id, `${r.h.ship} ${dot(r.h.date).slice(5)} · ${isF(r) ? '외항선' : '감독'} 방선 보고서`, r.h.date || '']); });
+    Object.values(XS).filter(live).forEach(x => { if (!sig(x.sp.ceo) && ceoReadyX(x)) CS.push([x.h.ship, '#/x/' + x.id, `${x.h.ship} ${dot(x.h.date).slice(5)} · 공무 특별점검`, x.h.date || '']); });
+    Object.values(DP).filter(live).forEach(x => { const st = dpState(x); if (!st.ceo && st.vis && st.mas && (!st.needDpa || st.dpa)) CS.push([x.h.ship, '#/y/' + x.id, `${x.h.ship} ${dot(x.h.date).slice(5)} · D.P.A 방선`, x.h.date || '']); }); } catch (e) { CS = []; }
+  localStorage.setItem('sejul_sum_vst', JSON.stringify({ at: Date.now(), off: isOffice(), v: by, CS })); ncRegPut(); vdefPut();
   /* v87: 알림함(승인 대기)용 보고서 요약에서 이 기기에 없는 보고서·삭제된 보고서를 지움 — 지운 보고서가 승인함에 남던 것 */
   try { const P = (k, M, ok) => { const S = JSON.parse(localStorage.getItem(k) || '{}') || {}; let ch = 0; Object.keys(S).forEach(id => { const r = M[id]; if (!r) { delete S[id]; ch = 1; } else if (!ok(r) && S[id] && !S[id].del) { S[id].del = true; ch = 1; } }); if (ch) { localStorage.setItem(k, JSON.stringify(S)); try { window.SJUI && SJUI.inb && SJUI.inb.paint && SJUI.inb.paint(); } catch (e) { } } };
     P('sejul_vst_sum', R, live); P('sejul_vsx_sum', XS, x => !(x.del && x.del.v)); } catch (e) { console.warn('sumPrune', e); } try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { } } catch (e) { console.warn('vstSum', e); } }
@@ -999,7 +1004,7 @@ function spSumHTML(x) { if (!x) return '<div class="card empty">왼쪽에서 특
     <div class="row" style="gap:8px;margin-top:10px">${CEO() ? '' : `<button class="btn p sp" data-go="#/s/${x.id}">📂 열기</button>`}<button class="btn sp" data-go="#/x/${x.id}">📄 보기 · 출력</button></div></div>
     <div class="card"><h3 style="margin-top:0">시정조치</h3><div class="row" style="gap:8px"><div class="prog" style="flex:1;margin:0"><i style="width:${st.n ? st.done / st.n * 100 : 0}%"></i></div><span class="muted">${st.done}/${st.n}</span></div>
       ${st.over ? `<div style="margin-top:6px;color:var(--err);font-weight:700;font-size:13.5px">기한 지남 ${st.over}건</div>` : ''}</div>
-    <div class="card"><h3 style="margin-top:0">서명</h3><div class="chips">${sgc('공무 감독', x.sp.sign)}${sgc('기관장', x.sp.ce)}${sgc('D.P.A', x.sp.dpa)}</div></div>
+    <div class="card"><h3 style="margin-top:0">서명</h3><div class="chips">${sgc('공무 감독', x.sp.sign)}${sgc('기관장', x.sp.ce)}${sgc('D.P.A', x.sp.dpa)}${sgc('C.E.O', x.sp.ceo)}</div></div>
     <div class="card"><h3 style="margin-top:0">지적사항 <span class="chip ${st.n - st.done ? 'err' : st.n ? 'ok' : ''}">${st.n}</span></h3>
       ${L.length ? L.map((f, i) => `<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><b style="color:${f.done ? 'var(--ok)' : 'var(--err)'}">No.${i + 1}</b> ${esc(f.title || '')}<div class="muted" style="font-size:12.5px">${f.done ? `✓ 조치 완료 ${dot(f.done)}` : `조치기한 ${f.due ? dot(f.due) : '—'}${f.due && f.due < t0 ? ' · <b style="color:var(--err)">기한 지남</b>' : ''}`}</div></div>`).join('') : '<div class="muted">지적사항이 없습니다.</div>'}</div>`; }
 function spMenu(x) { if (!x) return; modal(`<h3>🔧 ${esc(x.h.ship)} · ${dot(x.h.date)} <button class="x" data-x>✕</button></h3>
@@ -1410,6 +1415,7 @@ function myTodo() { const out = [], t0 = ymd(), mp = myPart(), ms = myShip(), md
     if (CAN('dpa') && st.all && sig(x.fin.master) && sig(x.fin.ce) && !sig(x.fin.dpa)) out.push(['✍', `${lbl} · D.P.A 확인 서명`, '감독·선장·기관장 서명 완료', '#/r/' + x.id + '/C']);
     const er = (x.ext && x.ext.r) || {}; if (CAN('dpa') && er.to && !sig((x.ext || {}).a)) out.push(['⏳', `${lbl} · 조치기한 연장 D.P 승인`, `연장기한 ${dot(er.to)}`, '#/r/' + x.id + '/C']);
     const over = F.filter(f => !f.done && f.due && f.due < t0).length; if (over) out.push(['⚠', `${lbl} · 조치기한 지난 지적 ${over}건`, '조치 확인 필요', '#/r/' + x.id + '/F', 'err']); }
+  if (CEO()) Object.values(XS).filter(live).forEach(x => { if (!sig(x.sp.ceo) && ceoReadyX(x)) out.push(['✍', `🔧 ${x.h.ship} ${md(x.h.date)} · 공무 특별점검 C.E.O 승인 서명`, '공무 감독·기관장·D.P.A 서명 완료 — 눌러서 바로 서명', 'xcs:' + x.id]); });
   { const ds = Object.values(DP).filter(live).filter(x => !ms || x.h.ship === ms);   /* D.P.A 연간 방선 */
     for (const x of ds) { const st = dpState(x), lbl = `🛡 ${x.h.ship} ${md(x.h.date)}`, g = '#/d/' + x.id;
       if (SHIP()) { if (st.open) out.push(['🛠', `${lbl} · D.P.A 방선 부적합 조치 ${st.open}건`, '조치 사진·조치완료일 입력', g + '/D']); if (st.vis && !st.mas) out.push(['✍', `${lbl} · D.P.A 방선 선장 확인 서명`, '', g + '/K']); continue; }
@@ -1436,7 +1442,7 @@ function todoHTML0() { const L = myTodo(); if (!L.length) return '';
     ${L.length > 6 && !S.todoAll ? `<button class="btn s w" data-todoall="1" style="margin-top:6px">${L.length - 6}건 더 보기</button>` : ''}</div>`; }
 document.addEventListener('click', e => { const o = e.target.closest && e.target.closest('[data-go2]'); if (o) { e.stopPropagation(); e.preventDefault(); go(o.dataset.go2); } }, true);   /* 카드의 「열기」 */
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-todo],[data-todoall]'); if (!t) return; e.stopPropagation();
-  if (t.dataset.todoall) { S.todoAll = 1; return render(); } const g = t.dataset.todo; if (g === 'sp') return setHome('sp'); if (g.startsWith('cs:')) return ceoSign(g.slice(3)); if (g.startsWith('dcs:')) return ceoSignD(g.slice(4)); if (g.startsWith('fnew:')) return newVisit(g.slice(5)); if (g.startsWith('dnew:')) return newDp(g.slice(5)); go(g); }, true);
+  if (t.dataset.todoall) { S.todoAll = 1; return render(); } const g = t.dataset.todo; if (g === 'sp') return setHome('sp'); if (g.startsWith('cs:')) return ceoSign(g.slice(3)); if (g.startsWith('dcs:')) return ceoSignD(g.slice(4)); if (g.startsWith('xcs:')) return ceoSignX(g.slice(4)); if (g.startsWith('fnew:')) return newVisit(g.slice(5)); if (g.startsWith('dnew:')) return newDp(g.slice(5)); go(g); }, true);
 
 /* ---------- PC 넓은 화면: 오른쪽 요약 ---------- */
 const WIDE = () => innerWidth >= 1100 && !(UI && UI.phone && UI.phone());
@@ -1456,6 +1462,15 @@ function viewForeign(v) { $('#app').innerHTML = header('점검 보고서', `${es
 const WHO = () => SHIP() ? esc(myShip() || '선박') : `${esc(myName())}${teamCode() ? ' · ' + teamCode() : ''}${CEO() ? ' · 대표이사' : CAN('admin') ? ' · 관리자' : CAN('dpa') ? ' · D.P.A' : ''}`;
 /* 대표이사 확인 서명 (홈 「내 할 일」·보고서 카드에서) */
 function ceoReady(x) { const st = repState(x); return st.all && ['master', 'ce', 'dpa'].every(k => sig(x.fin[k])); }
+/* v96.5: 공무 특별점검도 대표이사 승인 서명 (공무 감독·기관장·D.P.A 다음) */
+const ceoReadyX = x => spDone(x) && sig(x.sp.ce) && sig(x.sp.dpa);
+function ceoSignX(id) { const x = XS[id]; if (!x || !CEO()) return; if (!ceoReadyX(x)) return toast('공무 감독·기관장·D.P.A 서명이 모두 끝나야 서명할 수 있습니다', 3500);
+  signPad('대표이사 C.E.O', myName(), async s => { x.sp.ceo = s; await save(x); pushNow(); toast('C.E.O 승인 서명을 저장했습니다'); render(); }); }
+/* 대표이사 화면(보기·출력) 위쪽: C.E.O 서명 칸 — 서명됨 / 지금 서명 / 남은 서명 안내 */
+function ceoBar(r, kind) { if (!CEO()) return ''; const xk = kind === 'x', yk = kind === 'y';
+  const done = yk ? r.sg.ceo : xk ? r.sp.ceo : r.fin.ceo, ready = yk ? (st => st.vis && st.mas && (!st.needDpa || st.dpa))(dpState(r)) : xk ? ceoReadyX(r) : ceoReady(r);
+  const miss = yk ? (st => [!st.vis && '방선자', !st.mas && '선장', st.needDpa && !st.dpa && 'D.P.A 검토'].filter(Boolean))(dpState(r)) : xk ? [!spDone(r) && '공무 감독', !sig(r.sp.ce) && '기관장', !sig(r.sp.dpa) && 'D.P.A'].filter(Boolean) : [...PS(r).filter(p => !partStat(r, p.k).signed).map(p => p.ko.replace(' 파트', '') + ' 감독'), ...['master', 'ce', 'dpa'].filter(k => !sig(r.fin[k])).map(k => ({ master: '선장', ce: '기관장', dpa: 'D.P.A' })[k])];
+  return `<div class="ceob ${sig(done) ? 'ok' : ready ? 'go' : ''}"><b>✍ C.E.O ${xk ? '승인' : '확인'} 서명</b>${sig(done) ? `<span>✅ ${esc(done.name)} · ${esc(String(done.at || '').slice(0, 10))}</span>${sgImg(done) ? `<span class="ceoi">${sgImg(done)}</span>` : ''}` : ready ? `<span>서명할 차례입니다</span><button class="btn p" id="ceoB">✍ 지금 서명</button>` : `<span class="muted">남은 서명: ${esc(miss.join(' · ') || '—')} → 끝나면 서명할 수 있습니다</span>`}</div>`; }
 function ceoSign(id) { const r = R[id]; if (!r || !CEO()) return; if (!ceoReady(r)) return toast('감독·선장·기관장·D.P.A 서명이 모두 끝나야 서명할 수 있습니다', 3500);
   signPad('C.E.O', myName(), async s => { r.fin.ceo = s; await save(r); pushNow(); toast('C.E.O 확인 서명을 저장했습니다'); render(); }); }
 function viewList() { if (S.home === 'dp' && !SHIP()) return viewListDp(); if (canSp() && S.home === 'sp') return viewListSp(); const ms = myShip(); let list = Object.values(R).filter(live);
@@ -1820,7 +1835,7 @@ async function docX(r) { const X = spItems(r), ph = {}; for (const x of X) for (
     <tr style="height:9mm"><td class="lb c">조치 완료일<small>Date completed</small></td><td colspan="2" class="c">${x.done ? dot(x.done) : ''}${x.done && x.rteam && x.rteam !== 'TST' ? `<div style="font-size:8.5pt;color:#555">확인: ${esc(TEAMKO(x.rteam))} ${esc(x.rby || '')}</div>` : ''}</td></tr></table>`;
   const sigT = `<table style="margin-top:2mm"><colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
     <tr><th>확인 <small style="display:inline">Confirmation</small></th><th>성명 <small style="display:inline">Name</small></th><th>서명 <small style="display:inline">Sign</small></th><th>일자 <small style="display:inline">Date</small></th></tr>
-    ${[['공무 감독 (점검)', 'Technical superintendent', r.sp.sign], ['기관장 (확인)', 'Chief Engineer', r.sp.ce], ['D.P.A (검토)', 'D.P.A review', r.sp.dpa]].map(([a, b, s]) => `<tr style="height:15mm"><td class="lb c">${a}<small>${b}</small></td><td class="c">${sig(s) ? esc(s.name) : ''}</td><td class="sg c">${sgImg(s)}</td><td class="c">${sig(s) ? dot(ymd(s.at)) : ''}</td></tr>`).join('')}</table>`;
+    ${[['공무 감독 (점검)', 'Technical superintendent', r.sp.sign], ['기관장 (확인)', 'Chief Engineer', r.sp.ce], ['D.P.A (검토)', 'D.P.A review', r.sp.dpa], ['대표이사 (승인)', 'C.E.O approval', r.sp.ceo]].map(([a, b, s]) => `<tr style="height:15mm"><td class="lb c">${a}<small>${b}</small></td><td class="c">${sig(s) ? esc(s.name) : ''}</td><td class="sg c">${sgImg(s)}</td><td class="c">${sig(s) ? dot(ymd(s.at)) : ''}</td></tr>`).join('')}</table>`;
   const LY = new Map(); X.forEach(x => { const [l, lh] = pics(x.ph, '(지적 사진 Photo)', 90, 48), [rr, rh] = pics(x.cph, '(조치 완료 사진 Photo after action)', 90, 40); LY.set(x, { l, r: rr, h: Math.max(40, lh, rh + 9) }); });
   /* 쪽 나누기: 지적 칸 높이를 더해 한 쪽(약 262mm)에 들어가는 만큼 — 첫 쪽은 머리 표, 마지막 쪽은 서명 표 자리 */
   const groups = []; let cur = [], used = 38; X.forEach(x => { const hgt = LY.get(x).h + 22; if (cur.length && used + hgt > 258) { groups.push(cur); cur = []; used = 0; } cur.push(x); used += hgt; });
@@ -2063,7 +2078,10 @@ async function docHTML(r) { if (isF(r)) return docF(r); const ph = {}; for (cons
 async function viewPrint(r, kind) { const xk = kind === 'x', yk = kind === 'y', back = S.prevH && S.prevH !== '#' ? S.prevH : CEO() ? '#/' : yk ? '#/d/' + r.id + '/K' : xk ? '#/s/' + r.id : '#/r/' + r.id + '/C', ttl = yk ? '안전관리책임자 방선보고서' : xk ? '공무팀 특별 점검 사항' : '감독 방선 보고서', fn = yk ? 'DPA방선보고서' : xk ? '공무특별점검' : isF(r) ? '외항선감독방선보고서' : '감독방선보고서', base = `${(r.h.ship || '').trim()}_${fn}_${(r.h.date || '').replace(/-/g, '')}`;
   document.title = base;   /* 인쇄 › PDF로 저장할 때 기본 파일 이름 = 선박명_보고서이름_날짜 */
   $('#app').innerHTML = header(yk ? 'D.P.A 방선 보기' : xk ? '공무팀 특별 점검 보기' : '보고서 보기', `${esc(r.h.ship)} · ${dot(r.h.date)}`, back) + '<main><div class="empty">보고서를 만드는 중…</div></main>'; paintSync();
-  const html = yk ? await docD(r) : xk ? await docX(r) : await docHTML(r), P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button><button class="btn s" id="htB">💾 HTML 파일 저장</button></div><div class="pv" id="pvw">${html}</div>`;
+  const html = yk ? await docD(r) : xk ? await docX(r) : await docHTML(r), P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button><button class="btn s" id="htB">💾 HTML 파일 저장</button></div>${ceoBar(r, kind)}<div class="pv" id="pvw">${html}</div>`;
+  { const cb = $('#ceoB'); if (cb) cb.onclick = () => { const after = () => viewPrint(yk ? DP[r.id] : xk ? XS[r.id] : R[r.id], kind); const sp0 = signPad; if (yk) { const x = DP[r.id]; if (!x) return; signPad('대표이사 C.E.O', myName(), async s => { x.sg.ceo = s; await save(x); pushNow(); toast('C.E.O 확인 서명을 저장했습니다'); after(); }); }
+      else if (xk) { const x = XS[r.id]; if (!x) return; signPad('대표이사 C.E.O', myName(), async s => { x.sp.ceo = s; await save(x); pushNow(); toast('C.E.O 승인 서명을 저장했습니다'); after(); }); }
+      else { const x = R[r.id]; if (!x) return; signPad('C.E.O', myName(), async s => { x.fin.ceo = s; await save(x); pushNow(); toast('C.E.O 확인 서명을 저장했습니다'); after(); }); } }; }
   $('#app').style.display = 'none'; P.style.display = 'block'; window.scrollTo(0, 0);
   /* 화면 폭에 맞춰 축소: zoom 대신 transform — 아이폰(사파리)은 zoom으로 줄이면 1px 표 줄이 사라짐 */
   const fit = () => { const pv = $('#pvw'), d = pv && pv.querySelector('.doc'); if (!d) return; const w = P.clientWidth, k = Math.min(1, (w - 16) / 794);
@@ -2120,9 +2138,9 @@ window.SJ_VST = {
       if (!d) return 0; const n = await applyD(d); if (n && DP[d.id]) try { SJCLOUD.dpNote && SJCLOUD.dpNote(DP[d.id]); } catch (e) { } return n; }
     /* 선박 기기에서 온 파일: 선장·기관장 서명과 시정조치 결과(조치 사진·완료일)만 받아들임 — 감독 점검·서명·지적·삭제는 무시 */
     /* 사무실 일반·DPA 계정에서 온 파일: 권한 밖의 서명·삭제는 받아들이지 않음 */
-    if (o.role === 'office' && o.perm === 'ceo') { if (o.kind === 'SEJUL-VST' && o.rep && R[o.rep.id]) { const a = cp(R[o.rep.id]); a.fin = a.fin || {}; a.fin.ceo = mrg(a.fin.ceo, (o.rep.fin || {}).ceo); o = Object.assign({}, o, { rep: a }); } else if (o.kind === 'SEJUL-VST' || o.kind === 'SEJUL-VSX') return 0; }
+    if (o.role === 'office' && o.perm === 'ceo') { if (o.kind === 'SEJUL-VST' && o.rep && R[o.rep.id]) { const a = cp(R[o.rep.id]); a.fin = a.fin || {}; a.fin.ceo = mrg(a.fin.ceo, (o.rep.fin || {}).ceo); o = Object.assign({}, o, { rep: a }); } else if (o.kind === 'SEJUL-VSX' && o.sp && XS[o.sp.id]) { const a = cp(XS[o.sp.id]); a.sp = a.sp || {}; a.sp.ceo = mrg(a.sp.ceo, ((o.sp.sp || {}).ceo)); o = Object.assign({}, o, { sp: a }); } else if (o.kind === 'SEJUL-VST' || o.kind === 'SEJUL-VSX') return 0; }
     if (o.role === 'office' && (o.perm === 'user' || o.perm === 'dpa')) { if (o.kind === 'SEJUL-VST' && o.rep && R[o.rep.id]) { const a = R[o.rep.id], b = cp(o.rep); b.fin = b.fin || {}; b.ext = b.ext || {}; b.fin.ceo = a.fin && a.fin.ceo; if (!(o.uid && a.cuid === o.uid && noSignR(a) && b.del && b.del.cancel)) b.del = a.del; if (o.perm === 'user') { b.fin.dpa = a.fin && a.fin.dpa; b.ext.a = a.ext && a.ext.a; b.ext.c = a.ext && a.ext.c; } o = Object.assign({}, o, { rep: b }); }
-      if (o.kind === 'SEJUL-VSX' && o.sp && XS[o.sp.id] && o.perm === 'user') o = Object.assign({}, o, { sp: (z => { { const a = XS[o.sp.id]; if (!(o.uid && a.cuid === o.uid && noSignX(a) && z.del && z.del.cancel)) z.del = a.del; } z.sp = z.sp || {}; z.sp.dpa = XS[o.sp.id].sp.dpa; return z; })(cp(o.sp)) }); }
+      if (o.kind === 'SEJUL-VSX' && o.sp && XS[o.sp.id] && o.perm === 'user') o = Object.assign({}, o, { sp: (z => { { const a = XS[o.sp.id]; if (!(o.uid && a.cuid === o.uid && noSignX(a) && z.del && z.del.cancel)) z.del = a.del; } z.sp = z.sp || {}; z.sp.dpa = XS[o.sp.id].sp.dpa; z.sp.ceo = XS[o.sp.id].sp.ceo; return z; })(cp(o.sp)) }); }
     /* 다른 팀 감독(안품·해무)이 보낸 특별점검: 그 사람이 넣은 지적 칸만 받아들임 (공무 지적·날짜·서명은 무시) · 새 특별점검은 만들 수 없음 */
     if (o.kind === 'SEJUL-VSX' && o.sp && o.role === 'office' && o.team && !['TST', 'ALL', ''].includes(o.team) && o.perm !== 'admin') { const a = XS[o.sp.id]; if (!a || !o.uid) return 0; const z = cp(a), bi = (o.sp.sp || {}).items || {}, ai = (a.sp || {}).items || {}; let ch = 0;
       Object.entries(bi).forEach(([id, it]) => { const mine = it && (it.buid === o.uid || (it.del && ai[id] && ai[id].buid === o.uid));

@@ -153,7 +153,7 @@
       f: Object.fromEntries(F.map(([id, f]) => [id, [f.desc || '', f.done || '', (f.cph || []).length]])),
       fin: Object.fromEntries(Object.keys(FN).map(k => [k, sg((r.fin || {})[k]) ? r.fin[k].name || '✓' : ''])),
       x: [((r.ext || {}).r || {}).to || '', sg((r.ext || {}).a) ? 1 : 0] }; };
-  C.vstNote = function (r, quiet, post) { if (!r || !r.id) return 0; const S = J('sejul_vst_sum', {}), o = S[r.id], n = dig(r); S[r.id] = n; LSS('sejul_vst_sum', JSON.stringify(S));
+  C.vstNote = function (r, quiet, post) { if (!r || !r.id) return 0; if (window.SJUI && SJUI.perm && SJUI.perm() === 'ceo') return 0;   /* v96.5: 대표이사는 진행 알림 없음 (서명 차례만) */ const S = J('sejul_vst_sum', {}), o = S[r.id], n = dig(r); S[r.id] = n; LSS('sejul_vst_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', show = !quiet && role === 'office'; if (!show && !post) return 0;
     const head = `${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vst:${r.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/r/' + r.id });
     /* v94.11 알림 줄이기: 진행 중 알림(등록·정보 변경·파트별 완료·서명 취소·지적 추가)은 보내지 않고, 점검이 다 끝났을 때 한 줄 + 조치 완료(묶음) + 확인 서명 + 삭제만 */
@@ -171,7 +171,7 @@
   const digX = x => { const h = x.h || {}, P = x.sp || {}, I = Object.entries(P.items || {}).filter(([, i]) => i && !i.del);
     return { s: h.ship || '', d: h.date || '', p: h.port || '', del: !!(x.del && x.del.v), g1: sg(P.sign) ? P.sign.name || '✓' : '', g2: sg(P.ce) ? P.ce.name || '✓' : '', g3: sg(P.dpa) ? P.dpa.name || '✓' : '',
       i: Object.fromEntries(I.map(([id, i]) => [id, [i.title || '', i.done || '', (i.cph || []).length]])) }; };
-  C.spNote = function (x, quiet, post) { if (!x || !x.id) return 0; const b0 = LS('sejul_vsx_base'); if (!b0) LSS('sejul_vsx_base', String(Date.now())); if (!b0 || Date.now() - +b0 < 3e5) { quiet = true; post = false; } /* 처음 5분: 기존 특별점검을 기준으로만 기록 (알림 폭주 방지) */ const S = J('sejul_vsx_sum', {}), o = S[x.id], n = digX(x); S[x.id] = n; LSS('sejul_vsx_sum', JSON.stringify(S));
+  C.spNote = function (x, quiet, post) { if (!x || !x.id) return 0; if (window.SJUI && SJUI.perm && SJUI.perm() === 'ceo') return 0;   /* v96.5: 대표이사는 진행 알림 없음 (서명 차례만) */ const b0 = LS('sejul_vsx_base'); if (!b0) LSS('sejul_vsx_base', String(Date.now())); if (!b0 || Date.now() - +b0 < 3e5) { quiet = true; post = false; } /* 처음 5분: 기존 특별점검을 기준으로만 기록 (알림 폭주 방지) */ const S = J('sejul_vsx_sum', {}), o = S[x.id], n = digX(x); S[x.id] = n; LSS('sejul_vsx_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', team = (window.SJAPP && SJAPP.get && SJAPP.get('team')) || '', show = !quiet && role === 'office' && ['', 'TST', 'ALL'].includes(team); if (!show && !post) return 0;
     const head = `🔧 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vsx:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/s/' + x.id });
     if (!o) { }
@@ -189,7 +189,7 @@
   const digD = x => { const h = x.h || {}, G = x.sg || {}, F = Object.entries(x.fnd || {}).filter(([, f]) => f && !f.del), g = k => sg(G[k]) ? G[k].name || '✓' : '';
     return { s: h.ship || '', d: h.date || '', ty: h.ty || 'D', px: h.px || '', pxn: h.pxn || '', last: h.last || '', del: !!(x.del && x.del.v), f: Object.fromEntries(F.map(([id, f]) => [id, [String(f.desc || '').slice(0, 60), f.done || '', (f.cph || []).length]])),
       g: { vis: g('vis'), mas: g('mas'), dpa: g('dpa'), ceo: g('ceo') }, x: [((x.ext || {}).r || {}).to || '', sg((x.ext || {}).a) ? 1 : 0] }; };
-  C.dpNote = function (x, quiet, post) { if (!x || !x.id) return 0; const b0 = LS('sejul_vsd_base'); if (!b0) LSS('sejul_vsd_base', String(Date.now())); if (!b0 || Date.now() - +b0 < 3e5) { quiet = true; post = false; }
+  C.dpNote = function (x, quiet, post) { if (!x || !x.id) return 0; if (window.SJUI && SJUI.perm && SJUI.perm() === 'ceo') return 0;   /* v96.5: 대표이사는 진행 알림 없음 (서명 차례만) */ const b0 = LS('sejul_vsd_base'); if (!b0) LSS('sejul_vsd_base', String(Date.now())); if (!b0 || Date.now() - +b0 < 3e5) { quiet = true; post = false; }
     const S = J('sejul_vsd_sum', {}), o = S[x.id], n = digD(x); S[x.id] = n; LSS('sejul_vsd_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', perm = window.SJUI && SJUI.perm ? SJUI.perm() : '', me = (C.user && C.user() || {}).uid || '', show = !quiet && role === 'office' && (['dpa', 'admin', 'ceo'].includes(perm) || (n.px && n.px === me)); if (!show && !post) return 0;
     const head = `🛡 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b, to) => E.push({ k: `vsd:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/d/' + x.id, to: to || '' });

@@ -547,6 +547,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     else if (k === 'cert' || k === 'cls' || k === 'cal') { const x = c || s; if (!x) return null; const a = x.cl != null ? x.cl : (x.O || []).filter(y => y[0] === 'cls').length, ao = Math.min(a, x.od || 0), kk = x.kod || 0, ko = Math.min(kk, x.kover || 0);
       if (k !== 'cal') { add(ao, 'r', T('선급 검사 기한 지남', 'Surveys overdue')); add(a - ao, 'y', T('선급 검사 기간 중', 'Surveys in window')); }
       if (k !== 'cls') { add(ko, 'r', T('검교정 기한 지남', 'Calibration overdue')); add(kk - ko, 'y', T('검교정 30일 안', 'Calibration ≤ 30 d')); } }
+    else if (k === 'vst' && U.perm && U.perm() === 'ceo') { const n = ((U.sum('vst') || {}).CS || []).filter(x => x[0] === v).length; add(n, 'y', T('C.E.O 서명 차례', 'C.E.O signature')); }   /* v96.5: 대표이사 = 서명할 것만 */
     else if (k === 'vst') { if (!q) return null; add(q.over, 'r', T('기한 지난 지적', 'Findings overdue')); add((q.open || 0) - (q.over || 0), 'r', T('미결 지적', 'Open findings'));
       if (off && q.due) { const t0 = U.today(), d = (Date.parse(q.due) - Date.parse(t0)) / 864e5, lim = q.f ? 30 : 7; if (d < 0) add(1, 'r', T('방선 기한 지남', 'Visit overdue'), 1); else if (d <= lim) add(1, 'y', T('방선 기한 임박', 'Visit due soon'), 1); } }
     return U.cellOf(P); };
@@ -793,6 +794,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     function events() { const T = U.T, role = U.role(), off = role === 'office', sp = PMSON() ? U.sum('pms') : null, sr = U.toolOn('rsk') ? U.sum('rsk') : null, E = [];
       if (!role) return { scope: '', E };
+      if (U.perm && U.perm() === 'ceo') { const sv = U.sum('vst') || {}; (sv.CS || []).forEach(([n, hh, t]) => E.push({ k: 'ceo:' + hh, g: 'apv', t: `${n} · ${T('C.E.O 서명 차례', 'C.E.O signature')}`, b: t, href: 'tools/vst.html' + hh })); return { scope: 'ceo', E }; }   /* v96.5: 대표이사 알림 = 서명 차례만 */
       if (off) { Object.entries((sp && sp.ships) || {}).forEach(([n, s]) => (s.O || []).forEach(([k, id, what, tx]) => { if (k === 'cls') return;
           E.push({ k: `o:${n}:${k}:${id}:${h(what)}`, g: k === 'pp' ? 'apv' : 'pms', t: `${n} · ${what}`, b: tx || '', tool: U.toolOf(k), o: { view: n, attrs: { opsk: k, opsid: id, opsship: n } } }); }));
         Object.entries((sr && sr.v) || {}).forEach(([n, r]) => (r.items || []).filter(x => x[0] === 'wait' || x[0] === 'mocw').forEach(([k, id, tx]) =>
@@ -808,6 +810,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
        사무실 = 선박이 보낸 요청 / 선박 = 내가 보낸 요청의 진행 상황 + 반려되어 보완할 것 */
     const KIND = () => ({ def: [U.T('결함', 'Defect'), 'pms'], req: [U.T('청구서', 'Requisition'), 'inv'], pp: [U.T('작업 연기', 'Postponement'), 'pms'], dpa: [U.T('위험성 평가', 'Risk assessment'), 'rsk'], mocw: ['MoC', 'rsk'], wait: [U.T('위험성 평가', 'Risk assessment'), 'rsk'], dev: [U.T('기기', 'Device'), 'dev'], vst: [U.T('방선 보고서', 'Visit report'), 'vst'], vsx: [U.T('공무 특별점검', 'Special insp.'), 'vst'], vsd: [U.T('D.P.A 방선', 'D.P.A visit'), 'vst'] });
     function pend() { const T = U.T, role = U.role(), off = role === 'office', sp = PMSON() ? U.sum('pms') : null, sr = U.toolOn('rsk') ? U.sum('rsk') : null, out = [];
+      if (U.perm && U.perm() === 'ceo') { const sv = U.sum('vst') || {}; (sv.CS || []).forEach(([n, h, t]) => out.push({ k: 'vst', n, t: T('C.E.O 서명', 'C.E.O signature'), b: t, st: 'sign', btn: T('서명', 'Sign'), href: 'tools/vst.html' + h })); return out; }   /* v96.5: 대표이사 = D.P.A 서명까지 끝난 보고서의 서명만 */
       if (off) { Object.entries((sp && sp.ships) || {}).forEach(([n, s]) => (s.O || []).forEach(([k, id, what, tx]) => { if (k === 'cls') return;
           out.push({ k, n, t: what, b: tx || '', st: k === 'req' ? 'rcv' : k === 'def' ? 'sign' : 'wait', btn: k === 'req' ? T('접수·처리', 'Process') : k === 'def' ? T('확인·서명', 'Review & sign') : T('검토·결정', 'Review'), tool: U.toolOf(k), o: { view: n, attrs: { opsk: k, opsid: id, opsship: n } } }); }));
         Object.entries((sr && sr.v) || {}).forEach(([n, r]) => (r.items || []).filter(x => x[0] === 'wait' || x[0] === 'mocw').forEach(([k, id, tx]) => out.push({ k: k === 'mocw' ? 'mocw' : 'dpa', n, t: k === 'mocw' ? T('MoC 회사 승인 요청', 'MoC approval request') : T('DPA 승인 요청', 'DPA approval request'), b: tx || '', st: 'wait', btn: T('검토·결정', 'Review'), tool: 'rsk', o: { view: n, attrs: { a: 'sjApprove', id } } })));
