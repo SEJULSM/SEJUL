@@ -39,6 +39,11 @@
   /* 동기화 한 번: 올리기 → 받기 */
   /* 동시에 k개씩 돌리기 — 하나가 실패하면 나머지는 끝까지 하고 첫 오류를 던짐 */
   const pool = async (L, k, fn) => { let i = 0, err = null; const w = async () => { while (i < L.length) { const x = L[i++]; try { await fn(x); } catch (e) { if (!err) err = e; } } }; await Promise.all(Array.from({ length: Math.min(k, L.length) }, w)); if (err) throw err; };
+  /* v97.13: 서버 목록은 한 번에 1,000줄까지만 옴 → 1,000줄이면 이어서 다음 쪽을 받아 전부 모음 (새 기기 첫 동기화 · 파일 1,800개 넘음) */
+  C.list2 = async (tool, since) => { const M = new Map(); let s = since || null;
+    for (let i = 0; i < 40; i++) { const L = await C.rpc('sj_list2', { p_tool: tool, p_since: s }) || []; L.forEach(r => M.set(r.name, r)); if (L.length < 1000) break;
+      const mx = L.reduce((a, r) => r.up_at && r.up_at > a ? r.up_at : a, ''); if (!mx) break; const nx = new Date(new Date(mx).getTime() - 1).toISOString(); if (s && nx <= s) break; s = nx; }
+    return [...M.values()]; };
   C.sync = async function (A, force) { if (A && C.state.busy && Date.now() - (C.state.t0 || 0) > 240e3) C.state.busy = false;   /* v94.12: 4분 넘게 멈춘 동기화는 풀고 다시 */
     if (A && C.state.busy) { C.state.again = A; return 0; }   /* 동기화 중이면 버리지 않고 끝난 뒤 한 번 더 */
     if (!A || !navigator.onLine) return 0; let m = C.me();
@@ -59,7 +64,7 @@
       else if (bg && d0 && !ro) { try { const nd = (files || []).every(f => pushed[f.name] === hash(JSON.stringify(f.core))); if (nd && (LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); } catch (e) { } }   /* v96.4: 숨은 창 — 실제로 보낼 것이 없으면 '보낼 변경' 표시를 지움 */   /* 보낼 변경 표시 지움 */
       /* v94.14: 서버에 sj_list2가 있으면 지난번 이후 바뀐 파일만 목록으로 받음 (없으면 전체 목록) */
       const curK = 'sejul_cloud_' + tool + '_lcur', cur0 = !force ? LS(curK) : '', fast = C.noFast !== true;   /* v97.10: 숨은 창(bg)도 지난번 이후 바뀐 것만 */ let list, maxUp = '', partial = false;
-      if (fast) { try { list = await C.rpc('sj_list2', { p_tool: tool, p_since: cur0 || null }) || []; partial = !!cur0; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
+      if (fast) { try { list = await C.list2(tool, cur0); partial = !!cur0; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
       if (!list) list = await C.rpc('sj_list', { p_tool: tool }) || [];
       list.forEach(r => { if (r.up_at && r.up_at > maxUp) maxUp = r.up_at; }); let fail = 0;
       /* v94.13: 받을 파일을 동시에 6개씩 내려받고, 합치기(apply)는 차례대로 — 같은 보고서를 두 파일이 동시에 고치지 않게 */
@@ -223,7 +228,7 @@
   C.vstPoll = async function () { if (window.SJ_VST || C.vstBusy || !navigator.onLine) return; const m = C.me(); if (!m || m.status !== 'approved' || !['office', 'ship'].includes(m.role)) return; const shipV = m.role === 'ship' ? (SJAPP.get('vessel') || m.ship || '') : ''; if (m.role === 'ship' && !shipV) return;
     if (!LS('sejul_vst_dig2')) { try { localStorage.removeItem('sejul_vst_hubseen'); } catch (e) { } LSS('sejul_vst_dig2', '1'); }   /* 요약에 연장 승인 정보 추가 → 한 번 다시 읽음 (알림 없이) */
     C.vstBusy = true; try { const hcK = 'sejul_vst_hubcur', hc0 = LS('sejul_vst_hubseen') == null ? '' : (LS(hcK) || ''); let list = null;   /* v97.10: 지난번 이후 바뀐 파일 목록만 (2분마다 전체 목록 1,000줄 받던 것) */
-      if (C.noFast !== true) { try { list = await C.rpc('sj_list2', { p_tool: 'vst', p_since: hc0 || null }) || []; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
+      if (C.noFast !== true) { try { list = await C.list2('vst', hc0); } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
       if (!list) list = await C.rpc('sj_list', { p_tool: 'vst' }) || []; C.vstMax = list.reduce((a, r) => r.up_at && r.up_at > a ? r.up_at : a, '');
       const first = LS('sejul_vst_hubseen') == null, seen = J('sejul_vst_hubseen', {}), R = J('sejul_vst_hubrep', {});
       const RX = J('sejul_vsx_hubrep', {});
