@@ -307,7 +307,7 @@
       const t1 = String(x.title || String(x.desc || '').split('\n')[0] || '').trim().slice(0, 80) || T('방선 지적 결함', 'Visit finding defect');
       const d = DEF.make(x.ship, { eq: '', title: t1, desc: x.desc || t1, found: x.date || td(), by: x.by || T('감독', 'Superintendent'), src: 'office', srcO: T('감독 방선 (외항선)', 'Superintendent visit (foreign)') });
       d.id = x.key; d.vref = { rid: x.rid, fid: x.fid }; d.vdone = x.done || ''; d.vver = x.ver || ''; await DEF.put(d, true); ch++; }
-    if (ch) dirty(); return ch; };
+    if (ch) { dirty(); out(); } return ch; };   /* v97.14: 번호 지도(sejul_vdef_map)를 바로 갱신 → 방선 지적 카드에 결함 번호 표시 */
   /* ---- 서버 동기화 (도구 'def') ---- */
   const A = { tool: 'def', pc: () => C.get('pcname') || 'device',
     files(m) { const ship = m && m.role === 'ship' ? m.ship : null, out2 = [], pushed = (() => { try { return JSON.parse(localStorage.getItem('sejul_cloud_def_pushed') || '{}'); } catch (e) { return {}; } })();
