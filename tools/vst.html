@@ -482,7 +482,9 @@ function mrg(a, b) { if (a == null) return b; if (b == null) return a;
   const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => o[k] = mrg(a[k], b[k])); return o; }
 /* v94.1: 지적 합칠 때 조치완료일·현장확인일·사진은 어느 쪽에 있든 지키기 (오래된 기기가 덮어써도 사라지지 않게) */
 /* v96.15: 완료일·확인일을 지우면 표시(ndone·nver) — 합칠 때 다른 기기의 옛 날짜가 되살아나지 않게 */
-function clrMark(o, p) { ['done', 'ver'].forEach(k => { if (!o[k] && p && p[k]) o['n' + k] = o.u || now(); }); return o; }
+function clrMark(o, p) { ['done', 'ver'].forEach(k => { if (!o[k] && p && p[k]) o['n' + k] = o.u || now(); });
+  if (p) ['ph', 'cph'].forEach(k => { const gone = (p[k] || []).filter(i => !(o[k] || []).includes(i)), X = [...new Set([...(p[k + 'x'] || []), ...(o[k + 'x'] || []), ...gone])]; if (X.length) o[k + 'x'] = X; });   /* v97.5: 지운 사진 표시 */
+  return o; }
 /* v96.15: 조치완료일·현장확인일 칸 옆 [✕ 지우기] — 날짜 칸은 폰·PC에서 비우기가 어려움 */
 const DCSEL = 'input[type=date]#fdone,input[type=date]#fver,input[type=date][data-k="done"],input[type=date][data-k="ver"],input[type=date][data-nc="s.done"],input[type=date][data-nc="v.vt"],input[type=date][data-nc="v.dp"]';
 function dclrDeco() { document.querySelectorAll(DCSEL).forEach(i => { if (i.dataset.dc) return; i.dataset.dc = '1'; const w = document.createElement('div'); w.className = 'dcw'; i.parentNode.insertBefore(w, i); w.appendChild(i);
@@ -491,7 +493,8 @@ function dclrDeco() { document.querySelectorAll(DCSEL).forEach(i => { if (i.data
   b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (i.disabled || !i.value) return; i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); sync(); }; }); }
 try { new MutationObserver(() => dclrDeco()).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
 function keepRes(o, a, b) { const FA = (a && a.fnd) || {}, FB = (b && b.fnd) || {}; Object.keys(o.fnd || {}).forEach(k => { const w = o.fnd[k], x = FA[k], y = FB[k]; if (!w || w.del || !x || !y) return; const l = w === x ? y : x; if (!l || l.del) return; let n = null;
-    ['done', 'ver'].forEach(f => { if (!w[f] && l[f] && !((w['n' + f] || 0) >= (l.u || 0))) { n = n || Object.assign({}, w); n[f] = l[f]; } }); ['cph', 'ph'].forEach(f => { const A0 = (n || w)[f] || [], u = [...new Set([...A0, ...(l[f] || [])])]; if (u.length !== A0.length) { n = n || Object.assign({}, w); n[f] = u; } }); if (n) o.fnd[k] = n; }); return o; }
+    ['done', 'ver'].forEach(f => { if (!w[f] && l[f] && !((w['n' + f] || 0) >= (l.u || 0))) { n = n || Object.assign({}, w); n[f] = l[f]; } }); ['cph', 'ph'].forEach(f => { const X = new Set([...(w[f + 'x'] || []), ...(l[f + 'x'] || [])]), A0 = (n || w)[f] || [], u = [...new Set([...A0, ...(l[f] || [])])].filter(i => !X.has(i));   /* v97.5: 지운 사진(ph x · cphx)은 다른 기기 사본에서 되살리지 않음 */
+      if (u.length !== A0.length || u.some((v, i) => v !== A0[i]) || X.size !== (w[f + 'x'] || []).length) { n = n || Object.assign({}, w); n[f] = u; if (X.size) n[f + 'x'] = [...X]; } }); if (n) o.fnd[k] = n; }); return o; }
 function mergeRep(a, b) { migr(a); migr(b); const o = keepRes(mrg(a, b), a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); o.cdev = a.cdev || b.cdev; o.lu = Math.max(a.lu || 0, b.lu || 0); return norm(o); }
 const sig = s => s && s.img && !s.cleared;
 const live = r => !(r.del && r.del.v);
@@ -776,7 +779,7 @@ async function viewFix() { if (!isOffice() || !CAN('admin')) { toast('관리자 
         const r = R[o.rep.id], z = res[r.id] = res[r.id] || { r, n: 0, files: 0, items: [] }; z.files++;
         Object.entries(o.rep.fnd || {}).forEach(([fid, g]) => { const a = r.fnd[fid]; if (!a || a.del || !g || g.del) return; const n = Object.assign({}, a); let ch = [];
           if (!n.done && g.done && !((n.ndone || 0) >= (g.u || 0))) { n.done = g.done; ch.push('조치완료일 ' + g.done); } if (!n.ver && g.ver && !((n.nver || 0) >= (g.u || 0))) { n.ver = g.ver; ch.push('현장확인일 ' + g.ver); }
-          const cph = [...new Set([...(n.cph || []), ...(g.cph || [])])]; if (cph.length > (n.cph || []).length) { ch.push('조치 사진 ' + (cph.length - (n.cph || []).length) + '장'); n.cph = cph; }
+          const cph = [...new Set([...(n.cph || []), ...(g.cph || [])])].filter(i => !(n.cphx || []).includes(i) && !(g.cphx || []).includes(i)); if (cph.length > (n.cph || []).length) { ch.push('조치 사진 ' + (cph.length - (n.cph || []).length) + '장'); n.cph = cph; }
           if (ch.length) { n.u = Math.max(now(), (a.u || 0) + 1); r.fnd[fid] = n; z.n++; z.items.push(`지적 — ${String(a.desc || a.title || '').slice(0, 40)}: ${ch.join(', ')}`); } }); }
       const rows = Object.values(res); for (const z of rows) if (z.n) await save(z.r, true);
       const fixed = rows.filter(z => z.n);

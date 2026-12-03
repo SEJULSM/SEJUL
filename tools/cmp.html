@@ -295,7 +295,7 @@ function guideHTML(r) { const G = r.guide || []; if (!G.length) return '<div cla
 function infoCard(r) { return `<details class="card"><summary style="font-weight:800;cursor:pointer">📋 포스터 수칙 · 🎤 인터뷰 가이드 <span class="en">${esc(K.code(r))}회차</span></summary><div style="margin-top:8px">${r.slogan ? `<div class="muted" style="margin-bottom:6px">“${esc(r.slogan)}”</div>` : ''}${rulesHTML(r)}<h3 style="margin:16px 0 4px">🎤 인터뷰 가이드</h3>${guideHTML(r)}</div></details>`; }
 function evCard(e) { const r = K.db.R[e.rid]; if (!r) return ''; const s = K.evalScore(e, r), g = K.grade(s.score);
   return `<div class="card rep rc" data-go="#/e/${e.id}" style="cursor:pointer"><div class="r1"><span class="nm">${esc(e.ship)}</span><span class="dt">${md(e.date)}</span><span class="sp"></span><button class="btn s p ib2" data-go="#/e/${e.id}">📂 열기</button><button class="btn s ib2" data-pr="${e.id}" title="평가표 출력">📄</button></div>
-    <div class="r2"><span class="mc q">${esc(K.code(r))}회차</span><span class="mc ${e.done ? scMc(s.score) : ''}">${fmt(s.score)}점${g && e.done ? ' · ' + g[1] : ''}</span>${e.done ? '<span class="mc ok">✓ 평가 완료</span>' : `<span class="mc warn">작성 중 · 남은 ${s.left}</span>`}${s.a ? `<span class="mc">해당 없음 ${s.a}</span>` : ''}<span class="mc">${esc(e.by || '')}${e.team ? ' · ' + esc(e.team) : ''}</span></div></div>`; }
+    <div class="r2"><span class="mc q">${esc(K.code(r))}회차</span><span class="mc ${e.done ? scMc(s.score) : ''}">${fmt(s.score)}점${g && e.done ? ' · ' + g[1] : ''}</span>${e.done ? '<span class="mc ok">✓ 평가 완료</span>' : `<span class="mc warn">작성 중 · 남은 ${s.left}</span>`}${s.a ? `<span class="mc">해당 없음 ${s.a}</span>` : ''}${e.cs ? '<span class="mc">📥 엑셀</span>' : ''}<span class="mc">${esc(e.by || '')}${e.team ? ' · ' + esc(e.team) : ''}</span></div></div>`; }
 const myEv = e => { const m = K.me(); return e.buid ? e.buid === m.uid : (e.by || '') === (m.name || ''); };
 
 /* ---------- 홈: 캠페인 평가 ---------- */
@@ -429,6 +429,7 @@ function bindNewEval() { let ship = (route().q.get('ship') || ''); $$('[data-ns]
 /* ---------- 평가 화면 (방선 보고서와 같은 틀: 위 탭 · 문항 카드) ---------- */
 const canEditEv = e => K.canEval() && (myEv(e) || (UI && UI.perm && UI.perm() === 'admin'));
 function viewEval(e, tab) { const r = K.db.R[e.rid]; if (!r) return header('평가', '', '#/') + '<main><div class="empty">회차를 찾지 못했습니다.</div></main>';
+  if (e.cs) return viewEvalImp(e, r);
   tab = tab === 'R' ? 'R' : 'E'; const s = K.evalScore(e, r), g = K.grade(s.score), ed = canEditEv(e) && !e.done;
   let h = header(`${esc(e.ship)} · ${dot(e.date)}`, `${esc(K.code(r))}회차 · ${esc(r.title)}`, '#/') + `<nav class="tabs"><button data-t="E" class="${tab === 'E' ? 'on' : ''}">${!s.left ? '<span class="ck">✓</span> ' : ''}평가<small>${s.total - s.left}/${s.total}</small></button><button data-t="R" class="${tab === 'R' ? 'on' : ''}">${e.done ? '<span class="ck">✓</span> ' : ''}결과 · 출력<small>${fmt(s.score)}점</small></button><button data-t="P" style="flex:0 0 auto;min-width:56px">📄<small>출력</small></button></nav><main id="pm">`;
   if (tab === 'R') return h + evResult(e, r, s, g) + '</main>';
@@ -448,6 +449,20 @@ function viewEval(e, tab) { const r = K.db.R[e.rid]; if (!r) return header('평�
     <div class="row" style="margin:10px 0 6px"><b style="font-size:20px">${fmt(s.score)}점</b>${g ? `<span class="chip ${scMc(s.score)}">${g[1]}</span>` : ''}<span class="sp"></span><span class="muted" style="font-size:12.5px">예 ${s.y} ÷ (${s.total} − 해당 없음 ${s.a}) × 100</span></div>
     ${ed ? `<button class="btn g w" id="eDone">✍ 평가 완료 — ${esc(K.me().name || '')}</button>${s.left ? `<div class="muted" style="font-size:12.5px;margin-top:4px">남은 문항 ${s.left}개를 판정해야 완료됩니다</div>` : ''}` : e.done ? `<div class="lock" style="margin:0">✅ ${esc(e.done.name || '')} · ${dot(ymd(new Date(e.done.at)))}</div>` : ''}</div>`;
   return h + '</main>'; }
+/* v97.5: 엑셀에서 가져온 평가 — 분야별 점수만 (문항별 예/아니오 없음) */
+function viewEvalImp(e, r) { const s = K.evalScore(e, r), g = K.grade(s.score), ed = canEditEv(e);
+  let h = header(`${esc(e.ship)} · ${dot(e.date)}`, `${esc(K.code(r))}회차 · ${esc(r.title)}`, '#/') + `<main id="pm">`;
+  h += `<div class="lock" style="background:var(--bluBg);border-color:#C9DBF3">📥 <b>엑셀에서 가져온 평가</b> — 분야별 점수(10점 × 10분야)만 있습니다. 문항별 예/아니오 기록은 없습니다.</div>`;
+  h += `<div class="card"><div class="row"><div><div class="muted" style="font-size:12.5px">${esc(K.code(r))}회차 · ${esc(e.ship)} · ${dot(e.date)} · ${esc(e.by || '')}</div><div style="font-size:34px;font-weight:800;line-height:1.1">${fmt(s.score)}<span style="font-size:15px;color:var(--mut)"> / 100</span></div></div><span class="sp"></span>${g ? `<span class="chip ${scMc(s.score)}" style="font-size:15px">${g[1]}</span>` : ''}</div></div>`;
+  h += `<div class="card"><h3 style="margin-top:0">분야별 점수 <span class="en">10점 만점</span></h3>${K.CATS.map(([ko, en], ci) => { const c = String(ci + 1), v = e.cs[c]; return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span style="flex:1;min-width:0">${ci + 1}. ${esc(ko)} <span class="en">${esc(en)}</span></span>${ed ? `<input class="i" type="number" min="0" max="10" step="0.5" data-cs="${c}" value="${v == null ? '' : esc(v)}" style="width:76px;text-align:right">` : `<b style="${v != null && v < 7 ? 'color:var(--err)' : ''}">${v == null ? '—' : fmt(v)}</b>`}</div>`; }).join('')}</div>`;
+  h += `<div class="card"><label class="f" style="margin-top:0">비고 · 평가 의견</label>${ed ? `<textarea class="i" id="eN" rows="3">${esc(e.note || '')}</textarea>` : `<div>${esc(e.note || '—')}</div>`}</div>`;
+  h += `<button class="btn p w" id="ePr">🖨 평가표 출력 · PDF</button>${ed ? '<button class="btn r w" id="eDel" style="margin-top:8px">🗑 이 평가 삭제</button>' : ''}`;
+  return h + '</main>'; }
+function bindEvalImp(e) { const r = K.db.R[e.rid]; if (!r) return;
+  $$('[data-cs]').forEach(i => i.onchange = () => { let v = i.value === '' ? null : Math.max(0, Math.min(10, +i.value)); e.cs[i.dataset.cs] = v; K.putEval(e); const y = scrollY; render(); scrollTo(0, y); });
+  const n = $('#eN'); if (n) n.oninput = () => { e.note = n.value; clearTimeout(bindEvalImp.t); bindEvalImp.t = setTimeout(() => K.putEval(e), 600); };
+  const dl = $('#eDel'); if (dl) dl.onclick = () => { if (!ask('이 평가를 지울까요?')) return; K.delEval(e.id); toast('지웠습니다'); go('#/'); };
+  const pr = $('#ePr'); if (pr) pr.onclick = () => printEval(e, r); }
 function evResult(e, r, s, g) { const ed = canEditEv(e);
   let h = `<h2>결과 · 출력 <span class="en">Result</span></h2><div class="card"><div class="row"><div><div class="muted" style="font-size:12.5px">${esc(K.code(r))}회차 · ${esc(e.ship)} · ${dot(e.date)}</div><div style="font-size:34px;font-weight:800;line-height:1.1">${fmt(s.score)}<span style="font-size:15px;color:var(--mut)"> / 100</span></div></div><span class="sp"></span>${g ? `<span class="chip ${scMc(s.score)}" style="font-size:15px">${g[1]}</span>` : ''}</div>
     <div class="muted" style="font-size:12.5px;margin-top:4px">예 ${s.y} · 아니오 ${s.n} · 해당 없음 ${s.a}${s.left ? ' · 남은 문항 ' + s.left : ''}</div></div>`;
@@ -476,6 +491,14 @@ function bindEval(e, tab) { const r = K.db.R[e.rid]; if (!r) return;
 
 /* ---------- 평가표 출력 (NEW 캠페인 평가표 양식 · A4) ---------- */
 function printEval(e, r) { const s = K.evalScore(e, r), g = K.grade(s.score), mk = (v, k) => v === k ? '■' : '☐';
+  if (e.cs) { const rows2 = K.CATS.map(([ko, en], ci) => `<tr><td class="c">${ci + 1}</td><td>${esc(ko)}<br><small>${esc(en)}</small></td><td class="c" style="font-size:12pt;font-weight:700">${e.cs[String(ci + 1)] == null ? '—' : fmt(e.cs[String(ci + 1)])}</td><td class="c">10</td></tr>`).join('');
+    const html2 = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(e.ship)}_캠페인평가_${esc(K.code(r))}</title><style>@page{size:A4;margin:14mm}body{font:10.5pt/1.5 'Pretendard','Malgun Gothic',sans-serif;color:#111;margin:0}h1{font-size:16pt;text-align:center;margin:0 0 2mm}.sub{text-align:center;color:#444;margin-bottom:5mm}table{border-collapse:collapse;width:100%;margin-bottom:5mm}td,th{border:1px solid #333;padding:2mm}th{background:#E9EEF5}.lb{background:#F3F5F9;font-weight:700;width:18%}.c{text-align:center}small{color:#555;font-size:8.5pt}</style></head><body>
+      <h1>안전 캠페인 평가 결과</h1><div class="sub">Safety Campaign Evaluation · SEJUL SHIP MANAGEMENT CO., LTD.</div>
+      <table><tr><td class="lb">선 박</td><td>${esc(e.ship)}</td><td class="lb">방선일</td><td>${dot(e.date)}</td></tr><tr><td class="lb">평가 감독</td><td>${esc(e.by || '')}</td><td class="lb">캠페인 차수</td><td>제 ${esc(r.y)} - ${esc(r.no)} 회차</td></tr><tr><td class="lb">캠페인 주제</td><td>${esc(r.title)}<br><small>${esc(r.en || '')}</small></td><td class="lb">총점</td><td><b>${fmt(s.score)} / 100 점 · ${g ? g[1] : ''}</b></td></tr></table>
+      <table><tr><th style="width:8%">No</th><th>평가 항목</th><th style="width:14%">점수</th><th style="width:12%">배점</th></tr>${rows2}<tr><td colspan="2" style="text-align:right;font-weight:800">합계</td><td class="c" style="font-weight:800">${fmt(s.score)}</td><td class="c">100</td></tr></table>
+      ${e.note ? `<table><tr><td class="lb">평가 의견</td><td>${esc(e.note).replace(/\n/g, '<br>')}</td></tr></table>` : ''}<div style="font-size:9pt;color:#555">※ 분야별 점수 기록 (엑셀 정리 자료에서 가져옴)</div></body></html>`;
+    const f2 = document.createElement('iframe'); f2.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f2); const d2 = f2.contentWindow.document; d2.open(); d2.write(html2); d2.close();
+    setTimeout(() => { try { f2.contentWindow.focus(); f2.contentWindow.print(); } catch (x) { } setTimeout(() => f2.remove(), 60000); }, 400); return; }
   const rows = []; K.CATS.forEach(([ko, en], ci) => { const c = ci + 1, L1 = (r.items || []).filter(it => +it.c === c); L1.forEach((it, j) => { const v = (e.ans || {})[it.id]; rows.push(`<tr>${j ? '' : `<td class="c" rowspan="${L1.length}">${c}</td><td rowspan="${L1.length}">${esc(ko)}<br><small>${esc(en)}</small></td>`}<td>${esc(it.q)}</td><td class="c">${esc(it.m || '')}</td><td class="c">${mk(v, 'y')}</td><td class="c">${mk(v, 'n')}</td><td class="c">${mk(v, 'a')}</td><td>${v === 'a' ? esc((e.na || {})[it.id] || '') : ''}</td></tr>`); }); });
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(e.ship)}_캠페인평가표_${esc(K.code(r))}</title><style>@page{size:A4;margin:12mm}body{font:10pt/1.4 'Pretendard','Malgun Gothic',sans-serif;color:#111;margin:0}h1{font-size:16pt;text-align:center;margin:0 0 2mm}.sub{text-align:center;color:#444;margin-bottom:4mm}
     table{border-collapse:collapse;width:100%;margin-bottom:4mm}td,th{border:1px solid #333;padding:1.6mm 2mm;vertical-align:middle}th{background:#E9EEF5;font-size:9pt}.lb{background:#F3F5F9;font-weight:700;width:18%}.c{text-align:center}small{color:#555;font-size:8pt}h2{font-size:11pt;margin:4mm 0 2mm}.tot{font-weight:800;text-align:right;background:#F3F5F9}</style></head><body>
@@ -505,7 +528,7 @@ function render() { const r = route(), ap = $('#app'); let h = '', after = null;
   else if (r.v === 'edit' && K.db.R[r.id]) { const x = K.db.R[r.id]; h = viewForm(x); after = () => bindForm(x); }
   else if (r.v === 'items') { const x = r.id ? K.db.R[r.id] : null; h = viewItems(x); after = () => bindItems(x); }
   else if (r.v === 'e' && r.id === 'new') { h = viewNewEval(r.q); after = bindNewEval; }
-  else if (r.v === 'e' && K.db.E[r.id] && !K.db.E[r.id].del) { const e = K.db.E[r.id]; h = viewEval(e, r.tab); after = () => bindEval(e, r.tab); }
+  else if (r.v === 'e' && K.db.E[r.id] && !K.db.E[r.id].del) { const e = K.db.E[r.id]; h = viewEval(e, r.tab); after = () => e.cs ? bindEvalImp(e) : bindEval(e, r.tab); }
   else if (r.v === 'r' && K.db.R[r.id]) { S.rid = r.id; S.home = 'ev'; history.replaceState(null, '', '#/'); h = viewHome(); after = bindHome; }
   else if (S.home === 'adm') h = viewAdm();
   else { h = viewHome(); after = bindHome; }
