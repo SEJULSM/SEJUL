@@ -55,7 +55,8 @@
       let upErr = null; await pool(upQ, 4, async ([f, h]) => { const at = new Date().toISOString(), body = await C.gz(JSON.stringify(Object.assign({}, f.obj, { savedAt: at })));
         await C.rpc('sj_put', { p_tool: tool, p_name: f.name, p_ship: f.ship, p_body: body, p_size: body.length, p_saved_at: at, p_pc: A.pc() }); pushed[f.name] = h; seen[f.name] = at; C.state.up++; }).catch(e => { upErr = e; });   /* 올리기가 하나 실패해도 받기는 계속 */
       if (!bg) LSS('sejul_cloud_' + tool + '_pushed', JSON.stringify(pushed));
-      if (!bg && !upErr) { if ((LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); LSS('sejul_cloud_' + tool + '_pushAt', String(Date.now())); }   /* 보낼 변경 표시 지움 */
+      if (!bg && !upErr) { if ((LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); LSS('sejul_cloud_' + tool + '_pushAt', String(Date.now())); }
+      else if (bg && d0 && !ro) { try { const nd = (files || []).every(f => pushed[f.name] === hash(JSON.stringify(f.core))); if (nd && (LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); } catch (e) { } }   /* v96.4: 숨은 창 — 실제로 보낼 것이 없으면 '보낼 변경' 표시를 지움 */   /* 보낼 변경 표시 지움 */
       /* v94.14: 서버에 sj_list2가 있으면 지난번 이후 바뀐 파일만 목록으로 받음 (없으면 전체 목록) */
       const curK = 'sejul_cloud_' + tool + '_lcur', cur0 = !force && !bg ? LS(curK) : '', fast = C.noFast !== true; let list, maxUp = '', partial = false;
       if (fast) { try { list = await C.rpc('sj_list2', { p_tool: tool, p_since: cur0 || null }) || []; partial = !!cur0; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }

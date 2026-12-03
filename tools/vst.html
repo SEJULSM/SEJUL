@@ -1429,7 +1429,7 @@ function myTodo() { const out = [], t0 = ymd(), mp = myPart(), ms = myShip(), md
     if (!SHIP() && ['TST', 'ALL'].includes(teamCode())) { const cm = ymd().slice(0, 7), miss = VES().filter(v => !isForeign(v) && !Object.values(XS).some(x => live(x) && x.h.ship === v && (x.h.date || '').startsWith(cm)));
       if (miss.length && +ymd().slice(8) >= 20) out.push(['🗓', `이달 공무 특별점검 미작성 ${miss.length}척`, miss.join(' · '), 'sp']); } }
   return out; }
-function todoHTML() { const fx = isOffice() && CAN('admin') ? `<a class="btn s" href="#/fix" style="margin:0 0 10px">🛟 지적 완료 복구 (서버 사본에서)</a>` : ''; return fx + todoHTML0(); }
+function todoHTML() { return todoHTML0(); }   /* v96.4: 지적 완료 복구는 목록 맨 아래 작은 링크로 (관리자) */
 function todoHTML0() { const L = myTodo(); if (!L.length) return '';
   return `<div class="card todo"><div class="row" style="gap:8px;margin-bottom:2px"><h3 style="margin:0">📌 내 할 일</h3><span class="chip warn">${L.length}</span></div>
     ${L.slice(0, S.todoAll ? 99 : 6).map(([ic, t, sub, go2, cls]) => `<div class="tl" data-todo="${esc(go2)}"><span style="font-size:18px">${ic}</span><b style="${cls === 'err' ? 'color:var(--err)' : ''}">${esc(t)}${sub ? `<br><small>${esc(sub)}</small>` : ''}</b><span style="color:var(--mut);font-size:20px">›</span></div>`).join('')}
@@ -1492,6 +1492,7 @@ function viewList() { if (S.home === 'dp' && !SHIP()) return viewListDp(); if (c
   $('#mPrev').onclick = () => { S.mon = mAdd(mon, -1); S.showDone = 0; render(); }; $('#mNext').onclick = () => { S.mon = mAdd(mon, 1); S.showDone = 0; render(); };
   const mn = $('#mNow'); if (mn) mn.onclick = () => { S.mon = ''; render(); };
   const f = $('#fship'); if (f) f.onchange = () => { S.fship = f.value; render(); };
+  try { if (isOffice() && CAN('admin') && !$('#fixL')) { const mn = $('#app main') || $('#app'); if (mn) mn.insertAdjacentHTML('beforeend', `<p id="fixL" style="text-align:center;margin:24px 0 8px;font-size:12.5px"><a href="#/fix" style="color:var(--mut)">🛟 지적 완료 복구 (서버 사본에서 · 관리자)</a></p>`); } } catch (e) { }
   try { const id0 = document.querySelector('header.hd .sjt-id'); if (id0 && isOffice() && !ms && UI && UI.vesSel) id0.insertAdjacentHTML('afterend', `<span class="vslot">${UI.vesSel(S.fship || '', 'data-vstship', VES())}</span>`); } catch (e) { }   /* v96.2: 위쪽 선박 칸 (도구 이름 옆) */
   $('#app').onclick = e => { const hm2 = e.target.closest('[data-home]'); if (hm2) return setHome(hm2.dataset.home); if (e.target.closest('[data-dopen],[data-dpr],[data-dcs],[data-dmenu]') && dpListClick(e)) return; const pv0 = e.target.closest('[data-pv]'); if (pv0) { e.stopPropagation(); return go('#/p/' + pv0.dataset.pv); } const cs = e.target.closest('[data-cs]'); if (cs) { e.stopPropagation(); return ceoSign(cs.dataset.cs); } const mn = e.target.closest('[data-menu]'); if (mn) { e.stopPropagation(); return repMenu(R[mn.dataset.menu]); }
     const mg = e.target.closest('[data-mg]'); if (mg) return mergeAsk(dupGroups()[+mg.dataset.mg]);
