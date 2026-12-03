@@ -42,7 +42,7 @@
   const mergeDef = (a, b) => { if (!a) return b; if (!b) return a; const nw = (b.upd || 0) > (a.upd || 0) ? b : a, od = nw === b ? a : b, r = JSON.parse(JSON.stringify(nw)), gone = new Set(uni(a.phx, b.phx));
     if (gone.size) r.phx = [...gone]; ['fph', 'rph', 'dph'].forEach(k => { const L = uni(nw[k], od[k]).filter(x => !gone.has(x)); if (L.length || r[k]) r[k] = L; });
     r.sigs = Object.assign({}, od.sigs || {}, nw.sigs || {}); const seen = {}; const ev = [...(((od.fl || {}).ev) || []), ...(((nw.fl || {}).ev) || [])].filter(x => { const k = x.k + '|' + x.at; if (seen[k]) return false; seen[k] = 1; return true; }).sort((x, y) => x.at - y.at).slice(-20);
-    if (ev.length) r.fl = Object.assign({}, r.fl || {}, { ev }); if (a.del || b.del) r.del = r.del || a.del || b.del; const ct = Math.min(a.ct || Infinity, b.ct || Infinity); if (isFinite(ct)) r.ct = ct; if (a._rx || b._rx) r._rx = 1; return r; };
+    if (ev.length) r.fl = Object.assign({}, r.fl || {}, { ev }); { const dl = Math.max(+a.del || 0, +b.del || 0), rv = Math.max(+a.rev || 0, +b.rev || 0); if (dl && dl > rv) r.del = dl; else r.del = 0; if (rv) r.rev = rv; }   /* v97.16: 되살림(rev)이 삭제보다 나중이면 살림 */ const ct = Math.min(a.ct || Infinity, b.ct || Infinity); if (isFinite(ct)) r.ct = ct; if (a._rx || b._rx) r._rx = 1; return r; };
   /* 번호가 겹치면 (선박·사무실이 따로 등록) 먼저 만든 쪽은 그대로, 나중 것에 새 번호 — 모든 기기가 같은 답 */
   const renum = async () => { const by = {}; Object.values(D).filter(live).forEach(d => { if (d.no) (by[d.ship + '|' + d.no] = by[d.ship + '|' + d.no] || []).push(d); }); let n = 0;
     for (const L of Object.values(by)) { if (L.length < 2) continue; L.sort((a, b) => (a.ct || 0) - (b.ct || 0) || String(a.id).localeCompare(String(b.id))); for (const d of L.slice(1)) { const o = d.no; d.no = nextNo(d.ship); (d.renum = d.renum || []).push([o, d.no, td()]); await IDB.put('d', d); n++; } }
@@ -302,7 +302,8 @@
   /* ---- 외항선 방선 '설비 결함 Defect' 지적 → 결함 자동 등록 (id = VD_보고서_지적 → 여러 사무실 기기가 만들어도 하나) ---- */
   const vdef = async () => { if (!OFF() || readonly()) return 0; let V = null; try { V = JSON.parse(localStorage.getItem('sejul_vdef') || 'null'); } catch (e) { } let ch = 0;
     for (const x of ((V && V.rows) || [])) { const d0 = D[x.key];
-      if (x.del) { if (d0 && live(d0) && d0.st !== 'closed' && dTurn(d0) <= 1) { d0.del = Date.now(); await DEF.put(d0, true); ch++; } continue; }
+      if (x.del) { if (d0 && live(d0)) { d0.del = Date.now(); d0.vauto = 1; d0.dno = d0.no || ''; await DEF.put(d0, true); ch++; } continue; }   /* v97.16: 방선 보고서에서 지적을 지우거나 구분을 바꾸면 진행 단계와 상관없이 함께 지움 */
+      if (d0 && d0.del && d0.vauto) { d0.del = 0; d0.vauto = 0; d0.rev = Date.now(); await DEF.put(d0, true); ch++; continue; }   /* 다시 '결함'으로 바꾸면 되살림 */
       if (d0) { if (d0.vdone !== (x.done || '') || d0.vver !== (x.ver || '')) { d0.vdone = x.done || ''; d0.vver = x.ver || ''; await IDB.put('d', d0); } continue; }
       const t1 = String(x.title || String(x.desc || '').split('\n')[0] || '').trim().slice(0, 80) || T('방선 지적 결함', 'Visit finding defect');
       const d = DEF.make(x.ship, { eq: '', title: t1, desc: x.desc || t1, found: x.date || td(), by: x.by || T('감독', 'Superintendent'), src: 'office', srcO: T('감독 방선 (외항선)', 'Superintendent visit (foreign)') });
