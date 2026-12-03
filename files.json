@@ -1,12 +1,12 @@
 {
- "v": "2026.12.03.1650",
+ "v": "2026.12.03.1705",
  "files": {
   "./cloud.js": "a24b8bea1f77",
-  "./common.js": "c2620be065f5",
+  "./common.js": "7eb73e76defe",
   "./fonts/OFL.txt": "f38d14d76f99",
   "./fonts/Pretendard-Bold.subset.woff2": "2d1cd41df640",
   "./fonts/Pretendard-Regular.subset.woff2": "5f473645511d",
-  "./index.html": "a5b14e4f1859",
+  "./index.html": "34c78f53a4f6",
   "./lib/pdf.min.js": "4463aee3549b",
   "./lib/pdf.worker.min.js": "c3d04ea27491",
   "./lib/xlsx.full.min.js": "7f749f81a45a",
