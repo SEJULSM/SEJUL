@@ -689,6 +689,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHIP(), live0 = ncL
       await saveN(y); const sv = $('#ncsv'); if (sv) sv.textContent = '✓ 저장됨 ' + new Date().toTimeString().slice(0, 5); paintSync(); }, 700); };
   const pm = $('#pm'); pm.addEventListener('input', put); pm.addEventListener('change', put);
   pm.addEventListener('click', ev => { const b = ev.target.closest('[data-ncseg] button'); if (!b || b.disabled) return; b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); put(); });
+  try { if (sessionStorage.getItem('sejul_ncdel') === x.id) { sessionStorage.removeItem('sejul_ncdel'); setTimeout(() => { const b = $('#ncdel'); if (b) b.click(); }, 150); } } catch (e) { }
   const d = $('#ncdel'); if (d) d.onclick = () => ask(`${x.no || ''} 부적합을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, async () => { x.del = { v: true, u: now(), why: '삭제' }; x.dno = x.no || ''; await saveN(x); toast('부적합을 삭제했습니다'); ncGone(); }, '삭제', true);
   paintSync(); }
 function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000); return go('#/'); }   /* v96.2: 본선도 NC 등록 (자기 선박) */

@@ -197,7 +197,7 @@
         <div class="dft">${[1, 2, 3, 4].map(k => `<span class="${tn === k ? 'on' : tn > k ? 'ok' : ''}">${TL[k][0]}</span>`).join('')}</div>
         ${card(1, c1, tn === 1)}${card(2, c2, tn === 2)}${card(3, c3, tn === 3)}${card(4, c4, tn >= 4)}
         <p class="muted" style="font-size:12.5px">${T('결함 관리대장 · 절차서 GEN-P-01 2.8 · 7단계 보고서는 [보고서 보기·출력]', 'Defect register · procedure 2.8')}</p>
-        ${(off || (shp && tn <= 1)) && !ceo() && d.st !== 'closed' && !d.vref ? `<button type="button" class="btn" id="dfDel" style="width:100%;margin-bottom:8px;color:#C0392B;border-color:#F2C4C4">🗑 ${T('이 결함 삭제', 'Delete this defect')}</button>` : ''}
+        ${canDel(d) ? `<button type="button" class="btn" id="dfDel" style="width:100%;margin-bottom:8px;color:#C0392B;border-color:#F2C4C4">🗑 ${T('이 결함 삭제', 'Delete this defect')}</button>` : ''}
         <button type="button" class="btn" id="dfX" style="width:100%">${T('닫기', 'Close')}</button></div>`);
       const q = id2 => o.querySelector('#' + id2), val = id2 => (q(id2) || {}).value ? q(id2).value.trim() : '', sv = k => { const b = o.querySelector(`[data-seg="${k}"] button.on`); return b ? b.dataset.v : ''; };
       const deps = () => o.querySelectorAll('[data-dep]').forEach(x => { const k = x.dataset.dep; x.hidden = !(sv(k) === 'yes' || sv(k) === 'req' || sv(k) === 'ok'); }); deps(); bindAuto(o);
@@ -210,8 +210,7 @@
       const keep = () => { /* 쓰던 글은 서명 뒤 다시 그릴 때 잃지 않게 */ const D0 = {}; o.querySelectorAll('textarea[id],input[id]').forEach(x => D0['#' + x.id] = x.value); o.querySelectorAll('[data-seg]').forEach(x => { const b = x.querySelector('button.on'); if (b) D0['@' + x.dataset.seg] = b.dataset.v; }); (window.__dfDr = window.__dfDr || {})[id] = D0; };
       { const D0 = (window.__dfDr || {})[id]; if (D0) { Object.entries(D0).forEach(([k, v]) => { if (k[0] === '#') { const x = o.querySelector(k); if (x && !x.disabled) x.value = v; } else { const g2 = o.querySelector(`[data-seg="${k.slice(1)}"]`); if (g2) g2.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); } }); deps(); } }
       const done = msg => { try { delete (window.__dfDr || {})[id]; } catch (e2) { } d.upd = Date.now(); persist(); toast(msg); try { render(); } catch (e2) { } window.sjDefFlow(id); };
-      if (q('dfDel')) q('dfDel').onclick = () => { if (!confirm(T(`${d.ship} ${d.no || ''} 결함을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, 'Delete this defect?'))) return;
-        d.del = Date.now(); d.dno = d.no || ''; ev(d, 'del', T('삭제', 'Deleted')); d.upd = Date.now(); persist(); toast(T('결함을 삭제했습니다', 'Deleted')); try { render(); } catch (e2) { } o.remove(); DEF.closed(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e2) { } } };
+      if (q('dfDel')) q('dfDel').onclick = async () => { if (!(await DEF.del(d.id))) return; o.remove(); DEF.closed(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e2) { } } };
       q('dfX').onclick = () => { o.remove(); DEF.closed(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e2) { } } };
       if (q('go1')) q('go1').onclick = () => { const t = val('f1t'); if (!t) return toast(T('결함 상세를 적어 주세요', 'Enter details')); if (!sv('method')) return toast(T('수리 방법을 고르세요', 'Choose repair method')); const G = d.sigs || {}; if (!G.ce1 || !G.master1) return toast(T('기관장·선장 서명이 필요합니다', 'C/E and Master signatures required'));
         const now0 = typeof nowStr === 'function' ? nowStr() : new Date().toISOString(), td0 = td();
@@ -262,7 +261,16 @@
 
   /* ---- 결함 자료 API ---- */
   const dStep = d => { for (let i = 0; i < 7; i++) if (!(d.steps || [])[i]) return i; return 7; };
+  /* v97.14: 앱 모양 확인 창 (방선 보고서와 같은 모양) */
+  const askBox = (msg, okTxt) => new Promise(res => { if (!document.getElementById('sjaskCss')) { const st = document.createElement('style'); st.id = 'sjaskCss'; st.textContent = '.sjask{position:fixed;inset:0;z-index:2000;background:rgba(10,18,38,.45);display:flex;align-items:center;justify-content:center;padding:16px}.sjask-c{background:#fff;border-radius:16px;max-width:620px;width:100%;padding:18px 18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}.sjask-h{display:flex;align-items:center;font-weight:800;font-size:18px;margin-bottom:12px}.sjask-h button{margin-left:auto;border:0;background:none;font-size:22px;cursor:pointer;color:#5B6578}.sjask p{white-space:pre-wrap;margin:0 0 16px;font-size:15px;line-height:1.55}.sjask-b{display:flex;gap:8px}.sjask-b button{flex:1;height:42px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:#fff;border:1px solid #C9D1DD}.sjask-b .r{color:#C0392B;border-color:#F2C4C4}'; document.head.appendChild(st); }
+    const o = document.createElement('div'); o.className = 'sjask'; o.innerHTML = `<div class="sjask-c"><div class="sjask-h">${T('확인', 'Confirm')}<button type="button" data-n aria-label="닫기">✕</button></div><p>${esc(msg)}</p><div class="sjask-b"><button type="button" data-n>${T('취소', 'Cancel')}</button><button type="button" class="r" data-y>${esc(okTxt || T('삭제', 'Delete'))}</button></div></div>`;
+    const end = v => { o.remove(); res(v); }; o.onclick = e => { if (e.target === o || e.target.closest('[data-n]')) end(false); else if (e.target.closest('[data-y]')) end(true); }; document.body.appendChild(o); });
+  const canDel = d => { if (!d || d.del || d.st === 'closed' || d.vref || d.hid) return false; try { if (U.perm && U.perm() === 'ceo') return false; } catch (e) { } return OFF() || dTurn(d) <= 1; };
   const DEF = window.SJDEF = {
+    canDel: id => canDel(D[id]),
+    async del(id) { const d = D[id]; if (!canDel(d)) { toast(T('이 결함은 지울 수 없습니다 (종결·방선 지적·회사 확인 뒤)', 'Cannot delete')); return false; }
+      if (!(await askBox(T(`${d.ship} ${d.no || ''} 결함을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, 'Delete this defect?')))) return false;
+      d.del = Date.now(); d.dno = d.no || ''; await DEF.put(d); toast(T('결함을 삭제했습니다', 'Deleted')); try { render(); } catch (e) { } return true; },
     ready: () => READY, get: id => D[id] || null, list: () => Object.values(D).filter(live), dev: DEV,
     make(ship, o) { const e = EQL(ship).find(x => x.id === o.eq) || {}, at = nowStr(), t = Date.now();
       return { id: 'DF' + t.toString(36) + Math.random().toString(36).slice(2, 6), v: 2, ship, no: nextNo(ship), eq: o.eq || '', eqN: e.name ? ((e.sfi ? e.sfi + ' ' : '') + e.name) : '', code: '', hid: '', title: o.title, desc: o.desc || '', found: o.found, by: o.by || '', sev: o.sev || 'B', cri: !!e.cri, st: 'open', reg: 1, ct: t, upd: t, cdev: DEV,
