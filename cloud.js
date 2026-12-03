@@ -58,12 +58,12 @@
       if (!bg && !upErr) { if ((LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); LSS('sejul_cloud_' + tool + '_pushAt', String(Date.now())); }
       else if (bg && d0 && !ro) { try { const nd = (files || []).every(f => pushed[f.name] === hash(JSON.stringify(f.core))); if (nd && (LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); } catch (e) { } }   /* v96.4: 숨은 창 — 실제로 보낼 것이 없으면 '보낼 변경' 표시를 지움 */   /* 보낼 변경 표시 지움 */
       /* v94.14: 서버에 sj_list2가 있으면 지난번 이후 바뀐 파일만 목록으로 받음 (없으면 전체 목록) */
-      const curK = 'sejul_cloud_' + tool + '_lcur', cur0 = !force && !bg ? LS(curK) : '', fast = C.noFast !== true; let list, maxUp = '', partial = false;
+      const curK = 'sejul_cloud_' + tool + '_lcur', cur0 = !force ? LS(curK) : '', fast = C.noFast !== true;   /* v97.10: 숨은 창(bg)도 지난번 이후 바뀐 것만 */ let list, maxUp = '', partial = false;
       if (fast) { try { list = await C.rpc('sj_list2', { p_tool: tool, p_since: cur0 || null }) || []; partial = !!cur0; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
       if (!list) list = await C.rpc('sj_list', { p_tool: tool }) || [];
       list.forEach(r => { if (r.up_at && r.up_at > maxUp) maxUp = r.up_at; }); let fail = 0;
       /* v94.13: 받을 파일을 동시에 6개씩 내려받고, 합치기(apply)는 차례대로 — 같은 보고서를 두 파일이 동시에 고치지 않게 */
-      const dnQ = list.filter(r => !(r.mine || mine.has(r.name))).map(r => [r, new Date(r.saved_at).toISOString()]).filter(([r, at]) => force || bg || !(seen[r.name] && seen[r.name] >= at)).sort((a, b) => (/P_/.test(a[0].name) ? 1 : 0) - (/P_/.test(b[0].name) ? 1 : 0));
+      const dnQ = list.filter(r => !(r.mine || mine.has(r.name))).map(r => [r, new Date(r.saved_at).toISOString()]).filter(([r, at]) => !(bg && /^[A-Z]+P_/.test(r.name)) && !(A.lazy && A.lazy.test(r.name)))   /* v97.11: 사진처럼 큰 파일(A.lazy)은 동기화 때 받지 않고, 볼 때 그 기기에서만 받음 */.filter(([r, at]) => force || !(seen[r.name] && seen[r.name] >= at)).sort((a, b) => (/P_/.test(a[0].name) ? 1 : 0) - (/P_/.test(b[0].name) ? 1 : 0));
       let chain = Promise.resolve();
       const applyOne = (r, at, b64) => { const step = chain.then(async () => { try { const o = JSON.parse(await C.ungz(b64)); n += (await A.apply(o, r)) || 0; seen[r.name] = at; C.state.down++; } catch (e) { fail++; console.warn('cloud apply', r.name, e); } }); chain = step; return step; };   /* 받기 실패한 파일은 다음 동기화 때 다시 */
       /* v94.14: 서버에 sj_get_many가 있으면 여러 파일을 한 번에 (최대 25개 · 약 2MB씩) */
@@ -72,7 +72,10 @@
             for (const [r, at] of g) { if (B[r.name]) await applyOne(r, at, B[r.name]); else fail++; } }); }
         catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) { C.noMany = true; groups.length = 0; } else { upErr = upErr || e; fail++; } } }
       if (C.noMany === true) await pool(dnQ.filter(([r, at]) => !(seen[r.name] && seen[r.name] >= at)), 6, async ([r, at]) => { const b64 = await C.rpc('sj_get', { p_tool: tool, p_name: r.name }); if (!b64) return; await applyOne(r, at, b64); }).catch(e => { upErr = upErr || e; fail++; });
-      await chain; C.state.files = list.length; C.state.dur = Date.now() - C.state.t0;
+      await chain;
+      /* v97.10: 받은 내용을 합쳐서 바뀐 기록을 다시 서버로 올리지 않음 (기기마다 같은 보고서를 되올리던 '메아리' → 데이터 사용량 폭증 원인) */
+      if (!bg && !ro && n && !fail && !upErr && (LS('sejul_cloud_' + tool + '_dirty') || '') === '') { try { (A.files(m) || []).forEach(f => { pushed[f.name] = hash(JSON.stringify(f.core)); }); LSS('sejul_cloud_' + tool + '_pushed', JSON.stringify(pushed)); } catch (e) { } }
+      C.state.files = list.length; C.state.dur = Date.now() - C.state.t0;
       if (!bg && !force && maxUp && !fail && !upErr) { const t = new Date(new Date(maxUp).getTime() - 120e3).toISOString(); if (!cur0 || t > cur0) LSS(curK, t); }   /* 다음에는 이 시각(2분 겹침) 뒤에 올라온 것만 — 받기 실패가 있으면 그대로 둠 */
       if (!bg) LSS('sejul_cloud_' + tool + '_seen', JSON.stringify(seen));
       if (n) { if (bg) { try { render(); } catch (e) { } } else await A.after(n); }
@@ -125,7 +128,7 @@
   /* 도구 연결: 시작 5초 후 · 2분마다 · 저장 15초 후 · 창으로 돌아올 때 · 인터넷 연결될 때 */
   C.start = function (A) { if (!C.url || /__CLOUD/.test(C.url)) return; C.A = A; let t;
     let due = 0; const kick = (d) => { const at = Date.now() + d; if (due && due > Date.now() && due <= at) return; clearTimeout(t); due = at; t = setTimeout(() => { due = 0; C.sync(A); }, d); };   /* 이미 더 빨리 잡힌 동기화가 있으면 미루지 않음 (계속 고쳐도 첫 저장 뒤 바로 올림) */
-    kick(A.tool === 'vst' ? 800 : 5000); setInterval(() => C.sync(A), 2 * 60e3); addEventListener('online', () => kick(3000)); addEventListener('focus', () => kick(2000));
+    kick(A.tool === 'vst' ? 800 : 5000); setInterval(() => { if (document.visibilityState === 'visible' || LS('sejul_cloud_' + A.tool + '_dirty')) C.sync(A); }, 2 * 60e3);   /* v97.10: 화면을 안 볼 때는 쉼 */ addEventListener('online', () => kick(3000)); addEventListener('focus', () => kick(2000));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(800); else if (LS('sejul_cloud_' + A.tool + '_dirty')) C.sync(A); });   /* 다른 앱으로 넘어갈 때 안 올린 변경이 있으면 바로 올림 */   /* 앱을 다시 볼 때 바로 받기 */
     C.kick = kick; C.onSave = (d) => { try { if (!LS('sejul_cloud_' + A.tool + '_dirty')) LSS('sejul_cloud_' + A.tool + '_dirty', String(Date.now())); } catch (e) { } C.badge(); kick(d || 15000); }; };
   /* 서버로 아직 안 보낸 변경이 있는지 (도구별 표시 시각) */
@@ -219,7 +222,10 @@
   /* 앱 홈·다른 도구: 서버 목록에서 바뀐 방선 보고서만 받아 확인 (사무실 승인 기기만) */
   C.vstPoll = async function () { if (window.SJ_VST || C.vstBusy || !navigator.onLine) return; const m = C.me(); if (!m || m.status !== 'approved' || !['office', 'ship'].includes(m.role)) return; const shipV = m.role === 'ship' ? (SJAPP.get('vessel') || m.ship || '') : ''; if (m.role === 'ship' && !shipV) return;
     if (!LS('sejul_vst_dig2')) { try { localStorage.removeItem('sejul_vst_hubseen'); } catch (e) { } LSS('sejul_vst_dig2', '1'); }   /* 요약에 연장 승인 정보 추가 → 한 번 다시 읽음 (알림 없이) */
-    C.vstBusy = true; try { const list = await C.rpc('sj_list', { p_tool: 'vst' }) || [], first = LS('sejul_vst_hubseen') == null, seen = J('sejul_vst_hubseen', {}), R = J('sejul_vst_hubrep', {});
+    C.vstBusy = true; try { const hcK = 'sejul_vst_hubcur', hc0 = LS('sejul_vst_hubseen') == null ? '' : (LS(hcK) || ''); let list = null;   /* v97.10: 지난번 이후 바뀐 파일 목록만 (2분마다 전체 목록 1,000줄 받던 것) */
+      if (C.noFast !== true) { try { list = await C.rpc('sj_list2', { p_tool: 'vst', p_since: hc0 || null }) || []; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
+      if (!list) list = await C.rpc('sj_list', { p_tool: 'vst' }) || []; C.vstMax = list.reduce((a, r) => r.up_at && r.up_at > a ? r.up_at : a, '');
+      const first = LS('sejul_vst_hubseen') == null, seen = J('sejul_vst_hubseen', {}), R = J('sejul_vst_hubrep', {});
       const RX = J('sejul_vsx_hubrep', {});
       const RD = J('sejul_vsd_hubrep', {});
       for (const r of list) { if (/^VSD_/.test(r.name)) { const at = new Date(r.saved_at).toISOString(); if (seen[r.name] && seen[r.name] >= at) continue;
@@ -233,9 +239,9 @@
         seen[r.name] = at; }
       /* 오래된 보고서 정리 (200일) */
       const cut = Date.now() - 200 * 864e5; Object.keys(R).forEach(k => { if ((R[k].lu || 0) < cut) delete R[k]; }); Object.keys(RX).forEach(k => { if ((RX[k].lu || 0) < cut) delete RX[k]; }); try { LSS('sejul_vsx_hubrep', JSON.stringify(RX)); } catch (e) { }
-      LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', JSON.stringify(R)); } catch (e) { } } catch (e) { console.warn('vst poll', e); }
+      LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', JSON.stringify(R)); } catch (e) { } if (C.vstMax) { const t = new Date(new Date(C.vstMax).getTime() - 120e3).toISOString(); if (t > (LS('sejul_vst_hubcur') || '')) LSS('sejul_vst_hubcur', t); } } catch (e) { console.warn('vst poll', e); }
     C.vstBusy = false; };
-  const tick = () => { if (window.SJ_VST || window.top !== window || (window.SJAPP && SJAPP.bg) || /[?&]bg\b/.test(location.search)) return; C.vstPoll().catch(() => { }); };
+  const tick = () => { if (document.visibilityState === 'hidden' || window.SJ_VST || window.top !== window || (window.SJAPP && SJAPP.bg) || /[?&]bg\b/.test(location.search)) return; C.vstPoll().catch(() => { }); };
   if (document.readyState === 'complete') setTimeout(tick, 6000); else addEventListener('load', () => setTimeout(tick, 6000));
   setInterval(tick, 2 * 60e3); addEventListener('focus', () => setTimeout(tick, 1500));
 })();

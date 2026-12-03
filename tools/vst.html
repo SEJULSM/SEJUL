@@ -437,7 +437,19 @@ const PH = new Map();          /* 사진 자료 (메모리, 필요할 때 불러
 let PHK = new Set();           /* 이 기기에 있는 사진 id */
 const PEND = { get: () => { try { return new Set(JSON.parse(LS.get('sejul_vst_pend') || '[]')); } catch (e) { return new Set(); } }, set: s => LS.set('sejul_vst_pend', JSON.stringify([...s])) };
 
-async function photo(id) { if (PH.has(id)) return PH.get(id); const o = await IDB.get('p', id); if (o) { PH.set(id, o.data); return o.data; } return null; }
+async function photo(id) { if (PH.has(id)) return PH.get(id); const o = await IDB.get('p', id); if (o) { PH.set(id, o.data); return o.data; } await phPre([id]); return PH.get(id) || null; }
+/* v97.11: 사진은 동기화 때 모두 받지 않고, 보고서·출력에서 볼 때 서버에서 받아 이 기기에 보관 (한 번 받으면 오프라인에서도 보임) */
+const PHQ = new Map();
+async function phPre(ids) { const C = window.SJCLOUD; ids = [...new Set(ids || [])].filter(id => id && !PH.has(id)); if (!ids.length) return;
+  const miss = []; for (const id of ids) { const o = await IDB.get('p', id); if (o) PH.set(id, o.data); else miss.push(id); }
+  if (!miss.length || !C || !C.rpc || !navigator.onLine) return; const m = C.me && C.me(); if (!m || m.status !== 'approved') return;
+  const todo = miss.filter(id => !PHQ.has(id)), wait = miss.filter(id => PHQ.has(id)).map(id => PHQ.get(id));
+  for (let i = 0; i < todo.length; i += 8) { const g = todo.slice(i, i + 8), job = (async () => { let rows = null;
+      try { rows = await C.rpc('sj_get_many', { p_tool: 'vst', p_names: g.map(id => `VSTP_${id}.json`) }); } catch (e) { rows = null; }
+      if (!rows) { rows = []; for (const id of g) { try { const b = await C.rpc('sj_get', { p_tool: 'vst', p_name: `VSTP_${id}.json` }); if (b) rows.push({ name: `VSTP_${id}.json`, body: b }); } catch (e) { } } }
+      for (const x of rows || []) { try { const o = JSON.parse(await C.ungz(x.body)); if (o && o.id && o.data && !PH.has(o.id)) await photoPut(o.id, o.data, o.rid, false); } catch (e) { } } })();
+    g.forEach(id => PHQ.set(id, job)); wait.push(job); job.finally(() => g.forEach(id => PHQ.delete(id))); }
+  await Promise.all(wait); }
 async function photoPut(id, data, rid, mine) { PH.set(id, data); PHK.add(id); await IDB.put('p', { id, data, rid, at: now() }); if (mine) { const s = PEND.get(); s.add(id); PEND.set(s); } }
 
 /* ---------- 보고서 구조 ---------- */
@@ -886,8 +898,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>.ncv .nch{margin:0 0 4px;f
 async function shrink(file) { let src, w, h;
   try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; }
   catch (e) { src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); w = src.naturalWidth; h = src.naturalHeight; }
-  const k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.62); }
+  const k = Math.min(1, 1120 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);   /* v97.11: 긴 변 1120px · 품질 0.58 (장당 약 200KB → 120KB) */
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.58); }
 function pickPhotos(camera) { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (camera) i.setAttribute('capture', 'environment'); else i.multiple = true;
   i.style.cssText = 'position:fixed;left:-999px;width:1px;height:1px;opacity:0'; document.body.appendChild(i); window.__sjPick = i;   /* 화면에 붙여 둠 — 카메라 앱에 다녀오는 동안 사라지지 않게 */
   const done = out => { try { i.remove(); } catch (e) { } if (window.__sjPick === i) window.__sjPick = null; res(out); };
@@ -1375,7 +1387,7 @@ async function pairAnnex(title, rows, o) { o = Object.assign({ W: 90, hMax: 54, 
       <tr class="hd2"><td>조치 전 <span class="e">Before</span></td><td>조치 후 <span class="e">After</span></td></tr><tr><td class="xq" style="height:${h.toFixed(1)}mm">${l}</td><td class="xq" style="height:${h.toFixed(1)}mm">${rt}</td></tr></table>` }; });
   const pages = []; let cur = [], used = 0; bl.forEach(x => { if (cur.length && used + x.h > o.budget) { pages.push(cur); cur = []; used = 0; } cur.push(x.t); used += x.h; }); if (cur.length) pages.push(cur);
   return pages.map((c, i, A) => `<div class="sh">${title}${A.length > 1 ? ` (${i + 1}/${A.length})` : ''}</div>${c.join('')}`); }
-async function docD(x) { const ph = {}; for (const id of photoIds(x)) ph[id] = await photo(id);
+async function docD(x) { const ph = {}; await phPre([...photoIds(x)]); for (const id of photoIds(x)) ph[id] = await photo(id);
   const F = findings(x), h = x.h, pg = inner => `<section class="pg">${inner}<div class="pf"><span>${FORMD.code}</span><span>${FORM.co}</span></div></section>`;
   const sgImg = s => sig(s) ? `<img src="${s.img}" alt="">` : '', er = (x.ext || {}).r || {}, O = x.own || {};
   const head = `<h1>안전관리책임자 방선보고서</h1><div class="sub">VISIT REPORT BY THE DESIGNATED PERSON</div>
@@ -1688,7 +1700,7 @@ function itemCard(r, it, locked) { const P = r.parts[it.part], x = P.items[it.no
 
 const GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 const thumb = (id, del) => `<span class="tw"><img data-ph="${id}" alt="사진" src="${GIF}">${del ? `<button class="dx" data-dx="${id}" aria-label="사진 삭제" title="사진 삭제">✕</button>` : ''}</span>`;
-async function fillThumbs(root) { for (const im of $$('img[data-ph]', root)) { const s = await photo(im.dataset.ph); if (s) im.src = s; else im.style.background = '#EEF1F5'; } }
+async function fillThumbs(root) { const L0 = $$('img[data-ph]', root); for (const im of L0) { const o = PH.get(im.dataset.ph); if (o) im.src = o; } try { await phPre(L0.map(im => im.dataset.ph)); } catch (e) { } for (const im of L0) { const s = await photo(im.dataset.ph); if (s) im.src = s; else im.style.background = '#EEF1F5'; } }
 
 /* 외항선: 구역 순회 확인 (팀별 담당 구역) · 총평 */
 function areaBlock(r, k, locked) { const A = areasOf(r, k), P = r.parts[k], AR = P.ar || {}; if (!A.length) return '';
@@ -1878,7 +1890,7 @@ function spView(r) { const m = $('#pm'), SP = r.sp, L0 = spItems(r), locked = sp
   $('#spPrint').onclick = () => go('#/x/' + r.id); const sc = $('#spCancel', m); if (sc) sc.onclick = () => cancelX(r); }
 
 /* 출력: 공무팀 특별 점검 사항 (서식 그대로 · 쪽당 3칸) */
-async function docX(r) { const X = spItems(r), ph = {}; for (const x of X) for (const id of [...(x.ph || []), ...(x.cph || [])]) ph[id] = await photo(id);
+async function docX(r) { const X = spItems(r), ph = {}; await phPre(X.flatMap(x => [...(x.ph || []), ...(x.cph || [])])); for (const x of X) for (const id of [...(x.ph || []), ...(x.cph || [])]) ph[id] = await photo(id);
   const sgImg = s => sig(s) ? `<img src="${s.img}" alt="">` : '';
   const AR = {}; for (const id in ph) AR[id] = await arOf(ph[id]);
   /* 칸 안 사진 배치: 장 수 제한 없이, 가로·세로 비율대로 한 줄씩 높이를 맞춰 칸 폭을 채움 → [html, 높이 mm] */
@@ -2017,7 +2029,7 @@ function confView(r) { const m = $('#pm'), E = r.ext || {}, er = E.r || {};
   const db = $('#delB'); if (db) db.onclick = () => delRep(r); const cn = $('#cnB'); if (cn) cn.onclick = () => cancelRep(r); }
 
 /* ---------- 내보내기 / 가져오기 ---------- */
-async function exportRep(r) { const ph = {}; for (const id of photoIds(r)) { const d = await photo(id); if (d) ph[id] = d; }
+async function exportRep(r) { const ph = {}; await phPre([...photoIds(r)]); for (const id of photoIds(r)) { const d = await photo(id); if (d) ph[id] = d; }
   const name = `방선보고서_${(r.h.ship || '').replace(/\s+/g, '_')}_${r.h.date}.sjvst.json`;
   await saveFile(new Blob([JSON.stringify({ kind: 'SEJUL-VST-FILE', v: 1, rep: r, ph })], { type: 'application/json' }), name, '방선 보고서 파일', { 'application/json': ['.json'] }); }
 function importFile() { if (RO()) return toast(SHIPMSG, 3000); const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
@@ -2030,7 +2042,7 @@ async function applyRep(o, ph) { let ch = 0; if (ph) for (const [id, d] of Objec
 /* ---------- 출력 (서식 그대로) ---------- */
 const box = on => on ? '☑' : '□';
 /* 외항선 출력: SBM-07P-09F/R-3 (영문 Arial · 한글 맑은 고딕) */
-async function docF(r) { const ph = {}; for (const id of photoIds(r)) ph[id] = await photo(id);
+async function docF(r) { const ph = {}; await phPre([...photoIds(r)]); for (const id of photoIds(r)) ph[id] = await photo(id);
   const F = findings(r), H = r.h, cd = H.cond || {}, pg = inner => `<section class="pg">${inner}<div class="pf"><span style="flex-basis:100%;border-top:1px solid #000;padding-top:1mm">${FORMF.code} · ${FORMF.foot}</span><span>ISM CODE</span><span>${FORMF.co}</span></div></section>`;
   const sgImg = s => sig(s) ? `<img src="${s.img}" alt="">` : '', vd = k => { const v = pv(r, k); return v ? `${dot(v.date)}${v.port ? ' / ' + esc(v.port) : ''}` : ''; };
   const TL = { S: ['Marine (SQOT 안품)', 'Marine'], T: ['Technical (TST 공무)', 'Technical'] };
@@ -2090,7 +2102,7 @@ async function docF(r) { const ph = {}; for (const id of photoIds(r)) ph[id] = a
     if (a.length || b.length) g2.push({ cap: `지적 No.${i + 1} 제목: ${f.title || (f.desc || '').slice(0, 30)}`, sub: `조치기한 ${f.due ? dot(f.due) : '—'} · 조치완료 ${f.done ? dot(f.done) : '—'}`, a, b }); });
   (await pairAnnex('별지 2 – 지적사항 조치 전·후 사진 <span class="e">Annex 2 – Findings: before / after corrective action</span>', g2)).forEach(c => pages.push(pg(c)));
   return `<div class="doc fx">${pages.join('')}</div>`; }
-async function docHTML(r) { if (isF(r)) return docF(r); const ph = {}; for (const id of photoIds(r)) ph[id] = await photo(id);
+async function docHTML(r) { if (isF(r)) return docF(r); const ph = {}; await phPre([...photoIds(r)]); for (const id of photoIds(r)) ph[id] = await photo(id);
   const F = findings(r), pg = inner => `<section class="pg">${inner}<div class="pf"><span>${FORM.code}</span><span>${FORM.co}</span></div></section>`;
   const sgImg = s => sig(s) ? `<img src="${s.img}" alt="">` : '';
   const head = `<h1>감독 방선 보고서</h1><div class="sub">Supervisor's Visit Report – 내항선 Domestic</div>
@@ -2179,7 +2191,7 @@ function fromShipR(a, b) { if (!a || !b) return null; const o = cp(a); o.fin = o
 function fromShipX(a, b) { if (!a || !b) return null; const o = cp(a); const ce2 = mrg(a.sp.ce, b.sp && b.sp.ce); o.sp.ce = sig(a.sp.sign) || !sig(ce2) ? ce2 : a.sp.ce;
   Object.keys(o.sp.items || {}).forEach(id => { o.sp.items[id] = fixRes(a.sp.items[id], ((b.sp || {}).items || {})[id]); }); return o; }
 window.SJ_VST = {
-  tool: 'vst',
+  tool: 'vst', lazy: /^VSTP_/,
   pc: () => APP.get('pcname') || ME.get().name || 'phone',
   files(m) { const out = [], cut = now() - 200 * 864e5, pushed = (() => { try { return JSON.parse(LS.get('sejul_cloud_vst_pushed') || '{}'); } catch (e) { return {}; } })(), pend = PEND.get();
     for (const r of Object.values(R)) { if ((r.lu || 0) < cut || !r.h.ship) continue; if (m && m.role === 'ship' && r.h.ship !== m.ship) continue;
@@ -2215,7 +2227,7 @@ window.SJ_VST = {
       if (!ch) return 0; o = Object.assign({}, o, { sp: z }); }
     if (o.role === 'ship' && !SHIP()) { if (o.kind === 'SEJUL-VST' && o.rep) o = Object.assign({}, o, { rep: fromShipR(R[o.rep.id], o.rep) }); if (o.kind === 'SEJUL-VSX' && o.sp) o = Object.assign({}, o, { sp: fromShipX(XS[o.sp.id], o.sp) }); if ((o.kind === 'SEJUL-VST' && !o.rep) || (o.kind === 'SEJUL-VSX' && !o.sp)) return 0; }
     if (o.kind === 'SEJUL-VST' && o.rep) { const n = await applyRep(o.rep); if (n && R[o.rep.id]) try { SJCLOUD.vstNote && SJCLOUD.vstNote(R[o.rep.id]); } catch (e) { } return n; } if (o.kind === 'SEJUL-VSX' && o.sp && o.sp.id) { const n = await applyX(o.sp); if (n && XS[o.sp.id]) try { SJCLOUD.spNote && SJCLOUD.spNote(XS[o.sp.id]); } catch (e) { } return n; } if (o.kind === 'SEJUL-VSTP' && o.id && o.data) { if (PHK.has(o.id)) return 0; await photoPut(o.id, o.data, o.rid, false); return 1; } return 0; },
-  async after(n) { if (n) { await autoMerge(); await ncSync(); } if (STATQ || BGM) { vstSumPut(); if (STATQ) statPost(); return; } const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName); if (!$('.mb') && !typing && !['p', 'x', 'y'].includes(route().v)) render(); toast('🔄 다른 감독의 내용을 받았습니다', 2500); paintSync(); }
+  async after(n) { if (n) { await autoMerge(); await ncSync(); } if (n && SHIP() && !STATQ && !BGM) setTimeout(() => { const cut = now() - 60 * 864e5, ids = []; [...Object.values(R), ...Object.values(XS), ...Object.values(DP)].forEach(x => { if (live(x) && (x.lu || 0) > cut) photoIds(x).forEach(i => ids.push(i)); }); phPre(ids).catch(() => { }); }, 4000);   /* v97.11: 선박 기기는 최근 60일 자기 배 보고서 사진을 미리 받아 둠 (바다에서 오프라인으로 볼 수 있게) */ if (STATQ || BGM) { vstSumPut(); if (STATQ) statPost(); return; } const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName); if (!$('.mb') && !typing && !['p', 'x', 'y'].includes(route().v)) render(); toast('🔄 다른 감독의 내용을 받았습니다', 2500); paintSync(); }
 };
 
 /* ---------- 통계·분석 도구(stat.html)용 자료 내보내기 ----------
