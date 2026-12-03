@@ -218,7 +218,7 @@ const q0 = new URLSearchParams(location.search);
 const S = { who: 'all', tab: TABS.includes(q0.get('t')) ? q0.get('t') : (TABS.includes(LS.get('sejul_reg_tab')) ? LS.get('sejul_reg_tab') : 'nc'), st: LS.get('sejul_reg_st') || 'open', per: LS.get('sejul_reg_per') || 'all', kind: 'all', ship: q0.get('ship') || '', q: '' };   /* v96.2: 들어올 때는 전체 선박 */
 function data(k) { const d = J(REG[k].key), d2 = REG[k].key2 ? J(REG[k].key2) : null; let R = [...(d && Array.isArray(d.rows) ? d.rows : []), ...(d2 && Array.isArray(d2.rows) ? d2.rows.map(r => Object.assign({ _p: 1 }, r)) : [])].filter(r => r._p || r.st !== 'x').sort((a, b) => (b.date || '').localeCompare(a.date || ''));   /* v94.5: 취소·삭제된 NC·결함은 관리대장에 안 보임 */ if (!OFF()) { const v = myShip().toUpperCase(); R = R.filter(r => String(r.ship || '').toUpperCase() === v); } return { at: Math.max(d ? d.at || 0 : 0, d2 ? d2.at || 0 : 0), R }; }
 function rows(k) { const D = REG[k], t0 = ymd(), y = t0.slice(0, 4), m12 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return ymd(d); })(), q = S.q.trim().toLowerCase();
-  return data(k).R.filter(r => (!S.ship || r.ship === S.ship) && (S.kind === 'all' || (S.kind === 'f') === isFV(r.ship))
+  return data(k).R.filter(r => !D.cancel(r) && (!S.ship || r.ship === S.ship)   /* v97.14: 삭제(취소)된 NC·결함은 대장에 안 보임 */ && (S.kind === 'all' || (S.kind === 'f') === isFV(r.ship))
     && (S.per === 'all' || (S.per === 'y' ? String(r.date || '').slice(0, 4) === y : (r.date || '') >= m12))
     && (S.st === 'all' || (S.st === 'open' ? D.open(r) : D.closed(r))) && (S.who === 'all' || k === 'moc' || whoOf(r) === S.who)
     && (!q || [r.no, r.ship, r.t, r.eq].some(x => String(x || '').toLowerCase().includes(q)))); }

@@ -36,7 +36,7 @@
   let D = {}, EQC = {}, READY = null;
   const EQL = ship => (EQC[ship] && EQC[ship].list) || [];
   const live = d => d && !d.del;
-  const nextNo = ship => { const y = td().slice(0, 4), re = new RegExp('^D-' + y + '-(\\d+)$'); let mx = 0; Object.values(D).forEach(d => { if (d.ship !== ship || !d.no) return; const m = re.exec(d.no); if (m) mx = Math.max(mx, +m[1]); }); return `D-${y}-${String(mx + 1).padStart(3, '0')}`; };
+  const nextNo = ship => { const y = td().slice(0, 4), re = new RegExp('^D-' + y + '-(\\d+)$'); let mx = 0; Object.values(D).forEach(d => { if (d.ship !== ship || !d.no || d.del) return; const m = re.exec(d.no);   /* v97.14: 지운 결함 번호는 다시 씀 */ if (m) mx = Math.max(mx, +m[1]); }); return `D-${y}-${String(mx + 1).padStart(3, '0')}`; };
   const dirty = () => { try { if (window.SJCLOUD && SJCLOUD.A && SJCLOUD.A.tool === 'def' && SJCLOUD.onSave) SJCLOUD.onSave(3000); else localStorage.setItem('sejul_cloud_def_dirty', String(Date.now())); } catch (e) { } };
   const uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
   const mergeDef = (a, b) => { if (!a) return b; if (!b) return a; const nw = (b.upd || 0) > (a.upd || 0) ? b : a, od = nw === b ? a : b, r = JSON.parse(JSON.stringify(nw)), gone = new Set(uni(a.phx, b.phx));
@@ -197,6 +197,7 @@
         <div class="dft">${[1, 2, 3, 4].map(k => `<span class="${tn === k ? 'on' : tn > k ? 'ok' : ''}">${TL[k][0]}</span>`).join('')}</div>
         ${card(1, c1, tn === 1)}${card(2, c2, tn === 2)}${card(3, c3, tn === 3)}${card(4, c4, tn >= 4)}
         <p class="muted" style="font-size:12.5px">${T('결함 관리대장 · 절차서 GEN-P-01 2.8 · 7단계 보고서는 [보고서 보기·출력]', 'Defect register · procedure 2.8')}</p>
+        ${(off || (shp && tn <= 1)) && !ceo() && d.st !== 'closed' && !d.vref ? `<button type="button" class="btn" id="dfDel" style="width:100%;margin-bottom:8px;color:#C0392B;border-color:#F2C4C4">🗑 ${T('이 결함 삭제', 'Delete this defect')}</button>` : ''}
         <button type="button" class="btn" id="dfX" style="width:100%">${T('닫기', 'Close')}</button></div>`);
       const q = id2 => o.querySelector('#' + id2), val = id2 => (q(id2) || {}).value ? q(id2).value.trim() : '', sv = k => { const b = o.querySelector(`[data-seg="${k}"] button.on`); return b ? b.dataset.v : ''; };
       const deps = () => o.querySelectorAll('[data-dep]').forEach(x => { const k = x.dataset.dep; x.hidden = !(sv(k) === 'yes' || sv(k) === 'req' || sv(k) === 'ok'); }); deps(); bindAuto(o);
@@ -209,6 +210,8 @@
       const keep = () => { /* 쓰던 글은 서명 뒤 다시 그릴 때 잃지 않게 */ const D0 = {}; o.querySelectorAll('textarea[id],input[id]').forEach(x => D0['#' + x.id] = x.value); o.querySelectorAll('[data-seg]').forEach(x => { const b = x.querySelector('button.on'); if (b) D0['@' + x.dataset.seg] = b.dataset.v; }); (window.__dfDr = window.__dfDr || {})[id] = D0; };
       { const D0 = (window.__dfDr || {})[id]; if (D0) { Object.entries(D0).forEach(([k, v]) => { if (k[0] === '#') { const x = o.querySelector(k); if (x && !x.disabled) x.value = v; } else { const g2 = o.querySelector(`[data-seg="${k.slice(1)}"]`); if (g2) g2.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); } }); deps(); } }
       const done = msg => { try { delete (window.__dfDr || {})[id]; } catch (e2) { } d.upd = Date.now(); persist(); toast(msg); try { render(); } catch (e2) { } window.sjDefFlow(id); };
+      if (q('dfDel')) q('dfDel').onclick = () => { if (!confirm(T(`${d.ship} ${d.no || ''} 결함을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, 'Delete this defect?'))) return;
+        d.del = Date.now(); d.dno = d.no || ''; ev(d, 'del', T('삭제', 'Deleted')); d.upd = Date.now(); persist(); toast(T('결함을 삭제했습니다', 'Deleted')); try { render(); } catch (e2) { } o.remove(); DEF.closed(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e2) { } } };
       q('dfX').onclick = () => { o.remove(); DEF.closed(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e2) { } } };
       if (q('go1')) q('go1').onclick = () => { const t = val('f1t'); if (!t) return toast(T('결함 상세를 적어 주세요', 'Enter details')); if (!sv('method')) return toast(T('수리 방법을 고르세요', 'Choose repair method')); const G = d.sigs || {}; if (!G.ce1 || !G.master1) return toast(T('기관장·선장 서명이 필요합니다', 'C/E and Master signatures required'));
         const now0 = typeof nowStr === 'function' ? nowStr() : new Date().toISOString(), td0 = td();

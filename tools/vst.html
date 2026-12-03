@@ -591,10 +591,10 @@ function normN(x) { x.kind = 'nc'; x.h = x.h || {}; x.s = x.s || {}; x.v = x.v |
 const ncLive = x => !!x && !(x.del && x.del.v);
 const ncrec = id => NC[id] && ncLive(NC[id]) ? NC[id] : null;
 const ncEsc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function ncNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' NC-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship) return; const m = re.exec(x.no || ''); if (m) mx = Math.max(mx, +m[1]); }); return `${ship} NC-${yr}-${String(mx + 1).padStart(3, '0')}`; }
+function ncNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' NC-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship || !ncLive(x)) return; const m = re.exec(x.no || '');   /* v97.14: 지운 번호는 다시 씀 */ if (m) mx = Math.max(mx, +m[1]); }); return `${ship} NC-${yr}-${String(mx + 1).padStart(3, '0')}`; }
 /* v92: 결함(DF)도 같은 관리대장 자료로 — 번호 "KTS GOLD DF-2026-001" (선박마다) */
 const isDf = x => !!x && x.ty === 'df';
-function dfNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' DF-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship) return; const m = re.exec(x.no || ''); if (m) mx = Math.max(mx, +m[1]); }); return `${ship} DF-${yr}-${String(mx + 1).padStart(3, '0')}`; }
+function dfNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' DF-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship || !ncLive(x)) return; const m = re.exec(x.no || '');   /* v97.14: 지운 번호는 다시 씀 */ if (m) mx = Math.max(mx, +m[1]); }); return `${ship} DF-${yr}-${String(mx + 1).padStart(3, '0')}`; }
 const nextNo = (ty, ship, yr) => ty === 'df' ? dfNext(ship, yr) : ncNext(ship, yr);
 function mergeN(a, b) { const o = mrg(a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); const A = (a.rn || 0) !== (b.rn || 0) ? ((a.rn || 0) > (b.rn || 0) ? a : b) : ((a.nt || Infinity) <= (b.nt || Infinity) ? a : b); o.no = A.rn && 'no' in A ? A.no : (A.no || a.no || b.no); o.nt = A.nt || a.nt || b.nt; o.rn = Math.max(a.rn || 0, b.rn || 0) || undefined; o.lu = Math.max(a.lu || 0, b.lu || 0); return normN(o); }
 async function applyN(o) { const a = NC[o.id]; if (!a) { NC[o.id] = normN(o); await IDB.put('r', NC[o.id]); return 1; } const m = mergeN(a, normN(o)); if (JSON.stringify(a) !== JSON.stringify(m)) { NC[o.id] = m; await IDB.put('r', m); return 1; } return 0; }
@@ -651,6 +651,7 @@ function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = 
 document.addEventListener('change', e => { const sl = e.target.closest && e.target.closest('[data-vstship]'); if (!sl) return; S.fship = sl.value; render(); });   /* v96.2: 위쪽 선박 칸 */
 /* NC 화면 (#/n/<id> · #/n/new) */
 let NCT = null;
+function ncGone() { try { ncRegPut(); } catch (e) { } try { if (window.top !== window) { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); return; } } catch (e) { } location.href = 'reg.html?t=nc'; }
 function viewNc(x) { const off = isOffice() && !CEO(), shp = SHIP(), live0 = ncLive(x), i = ncInfo(x), st = ncState(x), dis = c => c && live0 ? '' : 'disabled';
   const e = (v) => esc(v || ''), ta = (id, v, can, ph) => `<textarea class="i" data-nc="${id}" ${dis(can)} placeholder="${ph || ''}">${e(v)}</textarea>`, inp = (id, v, can, ty) => `<input class="i" type="${ty || 'text'}" data-nc="${id}" value="${e(v)}" ${dis(can)}>`;
   const seg = (id, v, can, ops) => `<div class="seg" data-ncseg="${id}">${ops.map(([k, l]) => `<button type="button" data-v="${k}" class="${v === k ? 'on' : ''}" ${dis(can)}>${l}</button>`).join('')}</div>`;
@@ -678,7 +679,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHIP(), live0 = ncL
       <label class="f">유효성 검증 내용 <span class="en">Effectiveness verification</span></label>${ta('v.vc', x.v.vc, off && CAN('dpa'))}
       <div class="ncg"><div><label class="f">검증자 <span class="en">Person in verification</span></label>${inp('v.by', x.v.by, off && CAN('dpa'))}</div><div></div></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">유효성 검증 기간 중 같은 부적합이 다시 생기면 무효 — 직접·근본 원인을 다시 찾고 시정조치를 다시 세웁니다. 확인·검증은 D.P.A·관리자 계정만 입력합니다.</p></div>
-    <div class="ncbar"><span id="ncsv" class="muted">${live0 ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span>${off && !srcO && live0 ? '<button class="btn s r" id="ncdel">NC 취소</button>' : ''}<button class="btn s" id="ncPr">🖨 보고서 출력</button><a class="btn s" href="../tools/reg.html?t=nc">📒 NC 관리대장</a></div></main>`;
+    <div class="ncbar"><span id="ncsv" class="muted">${live0 ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span>${off && !srcO && live0 ? '<button class="btn s r" id="ncdel">🗑 삭제</button>' : ''}<button class="btn s" id="ncPr">🖨 보고서 출력</button><a class="btn s" href="../tools/reg.html?t=nc">📒 NC 관리대장</a></div></main>`;
   { const pb = $('#ncPr'); if (pb) pb.onclick = () => viewNcPrint(NC[x.id]); }
   const put = () => { clearTimeout(NCT); NCT = setTimeout(async () => { const t = now(), y = NC[x.id]; if (!y) return; const sec = { h: Object.assign({}, y.h), s: Object.assign({}, y.s), v: Object.assign({}, y.v) };
       $$('[data-nc]').forEach(el => { if (el.disabled) return; const [a, k] = el.dataset.nc.split('.'); sec[a][k] = el.value.trim(); });
@@ -688,7 +689,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHIP(), live0 = ncL
       await saveN(y); const sv = $('#ncsv'); if (sv) sv.textContent = '✓ 저장됨 ' + new Date().toTimeString().slice(0, 5); paintSync(); }, 700); };
   const pm = $('#pm'); pm.addEventListener('input', put); pm.addEventListener('change', put);
   pm.addEventListener('click', ev => { const b = ev.target.closest('[data-ncseg] button'); if (!b || b.disabled) return; b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); put(); });
-  const d = $('#ncdel'); if (d) d.onclick = () => ask('이 NC를 취소할까요? 번호는 다시 쓰지 않고 대장에 "취소"로 남습니다.', async () => { x.del = { v: true, u: now(), why: '사무실에서 취소' }; await saveN(x); viewNc(x); }, 'NC 취소', true);
+  const d = $('#ncdel'); if (d) d.onclick = () => ask(`${x.no || ''} 부적합을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, async () => { x.del = { v: true, u: now(), why: '삭제' }; x.dno = x.no || ''; await saveN(x); toast('부적합을 삭제했습니다'); ncGone(); }, '삭제', true);
   paintSync(); }
 function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000); return go('#/'); }   /* v96.2: 본선도 NC 등록 (자기 선박) */
   const q = new URLSearchParams((location.hash.split('?')[1]) || ''), ships = isOffice() ? VES() : [myShip()].filter(Boolean);
@@ -745,9 +746,9 @@ function viewDf(x) { if (SHIP() && phoneNow()) return viewSimple(x);
     <div class="card"><h3 class="nch">3. 사무실 확인·종결 <span class="en">Office review</span> <span class="muted">사무실 입력</span></h3>
       <div class="ncg"><div><label class="f">확인자 <span class="en">Reviewed by</span></label>${inp('v.by', x.v.by, off)}</div><div><label class="f">종결일 <span class="en">Closed on</span></label>${inp('v.vdate', x.v.vdate, off, 'date')}</div></div>
       <label class="f">확인 의견 <span class="en">Comments</span></label>${ta('v.vc', x.v.vc, off)}</div>
-    <div class="ncbar"><span id="ncsv" class="muted">${live0 ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span>${(off || (shp && x.cby === 'ship')) && !srcO && live0 && !x.v.vdate ? '<button class="btn s r" id="ncdel">결함 취소</button>' : ''}<a class="btn s" href="../tools/reg.html?t=def">📒 결함 관리대장</a></div></main>`;
+    <div class="ncbar"><span id="ncsv" class="muted">${live0 ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span>${(off || (shp && x.cby === 'ship')) && !srcO && live0 && !x.v.vdate ? '<button class="btn s r" id="ncdel">🗑 삭제</button>' : ''}<a class="btn s" href="../tools/reg.html?t=def">📒 결함 관리대장</a></div></main>`;
   autoSaveN(x); photoBind(x, (shp || off) && live0);
-  const d = $('#ncdel'); if (d) d.onclick = () => ask('이 결함을 취소할까요? 번호는 다시 쓰지 않고 대장에 "취소"로 남습니다.', async () => { x.del = { v: true, u: now(), why: '취소' }; await saveN(x); viewDf(x); }, '결함 취소', true);
+  const d = $('#ncdel'); if (d) d.onclick = () => ask(`${x.no || ''} 결함을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, async () => { x.del = { v: true, u: now(), why: '삭제' }; x.dno = x.no || ''; await saveN(x); toast('결함을 삭제했습니다'); ncGone(); }, '삭제', true);
   paintSync(); }
 /* 스마트폰 선박: 시정조치 내용 · 사진 · 완료일만 (NC·결함 공통) */
 function viewSimple(x) { const live0 = ncLive(x), i = ncInfo(x), st = ncState(x), df = isDf(x), can = live0 && !x.v.vdate, e = v => esc(v || '');
