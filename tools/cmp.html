@@ -294,7 +294,7 @@ function guideHTML(r) { const G = r.guide || []; if (!G.length) return '<div cla
   return G.map(g => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="chip">${esc(g[0])}</span> <b>${esc(g[1])}</b><div class="muted" style="font-size:13px;margin-top:2px">"예" 기준: ${esc(g[2])}</div></div>`).join('') + '<div class="muted" style="font-size:12.5px;margin-top:6px">질문은 그대로 쓰고, 답변은 포스터와 대조합니다. 표현이 달라도 뜻이 같으면 O.</div>'; }
 function infoCard(r) { return `<details class="card"><summary style="font-weight:800;cursor:pointer">📋 포스터 수칙 · 🎤 인터뷰 가이드 <span class="en">${esc(K.code(r))}회차</span></summary><div style="margin-top:8px">${r.slogan ? `<div class="muted" style="margin-bottom:6px">“${esc(r.slogan)}”</div>` : ''}${rulesHTML(r)}<h3 style="margin:16px 0 4px">🎤 인터뷰 가이드</h3>${guideHTML(r)}</div></details>`; }
 function evCard(e) { const r = K.db.R[e.rid]; if (!r) return ''; const s = K.evalScore(e, r), g = K.grade(s.score);
-  return `<div class="card rep rc" data-go="#/e/${e.id}" style="cursor:pointer"><div class="r1"><span class="nm">${esc(e.ship)}</span><span class="dt">${md(e.date)}</span><span class="sp"></span><button class="btn s p ib2" data-go="#/e/${e.id}">📂 열기</button><button class="btn s ib2" data-pr="${e.id}" title="평가표 출력">📄</button></div>
+  return `<div class="card rep rc" data-go="#/e/${e.id}" style="cursor:pointer"><div class="r1"><span class="nm">${esc(e.ship)}</span><span class="dt">${md(e.date)}</span><span class="sp"></span><button class="btn s p ib2" data-go="#/e/${e.id}">📂 열기</button><button class="btn s ib2" data-pr="${e.id}" title="평가표 출력">📄</button>${canEditEv(e) ? `<button class="btn s ib2" data-edel="${e.id}" title="삭제" aria-label="삭제">🗑</button>` : ''}</div>
     <div class="r2"><span class="mc q">${esc(K.code(r))}회차</span><span class="mc ${e.done ? scMc(s.score) : ''}">${fmt(s.score)}점${g && e.done ? ' · ' + g[1] : ''}</span>${e.done ? '<span class="mc ok">✓ 평가 완료</span>' : `<span class="mc warn">작성 중 · 남은 ${s.left}</span>`}${s.a ? `<span class="mc">해당 없음 ${s.a}</span>` : ''}${e.cs ? '<span class="mc">📥 엑셀</span>' : ''}<span class="mc">${esc(e.by || '')}${e.team ? ' · ' + esc(e.team) : ''}</span></div></div>`; }
 const myEv = e => { const m = K.me(); return e.buid ? e.buid === m.uid : (e.by || '') === (m.name || ''); };
 
@@ -413,17 +413,19 @@ function bindItems(r) { if (!r) r = K.db.R[S.rid] || K.current(); if (!r) return
   ['#iSave', '#iSave2'].forEach(s => { const b = $(s); if (b) b.onclick = sv; }); }
 
 /* ---------- 새 평가 ---------- */
+const VG2CSS = '<style>.vg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:640px){.vg2{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs2{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;min-width:0;font:inherit;color:inherit;cursor:pointer}.vs2 b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs2 small{display:block;font-size:12px;color:var(--mut)}.vs2.on{border-color:var(--navy);background:var(--navy);color:#fff}.vs2.on small{color:#C9D6EE}</style>';
 function viewNewEval(q) { const back = '#/'; if (!K.canEval()) return header('새 평가', '', back) + '<main><div class="lock">🔒 평가는 사무실 감독이 합니다.</div></main>';
   const L0 = K.rounds().filter(r => K.status(r) !== 'plan'), rid = q.get('rid') || (K.current() || {}).id || '', sh = q.get('ship') || '';
   if (!L0.length) return header('새 평가', '', back) + '<main><div class="empty">시행 중인 회차가 없습니다.</div></main>';
-  return header('새 평가', 'New campaign evaluation', back) + `<main><div class="card">
+  return header('새 평가', 'New campaign evaluation', back) + `<main>${VG2CSS}<div class="card">
     <label class="f" style="margin-top:0">회차 <span class="en">Round</span></label><select class="i" id="nR">${L0.map(r => `<option value="${r.id}" ${r.id === rid ? 'selected' : ''}>${esc(K.code(r))}회차 · ${esc(r.title)} (${K.status(r) === 'on' ? '시행 중' : '마감'})</option>`).join('')}</select>
-    <label class="f">선박 <span class="en">Ship</span></label><div class="seg" id="nS" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">${VES().map(v => `<button data-ns="${esc(v)}" class="${v === sh ? 'on' : ''}">${esc(v)}</button>`).join('')}</div>
+    <label class="f">선박 <span class="en">Ship</span></label><div class="vg2" id="nS">${VES().map(v => { const E0 = rid ? K.evals(rid).filter(e => e.ship === v) : [], dn = E0.filter(e => e.done).length; return `<button type="button" class="vs2 ${v === sh ? 'on' : ''}" data-ns="${esc(v)}"><b>${esc(v)}</b><small>${E0.length ? `평가 ${E0.length}건${dn < E0.length ? ' · 작성 중 ' + (E0.length - dn) : ''}` : '미평가'}</small></button>`; }).join('')}</div>
     <label class="f">방선일 <span class="en">Date</span></label><input class="i" type="date" id="nD" value="${esc(q.get('date') || ymd())}">
     <label class="f">평가자</label><div style="font-weight:700">${esc(K.me().name || '—')} <span class="muted" style="font-weight:400">${esc(K.me().team || '')}</span></div>
     <div class="muted" style="font-size:12.5px;margin-top:10px">같은 선박을 이번 회차에 여러 번 평가해도 됩니다 — 그 배의 회차 점수는 완료된 평가들의 평균입니다.</div></div>
     <button class="btn p w" id="nOk">평가 시작</button></main>`; }
 function bindNewEval() { let ship = (route().q.get('ship') || ''); $$('[data-ns]').forEach(b => b.onclick = () => { ship = b.dataset.ns; $$('[data-ns]').forEach(x => x.classList.toggle('on', x === b)); });
+  const sr = $('#nR'); if (sr) sr.onchange = () => { const q = new URLSearchParams(); q.set('rid', sr.value); if (ship) q.set('ship', ship); q.set('date', ($('#nD') || {}).value || ymd()); location.replace('#/e/new?' + q.toString()); };
   const b = $('#nOk'); if (b) b.onclick = () => { const rid = $('#nR').value, d = $('#nD').value || ymd(); if (!ship) return toast('선박을 고르세요'); const e = K.newEval(rid, ship, d); location.replace('#/e/' + e.id); }; }
 
 /* ---------- 평가 화면 (방선 보고서와 같은 틀: 위 탭 · 문항 카드) ---------- */
@@ -447,7 +449,7 @@ function viewEval(e, tab) { const r = K.db.R[e.rid]; if (!r) return header('평�
         ${v === 'a' ? (ed ? `<input class="i" style="margin-top:8px" data-na="${it.id}" value="${esc((e.na || {})[it.id] || '')}" placeholder="해당 없음 사유 (필수) — 예: 기간 중 투묘 작업 없음">` : `<div class="memo">📝 사유: ${esc((e.na || {})[it.id] || '')}</div>`) : ''}</div>`; }).join(''); });
   h += `<div class="card" id="signC"><h3>평가 완료 · 감독 확인 <span class="en">Evaluator</span></h3><label class="f" style="margin-top:0">비고 · 평가 의견 <span class="en">Remarks</span></label>${ed ? `<textarea class="i" id="eN" rows="3">${esc(e.note || '')}</textarea>` : `<div>${esc(e.note || '—')}</div>`}
     <div class="row" style="margin:10px 0 6px"><b style="font-size:20px">${fmt(s.score)}점</b>${g ? `<span class="chip ${scMc(s.score)}">${g[1]}</span>` : ''}<span class="sp"></span><span class="muted" style="font-size:12.5px">예 ${s.y} ÷ (${s.total} − 해당 없음 ${s.a}) × 100</span></div>
-    ${ed ? `<button class="btn g w" id="eDone">✍ 평가 완료 — ${esc(K.me().name || '')}</button>${s.left ? `<div class="muted" style="font-size:12.5px;margin-top:4px">남은 문항 ${s.left}개를 판정해야 완료됩니다</div>` : ''}` : e.done ? `<div class="lock" style="margin:0">✅ ${esc(e.done.name || '')} · ${dot(ymd(new Date(e.done.at)))}</div>` : ''}</div>`;
+    ${ed ? `<button class="btn g w" id="eDone">✍ 평가 완료 — ${esc(K.me().name || '')}</button>${s.left ? `<div class="muted" style="font-size:12.5px;margin-top:4px">남은 문항 ${s.left}개를 판정해야 완료됩니다</div>` : ''}` : e.done ? `<div class="lock" style="margin:0">✅ ${esc(e.done.name || '')} · ${dot(ymd(new Date(e.done.at)))}</div>` : ''}</div>${canEditEv(e) ? '<button class="btn r w" id="eDel" style="margin-top:4px">🗑 이 평가 삭제 <span class="en" style="color:inherit">— 잘못 만든 평가</span></button>' : ''}`;
   return h + '</main>'; }
 /* v97.5: 엑셀에서 가져온 평가 — 분야별 점수만 (문항별 예/아니오 없음) */
 function viewEvalImp(e, r) { const s = K.evalScore(e, r), g = K.grade(s.score), ed = canEditEv(e);
@@ -534,6 +536,7 @@ function render() { const r = route(), ap = $('#app'); let h = '', after = null;
   else { h = viewHome(); after = bindHome; }
   ap.innerHTML = h; if (after) after();
   $$('[data-go]', ap).forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); go(b.dataset.go); }));
+  $$('[data-edel]', ap).forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); const x = K.db.E[b.dataset.edel]; if (!x) return; const r0 = K.db.R[x.rid]; if (!ask(`${x.ship} · ${r0 ? K.code(r0) + '회차 · ' : ''}${dot(x.date)} 평가를 지울까요?${x.done ? '\n(완료된 평가 — 점수에서도 빠집니다)' : ''}`)) return; K.delEval(x.id); toast('평가를 지웠습니다'); render(); }));
   $$('[data-pr]', ap).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const x = K.db.E[b.dataset.pr]; if (x && K.db.R[x.rid]) printEval(x, K.db.R[x.rid]); }));
   $$('[data-rsel]', ap).forEach(b => b.addEventListener('click', () => { S.rid = b.dataset.rsel; S.home = 'ev'; LS.set('sejul_cmp_home', 'ev'); render(); scrollTo(0, 0); }));
   $$('[data-chome]').forEach(b => b.onclick = () => { S.home = b.dataset.chome; LS.set('sejul_cmp_home', S.home); if (route().v) go('#/'); else render(); scrollTo(0, 0); });
