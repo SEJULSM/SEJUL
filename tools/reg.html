@@ -128,6 +128,9 @@ body.pane-on{overflow:hidden}
 .rgm{position:fixed;inset:0;z-index:300;background:rgba(20,36,74,.35);display:flex;align-items:center;justify-content:center;padding:16px}.rgp{background:#fff;border-radius:16px;padding:16px 18px;width:min(520px,100%);box-shadow:0 12px 40px rgba(0,0,0,.2)}
 .rgh{display:flex;align-items:center;margin-bottom:8px}.rgh b{flex:1;font-size:16px}.rgh button{border:0;background:#EEF1F5;border-radius:8px;width:32px;height:32px}
 .rgg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.rgg button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;font-weight:800}.rgg button small{display:block;font-weight:400;color:var(--mut);font-size:12px}.rgg button:hover{border-color:var(--blu);background:var(--bluBg)}
+
+/* v97.6 출력: 표가 잘리지 않게 (가로 스크롤 없앰 · 글자 줄임 · 줄바꿈 · 카드가 페이지를 넘어가도 됨) */
+@media print{.tw{overflow:visible!important;margin:0!important;padding:0!important}.tw table.t,table.t{min-width:0!important;width:100%!important;font-size:8.5pt!important;table-layout:auto}table.t td,table.t th{padding:3px 4px!important;white-space:normal!important;word-break:keep-all}table.t td.w{min-width:0!important}table.t tr{break-inside:avoid}.card{break-inside:auto!important;box-shadow:none!important}.kpi,.kp{break-inside:avoid}.g2{grid-template-columns:minmax(0,1fr)!important}.g2>.card{margin-bottom:10px!important}h2{break-after:avoid}.sc{font-size:11pt!important}.lnk,.pcnote,a.lnk{display:none!important}body.rail{padding-left:0!important}.chart svg{height:58mm!important;width:100%!important}}
 </style></head>
 <body>
 <div class="hd sjt"><span class="sjt-id reg" id="sjtId"><i>🗂</i>관리대장</span><span class="vslot" id="vslot"></span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>🗂 관리대장 <span class="en" style="color:inherit;opacity:.7">Registers</span></b><small id="hsub">자료를 불러오는 중…</small></div>

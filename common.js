@@ -3,7 +3,7 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.03.1350';
+  C.ver = '2026.12.03.1400';
   C.inApp = true;
   /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
   C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
