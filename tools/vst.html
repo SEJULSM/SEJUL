@@ -177,7 +177,7 @@ body.bnav main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 }
 .sjb a,.sjr a{text-decoration:none}
 body.bnav .pvbar{top:0}
-.ceoc{min-width:92px}.ceoc .sm{display:none}@media(max-width:560px){.ceoc{min-width:0;padding-left:9px!important;padding-right:9px!important}.ceoc .lg{display:none}.ceoc .sm{display:inline}}.ceoc.go{background:#FFF4D6;border-color:#E8B93C;color:#8A5A00;font-weight:700}.mc.wl{background:#FFF7E6;color:#8A5A00;white-space:normal}.ceoc.ok{background:#F0FAF4;border-color:#9AD3B0;color:#1B7A43}.ceoc:disabled{opacity:1;background:#F1F4F9;color:#9AA3B2;border-style:dashed;cursor:not-allowed}.ceob{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:860px;margin:10px auto;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:14.5px}.ceob.go{border-color:#E8B93C;background:#FFF9E6}.ceob.ok{border-color:#9AD3B0;background:#F0FAF4}.ceob>.btn,.ceob .ceobt{margin-left:auto}.ceob .ceobt{display:flex;gap:6px}.ceoi img{max-height:34px}
+.dcw{display:flex;gap:6px;align-items:center}.dcw>.i{flex:1;min-width:0}.dcw>.dcx{flex:none;color:#B42318;white-space:nowrap}.dcw>.dcx[hidden]{display:none!important}.ceoc{min-width:92px}.ceoc .sm{display:none}@media(max-width:560px){.ceoc{min-width:0;padding-left:9px!important;padding-right:9px!important}.ceoc .lg{display:none}.ceoc .sm{display:inline}}.ceoc.go{background:#FFF4D6;border-color:#E8B93C;color:#8A5A00;font-weight:700}.mc.wl{background:#FFF7E6;color:#8A5A00;white-space:normal}.ceoc.ok{background:#F0FAF4;border-color:#9AD3B0;color:#1B7A43}.ceoc:disabled{opacity:1;background:#F1F4F9;color:#9AA3B2;border-style:dashed;cursor:not-allowed}.ceob{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:860px;margin:10px auto;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:14.5px}.ceob.go{border-color:#E8B93C;background:#FFF9E6}.ceob.ok{border-color:#9AD3B0;background:#F0FAF4}.ceob>.btn,.ceob .ceobt{margin-left:auto}.ceob .ceobt{display:flex;gap:6px}.ceoi img{max-height:34px}
 @media print{.sjb{display:none!important}}
 /* ============ 출력 (서식 SMM-3C-01F R-4) ============ */
 .pv{background:#E6E9EF;padding:12px 0 40px;overflow-x:auto}
@@ -481,8 +481,17 @@ function mrg(a, b) { if (a == null) return b; if (b == null) return a;
   if ('u' in a || 'u' in b) return (b.u || 0) > (a.u || 0) ? b : a;
   const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => o[k] = mrg(a[k], b[k])); return o; }
 /* v94.1: 지적 합칠 때 조치완료일·현장확인일·사진은 어느 쪽에 있든 지키기 (오래된 기기가 덮어써도 사라지지 않게) */
+/* v96.15: 완료일·확인일을 지우면 표시(ndone·nver) — 합칠 때 다른 기기의 옛 날짜가 되살아나지 않게 */
+function clrMark(o, p) { ['done', 'ver'].forEach(k => { if (!o[k] && p && p[k]) o['n' + k] = o.u || now(); }); return o; }
+/* v96.15: 조치완료일·현장확인일 칸 옆 [✕ 지우기] — 날짜 칸은 폰·PC에서 비우기가 어려움 */
+const DCSEL = 'input[type=date]#fdone,input[type=date]#fver,input[type=date][data-k="done"],input[type=date][data-k="ver"],input[type=date][data-nc="s.done"],input[type=date][data-nc="v.vt"],input[type=date][data-nc="v.dp"]';
+function dclrDeco() { document.querySelectorAll(DCSEL).forEach(i => { if (i.dataset.dc) return; i.dataset.dc = '1'; const w = document.createElement('div'); w.className = 'dcw'; i.parentNode.insertBefore(w, i); w.appendChild(i);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn s dcx'; b.textContent = '✕ 지우기'; b.title = '날짜 지우기 Clear'; w.appendChild(b);
+  const sync = () => { b.hidden = !i.value || i.disabled; }; sync(); i.addEventListener('input', sync); i.addEventListener('change', sync);
+  b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (i.disabled || !i.value) return; i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); sync(); }; }); }
+try { new MutationObserver(() => dclrDeco()).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
 function keepRes(o, a, b) { const FA = (a && a.fnd) || {}, FB = (b && b.fnd) || {}; Object.keys(o.fnd || {}).forEach(k => { const w = o.fnd[k], x = FA[k], y = FB[k]; if (!w || w.del || !x || !y) return; const l = w === x ? y : x; if (!l || l.del) return; let n = null;
-    ['done', 'ver'].forEach(f => { if (!w[f] && l[f]) { n = n || Object.assign({}, w); n[f] = l[f]; } }); ['cph', 'ph'].forEach(f => { const A0 = (n || w)[f] || [], u = [...new Set([...A0, ...(l[f] || [])])]; if (u.length !== A0.length) { n = n || Object.assign({}, w); n[f] = u; } }); if (n) o.fnd[k] = n; }); return o; }
+    ['done', 'ver'].forEach(f => { if (!w[f] && l[f] && !((w['n' + f] || 0) >= (l.u || 0))) { n = n || Object.assign({}, w); n[f] = l[f]; } }); ['cph', 'ph'].forEach(f => { const A0 = (n || w)[f] || [], u = [...new Set([...A0, ...(l[f] || [])])]; if (u.length !== A0.length) { n = n || Object.assign({}, w); n[f] = u; } }); if (n) o.fnd[k] = n; }); return o; }
 function mergeRep(a, b) { migr(a); migr(b); const o = keepRes(mrg(a, b), a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); o.cdev = a.cdev || b.cdev; o.lu = Math.max(a.lu || 0, b.lu || 0); return norm(o); }
 const sig = s => s && s.img && !s.cleared;
 const live = r => !(r.del && r.del.v);
@@ -766,7 +775,7 @@ async function viewFix() { if (!isOffice() || !CAN('admin')) { toast('관리자 
         let o = null; try { const b64 = await C.rpc('sj_get', { p_tool: 'vst', p_name: f.name }); if (b64) o = JSON.parse(await C.ungz(b64)); } catch (e) { console.warn('fix', f.name, e); } if (!o || !o.rep || !R[o.rep.id]) continue;
         const r = R[o.rep.id], z = res[r.id] = res[r.id] || { r, n: 0, files: 0, items: [] }; z.files++;
         Object.entries(o.rep.fnd || {}).forEach(([fid, g]) => { const a = r.fnd[fid]; if (!a || a.del || !g || g.del) return; const n = Object.assign({}, a); let ch = [];
-          if (!n.done && g.done) { n.done = g.done; ch.push('조치완료일 ' + g.done); } if (!n.ver && g.ver) { n.ver = g.ver; ch.push('현장확인일 ' + g.ver); }
+          if (!n.done && g.done && !((n.ndone || 0) >= (g.u || 0))) { n.done = g.done; ch.push('조치완료일 ' + g.done); } if (!n.ver && g.ver && !((n.nver || 0) >= (g.u || 0))) { n.ver = g.ver; ch.push('현장확인일 ' + g.ver); }
           const cph = [...new Set([...(n.cph || []), ...(g.cph || [])])]; if (cph.length > (n.cph || []).length) { ch.push('조치 사진 ' + (cph.length - (n.cph || []).length) + '장'); n.cph = cph; }
           if (ch.length) { n.u = Math.max(now(), (a.u || 0) + 1); r.fnd[fid] = n; z.n++; z.items.push(`지적 — ${String(a.desc || a.title || '').slice(0, 40)}: ${ch.join(', ')}`); } }); }
       const rows = Object.values(res); for (const z of rows) if (z.n) await save(z.r, true);
@@ -1263,7 +1272,7 @@ function dpD(x) { const verOk = !SHIP() && !CEO(),   /* 현장확인일: 모든 
       <div class="seg" id="ownS">${[['NA', '해당 없음 N/A'], ['REQ', '요구함 Requested']].map(([v, t]) => `<button data-v="${v}" class="${(O.v || 'NA') === v ? 'on' : ''}" ${dpa ? '' : 'disabled'}>${t}</button>`).join('')}</div>
       ${O.v === 'REQ' || dpa ? `<label class="f">요구 내용 Details</label><textarea class="i" id="ownT" rows="3" ${dpa ? '' : 'disabled'}>${esc(O.txt || '')}</textarea>` : ''}</div>`}`;
   fillThumbs(m);
-  const upd = async (id, fn) => { const o = Object.assign({}, x.fnd[id]); fn(o); o.u = now(); x.fnd[id] = o; await save(x); };
+  const upd = async (id, fn) => { const o = Object.assign({}, x.fnd[id]); fn(o); o.u = now(); clrMark(o, x.fnd[id]); x.fnd[id] = o; await save(x); };
   $$('[data-fc]', m).forEach(el => { const id = el.dataset.fc, di = $('[data-k="done"]', el), vi = $('[data-k="ver"]', el);
     if (di && !di.disabled) di.onchange = async () => { await upd(id, o => o.done = di.value); toast(di.value ? '조치 완료로 저장했습니다' : '조치 대기로 옮겼습니다'); dpKeep(x, 'D'); };
     if (vi) vi.onchange = async () => { await upd(id, o => o.ver = vi.value); toast(vi.value ? '현장확인일을 저장했습니다' : '현장확인일을 지웠습니다'); dpKeep(x, 'D'); };
@@ -1900,7 +1909,7 @@ function findView(r) { const verOk = !SHIP() && !CEO(), F = findings(r), m = $('
     ${RO() ? '' : '<button class="btn p w" id="fadd" style="margin-top:12px">＋ 지적사항 추가 <span class="en" style="color:#C9D6EE">Add finding</span></button>'}`;
   fillThumbs(m);
   const keep = () => { const y = window.scrollY; findView(r); window.scrollTo(0, y); updTabs(r); };
-  const upd = async (id, fn) => { const o = Object.assign({}, r.fnd[id]); fn(o); o.u = now(); r.fnd[id] = o; await save(r); };
+  const upd = async (id, fn) => { const o = Object.assign({}, r.fnd[id]); fn(o); o.u = now(); clrMark(o, r.fnd[id]); r.fnd[id] = o; await save(r); };
   $$('[data-fc]', m).forEach(el => { const id = el.dataset.fc;
     const di = $('[data-k="done"]', el); di.onchange = async () => { await upd(id, o => o.done = di.value); toast(di.value ? '조치 완료로 옮겼습니다' : '조치 대기로 옮겼습니다'); keep(); };
     const vi = $('[data-k="ver"]', el); if (vi) vi.onchange = async () => { await upd(id, o => o.ver = vi.value); toast(vi.value ? '현장확인일을 저장했습니다' : '현장확인일을 지웠습니다'); keep(); };
@@ -1940,9 +1949,9 @@ function findEdit(r, fid, item0, o0) { if (CEO()) return; if (SHIP() && !fid) re
     const add = async (cam, L) => { draft(); const s = await pickPhotos(cam); for (const d of s) { const id = uid('P'); await photoPut(id, d, r.id, true); L.push(id); } th(); draft(); if (s.length) toast(`사진 ${s.length}장 넣음 — [저장]을 눌러 주세요`, 2500); };
     if (!ro) { $('#fcam', m).onclick = () => add(true, ph); $('#falb', m).onclick = () => add(false, ph); }
     $('#ccam', m).onclick = () => add(true, cph); $('#calb', m).onclick = () => add(false, cph);
-    $('#fok', m).onclick = async () => { if (ro) { const o = Object.assign({}, r.fnd[fid], { done: $('#fdone', m).value, cph, u: now() }); r.fnd[fid] = o; await save(r); undraft(); close(); toast('시정조치 결과 저장'); return viewRep(r, S.tab); } const desc = $('#fdsc', m).value.trim(); if (!desc) return toast('지적 내용을 적어 주세요'); const t = now(), me = ME.get();
+    $('#fok', m).onclick = async () => { if (ro) { const o = Object.assign({}, r.fnd[fid], { done: $('#fdone', m).value, cph, u: now() }); clrMark(o, r.fnd[fid]); r.fnd[fid] = o; await save(r); undraft(); close(); toast('시정조치 결과 저장'); return viewRep(r, S.tab); } const desc = $('#fdsc', m).value.trim(); if (!desc) return toast('지적 내용을 적어 주세요'); const t = now(), me = ME.get();
       const o = Object.assign(f, FX ? { ty: ($('#fty button.on', m) || { dataset: {} }).dataset.ty || '', rno: $('#frno', m).value.trim() } : {}, { item: $('#fi', m).value, desc, due: $('#fdue', m).value, title: $('#ftt', m).value.trim(), done: $('#fdone', m).value, ver: $('#fver', m).value, ph, cph, u: t });
-      if (!fid) { o.at = t; o.by = me.name || ''; o.dev = DEV; } r.fnd[fid || uid('F')] = o; await save(r); undraft(); close(); toast('지적사항 저장'); viewRep(r, S.tab); };
+      if (fid) clrMark(o, r.fnd[fid]); if (!fid) { o.at = t; o.by = me.name || ''; o.dev = DEV; } r.fnd[fid || uid('F')] = o; await save(r); undraft(); close(); toast('지적사항 저장'); viewRep(r, S.tab); };
     const d = $('#fdel', m); if (d) d.onclick = () => ask('이 지적사항을 삭제할까요?', async () => { r.fnd[fid] = { del: true, u: now() }; await save(r); close(); viewRep(r, S.tab); }, '삭제', true);
   }); }
 
