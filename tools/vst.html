@@ -955,8 +955,12 @@ function header(title, sub, back, home) { const P = home ? homePills() : '';
 function spdpBadges() { try { const ms = SHIP() ? myShip() : '', t0 = ymd(); let sp = 0, so = 0, dp = 0, dov = 0;
     Object.values(XS).filter(live).filter(x => !ms || x.h.ship === ms).forEach(x => spItems(x).forEach(i => { if (i.done) return; sp++; if (i.due && i.due < t0) so++; }));
     if (!SHIP() || true) Object.values(DP).filter(live).filter(x => !ms || x.h.ship === ms).forEach(x => findings(x).forEach(f => { if (f.done) return; dp++; if (f.due && f.due < t0) dov++; }));
-    const put = (k, n, o, nm) => document.querySelectorAll(`[data-home=${k}]`).forEach(b => { const old = b.querySelector(':scope > .sj-tbd'); const h = n ? `<span class="sj-bd sj-tbd ${o ? '' : 'y'}" title="${nm} 미결 지적 ${n}건${o ? ' · 기한 지남 ' + o + '건' : ''}">${n}</span>` : ''; if (old && h && old.outerHTML === h) return; if (old) old.remove(); if (h) b.insertAdjacentHTML('beforeend', h); });
-    put('sp', sp, so, '공무 특별점검'); put('dp', dp, dov, 'D.P.A 방선'); } catch (e) { console.warn('spdp badge', e); } }
+    const put = (k, n, o, nm) => document.querySelectorAll(`[data-home=${k}]`).forEach(b => { const old = b.querySelector(':scope > .sj-tbd'); const h = n ? `<span class="sj-bd sj-tbd" title="${nm} 미결 지적 ${n}건${o ? ' · 기한 지남 ' + o + '건' : ''}">${n}</span>` : ''; if (old && h && old.outerHTML === h) return; if (old) old.remove(); if (h) b.insertAdjacentHTML('beforeend', h); });
+    put('sp', sp, so, '공무 특별점검'); put('dp', dp, dov, 'D.P.A 방선');
+    /* 폰 위쪽 [방선 보고서] 버튼 (PC 탭 줄 밖) — PC와 같은 숫자 (앱 공통 계산) */
+    if (UI && UI.cellSum && UI.bdg) { const V = SHIP() ? [myShip()].filter(Boolean) : isOffice() ? (UI.VES || []) : [], c = UI.cellSum(V, ['vst']), h = UI.bdg(c, V.length, 'sj-tbd');
+      document.querySelectorAll('[data-home=rep]').forEach(b => { if (b.closest('.sjt-p')) return; const old = b.querySelector(':scope > .sj-tbd'); if (old && h && old.outerHTML === h) return; if (old) old.remove(); if (h) b.insertAdjacentHTML('beforeend', h); }); }
+  } catch (e) { console.warn('spdp badge', e); } }
 function render() { setTimeout(spdpBadges, 0); countPub(); vstSumPut(); const r = route(); if (!['p', 'x', 'y'].includes(r.v)) document.title = '감독 방선 보고서 SMM-3C-01F | Sejul Ship Management'; $('#print').style.display = 'none'; $('#app').style.display = ''; $('#app').onclick = null;
   if (r.v === 'fix') return viewFix();
   if (r.v === 'n') { if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x)) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); } catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (phoneNow()) return viewNcFlow(x); return viewNc(x); } }
