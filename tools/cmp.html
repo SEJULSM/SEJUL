@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
+<title>안전 캠페인 | Sejul Ship Management</title>
+<script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true;</script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="cmp.js"></script>
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
+@font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Bold.subset.woff2) format('woff2');font-weight:700}
+:root{--navy:#14244A;--gold:#E0A100;--bg:#F4F6FA;--card:#fff;--ink:#1A2233;--mut:#5B6578;--line:#DDE3EC;--grid:#E9EDF3;--blu:#1F64B8;--bluBg:#E8F0FB;
+ --ok:#2FA36B;--okBg:#E6F5EC;--warn:#E0A100;--warnBg:#FFF6D6;--err:#D93636;--errBg:#FDECEC;--na:#8A94A6;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:15px/1.5 'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.en{color:var(--mut);font-size:.82em;font-weight:400;margin-left:.3em}
+.hd{position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+.hd .tt{flex:1;min-width:0}.hd .tt b{display:block;font-size:17px}.hd .tt small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .ib{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;height:38px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}
+.tabs{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:40;background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto}
+.tabs button{flex:0 0 auto;border:0;background:none;padding:13px 18px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--gold)}.tabs button:disabled{opacity:.45;cursor:default}.tabs button small{font-weight:400;font-size:11px;margin-left:4px}
+main{max-width:1280px;margin:0 auto;padding:14px}
+.flt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.flt label{font-size:12.5px;color:var(--mut);font-weight:700;margin-right:-6px}
+.seg{display:inline-flex;border:1px solid #C9D1DD;border-radius:10px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:7px 12px;font-weight:700;font-size:13.5px}.seg button+button{border-left:1px solid #E1E6EE}.seg button.on{background:var(--navy);color:#fff}
+select{border:1px solid #C9D1DD;border-radius:10px;padding:7px 10px;background:#fff;font-weight:700;font-size:13.5px}
+.card{scroll-margin-top:120px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.card h2 .sp{flex:1}
+.card .sub{font-size:12.5px;color:var(--mut);margin:0 0 10px}
+.kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+.kp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kp .l{font-size:12.5px;color:var(--mut);font-weight:700}.kp .v{font-size:26px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}.kp .v small{font-size:14px;font-weight:700;color:var(--mut);margin-left:2px}
+.kp .s{font-size:12px;color:var(--mut)}.kp.err .v{color:var(--err)}.kp.ok .v{color:#1E7A4E}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.card,.kp,main{min-width:0}.g2>.card{margin-bottom:0}.g2+.card,.g2+.g2{margin-top:12px}
+.tw{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+table.t th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+table.t td{border-bottom:1px solid var(--grid);padding:7px 8px;vertical-align:middle}
+table.t td.n,table.t th.n{text-align:right;white-space:nowrap}table.t tr:last-child td{border-bottom:0}
+table.t td:first-child b{white-space:nowrap}table.t.sm td:first-child{white-space:nowrap}table.t tr[data-go]{cursor:pointer}table.t tr[data-go]:hover td{background:#F7F9FC}
+.bx{display:flex;align-items:center;gap:6px;min-width:120px}.bx i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--s1);min-width:2px}.bx span{font-size:12.5px;white-space:nowrap}
+.tag{display:inline-block;border-radius:7px;padding:0 6px;font-size:11.5px;font-weight:700;background:#EEF1F5;color:var(--mut);margin-right:3px;white-space:nowrap}
+.tag.f{background:var(--bluBg);color:var(--blu)}.tag.err{background:var(--errBg);color:var(--err)}.tag.ok{background:var(--okBg);color:#1E7A4E}.tag.warn{background:var(--warnBg);color:#8A6400}
+.no{font-weight:800;color:var(--navy);margin-right:4px}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:2px 0 6px}.lg span{display:inline-flex;align-items:center;gap:5px}.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:fixed;z-index:200;pointer-events:none;background:#1A2233;color:#fff;border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;max-width:260px}
+.tip b{display:block;margin-bottom:2px}.tip .r{display:flex;align-items:center;gap:6px}.tip .r i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.lnk{border:0;background:none;color:var(--blu);font-weight:700;padding:0;font-size:12.5px}
+.note{background:var(--warnBg);border:1px solid #F0D98A;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.note.i{background:var(--bluBg);border-color:#C9DBF3}
+.sc{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}.sc.g{color:#1E7A4E}.sc.y{color:#8A6400}.sc.r{color:var(--err)}
+.ph{color:#A0A8B8;font-size:12px}
+.load{display:flex;align-items:center;gap:10px;justify-content:center;padding:50px 10px;color:var(--mut)}
+.spin{width:22px;height:22px;border:3px solid #DDE3EC;border-top-color:var(--navy);border-radius:50%;animation:sp 0.9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.pr-only{display:none}
+@media(min-width:900px){body.rail .ib.noPC{display:none}body.rail{padding-left:var(--sjr-w,248px)}body.rail .hd.sjt .tt{text-align:right}body.rail .hd.sjt .tt b{display:none}}
+@media(max-width:1100px){.kpi{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:899px){
+ body.sjm-on{padding-top:54px}html.sj-hasupd body.sjm-on{padding-top:100px}
+ html.sj-phone,html.sj-phone body{overflow-x:clip!important}
+ body.sjm-on main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ body.sjm-on .hd{top:54px;background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:8px 12px}
+ html.sj-hasupd body.sjm-on .hd{top:100px}
+ body.sjm-on .hd .tt b{font-size:18px;font-weight:800}body.sjm-on .hd .tt small{color:var(--mut);opacity:1}
+ body.sjm-on .hd .ib{background:#EEF3FB;color:var(--navy);border:1px solid #D5DEEC}
+ body.sjm-on .tabs{top:108px}html.sj-hasupd body.sjm-on .tabs{top:154px}
+ .g2{grid-template-columns:minmax(0,1fr)}.hd .ib .tx{display:none}
+ .tw{margin:0 -16px;padding:0 16px}.tw table.t{min-width:640px}.tw table.t.sm{min-width:0}
+ main{padding:10px}
+}
+@media(max-width:560px){.kpi{grid-template-columns:repeat(2,1fr)}.kp .v{font-size:22px}.hide-s{display:none}}
+/* 휴대폰: 간단히 보기 (요약·반복 지적·선박·미조치만) */
+@media(max-width:759px){#bXl,#bPr{display:none!important}.tabs button:disabled{display:none}.tabs button{padding:12px 16px}}
+.fm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}.fm select{width:100%;padding:8px 6px;font-size:13.5px}
+.ml{list-style:none;margin:0;padding:0}.ml li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--grid)}.ml li:last-child{border-bottom:0}
+.ml .nm{flex:1;min-width:0;font-weight:700;font-size:14.5px}.ml .nm small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml .ct{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}.ml .rk{width:22px;height:22px;border-radius:50%;background:var(--bluBg);color:var(--blu);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.pcnote{font-size:12.5px;color:var(--mut);text-align:center;padding:6px 0 14px}
+.sjb a,.sjr a{text-decoration:none}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ body{background:#fff;padding:0!important;font-size:11pt}
+ .sjr,.sjmob,.sjb,.hd,.tabs,.flt,.noprint,.lnk{display:none!important}
+ .pr-only{display:block}
+ main{max-width:none;padding:0}
+ .card,.kp{break-inside:avoid;border-color:#BFC7D3}
+ .kpi{grid-template-columns:repeat(6,1fr)}
+ .g2{grid-template-columns:1fr 1fr}
+ .pgb{break-before:page}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+.tic{display:inline-flex;font-style:normal;color:var(--tc);margin-right:6px;vertical-align:-3px}button.on .tic{color:inherit}#ptabs button .tic,#tabs button .tic{flex:none}
+.srch{border:1px solid #C9D1DD;border-radius:10px;padding:7px 10px;background:#fff;font-size:13.5px;min-width:180px}
+.kpi.k4{grid-template-columns:repeat(4,1fr)}
+.tabs button .ct{display:inline-block;margin-left:6px;background:#EEF1F5;color:var(--mut);border-radius:9px;padding:0 7px;font-size:12px;font-weight:800}.tabs button.on .ct{background:var(--warnBg);color:#8A6400}
+table.t tr.x td{color:#9AA3B2}table.t tr.x td .tt2{text-decoration:line-through}
+table.t td .tt2{font-weight:700}table.t td .s2{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #C9D1DD;background:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13.5px;text-decoration:none;color:var(--navy)}
+.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.stp{display:inline-flex;gap:2px;vertical-align:middle;margin-right:6px}.stp i{width:7px;height:7px;border-radius:2px;background:#DDE3EC}.stp i.on{background:var(--ok)}
+.rl{list-style:none;margin:0;padding:0}.rl li{border-bottom:1px solid var(--grid)}.rl li:last-child{border-bottom:0}
+.rl a{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;color:inherit;text-decoration:none}.rl .b{flex:1;min-width:0}.rl .b b{display:block;font-size:14.5px}.rl .b small{display:block;color:var(--mut);font-size:12.5px}
+.rl .b .tx{display:block;font-size:13.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rl .ar{color:#B6BECB;font-size:20px;line-height:1;align-self:center}
+.fresh{font-size:12.5px;color:var(--mut);margin:-4px 0 10px;display:flex;gap:12px;flex-wrap:wrap}.fresh b{color:var(--ink)}
+table.t td{white-space:nowrap}table.t td.w{white-space:normal;min-width:180px}
+@media(max-width:759px){.kpi.k4{grid-template-columns:repeat(2,1fr)}.flt .srch,.fresh,.pcnote{display:none!important}.flt .btn.p{margin-left:0!important;width:100%;justify-content:center;height:44px;font-weight:800}.flt .hide-s{display:none}.lg2{display:none}.kp .v{font-size:22px}}
+@media(min-width:760px){.sh2{display:none}}
+@media print{.kpi.k4{grid-template-columns:repeat(4,1fr)}table.t{font-size:9.5pt}table.t td,table.t th{padding:4px 5px}.pr-h{display:flex!important;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:6px;margin-bottom:10px}.pr-h b{font-size:16pt}.fresh,.rl{display:none!important}.prt{display:block!important}}
+.pr-h{display:none}
+table.t td .od{color:var(--err);font-weight:800}
+.pane{position:fixed;z-index:70;top:0;right:0;bottom:0;left:0;background:var(--bg);display:flex;flex-direction:column}.pane[hidden]{display:none}
+@media(min-width:900px){body.rail .pane{left:var(--sjr-w,248px)}}
+@media(max-width:899px){body.sjm-on .pane{top:calc(54px + env(safe-area-inset-top))}html.sj-phone body.sjm-on .pane{bottom:calc(62px + env(safe-area-inset-bottom))}}
+.pbar{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;min-height:54px}
+.pbk{border:1px solid #F0D98A;background:var(--warnBg);color:#8A6400;border-radius:10px;height:38px;padding:0 14px;font-weight:800;white-space:nowrap}
+.pbar .pt{flex:1;min-width:0}.pbar .pt b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbar .pt small{display:block;color:var(--mut);font-size:12.5px}
+.pane iframe{flex:1;width:100%;border:0;background:var(--bg)}.pane{position:fixed}.pane.ld:after{content:'불러오는 중… Loading…';position:absolute;top:45%;left:0;right:0;text-align:center;color:var(--mut,#5B6578);font-size:15px}
+body.pane-on{overflow:hidden}
+.rgm{position:fixed;inset:0;z-index:300;background:rgba(20,36,74,.35);display:flex;align-items:center;justify-content:center;padding:16px}.rgp{background:#fff;border-radius:16px;padding:16px 18px;width:min(520px,100%);box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.rgh{display:flex;align-items:center;margin-bottom:8px}.rgh b{flex:1;font-size:16px}.rgh button{border:0;background:#EEF1F5;border-radius:8px;width:32px;height:32px}
+.rgg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.rgg button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;font-weight:800}.rgg button small{display:block;font-weight:400;color:var(--mut);font-size:12px}.rgg button:hover{border-color:var(--blu);background:var(--bluBg)}
+/* ---------- 안전 캠페인 화면 추가 모양 ---------- */
+.btn.s{padding:5px 10px;font-size:13px}.btn.g{background:var(--ok);border-color:var(--ok);color:#fff}.btn.r{color:var(--err);border-color:#F2C4C4}.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.rd{border:1.5px solid #E8B93C;background:#FFFBEF;border-radius:14px;padding:14px 16px;margin-bottom:12px}.rd.end{border-color:var(--line);background:#fff}
+.rd h2{margin:8px 0 0;font-size:18px}
+.pill{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;background:#EEF1F5;color:#5B6578;white-space:nowrap}
+.pill.on{background:#E6F5EC;color:#1E7A4E}.pill.y{background:#FFF6D6;color:#8A6400}.pill.b{background:#E8F0FB;color:#1F64B8}.pill.r{background:var(--errBg);color:var(--err)}
+.vg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.vc{background:#fff;border:1px solid #DDE3EC;border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit}.vc:hover{border-color:#9FB7DA}.vc b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vc .s{font-size:12.5px;color:#5B6578}
+.vc .scv{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.vc .scv small{font-size:13px;color:#5B6578;font-weight:700}.vc.best{border:2px solid #E0A100;background:#FFFBEF}.vc.no{background:#F7F8FA;color:#8A94A6}.vc.no .scv{color:#C0C6D0}
+.vc.sel{outline:2px solid var(--blu)}
+.drop{border:2px dashed #9FB7DA;background:#F3F7FD;border-radius:14px;padding:16px;text-align:center;color:#1F64B8;font-weight:700;cursor:pointer;display:block}.drop.ok{border-color:#9AD3B0;background:#F0FAF4;color:#1E7A4E}.drop.bad{border-color:#F2C4C4;background:#FFF6F6;color:var(--err)}
+.fld{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px}.fld label{color:#5B6578;font-weight:700;font-size:12.5px}
+.in{border:1px solid #C9D1DD;border-radius:9px;padding:7px 9px;background:#fff;width:100%;font-size:14px;font-family:inherit}.in.ok{border-color:#9AD3B0;background:#F7FCF9}textarea.in{min-height:60px;resize:vertical}
+.rl2{display:grid;grid-template-columns:44px 150px minmax(0,1fr) minmax(0,1fr) 34px;gap:6px;align-items:center;margin-bottom:6px}.rl2 .k{border:1.5px solid #C9D1DD;border-radius:8px;background:#fff;font-weight:800;height:34px}.rl2 .k.k1{color:#1E7A4E;border-color:#9AD3B0;background:#F0FAF4}.rl2 .k.k0{color:var(--err);border-color:#F2C4C4;background:#FFF6F6}
+.rl2 .x{border:0;background:#F1F4F9;border-radius:8px;height:34px;color:var(--mut)}
+.rule{display:flex;gap:6px;align-items:flex-start;font-size:13.5px;padding:3px 0}.rule i{font-style:normal;font-weight:800;width:16px;flex:none}.rule .k{color:#1E7A4E}.rule .x{color:#D93636}.rule small{display:block;color:var(--mut);font-size:12px}
+.dep{font-weight:800;font-size:13px;color:#14244A;margin:10px 0 2px}.dep small{font-weight:700;color:var(--blu);margin-left:6px}
+.it{background:#fff;border:1px solid #DDE3EC;border-radius:12px;padding:10px 12px;margin-bottom:8px}.it.left{border-color:#F0D98A}
+.it .q{font-size:14.5px;font-weight:700}.it .m{font-size:12px;color:#5B6578;margin-top:2px}
+.yn{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.yn button{border:1.5px solid #C9D1DD;background:#fff;border-radius:10px;padding:9px 0;font-weight:800;font-size:14px}
+.yn .y.on{background:#2FA36B;border-color:#2FA36B;color:#fff}.yn .n.on{background:#D93636;border-color:#D93636;color:#fff}.yn .a.on{background:#8A94A6;border-color:#8A94A6;color:#fff}.yn button:disabled{opacity:1;cursor:default}.yn button:disabled:not(.on){opacity:.45}
+.cat{font-size:12.5px;font-weight:800;color:#1F64B8;margin:14px 0 6px}.cat small{color:var(--mut);font-weight:400;margin-left:6px}
+.sbar{position:sticky;top:8px;z-index:30;background:#14244A;color:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.sbar .big{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}.sbar small{opacity:.85;font-size:12.5px}.sbar .pill{background:rgba(255,255,255,.16);color:#fff}
+@media(min-width:900px){body.rail .sbar{top:68px}}
+details.card>summary{font-weight:800;cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card>summary:after{content:' ▾';color:var(--mut)}details.card[open]>summary:after{content:' ▴'}
+.gd td{white-space:normal!important;vertical-align:top}
+.ie{display:grid;grid-template-columns:150px minmax(0,1fr) 140px auto;gap:6px;align-items:start;margin-bottom:6px}.ie .bt{display:flex;gap:4px}.ie .bt button{border:1px solid #DDE3EC;background:#fff;border-radius:8px;width:30px;height:34px}
+.ge{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr) 34px;gap:6px;margin-bottom:6px}
+.done{background:var(--okBg);border:1px solid #9AD3B0;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.lock{background:#F1F4F9;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13.5px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--grid)}.srow:last-child{border-bottom:0}.srow .big{font-size:24px;font-weight:800}
+@media(max-width:1000px){.vg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:759px){.fld{grid-template-columns:minmax(0,1fr)}.fld label{margin-top:4px}.rl2{grid-template-columns:40px minmax(0,1fr) 34px}.rl2 .dp,.rl2 .en2{grid-column:2/3}.ie{grid-template-columns:minmax(0,1fr)}.ie .bt{justify-content:flex-end}.ge{grid-template-columns:minmax(0,1fr) 34px}.ge input:nth-child(n+2){grid-column:1/2}
+ body.sjm-on .sbar{top:calc(156px + env(safe-area-inset-top))}html.sj-hasupd body.sjm-on .sbar{top:calc(202px + env(safe-area-inset-top))}.vc .scv{font-size:19px}}
+</style></head>
+<body>
+<div class="hd sjt"><span class="sjt-id cmp" id="sjtId"><i>📣</i>안전 캠페인</span><span class="vslot" id="vslot"></span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>📣 안전 캠페인 <span class="en" style="color:inherit;opacity:.7">Safety campaign</span></b><small id="hsub">자료를 불러오는 중…</small></div>
+ <span id="syncSlot"></span><button class="ib" id="bRe" data-sjtsync title="서버와 지금 동기화">🔄<span class="tx"> 새로 고침</span></button></div>
+<div class="tabs sjt-hide" id="tabs"></div>
+<main id="app"><div class="load"><div class="spin"></div>자료를 불러오는 중…</div></main>
+<script>
+'use strict';
+/* =====================================================================
+   안전 캠페인 (v97)
+   · 회차: 포스터 PDF를 넣으면 회차·주제·기간·표어·수칙(√/x)을 읽어 채움 · 평가 항목(기본 20문항 × 5점)은 회차마다 따로
+   · 평가: 감독이 방선 때 예 / 아니오 / 해당 없음 (해당 없음은 사유 필수) → 평가 완료 · 같은 선박을 여러 번 평가하면 평균
+   · 최고점 같으면 공동 최우수 · 결과 공개 범위는 앱 설정 › 도구 공개 설정 (사무실만 / 전체 공개 = 선박은 자기 배만)
+   ===================================================================== */
+const UI = window.SJUI || null, APP = window.SJAPP || { get: () => null }, K = window.SJCMP;
+const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dot = s => String(s || '').replace(/-/g, '.');
+const VES = () => (UI && UI.VES && UI.VES.length ? UI.VES : ['KTS GOLD', 'KTS SILVER', 'KTS RED', 'KTS WHITE', 'KTS GREEN', 'KTS BLUE', 'SKY ROYAL', 'SUNNY QUEEN']);
+const role = () => (UI && UI.role ? UI.role() : (APP.get('role') || ''));
+const SHIP = () => role() === 'ship';
+const PH = () => innerWidth < 760;
+const fmt = v => v == null ? '—' : (Math.round(v * 10) / 10).toString();
+const scCls = v => v == null ? '' : v >= 90 ? 'g' : v >= 70 ? 'y' : 'r';
+const ST = { plan: ['준비', 'b'], on: ['시행 중', 'on'], end: ['마감', ''] };
+const dday = r => { if (!r || !r.to) return ''; const d = Math.round((Date.parse(r.to + 'T00:00:00') - Date.parse(ymd() + 'T00:00:00')) / 864e5); return d >= 0 ? `D-${d}` : ''; };
+function toast(m, ms) { if (UI && UI.toast) return UI.toast(m, ms || 2600); alert(m); }
+function ask(msg) { return confirm(msg); }
+const S = { ship: '', y: null };
+function route() { const h = location.hash.replace(/^#\/?/, ''), [p, qs] = h.split('?'), a = p.split('/'); return { v: a[0] || '', id: a[1] || '', q: new URLSearchParams(qs || '') }; }
+function go(h) { location.hash = h; }
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+
+/* ---------- 위쪽 탭 ---------- */
+const TABS = () => [['r', '회차', 'Rounds'], ['e', '평가', 'Evaluations'], ['i', '평가 항목', 'Items']];
+function tabOf(r) { return ['e', 'evals'].includes(r.v) ? 'e' : r.v === 'items' ? 'i' : 'r'; }
+function tabsHTML() { if (SHIP()) return ''; const t = tabOf(route()); return TABS().map(([k, a, b]) => `<button data-tab="${k}" class="${t === k ? 'on' : ''}">${a}<small>${b}</small></button>`).join(''); }
+
+/* ---------- 공통 조각 ---------- */
+function roundHead(r, big) { const st = ST[K.status(r)] || ['', ''];
+  return `<div class="row"><span class="pill ${st[1]}">● ${st[0]}${K.status(r) === 'on' ? ' · ' + dday(r) : ''}</span><span class="pill b">${esc(K.code(r))}회차</span>${big || ''}</div>
+    <h2>${esc(r.title || '(주제 없음)')} <span class="en">${esc(r.en || '')}</span></h2>
+    <div class="mut small">${dot(r.from)} ~ ${dot(r.to)} · 평가 항목 ${(r.items || []).length}개${r.slogan ? ' · “' + esc(r.slogan) + '”' : ''}</div>`; }
+function gridHTML(r, rr) { return `<div class="vg">${rr.rows.map(x => { const g = x.grade;
+    return `<button class="vc ${x.best ? 'best' : ''} ${x.score == null ? 'no' : ''} ${S.ship === x.ship ? 'sel' : ''}" data-vc="${esc(x.ship)}" data-rid="${r.id}"><b>${x.best ? '★ ' : ''}${esc(x.ship)}</b>${x.score != null ? `<div class="scv">${fmt(x.score)}<small> / 100</small></div><div class="s">${g ? g[1] : ''} · 평가 ${x.n}건${x.n > 1 ? ' 평균' : ''}${x.rank ? ' · ' + x.rank + '위' : ''}</div>` : `<div class="scv">—</div><div class="s">${K.canEval() && K.status(r) !== 'plan' ? '미평가 · 평가하기 ›' : '미평가'}</div>`}</button>`; }).join('')}</div>`; }
+function rulesHTML(r) { const R0 = r.rules || []; if (!R0.length) return '<div class="mut small">포스터 수칙이 없습니다.</div>'; let h = '', d0 = null, s0 = null;
+  R0.forEach(x => { if (x.dep !== d0) { h += `<div class="dep">${esc(x.dep || '공통')}</div>`; d0 = x.dep; s0 = null; } if (x.sec && x.sec !== s0) { h += `<div class="small" style="font-weight:700;color:var(--blu);margin-top:4px">${esc(x.sec)}</div>`; s0 = x.sec; }
+    h += `<div class="rule"><i class="${x.k === 'x' ? 'x' : 'k'}">${x.k === 'x' ? 'x' : '√'}</i><span>${esc(x.t)}${x.en ? `<small>${esc(x.en)}</small>` : ''}</span></div>`; }); return h; }
+function guideHTML(r) { const G = r.guide || []; return G.length ? `<div class="tw"><table class="t gd"><tr><th>대상</th><th>질문 예</th><th>"예" 판정 기준</th></tr>${G.map(g => `<tr><td><b>${esc(g[0])}</b></td><td>${esc(g[1])}</td><td>${esc(g[2])}</td></tr>`).join('')}</table></div><div class="mut small" style="margin-top:4px">질문은 그대로 쓰고, 답변은 포스터와 대조합니다. 표현이 달라도 뜻이 같으면 O.</div>` : '<div class="mut small">인터뷰 가이드가 없습니다.</div>'; }
+
+/* ---------- 회차 (첫 화면) ---------- */
+function viewRounds() { const L0 = K.rounds(), ys = K.years(), cur = K.current(); if (S.y == null) S.y = cur ? +cur.y : (ys[0] || new Date().getFullYear());
+  let h = `<div class="row" style="margin-bottom:12px">${K.canAdmin() ? '<button class="btn p" data-go="#/new">＋ 새 회차 — 📄 포스터 PDF 넣기</button>' : ''}${K.canEval() ? '<button class="btn" data-go="#/e/new">✍ 새 평가</button>' : ''}<span class="sp"></span>${ys.length > 1 ? `<select id="fy">${ys.map(y => `<option value="${y}" ${+S.y === y ? 'selected' : ''}>${y}년</option>`).join('')}</select>` : ''}</div>`;
+  if (!L0.length) return h + `<div class="card empty">아직 회차가 없습니다.${K.canAdmin() ? '<br>위의 <b>＋ 새 회차</b>를 눌러 포스터 PDF를 넣으세요.' : ''}</div>`;
+  if (cur && +cur.y === +S.y) { const rr = K.roundRes(cur);
+    h += `<div class="rd ${K.status(cur) === 'end' ? 'end' : ''}">${roundHead(cur, `<span class="sp"></span><button class="btn s" data-go="#/r/${cur.id}">자세히 ›</button>`)}
+      <div class="row" style="margin-top:10px;gap:8px">${rr.best.length ? `<span class="pill y">🏆 최우수${K.status(cur) === 'end' ? '' : ' (현재)'} : ${rr.best.map(x => esc(x.ship)).join(' · ')}${rr.best.length > 1 ? ' 공동' : ''} ${fmt(rr.best[0].score)}점</span>` : ''}<span class="pill">선단 종합 ${fmt(rr.fleet)}점</span><span class="pill">평가 ${rr.nEval}건 · ${rr.nShip}/${VES().length}척</span></div>
+      ${gridHTML(cur, rr)}</div>`; }
+  const rest = L0.filter(r => +r.y === +S.y && (!cur || r.id !== cur.id));
+  h += `<div class="card"><h2>${S.y}년 회차 <span class="en">Rounds</span></h2>${rest.length ? `<ul class="ml">${rest.map(r => { const rr = K.roundRes(r), st = ST[K.status(r)];
+      return `<li data-go="#/r/${r.id}" style="cursor:pointer"><span class="pill ${st[1]}">${st[0]}</span><span class="nm"><b>${esc(K.code(r))}</b> ${esc(r.title)} <span class="en">${esc(r.en || '')}</span><small>${dot(r.from)} ~ ${dot(r.to)} · 평가 ${rr.nEval}건</small></span>${rr.best.length ? `<span class="pill y">🏆 ${rr.best.map(x => esc(x.ship)).join(' · ')} ${fmt(rr.best[0].score)}</span>` : ''}<span class="pill">선단 ${fmt(rr.fleet)}</span></li>`; }).join('')}</ul>` : '<div class="mut small">다른 회차가 없습니다.</div>'}</div>`;
+  return h; }
+
+/* ---------- 회차 자세히 ---------- */
+function viewRound(r) { const rr = K.roundRes(r), E0 = K.evals(r.id).filter(e => !S.ship || e.ship === S.ship).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.ct - a.ct);
+  let h = `<div class="row" style="margin-bottom:10px"><button class="btn s" data-go="#/">‹ 회차 목록</button><span class="sp"></span>${K.canEval() && K.status(r) !== 'plan' ? `<button class="btn p" data-go="#/e/new?rid=${r.id}${S.ship ? '&ship=' + encodeURIComponent(S.ship) : ''}">✍ 평가하기</button>` : ''}<a class="btn" href="stat.html?tab=cp&rid=${r.id}">📊 통계</a>${K.canAdmin() ? `<button class="btn" data-go="#/edit/${r.id}">✏ 회차 수정</button><button class="btn" data-go="#/items/${r.id}">📋 평가 항목</button><button class="btn r" id="rDel">🗑</button>` : `<button class="btn" data-go="#/items/${r.id}">📋 평가 항목</button>`}</div>`;
+  h += `<div class="rd ${K.status(r) === 'end' ? 'end' : ''}">${roundHead(r)}<div class="row" style="margin-top:10px;gap:8px">${rr.best.length ? `<span class="pill y">🏆 최우수 : ${rr.best.map(x => esc(x.ship)).join(' · ')}${rr.best.length > 1 ? ' 공동' : ''} ${fmt(rr.best[0].score)}점</span>` : ''}<span class="pill">선단 종합 ${fmt(rr.fleet)}점</span><span class="pill">평가 ${rr.nEval}건</span></div>${gridHTML(r, rr)}</div>`;
+  h += `<div class="card"><h2>평가 목록 <span class="en">Evaluations${S.ship ? ' · ' + esc(S.ship) : ''}</span></h2>${E0.length ? evTable(E0, r) : '<div class="mut small">평가가 없습니다.</div>'}</div>`;
+  h += `<details class="card"><summary>📋 포스터 수칙 <span class="en">√ 지킬 것 · x 금지</span></summary><div style="margin-top:8px">${rulesHTML(r)}</div></details>`;
+  h += `<details class="card"><summary>🎤 인터뷰 가이드 <span class="en">Interview guide</span></summary><div style="margin-top:8px">${guideHTML(r)}</div></details>`;
+  return h; }
+function evTable(E0, r0) { return `<div class="tw"><table class="t"><tr>${r0 ? '' : '<th>회차</th>'}<th>선박</th><th>방선일</th><th>평가자</th><th class="n">점수</th><th>등급</th><th>상태</th></tr>${E0.map(e => { const r = r0 || K.db.R[e.rid]; if (!r) return ''; const s = K.evalScore(e, r), g = K.grade(s.score);
+    return `<tr data-go="#/e/${e.id}" style="cursor:pointer">${r0 ? '' : `<td><b>${esc(K.code(r))}</b> <span class="mut small">${esc(r.title)}</span></td>`}<td><b>${esc(e.ship)}</b></td><td>${dot(e.date)}</td><td>${esc(e.by || '')}${e.team ? ' <span class="mut small">' + esc(e.team) + '</span>' : ''}</td><td class="n"><span class="sc ${scCls(s.score)}">${fmt(s.score)}</span></td><td>${g ? g[1] : ''}</td><td>${e.done ? '<span class="tag ok">✓ 완료</span>' : `<span class="tag warn">작성 중 · 남은 ${s.left}</span>`}</td></tr>`; }).join('')}</table></div>`; }
+
+/* ---------- 회차 만들기·고치기 (포스터 PDF 읽기) ---------- */
+let F = null;
+function formInit(r) { const last = K.rounds()[0], ny = new Date().getFullYear(), nn = Math.max(0, ...K.rounds().filter(x => +x.y === ny).map(x => +x.no || 0)) + 1;
+  F = r ? { id: r.id, y: r.y, no: r.no, title: r.title, en: r.en || '', from: r.from, to: r.to, slogan: r.slogan || '', rules: JSON.parse(JSON.stringify(r.rules || [])), src: '' }
+    : { id: '', y: ny, no: nn, title: '', en: '', from: '', to: '', slogan: '', rules: [], src: last ? 'copy' : 'def', pdf: '', pst: '' }; }
+function viewForm(r) { if (!K.canAdmin()) return '<div class="card empty">🔒 회차는 안품팀·관리자가 만듭니다.</div>'; if (!F || (F.id || '') !== (r ? r.id : '')) formInit(r); const last = K.rounds().find(x => !r || x.id !== r.id);
+  const ok = F.pst === 'ok' ? ' ok' : '';
+  return `<div class="card" style="max-width:1080px;margin:0 auto"><h2>${r ? '✏ 회차 수정' : '＋ 새 회차'} <span class="en">${r ? 'Edit round' : 'New campaign round'}</span></h2><p class="sub">포스터 PDF를 넣으면 회차·주제·기간·표어·수칙을 자동으로 읽어 채웁니다. 틀린 곳만 고치세요. 그림(스캔)으로 만든 PDF는 글자를 못 읽습니다 — 그때는 직접 입력하세요.</p>
+    <label class="drop ${F.pst === 'ok' ? 'ok' : F.pst === 'bad' ? 'bad' : ''}" id="pdfL"><input type="file" id="pdfI" accept="application/pdf,.pdf" hidden>${F.pst === 'busy' ? '⏳ 포스터를 읽는 중…' : F.pdf ? `📄 ${esc(F.pdf)} <span style="font-weight:400">— ${F.pst === 'ok' ? '✓ 읽기 완료 · 수칙 ' + F.rules.length + '개' : F.pst === 'bad' ? '글자를 찾지 못했습니다 (그림 PDF?) — 아래에 직접 입력' : ''}</span>` : '📄 포스터 PDF를 여기에 끌어다 놓거나 눌러서 고르세요'}<div class="small" style="font-weight:400;margin-top:4px;color:var(--mut)">PDF 파일은 저장하지 않고 글자만 읽습니다</div></label>
+    <div class="g2" style="margin-top:14px"><div><div class="fld">
+      <label>회차 <span class="en">Round</span></label><div class="row" style="gap:6px"><input class="in${ok}" id="fY" type="number" style="width:100px" value="${esc(F.y)}"> - <input class="in${ok}" id="fN" type="number" min="1" style="width:80px" value="${esc(F.no)}"> 회차</div>
+      <label>주제 <span class="en">Theme</span></label><input class="in${ok}" id="fT" value="${esc(F.title)}">
+      <label>주제 (영문)</label><input class="in${ok}" id="fE" value="${esc(F.en)}">
+      <label>시행 기간</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input class="in${ok}" type="date" id="fF" value="${esc(F.from)}"> ~ <input class="in${ok}" type="date" id="fTo" value="${esc(F.to)}"></div>
+      <label>표어 <span class="en">Slogan</span></label><input class="in${ok}" id="fS" value="${esc(F.slogan)}"></div>
+      ${r ? '' : `<div class="card" style="margin-top:12px;background:#F7F9FC"><b>평가 항목</b><div class="row small" style="margin-top:6px">${last ? `<label><input type="radio" name="fsrc" value="copy" ${F.src === 'copy' ? 'checked' : ''}> ${esc(K.code(last))} 항목 ${(last.items || []).length}개 그대로 복사</label>` : ''}<label><input type="radio" name="fsrc" value="def" ${F.src === 'def' ? 'checked' : ''}> 기본 양식 (NEW 평가표 20문항)</label></div><div class="mut small" style="margin-top:6px">평가가 1건이라도 들어가면 그 회차의 항목은 잠깁니다 (선박 간 점수 비교가 공정하게).</div></div>`}</div>
+      <div><div class="row"><b>포스터 수칙</b><span class="en">√ 지킬 것 · x 금지</span><span class="sp"></span><span class="pill ${F.rules.length ? 'on' : ''}">${F.rules.length}개</span></div>
+        <div class="mut small" style="margin:4px 0 8px">평가 화면에서 인터뷰 대조용으로 보여 줍니다 · √/x를 누르면 바뀜</div><div id="rlBox">${F.rules.map((x, i) => `<div class="rl2"><button class="k ${x.k === 'x' ? 'k0' : 'k1'}" data-rk="${i}">${x.k === 'x' ? 'x' : '√'}</button><input class="in dp" data-rf="dep" data-ri="${i}" value="${esc(x.dep || '')}" placeholder="부서·구역"><input class="in" data-rf="t" data-ri="${i}" value="${esc(x.t)}" placeholder="수칙"><input class="in en2" data-rf="en" data-ri="${i}" value="${esc(x.en || '')}" placeholder="English"><button class="x" data-rx="${i}" title="지우기">✕</button></div>`).join('')}</div>
+        <button class="btn s" id="rAdd" style="margin-top:4px">＋ 수칙 추가</button></div></div>
+    <div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-go="${r ? '#/r/' + r.id : '#/'}">취소</button><button class="btn p" id="fOk">${r ? '저장' : '회차 만들기'}</button></div></div>`; }
+function bindForm(r) { const pick = $('#pdfI'), lab = $('#pdfL');
+  const read = async f => { if (!f) return; if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return toast('PDF 파일만 읽을 수 있습니다'); syncF(); F.pdf = f.name; F.pst = 'busy'; render();
+    try { const o = await K.parsePoster(await f.arrayBuffer()); const got = o.title || o.from || (o.rules || []).length;
+      if (!got) { F.pst = 'bad'; render(); return; }
+      ['y', 'no', 'title', 'en', 'from', 'to', 'slogan'].forEach(k => { if (o[k]) F[k] = o[k]; }); if ((o.rules || []).length) F.rules = o.rules; F.pst = 'ok'; render(); toast('포스터를 읽었습니다 — 확인 후 저장하세요');
+    } catch (e) { console.warn(e); F.pst = 'bad'; render(); toast('PDF를 읽지 못했습니다: ' + e.message, 4000); } };
+  if (pick) pick.onchange = () => read(pick.files[0]);
+  if (lab) { lab.ondragover = e => { e.preventDefault(); lab.style.borderColor = '#1F64B8'; }; lab.ondragleave = () => { lab.style.borderColor = ''; }; lab.ondrop = e => { e.preventDefault(); read(e.dataTransfer.files[0]); }; }
+  $$('[data-rk]').forEach(b => b.onclick = () => { syncF(); const x = F.rules[+b.dataset.rk]; x.k = x.k === 'x' ? 'k' : 'x'; render(); });
+  $$('[data-rx]').forEach(b => b.onclick = () => { syncF(); F.rules.splice(+b.dataset.rx, 1); render(); });
+  const ad = $('#rAdd'); if (ad) ad.onclick = () => { syncF(); const l = F.rules[F.rules.length - 1]; F.rules.push({ dep: l ? l.dep : '', sec: '', k: 'k', t: '', en: '' }); render(); setTimeout(() => { const L0 = $$('[data-rf="t"]'); L0.length && L0[L0.length - 1].focus(); }, 30); };
+  $$('[name=fsrc]').forEach(x => x.onchange = () => { F.src = x.value; });
+  const ok = $('#fOk'); if (ok) ok.onclick = () => { syncF(); const y = +F.y, no = +F.no;
+    if (!y || !no) return toast('회차(연도-번호)를 적어 주세요'); if (!String(F.title || '').trim()) return toast('주제를 적어 주세요'); if (!F.from || !F.to) return toast('시행 기간을 적어 주세요'); if (F.from > F.to) return toast('시행 기간이 거꾸로입니다');
+    if (K.rounds().some(x => +x.y === y && +x.no === no && (!r || x.id !== r.id))) return toast(`${y}-${no}회차가 이미 있습니다`, 3500);
+    const rules = F.rules.filter(x => String(x.t || '').trim()).map(x => ({ dep: String(x.dep || '').trim(), sec: x.sec || '', k: x.k === 'x' ? 'x' : 'k', t: String(x.t).trim(), en: String(x.en || '').trim() }));
+    const base = { y, no, title: F.title.trim(), en: (F.en || '').trim(), from: F.from, to: F.to, slogan: (F.slogan || '').trim(), rules };
+    if (r) { Object.assign(r, base); K.putRound(r); F = null; toast('저장했습니다'); go('#/r/' + r.id); }
+    else { const last = K.rounds()[0], src = F.src === 'copy' && last ? last : null; const nr = K.newRound(Object.assign(base, src ? { items: JSON.parse(JSON.stringify(src.items || K.items0())), guide: JSON.parse(JSON.stringify(src.guide || K.guide0())) } : {})); F = null; toast(`${y}-${no}회차를 만들었습니다`); go('#/r/' + nr.id); } }; }
+function syncF() { if (!F) return; const v = id => { const e = $('#' + id); return e ? e.value : undefined; }; const set = (k, id) => { const x = v(id); if (x !== undefined) F[k] = x; };
+  set('y', 'fY'); set('no', 'fN'); set('title', 'fT'); set('en', 'fE'); set('from', 'fF'); set('to', 'fTo'); set('slogan', 'fS');
+  $$('[data-rf]').forEach(i => { const x = F.rules[+i.dataset.ri]; if (x) x[i.dataset.rf] = i.value; }); }
+
+/* ---------- 평가 항목 (회차별) ---------- */
+let IE = null;
+function viewItems(r) { const L0 = K.rounds(); if (!r) r = K.current(); if (!r) return '<div class="card empty">회차가 없습니다.</div>';
+  const lk = K.locked(r), can = K.canAdmin() && !lk; if (!IE || IE.id !== r.id) IE = { id: r.id, items: JSON.parse(JSON.stringify(r.items || [])), guide: JSON.parse(JSON.stringify(r.guide || [])), dirty: 0 };
+  const cats = K.CATS;
+  let h = `<div class="row" style="margin-bottom:10px"><label class="mut small" style="font-weight:700">회차</label><select id="iR">${L0.map(x => `<option value="${x.id}" ${x.id === r.id ? 'selected' : ''}>${esc(K.code(x))} ${esc(x.title)}</option>`).join('')}</select><span class="sp"></span>${can ? `<button class="btn" id="iDef">기본 양식으로</button><button class="btn p" id="iSave" ${IE.dirty ? '' : 'disabled'}>저장</button>` : ''}</div>`;
+  if (lk) h += `<div class="lock">🔒 이 회차는 평가가 들어가서 항목을 바꿀 수 없습니다 (선박 간 점수 비교가 공정하게). 다음 회차를 만들 때 고치세요.</div>`; else if (!K.canAdmin()) h += `<div class="lock">🔒 평가 항목은 안품팀·관리자가 고칩니다.</div>`;
+  h += `<div class="card"><h2>평가 항목 <span class="en">${IE.items.length}문항 · 점수 = 예 ÷ (문항 − 해당 없음) × 100</span></h2>`;
+  cats.forEach(([ko, en], ci) => { const c = ci + 1, L1 = IE.items.map((it, i) => [it, i]).filter(([it]) => +it.c === c);
+    h += `<div class="cat">${c}. ${esc(ko)}<small>${esc(en)} · ${L1.length}문항</small></div>`;
+    h += L1.map(([it, i]) => can ? `<div class="ie"><select class="in" data-ic="${i}">${cats.map(([k2], j) => `<option value="${j + 1}" ${j + 1 === +it.c ? 'selected' : ''}>${j + 1}. ${esc(k2)}</option>`).join('')}</select><textarea class="in" data-iq="${i}" rows="2">${esc(it.q)}</textarea><input class="in" data-im="${i}" value="${esc(it.m || '')}" placeholder="확인 방법"><div class="bt"><button data-iu="${i}" title="위로">↑</button><button data-id="${i}" title="아래로">↓</button><button data-ix="${i}" title="지우기" style="color:var(--err)">✕</button></div></div>`
+      : `<div class="it"><div class="q">${esc(it.q)}</div><div class="m">확인 방법 · ${esc(it.m || '')}</div></div>`).join('');
+    if (can) h += `<button class="btn s" data-ia="${c}">＋ ${esc(ko)} 문항 추가</button>`; });
+  h += `</div><div class="card"><h2>🎤 인터뷰 가이드 <span class="en">Interview guide (회차 공통)</span></h2>${can ? IE.guide.map((g, i) => `<div class="ge"><input class="in" data-gf="0" data-gi="${i}" value="${esc(g[0])}" placeholder="대상"><input class="in" data-gf="1" data-gi="${i}" value="${esc(g[1])}" placeholder="질문"><input class="in" data-gf="2" data-gi="${i}" value="${esc(g[2])}" placeholder="판정 기준"><button class="btn s" data-gx="${i}">✕</button></div>`).join('') + '<button class="btn s" id="gAdd">＋ 질문 추가</button>' : guideHTML(r)}</div>`;
+  return h; }
+function bindItems(r) { if (!r) r = K.current(); if (!r) return; const sR = $('#iR'); if (sR) sR.onchange = () => { if (IE && IE.dirty && !ask('저장하지 않은 변경이 있습니다. 버리고 바꿀까요?')) { sR.value = r.id; return; } IE = null; go('#/items/' + sR.value); };
+  const mark = () => { IE.dirty = 1; const b = $('#iSave'); if (b) b.disabled = false; };
+  $$('[data-iq]').forEach(t => t.oninput = () => { IE.items[+t.dataset.iq].q = t.value; mark(); }); $$('[data-im]').forEach(t => t.oninput = () => { IE.items[+t.dataset.im].m = t.value; mark(); });
+  $$('[data-ic]').forEach(t => t.onchange = () => { IE.items[+t.dataset.ic].c = +t.value; mark(); render(); });
+  const mv = (i, d) => { const c = +IE.items[i].c; let j = i + d; while (j >= 0 && j < IE.items.length && +IE.items[j].c !== c) j += d; if (j < 0 || j >= IE.items.length) return; const L0 = IE.items; [L0[i], L0[j]] = [L0[j], L0[i]]; mark(); render(); };
+  $$('[data-iu]').forEach(b => b.onclick = () => mv(+b.dataset.iu, -1)); $$('[data-id]').forEach(b => b.onclick = () => mv(+b.dataset.id, 1));
+  $$('[data-ix]').forEach(b => b.onclick = () => { IE.items.splice(+b.dataset.ix, 1); mark(); render(); });
+  $$('[data-ia]').forEach(b => b.onclick = () => { const c = +b.dataset.ia, last = IE.items.map((x, i) => [x, i]).filter(([x]) => +x.c === c).pop(), at = last ? last[1] + 1 : IE.items.length; IE.items.splice(at, 0, { id: 'i' + Date.now().toString(36), c, q: '', m: '현장' }); mark(); render(); });
+  $$('[data-gf]').forEach(t => t.oninput = () => { IE.guide[+t.dataset.gi][+t.dataset.gf] = t.value; mark(); });
+  $$('[data-gx]').forEach(b => b.onclick = () => { IE.guide.splice(+b.dataset.gx, 1); mark(); render(); });
+  const ga = $('#gAdd'); if (ga) ga.onclick = () => { IE.guide.push(['', '', '']); mark(); render(); };
+  const df = $('#iDef'); if (df) df.onclick = () => { if (!ask('이 회차의 평가 항목·인터뷰 가이드를 기본 양식(NEW 평가표)으로 바꿀까요?')) return; IE.items = K.items0(); IE.guide = K.guide0(); mark(); render(); };
+  const sv = $('#iSave'); if (sv) sv.onclick = () => { const its = IE.items.filter(x => String(x.q || '').trim()); if (!its.length) return toast('평가 항목이 하나도 없습니다'); if (K.locked(r)) return toast('평가가 들어가서 바꿀 수 없습니다');
+    r.items = its.map(x => ({ id: x.id, c: +x.c, q: x.q.trim(), m: (x.m || '').trim() })); r.guide = IE.guide.filter(g => g.some(x => String(x || '').trim())); K.putRound(r); IE = null; toast('평가 항목을 저장했습니다'); render(); }; }
+
+/* ---------- 평가 ---------- */
+function viewNewEval(q) { if (!K.canEval()) return '<div class="card empty">🔒 평가는 사무실 감독이 합니다.</div>'; const L0 = K.rounds().filter(r => K.status(r) !== 'plan'), rid = q.get('rid') || (K.current() || {}).id || '', sh = q.get('ship') || S.ship || '';
+  if (!L0.length) return '<div class="card empty">시행 중인 회차가 없습니다.</div>';
+  return `<div class="card" style="max-width:640px;margin:0 auto"><h2>✍ 새 평가 <span class="en">New evaluation</span></h2><div class="fld" style="margin-top:10px">
+    <label>회차</label><select class="in" id="nR">${L0.map(r => `<option value="${r.id}" ${r.id === rid ? 'selected' : ''}>${esc(K.code(r))} ${esc(r.title)} (${K.status(r) === 'on' ? '시행 중' : '마감'})</option>`).join('')}</select>
+    <label>선박</label><select class="in" id="nS"><option value="">선박 고르기</option>${VES().map(v => `<option ${v === sh ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+    <label>방선일</label><input class="in" type="date" id="nD" value="${esc(q.get('date') || ymd())}">
+    <label>평가자</label><div><b>${esc(K.me().name || '—')}</b> <span class="mut small">${esc(K.me().team || '')}</span></div></div>
+    <div class="mut small" style="margin-top:8px">같은 선박을 이번 회차에 여러 번 평가해도 됩니다 — 그 배의 회차 점수는 완료된 평가들의 평균입니다.</div>
+    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-go="#/">취소</button><button class="btn p" id="nOk">평가 시작</button></div></div>`; }
+function bindNewEval() { const b = $('#nOk'); if (b) b.onclick = () => { const rid = $('#nR').value, ship = $('#nS').value, d = $('#nD').value || ymd(); if (!ship) return toast('선박을 고르세요'); const e = K.newEval(rid, ship, d); location.replace('#/e/' + e.id); }; }
+const canEditEv = e => K.canEval() && (!e.buid || e.buid === K.me().uid || (UI && UI.perm && UI.perm() === 'admin'));
+function viewEval(e) { const r = K.db.R[e.rid]; if (!r) return '<div class="card empty">회차를 찾지 못했습니다.</div>'; const s = K.evalScore(e, r), g = K.grade(s.score), ed = canEditEv(e) && !e.done;
+  let h = `<div class="row" style="margin-bottom:10px"><button class="btn s" data-go="#/r/${r.id}">‹ ${esc(K.code(r))}회차</button><span class="sp"></span><button class="btn" id="ePr">🖨 평가표 출력</button>${canEditEv(e) ? '<button class="btn r" id="eDel">🗑</button>' : ''}</div>`;
+  h += `<div class="sbar"><div><small>${esc(K.code(r))} · ${esc(e.ship)} · ${dot(e.date)} · ${esc(e.by || '')}</small><div class="big">${fmt(s.score)}<small style="font-size:14px"> / 100</small></div></div><span class="sp"></span><div style="text-align:right">${g ? `<span class="pill">${g[1]}</span>` : ''}<div><small>예 ${s.y} · 아니오 ${s.n} · 해당 없음 ${s.a}${s.left ? ' · 남은 문항 ' + s.left : ''}</small></div></div></div>`;
+  if (e.done) h += `<div class="done">✅ <b>${esc(e.done.name || '')}</b> 평가 완료 · ${dot(ymd(new Date(e.done.at)))}${canEditEv(e) ? ' <button class="btn s" id="eUndo" style="margin-left:8px">완료 취소하고 고치기</button>' : ''}</div>`;
+  else if (!ed) h += `<div class="lock">🔒 평가한 감독(${esc(e.by || '')})만 고칠 수 있습니다.</div>`;
+  h += `<div class="card"><div class="fld"><label>회차 · 주제</label><div><b>${esc(K.code(r))}</b> ${esc(r.title)} <span class="en">${esc(r.en || '')}</span></div><label>선박</label><div><b>${esc(e.ship)}</b></div><label>방선일</label>${ed ? `<input class="in" type="date" id="eD" value="${esc(e.date)}" style="max-width:200px">` : `<div>${dot(e.date)}</div>`}<label>평가자</label><div>${esc(e.by || '')} <span class="mut small">${esc(e.team || '')}</span></div></div></div>`;
+  h += `<details class="card"><summary>📋 포스터 수칙 · 🎤 인터뷰 가이드</summary><div style="margin-top:8px">${rulesHTML(r)}<div style="margin-top:12px">${guideHTML(r)}</div></div></details>`;
+  K.CATS.forEach(([ko, en], ci) => { const c = ci + 1, L1 = (r.items || []).filter(it => +it.c === c); if (!L1.length) return;
+    h += `<div class="cat">${c}. ${esc(ko)}<small>${esc(en)}${s.cats[c] != null ? ' · ' + fmt(s.cats[c]) + ' / 10' : ''}</small></div>`;
+    h += L1.map(it => { const v = (e.ans || {})[it.id] || ''; return `<div class="it ${!v && !e.done ? 'left' : ''}" id="it_${it.id}"><div class="q">${esc(it.q)}</div><div class="m">확인 방법 · ${esc(it.m || '')}</div>
+      <div class="yn"><button class="y ${v === 'y' ? 'on' : ''}" data-an="${it.id}:y" ${ed ? '' : 'disabled'}>예</button><button class="n ${v === 'n' ? 'on' : ''}" data-an="${it.id}:n" ${ed ? '' : 'disabled'}>아니오</button><button class="a ${v === 'a' ? 'on' : ''}" data-an="${it.id}:a" ${ed ? '' : 'disabled'}>해당 없음</button></div>
+      ${v === 'a' ? (ed ? `<input class="in" style="margin-top:6px" data-na="${it.id}" value="${esc((e.na || {})[it.id] || '')}" placeholder="해당 없음 사유 (필수) — 예: 기간 중 투묘 작업 없음">` : `<div class="mut small" style="margin-top:6px">사유: ${esc((e.na || {})[it.id] || '')}</div>`) : ''}</div>`; }).join(''); });
+  h += `<div class="card"><label class="small" style="font-weight:700">비고 · 평가 의견 <span class="en">Remarks</span></label>${ed ? `<textarea class="in" id="eN" rows="3">${esc(e.note || '')}</textarea>` : `<div>${esc(e.note || '—')}</div>`}</div>`;
+  if (ed) h += `<button class="btn g" id="eDone" style="width:100%;justify-content:center;padding:12px;font-size:15px">✍ 평가 완료 <span style="font-weight:400;margin-left:6px">— ${esc(K.me().name || '')}</span></button><div class="mut small" style="margin-top:6px;text-align:center">점수 = 예 ÷ (${s.total} − 해당 없음) × 100 · 고치면 바로 저장됩니다</div>`;
+  return h; }
+function bindEval(e) { const r = K.db.R[e.rid]; if (!r) return;
+  const keep = () => { const y = scrollY; render(); scrollTo(0, y); };
+  $$('[data-an]').forEach(b => b.onclick = () => { const [id, v] = b.dataset.an.split(':'); e.ans = e.ans || {}; e.ans[id] = e.ans[id] === v ? undefined : v; if (!e.ans[id]) delete e.ans[id]; K.putEval(e); keep(); if (v === 'a' && e.ans[id] === 'a') setTimeout(() => { const i = $(`[data-na="${id}"]`); i && i.focus(); }, 30); });
+  $$('[data-na]').forEach(i => i.oninput = () => { e.na = e.na || {}; e.na[i.dataset.na] = i.value; clearTimeout(bindEval.t); bindEval.t = setTimeout(() => K.putEval(e), 600); });
+  const n = $('#eN'); if (n) n.oninput = () => { e.note = n.value; clearTimeout(bindEval.t2); bindEval.t2 = setTimeout(() => K.putEval(e), 600); };
+  const d = $('#eD'); if (d) d.onchange = () => { e.date = d.value || e.date; K.putEval(e); };
+  const ok = $('#eDone'); if (ok) ok.onclick = () => { if (n) e.note = n.value; $$('[data-na]').forEach(i => { e.na[i.dataset.na] = i.value; }); const s = K.evalScore(e, r);
+    if (s.left) { toast(`답하지 않은 문항이 ${s.left}개 있습니다`, 3000); const it = (r.items || []).find(x => !(e.ans || {})[x.id]); const el = it && $('#it_' + it.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (s.naMiss) { toast(`해당 없음 사유를 적어 주세요 (${s.naMiss}개)`, 3000); const el = $$('[data-na]').find(i => !i.value.trim()); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); } return; }
+    if (!ask(`${e.ship} · ${K.code(r)}회차 평가를 완료할까요?\n점수 ${fmt(s.score)}점 (${(K.grade(s.score) || [])[1] || ''})`)) return;
+    e.done = { name: K.me().name || '', at: Date.now() }; K.putEval(e); toast('평가를 완료했습니다'); keep(); };
+  const un = $('#eUndo'); if (un) un.onclick = () => { if (!ask('평가 완료를 취소할까요? 고친 뒤 다시 완료해야 점수에 들어갑니다.')) return; e.done = null; K.putEval(e); keep(); };
+  const dl = $('#eDel'); if (dl) dl.onclick = () => { if (!ask('이 평가를 지울까요?')) return; K.delEval(e.id); toast('지웠습니다'); go('#/r/' + r.id); };
+  const pr = $('#ePr'); if (pr) pr.onclick = () => printEval(e, r); }
+function viewEvals() { const L0 = K.rounds(), rid = S.rid || '', E0 = K.evals(rid || null).filter(e => K.db.R[e.rid] && !K.db.R[e.rid].del && (!S.ship || e.ship === S.ship)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.ct - a.ct);
+  return `<div class="flt"><label>회차</label><select id="eR"><option value="">전체 회차</option>${L0.map(r => `<option value="${r.id}" ${r.id === rid ? 'selected' : ''}>${esc(K.code(r))} ${esc(r.title)}</option>`).join('')}</select><span class="sp"></span>${K.canEval() ? `<button class="btn p" data-go="#/e/new${rid ? '?rid=' + rid : ''}">✍ 새 평가</button>` : ''}</div>
+    <div class="card"><h2>평가 <span class="en">${E0.length}건${S.ship ? ' · ' + esc(S.ship) : ''}</span></h2>${E0.length ? evTable(E0) : '<div class="mut small">평가가 없습니다.</div>'}</div>`; }
+
+/* ---------- 평가표 출력 (NEW 캠페인 평가표 양식 · A4) ---------- */
+function printEval(e, r) { const s = K.evalScore(e, r), g = K.grade(s.score), mk = (v, k) => v === k ? '■' : '☐';
+  const rows = []; K.CATS.forEach(([ko, en], ci) => { const c = ci + 1, L1 = (r.items || []).filter(it => +it.c === c); L1.forEach((it, j) => { const v = (e.ans || {})[it.id]; rows.push(`<tr>${j ? '' : `<td class="c" rowspan="${L1.length}">${c}</td><td rowspan="${L1.length}">${esc(ko)}<br><small>${esc(en)}</small></td>`}<td>${esc(it.q)}</td><td class="c">${esc(it.m || '')}</td><td class="c">${mk(v, 'y')}</td><td class="c">${mk(v, 'n')}</td><td class="c">${mk(v, 'a')}</td><td>${v === 'a' ? esc((e.na || {})[it.id] || '') : ''}</td></tr>`); }); });
+  const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(e.ship)}_캠페인평가표_${esc(K.code(r))}</title><style>@page{size:A4;margin:12mm}body{font:10pt/1.4 'Pretendard','Malgun Gothic',sans-serif;color:#111;margin:0}h1{font-size:16pt;text-align:center;margin:0 0 2mm}.sub{text-align:center;color:#444;margin-bottom:4mm}
+    table{border-collapse:collapse;width:100%;margin-bottom:4mm}td,th{border:1px solid #333;padding:1.6mm 2mm;vertical-align:middle}th{background:#E9EEF5;font-size:9pt}.lb{background:#F3F5F9;font-weight:700;width:18%}.c{text-align:center}small{color:#555;font-size:8pt}h2{font-size:11pt;margin:4mm 0 2mm}.tot{font-weight:800;text-align:right;background:#F3F5F9}</style></head><body>
+    <h1>안전 캠페인 평가표</h1><div class="sub">Safety Campaign Evaluation · SEJUL SHIP MANAGEMENT CO., LTD.</div>
+    <h2>1. 기본 정보 <small>Basic information</small></h2><table><tr><td class="lb">선 박</td><td>${esc(e.ship)}</td><td class="lb">방선일</td><td>${dot(e.date)}</td></tr><tr><td class="lb">방선 감독</td><td>${esc(e.by || '')}${e.team ? ' (' + esc(e.team) + ')' : ''}</td><td class="lb">캠페인 차수</td><td>제 ${esc(r.y)} - ${esc(r.no)} 회차</td></tr><tr><td class="lb">캠페인 주제</td><td>${esc(r.title)}<br><small>${esc(r.en || '')}</small></td><td class="lb">평가 점수</td><td><b>총점 : ${fmt(s.score)} / 100 점</b></td></tr></table>
+    <h2>2. 평가 체크리스트 <small>${s.total}개 · 확인되면 "예", 확인되지 않거나 기록이 없으면 "아니오", 해당 작업이 없으면 "해당 없음"(사유)</small></h2>
+    <table><tr><th style="width:5%">No</th><th style="width:13%">평가 항목</th><th>확인 사항</th><th style="width:11%">확인 방법</th><th style="width:5%">예</th><th style="width:6%">아니오</th><th style="width:6%">해당<br>없음</th><th style="width:14%">비고</th></tr>${rows.join('')}
+    <tr><td colspan="8" class="tot">총점 = "예" ${s.y}개 ÷ (${s.total} − 해당 없음 ${s.a}) × 100 = ${fmt(s.score)} 점 / 100</td></tr></table>
+    <h2>3. 평가 결과 <small>Result</small></h2><table><tr><th>총점</th><th>평가등급</th><th>평가의견</th></tr>${[['90 – 100', '매우 우수', '캠페인이 선박의 안전 활동에 실질적으로 정착됨'], ['80 – 89', '우수', '캠페인이 적절하게 시행되고 있음'], ['70 – 79', '보통', '기본적인 시행은 이루어지고 있으나 개선 필요'], ['60 – 69', '미흡', '캠페인의 실효성 확보를 위한 개선조치 필요'], ['59 이하', '매우 미흡', '캠페인 시행 및 선박 안전관리 전반에 대한 개선 필요']].map(x => `<tr style="${g && g[1] === x[1] ? 'background:#FFF4D6;font-weight:800' : ''}"><td class="c">${x[0]}</td><td class="c">${g && g[1] === x[1] ? '■ ' : ''}${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</table>
+    ${e.note ? `<table><tr><td class="lb">평가 의견</td><td>${esc(e.note).replace(/\n/g, '<br>')}</td></tr></table>` : ''}
+    <table><tr><td class="lb">평가 완료</td><td>${e.done ? esc(e.done.name || '') + ' · ' + dot(ymd(new Date(e.done.at))) : '작성 중 (완료 전)'}</td></tr></table></body></html>`;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f); const d = f.contentWindow.document; d.open(); d.write(html); d.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (x) { } setTimeout(() => f.remove(), 60000); }, 400); }
+
+/* ---------- 선박 기기 (공개됐을 때만 · 우리 배 점수·순위) ---------- */
+function viewShip() { const X = K.db.X, v = APP.get('vessel') || '';
+  if (!X || !X.open) return `<div class="card empty">📣 ${esc(v)} — 캠페인 결과가 아직 공개되지 않았습니다.<br><span class="small">회차가 끝나면 사무실이 공개한 경우에 우리 배 점수와 순위가 여기에 나옵니다.</span></div>`;
+  if (!(X.rows || []).length) return `<div class="card empty">📣 ${esc(v)} — 아직 끝난 회차의 평가 결과가 없습니다.</div>`;
+  return `<div class="card"><h2>📣 ${esc(v)} 캠페인 결과 <span class="en">Our vessel</span></h2><p class="sub">끝난 회차만 · 우리 배 점수와 순위</p>${X.rows.slice().reverse().map(x => `<div class="srow"><div><b>${esc(x.code)}회차</b> ${esc(x.title)} <span class="en">${esc(x.en || '')}</span><div class="mut small">${dot(x.from)} ~ ${dot(x.to)} · ${esc(x.grade)}${x.of ? ` · ${x.of}척 중 <b>${x.rank}위</b>` : ''}</div></div><div style="text-align:right"><span class="big sc ${scCls(x.score)}">${fmt(x.score)}</span>${x.best ? '<div><span class="pill y">🏆 최우수</span></div>' : ''}</div></div>`).join('')}</div>`; }
+
+/* ---------- 그리기 ---------- */
+function render() { const r = route(); $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = tabsHTML();
+  { const vs = $('#vslot'); if (vs) { vs.innerHTML = UI && UI.vesSel && !SHIP() ? UI.vesSel(S.ship, 'data-cmpship') : ''; const sl = vs.querySelector('select'); if (sl) sl.onchange = () => { S.ship = sl.value; render(); }; } }
+  const ap = $('#app'); let h = '', after = null;
+  if (UI && UI.toolOn && !UI.toolOn('cmp')) h = '<div class="card empty">안전 캠페인은 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>';
+  else if (SHIP()) h = viewShip();
+  else if (r.v === 'new') { h = viewForm(null); after = () => bindForm(null); }
+  else if (r.v === 'edit' && K.db.R[r.id]) { const x = K.db.R[r.id]; h = viewForm(x); after = () => bindForm(x); }
+  else if (r.v === 'r' && K.db.R[r.id] && !K.db.R[r.id].del) { const x = K.db.R[r.id]; h = viewRound(x); after = () => { const d = $('#rDel'); if (d) d.onclick = () => { if (!ask(`${K.code(x)}회차와 그 평가 ${K.evals(x.id).length}건을 모두 지울까요?`)) return; K.delRound(x.id); toast('지웠습니다'); go('#/'); }; }; }
+  else if (r.v === 'items') { const x = r.id ? K.db.R[r.id] : null; h = viewItems(x); after = () => bindItems(x); }
+  else if (r.v === 'e' && r.id === 'new') { h = viewNewEval(r.q); after = bindNewEval; }
+  else if (r.v === 'e' && K.db.E[r.id] && !K.db.E[r.id].del) { const e = K.db.E[r.id]; h = viewEval(e); after = () => bindEval(e); }
+  else if (r.v === 'evals') { h = viewEvals(); after = () => { const s = $('#eR'); if (s) s.onchange = () => { S.rid = s.value; render(); }; }; }
+  else { h = viewRounds(); after = () => { const y = $('#fy'); if (y) y.onchange = () => { S.y = +y.value; render(); }; }; }
+  ap.innerHTML = h; if (after) after();
+  $$('[data-go]', ap).forEach(b => b.onclick = e => { e.preventDefault(); go(b.dataset.go); });
+  $$('[data-vc]', ap).forEach(b => b.onclick = () => { const v = b.dataset.vc, rid = b.dataset.rid, x = K.db.R[rid], rr = x ? K.shipRound(x, v) : null;
+    if (rr && rr.n === 1 && route().v !== 'r') return go('#/e/' + rr.evs[0].id);
+    if (rr && rr.n) { S.ship = v; return route().v === 'r' ? render() : go('#/r/' + rid); }
+    if (K.canEval() && x && K.status(x) !== 'plan') return go(`#/e/new?rid=${rid}&ship=${encodeURIComponent(v)}`); S.ship = v; go('#/r/' + rid); });
+  $$('[data-tab]').forEach(b => b.onclick = () => { const t = b.dataset.tab; if (F && route().v === 'new' && (F.title || F.rules.length) && !ask('작성 중인 회차를 버릴까요?')) return; F = null; go(t === 'e' ? '#/evals' : t === 'i' ? '#/items' : '#/'); });
+  const sub = $('#hsub'); if (sub) { const c = K.current(); sub.textContent = SHIP() ? (APP.get('vessel') || '') + ' · 우리 배 결과' : c ? `${K.code(c)} ${c.title} · ${(ST[K.status(c)] || [''])[0]}` : '회차 없음'; } }
+
+/* ---------- 시작 ---------- */
+(function boot() {
+  try { if (UI && UI.css) { const st = document.createElement('style'); st.textContent = UI.css; document.head.appendChild(st); const w = document.createElement('div');
+      if (UI.rail) { w.innerHTML = UI.rail('cmp', '../'); document.body.classList.add('rail', 'sjm-on'); }
+      [...w.children].forEach(x => document.body.appendChild(x)); UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
+  try { if (UI && UI.ic && UI.IC_CMP) $('#sjtId i').innerHTML = UI.ic(UI.IC_CMP, 17); } catch (e) { }
+  if (UI && UI.topSync) { $('#syncSlot').outerHTML = UI.topSync(); $('#bRe').classList.add('noPC'); }
+  window.SJ_TOPSYNC = () => K.sync().then(() => { render(); return 0; });
+  $('#bRe').onclick = () => K.sync().then(render);
+  K.on(() => { const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#app').contains(a); if (typing || ['new', 'edit', 'items'].includes(route().v)) return; const y = scrollY; render(); scrollTo(0, y); });
+  render();
+  try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(K.adapter); SJCLOUD.kick && SJCLOUD.kick(800); } } catch (e) { }
+  let pw = PH(); addEventListener('resize', () => { if (PH() !== pw) { pw = PH(); render(); } });
+})();
+</script>
+</body></html>
