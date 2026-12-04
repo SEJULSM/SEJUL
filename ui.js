@@ -437,6 +437,14 @@ html.sj-railmin .sjr .sj-vtg{display:none}html.sj-railmin .sjr .sj-flr{margin-to
  body.rail .hd.sjt .sy2{display:none!important}
  body.rail .sjt-hide{display:none!important}
 }
+/* v99.1 휴대폰: 도구 첫 화면의 칸 고르기(방선 보고서·공무 특별점검·D.P.A / 캠페인 평가·회차 정보)를 관리대장과 같은 밑줄 탭으로 */
+@media(max-width:899px){
+ .seg.sjt-hide{display:flex!important;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;border:0!important;border-radius:0!important;border-bottom:1px solid var(--line,#DDE3EC)!important;background:#fff!important;width:100vw!important;max-width:100vw!important;margin:-14px 0 14px calc(50% - 50vw)!important;padding:0 4px;box-shadow:none!important;gap:0!important}
+ .seg.sjt-hide::-webkit-scrollbar{display:none}
+ .seg.sjt-hide>button{flex:1 0 auto!important;background:none!important;border:0!important;border-radius:0!important;border-bottom:3px solid transparent!important;color:var(--mut,#5B6578)!important;font-weight:700!important;font-size:15px!important;padding:13px 12px 11px!important;white-space:nowrap;min-height:0!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center;gap:5px}
+ .seg.sjt-hide>button.on{color:var(--navy,#14244A)!important;border-bottom-color:var(--gold,#E0A100)!important;background:none!important}
+ .seg.sjt-hide>button svg{width:17px;height:17px}.seg.sjt-hide>button span[style]{display:none}
+}
 /* 위쪽 줄 오른쪽 동기화 버튼 — 모든 도구 같은 모양 (PC만 · 휴대폰은 앱 머리줄의 점) */
 .sjt-sync,.sjt-gap,.sjt-sw{display:none}
 @media(min-width:900px){html body header.top #nav>button{min-height:0!important;height:auto!important}}
