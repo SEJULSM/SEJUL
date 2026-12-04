@@ -543,14 +543,18 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   /* ===== 할 일 숫자 (v74) — 메뉴 배지 · 도구 탭 · 선박 이름 옆 · 선대 현황 표가 모두 같은 정의 =====
      색: 'r' 빨강 = 지금 처리할 것 (기한 초과·미결) / 'y' 노랑 = 곧 할 것 (7일 이내·승인 대기·재고 미달) / '' = 없음
      칸 P: [건수, 색, 이름, 표시만(f: 숫자에 더하지 않음 — 방선 기한)] */
-  U.CELLS = ['pms', 'def', 'rsk', 'inv', 'cert', 'vst'];
-  U.TK = { pms: ['pms', 'def'], rsk: ['rsk'], inv: ['inv'], cert: ['cert'], vst: ['vst'] };
+  /* v100.9: 휴식 도구는 숫자·배지·선대 현황에서 빠짐 · 결함 = 관리대장 자료 (외항선만) */
+  U.cellOn = k => U.toolOn(k === 'def' ? 'reg' : k);
+  Object.defineProperty(U, 'CELLS', { configurable: true, get: () => ['pms', 'def', 'rsk', 'inv', 'cert', 'vst'].filter(U.cellOn) });
+  Object.defineProperty(U, 'TK', { configurable: true, get: () => { const o = {}; [['pms', ['pms']], ['reg', ['def']], ['rsk', ['rsk']], ['inv', ['inv']], ['cert', ['cert']], ['vst', ['vst']]].forEach(([k, L]) => { if (U.toolOn(k)) o[k] = L; }); return o; } });
+  U.regDef = v => { const J = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }, a = (J('sejul_reg_vdf').rows || []).filter(r => r.st !== 'ok' && r.st !== 'x'), b = (J('sejul_reg_def').rows || []).filter(r => r.st !== 'closed');
+    if (!U.foreign(v)) return null; const L = [...a, ...b].filter(r => r.ship === v); return { n: L.length, sp: b.filter(r => r.ship === v && (r.sp || r.w24)).length }; };
   U.cellName = k => ({ pms: U.T('계획정비', 'PMS'), def: U.T('결함', 'Defects'), rsk: U.T('위험성', 'Risk'), inv: U.T('재고', 'Stores'), cert: U.T('증서·검사', 'Surveys'), cls: U.T('선급 검사', 'Class'), cal: U.T('검교정', 'Calibration'), vst: U.T('방선', 'Visits') })[k] || k;
   U.today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   U.cell = function (v, k) { const T = U.T, off = U.role() === 'office', sp = U.sum('pms'), sr = U.sum('rsk'), sv = U.sum('vst');
     const s = sp && sp.ships && sp.ships[v], c = (sp && sp.cert && sp.cert[v]) || null, r = sr && sr.v && sr.v[v], q = sv && sv.v && sv.v[v], P = [], add = (n, col, t, f) => { if (n > 0) P.push([n, col, t, f ? 1 : 0]); };
     if (k === 'pms') { if (!s || !s.n) return null; add(s.od, 'r', T('기한 초과', 'Overdue')); add(s.d7, 'y', T('7일 이내', '≤ 7 days')); }
-    else if (k === 'def') { if (!s || !s.n) return null; add(s.defA || 0, 'r', T('미결 결함 (특별 관리)', 'Open defects (special)')); add((s.def || 0) - (s.defA || 0), 'r', T('미결 결함', 'Open defects')); }
+    else if (k === 'def') { const d = U.regDef(v); if (!d) return null; add(d.sp, 'r', T('미결 결함 (특별 관리·24시간)', 'Open defects (special)')); add(d.n - d.sp, 'r', T('미결 결함', 'Open defects')); }
     else if (k === 'rsk') { if (!r) return null; add(r.stop, 'r', T('작업 중지 — 보완', 'Stopped — revise')); add(r.wait, 'y', T('DPA·회사 승인 대기', 'Awaiting DPA / company')); if (!off) add(r.draft, 'y', T('작성 중 위험성 평가', 'Draft RA')); }
     else if (k === 'inv') { if (!s || !s.n) return null; if (off) add(s.rq != null ? s.rq : (s.O || []).filter(x => x[0] === 'req').length, 'y', T('청구 처리 대기', 'Requisitions to process')); else add(s.low, 'y', T('최소 재고 미달', 'Below minimum')); }
     else if (k === 'cert' || k === 'cls' || k === 'cal') { const x = c || s; if (!x) return null; const a = x.cl != null ? x.cl : (x.O || []).filter(y => y[0] === 'cls').length, ao = Math.min(a, x.od || 0), kk = x.kod || 0, ko = Math.min(kk, x.kover || 0);
@@ -571,7 +575,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   U.badgeShips = (off, v) => off ? U.VES : (v ? [v] : []);
   U.toolBadges = function (off, v) { const S = U.badgeShips(off, v), B = {};
     Object.keys(U.TK).forEach(k => { B[k] = U.bdg(U.cellSum(S, U.TK[k]), S.length); });
-    B.more = U.bdg(U.cellSum(S, ['cert', 'vst']), S.length); B.ph = U.bdg(U.cellSum(S, ['pms', 'def', 'inv', 'cert']), S.length); return B; };
+    B.more = U.bdg(U.cellSum(S, ['cert', 'vst'].filter(U.cellOn)), S.length); B.ph = U.bdg(U.cellSum(S, ['pms', 'def', 'inv', 'cert'].filter(U.cellOn)), S.length); return B; };
   /* 선박 이름 옆: 지금 도구 기준 (앱 홈·통계·설정 = 모든 도구 합계) */
   U.shipKeys = act => U.TK[act] || U.CELLS;
   U.shipCell = (n, act) => U.cellSum([n], U.shipKeys(act), !U.TK[act]);
