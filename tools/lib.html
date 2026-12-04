@@ -144,6 +144,10 @@ body.pane-on{overflow:hidden}
 .ldl li b{font-size:13.5px;color:var(--navy);white-space:nowrap}.ldl li .t{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ldl li small{grid-column:2;font-size:11.5px;color:var(--mut)}
 .ldh{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}.ldh b{font-size:16px}.ldh .sp{flex:1}.lpr .fi{margin-bottom:6px;max-width:420px}
 .lpr .rs li{padding:8px 4px}.lpr .sl li>a{padding:7px 4px}
+.btn.rdel{width:auto!important;height:auto!important;min-height:32px;padding:0 12px!important;white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.ldh{min-width:0}.ldh>div:first-child{min-width:0;flex:1 1 auto}.ldh .sp{flex:0 0 0}.lact{display:flex;gap:6px;flex:none;align-items:center}.lact .btn{white-space:nowrap;flex:none}
+.lpr{container-type:inline-size}.btn.lx .x{display:none;font-size:16px;font-weight:800;line-height:1}
+@container (max-width:560px){.btn.lx{padding:0!important;width:34px!important}.btn.lx .t{display:none}.btn.lx .x{display:inline}.lact .t2{display:none}}
 .btn.rdel{color:#D93636!important;border-color:#F3C4C4!important;background:#fff!important}.btn.rdel:hover{background:#FDECEC!important}
 .lbm{position:fixed;inset:0;z-index:400;background:rgba(20,36,74,.35);display:flex;align-items:center;justify-content:center;padding:16px}.lbp{background:#fff;border-radius:16px;padding:18px 20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.2)}.lbp b{font-size:17px}.lbp p{font-size:14px;color:var(--ink);margin:10px 0 16px;line-height:1.6}.lbb{display:flex;gap:8px;justify-content:flex-end}
 .dl .btn.rdel{color:#D93636!important;border-color:#F3C4C4!important;background:#fff!important}.btn.rdel:hover{background:#FDECEC!important}
@@ -260,7 +264,7 @@ function viewPC() { const k = S.cat, L = docsOf(k), q = S.q.trim(); S.selBy = S.
   if (q) right = searchHTML(q, k).replace(/^<div class="card">/, '<div>').replace(/^<div class="card empty">/, '<div class="empty">');
   else if (!d) right = '<div class="empty">문서를 올리면 여기에 조항이 보입니다.</div>';
   else { const SL = SECS[d.id] || [], f = (S.df || '').toLowerCase(), LL = f ? SL.filter(s => `${s.no} ${s.ko} ${s.en} ${s.sm}`.toLowerCase().includes(f)) : SL;
-    right = `<div class="ldh"><div><span class="code">${esc(d.code)}</span> <b>${esc(d.title)}</b> <span class="lbadge cur">${esc(d.rev || '현행')}</span><div class="small mut">조항 ${SL.length.toLocaleString()}개${d.p_from ? ` · 원본 ${d.p_from}–${d.p_to}쪽` : ''} · ${dot(d.up)} ${esc(d.by || '')}</div></div><span class="sp"></span>${OFF() && d.file ? `<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${d.p_from || 1}">📄 원본</button>` : ''}${EDIT() ? `<button class="btn s rdel" data-act="${esc(d.id)}" title="문서 삭제">🗑 삭제</button>` : ''}</div>
+    right = `<div class="ldh"><div><span class="code">${esc(d.code)}</span> <b>${esc(d.title)}</b> <span class="lbadge cur">${esc(d.rev || '현행')}</span><div class="small mut">조항 ${SL.length.toLocaleString()}개${d.p_from ? ` · 원본 ${d.p_from}–${d.p_to}쪽` : ''} · ${dot(d.up)} ${esc(d.by || '')}</div></div><span class="sp"></span><span class="lact">${OFF() && d.file ? `<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${d.p_from || 1}" title="원본 PDF">📄<span class="t2"> 원본</span></button>` : ''}${EDIT() ? `<button class="btn s rdel lx" data-act="${esc(d.id)}" title="문서 삭제" aria-label="문서 삭제"><span class="t">🗑 삭제</span><span class="x">✕</span></button>` : ''}</span></div>
       <input class="fi" id="df" placeholder="이 문서 안에서 찾기" value="${esc(S.df || '')}"><ul class="sl">${secItems(d, LL) || '<li class="empty">조항이 없습니다</li>'}</ul>`; }
   $('#app').innerHTML = tabs + srch + `<div class="lpc"><aside class="card lpl">${left}</aside><section class="card lpr" id="lpr">${right}</section></div><div class="pcnote">${OFF() ? '원본 PDF는 처음 열 때 한 번 받고 이 기기에 보관합니다.' : ''}</div>`;
   bindHome();

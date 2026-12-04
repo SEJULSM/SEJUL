@@ -241,6 +241,7 @@ body.bnav .pvbar{top:0}
 }
 
 .rep.sel{outline:2.5px solid var(--navy)}.vs{cursor:pointer}details.card>summary{list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card>summary:after{content:' ▾';color:var(--mut)}details.card[open]>summary:after{content:' ▴'}
+.btn.rdel{color:#D93636!important;border-color:#F3C4C4!important;background:#fff!important}.btn.rdel:hover{background:#FDECEC!important}
 </style></head>
 <body>
 <div id="app"></div>
@@ -271,7 +272,7 @@ const ST = { plan: ['준비', 'q'], on: ['시행 중', 'ok'], end: ['마감', ''
 const dday = r => { if (!r || !r.to) return ''; const d = Math.round((Date.parse(r.to + 'T00:00:00') - Date.parse(ymd() + 'T00:00:00')) / 864e5); return d >= 0 ? `D-${d}` : ''; };
 const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
 function toast(m, ms) { if (UI && UI.toast) return UI.toast(m, ms || 2600); alert(m); }
-const ask = m => confirm(m);
+const ask = (m, ok, danger) => window.SJUI.ask(m, { ok: ok || '확인', danger: !!danger }); /* 앱 확인 창 */
 const hp = t => `<button class="hp" type="button" data-hp="${esc(t)}" aria-label="도움말">?</button>`;
 const S = { home: LS.get('sejul_cmp_home') === 'adm' ? 'adm' : 'ev', rid: '', ship: '', only: 0, doneOpen: 0 };
 function route() { const h = location.hash.replace(/^#\/?/, ''), [p, qs] = h.split('?'), a = p.split('/'); return { v: a[0] || '', id: a[1] || '', tab: a[2] || '', q: new URLSearchParams(qs || '') }; }
@@ -295,7 +296,7 @@ function guideHTML(r) { const G = r.guide || []; if (!G.length) return '<div cla
   return G.map(g => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="chip">${esc(g[0])}</span> <b>${esc(g[1])}</b><div class="muted" style="font-size:13px;margin-top:2px">"예" 기준: ${esc(g[2])}</div></div>`).join('') + '<div class="muted" style="font-size:12.5px;margin-top:6px">질문은 그대로 쓰고, 답변은 포스터와 대조합니다. 표현이 달라도 뜻이 같으면 O.</div>'; }
 function infoCard(r) { return `<details class="card"><summary style="font-weight:800;cursor:pointer">📋 포스터 수칙 · 🎤 인터뷰 가이드 <span class="en">${esc(K.code(r))}회차</span></summary><div style="margin-top:8px">${pThumbs(r, 150, 'big')}${r.slogan ? `<div class="muted" style="margin:8px 0 6px">“${esc(r.slogan)}”</div>` : ''}${rulesHTML(r)}<h3 style="margin:16px 0 4px">🎤 인터뷰 가이드</h3>${guideHTML(r)}</div></details>`; }
 function evCard(e) { const r = K.db.R[e.rid]; if (!r) return ''; const s = K.evalScore(e, r), g = K.grade(s.score);
-  return `<div class="card rep rc" data-go="#/e/${e.id}" style="cursor:pointer"><div class="r1"><span class="nm">${esc(e.ship)}</span><span class="dt">${md(e.date)}</span><span class="sp"></span><button class="btn s p ib2" data-go="#/e/${e.id}">📂 열기</button><button class="btn s ib2" data-pr="${e.id}" title="평가표 출력">📄</button>${canEditEv(e) ? `<button class="btn s ib2" data-edel="${e.id}" title="삭제" aria-label="삭제">🗑</button>` : ''}</div>
+  return `<div class="card rep rc" data-go="#/e/${e.id}" style="cursor:pointer"><div class="r1"><span class="nm">${esc(e.ship)}</span><span class="dt">${md(e.date)}</span><span class="sp"></span><button class="btn s p ib2" data-go="#/e/${e.id}">📂 열기</button><button class="btn s ib2" data-pr="${e.id}" title="평가표 출력">📄</button>${canEditEv(e) ? `<button class="btn s ib2 rdel" data-edel="${e.id}" title="삭제" aria-label="삭제">🗑</button>` : ''}</div>
     <div class="r2"><span class="mc q">${esc(K.code(r))}회차</span><span class="mc ${e.done ? scMc(s.score) : ''}">${fmt(s.score)}점${g && e.done ? ' · ' + g[1] : ''}</span>${e.done ? '<span class="mc ok">✓ 평가 완료</span>' : `<span class="mc warn">작성 중 · 남은 ${s.left}</span>`}${s.a ? `<span class="mc">해당 없음 ${s.a}</span>` : ''}${e.cs ? '<span class="mc">📥 엑셀</span>' : ''}<span class="mc">${esc(e.by || '')}${e.team ? ' · ' + esc(e.team) : ''}</span></div></div>`; }
 const myEv = e => { const m = K.me(); return e.buid ? e.buid === m.uid : (e.by || '') === (m.name || ''); };
 
@@ -394,7 +395,7 @@ function bindForm(r) { const pick = $('#pdfI'), lab = $('#pdfL');
   $$('[data-rx]').forEach(b => b.onclick = () => { syncF(); F.rules.splice(+b.dataset.rx, 1); render(); });
   $$('[data-src]').forEach(b => b.onclick = () => { syncF(); F.src = b.dataset.src; render(); });
   const ad = $('#rAdd'); if (ad) ad.onclick = () => { syncF(); const l = F.rules[F.rules.length - 1]; F.rules.push({ dep: l ? l.dep : '', sec: '', k: 'k', t: '', en: '' }); render(); setTimeout(() => { const L0 = $$('[data-rf="t"]'); L0.length && L0[L0.length - 1].focus(); }, 30); };
-  const dl = $('#rDel'); if (dl && r) dl.onclick = () => { if (!ask(`${K.code(r)}회차와 그 평가 ${K.evals(r.id).length}건을 모두 지울까요?`)) return; K.delRound(r.id); F = null; S.rid = ''; toast('지웠습니다'); go('#/'); };
+  const dl = $('#rDel'); if (dl && r) dl.onclick = async () => { if (!(await ask(`${K.code(r)}회차와 그 평가 ${K.evals(r.id).length}건을 모두 지울까요?`, '삭제', true))) return; K.delRound(r.id); F = null; S.rid = ''; toast('지웠습니다'); go('#/'); };
   const ok = $('#fOk'); if (ok) ok.onclick = () => { syncF(); const y = +F.y, no = +F.no;
     if (!y || !no) return toast('연도와 회차를 적어 주세요'); if (!String(F.title || '').trim()) return toast('주제를 적어 주세요'); if (!F.from || !F.to) return toast('시행 기간을 적어 주세요'); if (F.from > F.to) return toast('시행 기간이 거꾸로입니다');
     if (K.rounds().some(x => +x.y === y && +x.no === no && (!r || x.id !== r.id))) return toast(`${y}-${no}회차가 이미 있습니다`, 3500);
@@ -433,7 +434,7 @@ function bindItems(r) { if (!r) r = K.db.R[S.rid] || K.current(); if (!r) return
   $$('[data-gf]').forEach(t => t.oninput = () => { IE.guide[+t.dataset.gi][+t.dataset.gf] = t.value; mark(); });
   $$('[data-gx]').forEach(b => b.onclick = () => { IE.guide.splice(+b.dataset.gx, 1); mark(); render(); });
   const ga = $('#gAdd'); if (ga) ga.onclick = () => { IE.guide.push(['', '', '']); mark(); render(); };
-  const df = $('#iDef'); if (df) df.onclick = () => { if (!ask('이 회차의 평가 항목·인터뷰 가이드를 기본 양식(NEW 평가표)으로 바꿀까요?')) return; IE.items = K.items0(); IE.guide = K.guide0(); mark(); render(); };
+  const df = $('#iDef'); if (df) df.onclick = async () => { if (!(await ask('이 회차의 평가 항목·인터뷰 가이드를 기본 양식(NEW 평가표)으로 바꿀까요?', '바꾸기'))) return; IE.items = K.items0(); IE.guide = K.guide0(); mark(); render(); };
   const sv = () => { const its = IE.items.filter(x => String(x.q || '').trim()); if (!its.length) return toast('평가 항목이 하나도 없습니다'); if (K.locked(r)) return toast('평가가 들어가서 바꿀 수 없습니다');
     r.items = its.map(x => ({ id: x.id, c: +x.c, q: x.q.trim(), m: (x.m || '').trim() })); r.guide = IE.guide.filter(g => g.some(x => String(x || '').trim())); K.putRound(r); IE = null; toast('평가 항목을 저장했습니다'); render(); };
   ['#iSave', '#iSave2'].forEach(s => { const b = $(s); if (b) b.onclick = sv; }); }
@@ -489,7 +490,7 @@ function viewEvalImp(e, r) { const s = K.evalScore(e, r), g = K.grade(s.score), 
 function bindEvalImp(e) { const r = K.db.R[e.rid]; if (!r) return;
   $$('[data-cs]').forEach(i => i.onchange = () => { let v = i.value === '' ? null : Math.max(0, Math.min(10, +i.value)); e.cs[i.dataset.cs] = v; K.putEval(e); const y = scrollY; render(); scrollTo(0, y); });
   const n = $('#eN'); if (n) n.oninput = () => { e.note = n.value; clearTimeout(bindEvalImp.t); bindEvalImp.t = setTimeout(() => K.putEval(e), 600); };
-  const dl = $('#eDel'); if (dl) dl.onclick = () => { if (!ask('이 평가를 지울까요?')) return; K.delEval(e.id); toast('지웠습니다'); go('#/'); };
+  const dl = $('#eDel'); if (dl) dl.onclick = async () => { if (!(await ask('이 평가를 지울까요?', '삭제', true))) return; K.delEval(e.id); toast('지웠습니다'); go('#/'); };
   const pr = $('#ePr'); if (pr) pr.onclick = () => printEval(e, r); }
 function evResult(e, r, s, g) { const ed = canEditEv(e);
   let h = `<h2>결과 · 출력 <span class="en">Result</span></h2><div class="card"><div class="row"><div><div class="muted" style="font-size:12.5px">${esc(K.code(r))}회차 · ${esc(e.ship)} · ${dot(e.date)}</div><div style="font-size:34px;font-weight:800;line-height:1.1">${fmt(s.score)}<span style="font-size:15px;color:var(--mut)"> / 100</span></div></div><span class="sp"></span>${g ? `<span class="chip ${scMc(s.score)}" style="font-size:15px">${g[1]}</span>` : ''}</div>
@@ -508,13 +509,13 @@ function bindEval(e, tab) { const r = K.db.R[e.rid]; if (!r) return;
   $$('[data-na]').forEach(i => i.oninput = () => { e.na = e.na || {}; e.na[i.dataset.na] = i.value; clearTimeout(bindEval.t); bindEval.t = setTimeout(() => K.putEval(e), 600); });
   const n = $('#eN'); if (n) n.oninput = () => { e.note = n.value; clearTimeout(bindEval.t2); bindEval.t2 = setTimeout(() => K.putEval(e), 600); };
   const d = $('#eD'); if (d) d.onchange = () => { e.date = d.value || e.date; K.putEval(e); keep(); };
-  const ok = $('#eDone'); if (ok) ok.onclick = () => { if (n) e.note = n.value; $$('[data-na]').forEach(i => { e.na[i.dataset.na] = i.value; }); const s = K.evalScore(e, r);
+  const ok = $('#eDone'); if (ok) ok.onclick = async () => { if (n) e.note = n.value; $$('[data-na]').forEach(i => { e.na[i.dataset.na] = i.value; }); const s = K.evalScore(e, r);
     if (s.left) { toast(`판정하지 않은 문항이 ${s.left}개 있습니다`, 3000); S.only = 0; render(); setTimeout(() => { const it = (r.items || []).find(x => !(e.ans || {})[x.id]); const el = it && $('#it_' + it.id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); } }, 50); return; }
     if (s.naMiss) { toast(`해당 없음 사유를 적어 주세요 (${s.naMiss}개)`, 3000); const el = $$('[data-na]').find(i => !i.value.trim()); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); } return; }
-    if (!ask(`${e.ship} · ${K.code(r)}회차 평가를 완료할까요?\n점수 ${fmt(s.score)}점 (${(K.grade(s.score) || [])[1] || ''})`)) return;
+    if (!(await ask(`${e.ship} · ${K.code(r)}회차 평가를 완료할까요?\n점수 ${fmt(s.score)}점 (${(K.grade(s.score) || [])[1] || ''})`, '완료'))) return;
     e.done = { name: K.me().name || '', at: Date.now() }; K.putEval(e); toast('평가를 완료했습니다'); history.replaceState(null, '', '#/e/' + e.id + '/R'); render(); scrollTo(0, 0); };
-  const un = $('#eUndo'); if (un) un.onclick = () => { if (!ask('평가 완료를 취소할까요? 고친 뒤 다시 완료해야 점수에 들어갑니다.')) return; e.done = null; K.putEval(e); history.replaceState(null, '', '#/e/' + e.id + '/E'); render(); };
-  const dl = $('#eDel'); if (dl) dl.onclick = () => { if (!ask('이 평가를 지울까요?')) return; K.delEval(e.id); toast('지웠습니다'); go('#/'); };
+  const un = $('#eUndo'); if (un) un.onclick = async () => { if (!(await ask('평가 완료를 취소할까요? 고친 뒤 다시 완료해야 점수에 들어갑니다.', '완료 취소'))) return; e.done = null; K.putEval(e); history.replaceState(null, '', '#/e/' + e.id + '/E'); render(); };
+  const dl = $('#eDel'); if (dl) dl.onclick = async () => { if (!(await ask('이 평가를 지울까요?', '삭제', true))) return; K.delEval(e.id); toast('지웠습니다'); go('#/'); };
   const pr = $('#ePr'); if (pr) pr.onclick = () => printEval(e, r); }
 
 /* ---------- 평가표 출력 (NEW 캠페인 평가표 양식 · A4) ---------- */
@@ -563,7 +564,7 @@ function render() { const r = route(), ap = $('#app'); let h = '', after = null;
   else { h = viewHome(); after = bindHome; }
   ap.innerHTML = h; if (after) after();
   $$('[data-go]', ap).forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); go(b.dataset.go); }));
-  $$('[data-edel]', ap).forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); const x = K.db.E[b.dataset.edel]; if (!x) return; const r0 = K.db.R[x.rid]; if (!ask(`${x.ship} · ${r0 ? K.code(r0) + '회차 · ' : ''}${dot(x.date)} 평가를 지울까요?${x.done ? '\n(완료된 평가 — 점수에서도 빠집니다)' : ''}`)) return; K.delEval(x.id); toast('평가를 지웠습니다'); render(); }));
+  $$('[data-edel]', ap).forEach(b => b.addEventListener('click', async ev => { ev.stopPropagation(); ev.preventDefault(); const x = K.db.E[b.dataset.edel]; if (!x) return; const r0 = K.db.R[x.rid]; if (!(await ask(`${x.ship} · ${r0 ? K.code(r0) + '회차 · ' : ''}${dot(x.date)} 평가를 지울까요?${x.done ? '\n(완료된 평가 — 점수에서도 빠집니다)' : ''}`, '삭제', true))) return; K.delEval(x.id); toast('평가를 지웠습니다'); render(); }));
   $$('[data-pr]', ap).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const x = K.db.E[b.dataset.pr]; if (x && K.db.R[x.rid]) printEval(x, K.db.R[x.rid]); }));
   $$('[data-rch]', ap).forEach(b => b.addEventListener('click', () => { S.rid = b.dataset.rch; render(); }));
   $$('[data-rsel]', ap).forEach(b => b.addEventListener('click', () => { S.rid = b.dataset.rsel; S.home = 'ev'; LS.set('sejul_cmp_home', 'ev'); render(); scrollTo(0, 0); }));
