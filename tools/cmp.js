@@ -43,7 +43,7 @@
   const grade = s => s == null ? null : (GRADES.find(g => s >= g[0]) || GRADES[GRADES.length - 1]);
 
   /* ---- 저장 ---- */
-  const persist = (quiet) => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { console.warn('cmp save', e); } if (!quiet) { try { const CL = window.SJCLOUD; if (CL && CL.A && CL.A.tool === 'cmp' && CL.onSave) CL.onSave(3000); else if (CL && CL.sync) { clearTimeout(persist.t); persist.t = setTimeout(() => CL.sync(A), 3000); } } catch (e) { } } emit(); };
+  const persist = (quiet) => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { console.warn('cmp save', e); } if (!quiet) { try { const CL = window.SJCLOUD; if (CL && CL.A && CL.A.tool === 'cmp' && CL.onSave) CL.onSave(1000); else if (CL && CL.sync) { clearTimeout(persist.t); persist.t = setTimeout(() => CL.sync(A), 1000); } } catch (e) { } } emit(); };
   const L = [], emit = () => L.forEach(f => { try { f(); } catch (e) { console.warn(e); } });
   const touch = o => { o.u = now(); o.ed = DEV; return o; };
   const rounds = (all) => Object.values(DB.R).filter(r => all || !r.del).sort((a, b) => (b.y - a.y) || (b.no - a.no));
