@@ -898,9 +898,11 @@ function viewSimple(x) { const live0 = ncLive(x), i = ncInfo(x), st = ncState(x)
       <label class="f">조치 내용</label><textarea class="i" data-nc="s.ca" ${can ? '' : 'disabled'} placeholder="무엇을 했는지 짧게">${e(x.s.ca)}</textarea>
       <label class="f">조치 사진</label>${photoBox(x, can)}
       <label class="f">조치 완료일</label><input class="i" type="date" data-nc="s.done" value="${e(x.s.done || i.done)}" ${can ? '' : 'disabled'}>
+      ${!df && x.h.ship !== 'OFFICE' ? `<label class="f">선장 서명 <span class="en">Master</span></label><div class="ncsgr" id="smSg">${x.s.sig && x.s.sig.img ? `<img src="${x.s.sig.img}" alt="서명"><small>${e(x.s.sig.name || '')}</small>` : '<span class="muted">서명 없음 — PC에서 해도 됩니다</span>'}${live0 && !CEO() && !x.v.cdate ? `<button type="button" class="btn s" id="smSgB">✍ ${x.s.sig && x.s.sig.img ? '다시 서명' : '서명'}</button>` : ''}</div>` : ''}
       ${can && (df || !x.s.rep) ? `<button class="btn p w" id="smDone" style="margin-top:12px">✅ 조치 완료${df ? '' : ' — 회사로 보고'}</button>` : ''}${df ? '' : '<p class="muted" style="font-size:12.5px;margin:10px 0 0">원인·예방조치·D.P 종결은 PC에서 합니다.</p>'}</div>
     <div class="ncbar"><span id="ncsv" class="muted">${can ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span></div></main>`;
   autoSaveN(x); photoBind(x, can); { const hb = $('#ncphb'); if (hb) { fillThumbs(hb); hb.onclick = ev => { const im = ev.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph); }; } }
+  { const sb = $('#smSgB'); if (sb) sb.onclick = () => signPad('선장 서명 Master', ((NC[x.id] || x).s.sig || {}).name || '', async g => { clearTimeout(NCT); const y = NC[x.id]; y.s = Object.assign({}, y.s, { sig: g, cby: (y.s.cby && y.s.cby !== 'Master') ? y.s.cby : 'Master / ' + (g.name || ''), u: now() }); await saveN(y); toast('서명했습니다'); viewSimple(y); }); }
   const b = $('#smDone'); if (b) b.onclick = async () => { const ca = ($('[data-nc="s.ca"]') || {}).value || ''; if (!df && !ca.trim()) return toast('조치 내용을 적어 주세요'); const dd = $('[data-nc="s.done"]'); if (!dd.value) dd.value = ymd(); dd.dispatchEvent(new Event('change', { bubbles: true }));
     if (!df) { await new Promise(r => setTimeout(r, 800)); const y = NC[x.id]; y.s = Object.assign({}, y.s, { ca: ca.trim(), done: dd.value, rep: y.s.rep || ymd(), u: now() }); await saveN(y); try { ncRegPut(); } catch (e) { } toast('회사로 보고했습니다 — D.P 확인을 기다립니다', 3000); return viewSimple(y); }
     toast('조치 완료로 저장했습니다 — 사무실 확인을 기다립니다', 3000); };
@@ -1559,7 +1561,7 @@ function dpFindEdit(x, fid, item0) { if (!dpCanEdit(x) || sig(x.sg.vis)) return 
     const d = $('#fdel', m); if (d) d.onclick = () => ask('이 부적합을 삭제할까요?', async () => { x.fnd[fid] = { del: true, u: now() }; await save(x); close(); viewDp(x, S.dtab); }, '삭제', true); }); }
 /* 확인·출력: 서명 순서 = 방선자 → 선장 → D.P.A 검토(위임 방선만) → 대표이사 */
 function dpK(x) { const m = $('#pm'), st = dpState(x), G = x.sg;
-  const can = k => k === 'vis' ? (!SHIP() && !CEO() && (dpProxy(x) ? dpIsPx(x) : CAN('dpa'))) : k === 'mas' ? SHIP() : k === 'dpa' ? (!SHIP() && CAN('dpa') && !dpIsPx(x)) : k === 'ceo' ? CEO() : false;
+  const can = k => k === 'vis' ? (!SHIP() && !CEO() && (dpProxy(x) ? dpIsPx(x) : CAN('dpa'))) : k === 'mas' ? !CEO() : k === 'dpa' ? (!SHIP() && CAN('dpa') && !dpIsPx(x)) : k === 'ceo' ? CEO() : false;
   const gate = k => k === 'mas' ? (st.vis ? '' : '방선자 서명 후에 서명합니다') : k === 'dpa' ? (st.vis && st.mas ? '' : '방선자·선장 서명 후에 서명합니다') : k === 'ceo' ? (st.vis && st.mas && (!st.needDpa || st.dpa) ? '' : '앞 서명이 끝나야 합니다') : '';
   const later = k => { const ord = ['vis', 'mas', 'dpa', 'ceo'], i = ord.indexOf(k); return ord.slice(i + 1).some(z => sig(G[z])); };
   const row = (k, a, b) => { if (k === 'dpa' && !st.needDpa) return ''; const s = G[k], g = gate(k);
