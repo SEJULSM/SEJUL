@@ -317,8 +317,10 @@ function defNew() { defGo(OFF() ? S.ship : myShip()); }
 let BUSY = '', FR = null;
 const TN = { vst: '방선 보고서', pms: '계획정비', rsk: '위험성 관리' };
 const SRCQ = [['vst', 'sejul_reg_nc'], ['pms', 'sejul_sum_pms'], ['rsk', 'sejul_reg_moc']];   /* 계획정비: 결함 자료 이전·장비 목록용 */
-function refresh(force) { if (refresh.p) return refresh.p;
-  const on = k => !UI || !UI.toolOn || UI.toolOn(k), Q = SRCQ.filter(([t, key]) => on(t) && (force || (() => { const d = J(key); return !d || Date.now() - (d.at || 0) > 10 * 60e3; })()));
+/* v100.22: 실시간 신호 — NC(방선)·MoC가 바뀌면 그 도구만 바로 다시 모음 (결함은 이 화면이 직접 받음) */
+{ let q = new Set(), tm = 0; addEventListener('sejul-rt', e => { const t = (e.detail || {}).t; if (t !== 'vst' && t !== 'rsk') return; q.add(t); clearTimeout(tm); tm = setTimeout(function go() { if (refresh.p) { tm = setTimeout(go, 3000); return; } const t1 = [...q][0]; if (!t1) return; q.delete(t1); refresh(true, t1).then(() => { if (q.size) tm = setTimeout(go, 500); }); }, 1500); }); }
+function refresh(force, only) { if (refresh.p) return refresh.p;
+  const on = k => !UI || !UI.toolOn || UI.toolOn(k), Q = SRCQ.filter(([t, key]) => on(t) && (!only || t === only) && (force || (() => { const d = J(key); return !d || Date.now() - (d.at || 0) > 10 * 60e3; })()));
   if (!Q.length) return Promise.resolve(0);
   return refresh.p = new Promise(res => { const next = () => { const q = Q.shift(); if (!q) { BUSY = ''; FR = null; refresh.p = null; paintSub(); render(); return res(0); } const [t, key] = q;
     BUSY = TN[t]; paintSub(); const at0 = (J(key) || {}).at || 0, f = document.createElement('iframe');

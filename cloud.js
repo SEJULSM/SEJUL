@@ -131,6 +131,22 @@
   C.pushOff = async () => { const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (sub) { try { await C.rpc('sj_push_unsub', { p_endpoint: sub.endpoint }); } catch (e) { } await sub.unsubscribe(); } LSS('sejul_push_on', ''); };
   C.pushTest = () => C.fn({ op: 'test', key: C.devKey() });
   /* 도구 연결: 시작 5초 후 · 2분마다 · 저장 15초 후 · 창으로 돌아올 때 · 인터넷 연결될 때 */
+  /* v100.22: 실시간 바뀜 알림 — 서버(sj_files)에 무엇이 올라오면 내용 없이 신호만 옴 → 그 도구만 바로 받기 · 2분 자동 받기는 안전장치로 그대로 */
+  C.rt = (() => { let ws = null, hb = 0, rf = 1, back = 1000, off = false, hideT = 0;
+    const open = () => { if (ws || off || !navigator.onLine || !C.url || /__CLOUD/.test(C.url) || !('WebSocket' in self)) return; const m = C.me(); if (!m || m.status !== 'approved') return;
+      try { ws = new WebSocket(C.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(C.key) + '&vsn=1.0.0'); } catch (e) { ws = null; return; }
+      ws.onopen = () => { back = 1000; try { ws.send(JSON.stringify({ topic: 'realtime:sejul', event: 'phx_join', payload: { config: { broadcast: { ack: false, self: false }, presence: { enabled: false }, private: false } }, ref: String(rf++), join_ref: '1' })); } catch (e) { }
+        clearInterval(hb); hb = setInterval(() => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(rf++) })); } catch (e) { } }, 25e3); };
+      ws.onmessage = e => { let o; try { o = JSON.parse(e.data); } catch (er) { return; } if (!o || o.event !== 'broadcast' || !o.payload || o.payload.event !== 'chg') return; const p = o.payload.payload || {}, me = C.me() || {};
+        if (me.role === 'ship' && p.s && p.s !== me.ship) return; C.rtAt = Date.now();
+        try { dispatchEvent(new CustomEvent('sejul-rt', { detail: p })); } catch (er) { } if (C.A && C.kick && p.t === C.A.tool) C.kick(1200); };
+      ws.onclose = () => { clearInterval(hb); ws = null; if (!off && document.visibilityState === 'visible') setTimeout(open, back = Math.min(back * 2, 60e3)); };
+      ws.onerror = () => { try { ws && ws.close(); } catch (e) { } }; };
+    const close = () => { off = true; clearInterval(hb); try { ws && ws.close(); } catch (e) { } ws = null; };
+    document.addEventListener('visibilitychange', () => { clearTimeout(hideT); if (document.visibilityState === 'visible') { off = false; open(); } else hideT = setTimeout(close, 60e3); });   /* 1분 넘게 안 보면 끊음 (데이터·배터리) */
+    addEventListener('online', () => { off = false; open(); });
+    if (!/[?&]bg(def)?=1\b/.test(location.search)) setTimeout(open, 1500);
+    return { open, close, on: () => !!ws && ws.readyState === 1 }; })();
   C.start = function (A) { if (!C.url || /__CLOUD/.test(C.url)) return; C.A = A; let t;
     let due = 0; const kick = (d) => { const at = Date.now() + d; if (due && due > Date.now() && due <= at) return; clearTimeout(t); due = at; t = setTimeout(() => { due = 0; C.sync(A); }, d); };   /* 이미 더 빨리 잡힌 동기화가 있으면 미루지 않음 (계속 고쳐도 첫 저장 뒤 바로 올림) */
     kick(A.tool === 'vst' ? 800 : 5000); setInterval(() => { if (document.visibilityState === 'visible' || LS('sejul_cloud_' + A.tool + '_dirty')) C.sync(A); }, 2 * 60e3);   /* v97.10: 화면을 안 볼 때는 쉼 */ addEventListener('online', () => kick(3000)); addEventListener('focus', () => kick(2000));
