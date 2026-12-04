@@ -276,7 +276,7 @@ function viewUp() { const u = UP, h = [];
   if (u.step === 1) {
     h.push(`<label class="f">칸 <span class="en">Category</span></label><div class="chips" id="uc">${CATS.map(([k, ic, ko]) => `<button data-uc="${k}" class="${u.cat === k ? 'on' : ''}">${ic} ${ko}</button>`).join('')}</div>`);
     if (u.cat === 'pub') h.push(`<div class="g3" style="margin-top:10px"><div><label class="f">간행물 약칭 (번호처럼 씀)</label><input class="fi" id="mc" placeholder="예: ISGOTT 6 / SIRE2 QL P1" value="${esc(u.meta.code)}"></div><div><label class="f">정식 이름</label><input class="fi" id="mt" placeholder="예: International Safety Guide for Oil Tankers and Terminals" value="${esc(u.meta.title)}"></div><div><label class="f">판 · 버전</label><input class="fi" id="mr" placeholder="예: 6th Ed. 2020 / Ver 1.0 (2022)" value="${esc(u.meta.rev)}"></div></div>`);
-    h.push(`<div class="drop" id="dz" style="margin-top:12px">📄 PDF를 여기에 끌어다 놓거나 눌러서 고르세요<br><small>${u.cat === 'pub' ? '간행물은 파일 하나 = 문서 하나' : '여러 문서가 묶인 매뉴얼 한 파일도 됩니다 — 쪽 머리의 문서번호로 나눕니다'}</small></div><input type="file" id="fp" accept="application/pdf" hidden>`); }
+    h.push(`<div class="drop" id="dz" style="margin-top:12px">📄 PDF를 여기에 끌어다 놓거나 눌러서 고르세요<br><small>${u.cat === 'pub' ? '간행물은 파일 하나 = 문서 하나' : '여러 문서가 묶인 매뉴얼 한 파일도 됩니다 — 쪽 머리의 문서번호로 나눕니다'}</small></div><input type="file" id="fp" accept="application/pdf,.json" hidden>`); }
   if (u.step === 2) h.push(`<div class="note i">${esc(u.file.name)} · ${mb(u.file.size)} — ${esc(u.msg)}</div><div class="lbar"><i style="width:${u.prog}%"></i></div>`);
   if (u.step === 3) h.push(reviewHTML());
   if (u.step === 4) h.push(`<div class="note i">${esc(u.msg)}</div><div class="lbar"><i style="width:${u.prog}%"></i></div>`);
@@ -287,7 +287,7 @@ function reviewHTML() { const u = UP, ex = d => Object.values(DOCS).find(x => x.
   return `<div class="note i">${esc(u.file.name)} · ${u.pages.length}쪽 · ${mb(u.file.size)} — 문서 ${u.docs.length}개 찾음. 체크한 ${n}개 · 조항 ${ns.toLocaleString()}개를 저장합니다.${u.docs[0] && u.docs[0].ocr ? ' (OCR 깨진 글자 자동 고침)' : ''}</div>
     ${warn.length ? `<div class="warn">⚠ 원본 쪽 머리 문서번호 확인 필요 (다음 개정 때 고치세요)<br>${warn.slice(0, 8).map(esc).join('<br>')}${warn.length > 8 ? `<br>… 외 ${warn.length - 8}건` : ''}</div>` : ''}
     <table class="dl rv"><tr><th></th><th>문서번호</th><th>제목</th><th>개정</th><th>쪽</th><th>조항</th><th>서버</th><th></th></tr>${u.docs.map((d, i) => { const e = ex(d); return `<tr><td><input type="checkbox" data-on="${i}" ${d.on ? 'checked' : ''}></td><td><input data-e="${i}|code" value="${esc(d.code)}" style="font-weight:800;color:var(--navy)"></td><td><input data-e="${i}|title" value="${esc(d.title)}"></td><td style="width:90px"><input data-e="${i}|rev" value="${esc(d.rev)}"></td><td class="small mut">${d.p_from}–${d.p_to}</td><td>${d.secs.length}${d.weak ? ' <span class="lbadge" title="목차로 보임">목차?</span>' : ''}</td><td class="small">${e ? (e.rev === d.rev ? `<span class="lbadge">같은 판 → 덮어씀</span>` : `<span class="lbadge cur">${esc(e.rev || '현행')} → 폐기본</span>`) : '<span class="lbadge cur">새 문서</span>'}</td><td><button class="btn s" data-sv="${i}">조항 ▾</button></td></tr>${d.sv ? `<tr><td colspan="8"><div style="max-height:360px;overflow:auto;border:1px solid var(--grid);border-radius:10px"><table class="dl rv">${d.secs.map((s, j) => `<tr><td style="width:90px"><input data-se="${i}|${j}|no" value="${esc(s.no)}"></td><td><input data-se="${i}|${j}|ko" value="${esc(s.ko)}"></td><td><input data-se="${i}|${j}|en" value="${esc(s.en)}"></td><td class="small mut" style="width:56px">p.${s.p || ''}</td><td style="width:40px"><button class="btn s" data-sx="${i}|${j}" title="이 줄 빼기">✕</button></td></tr>`).join('')}</table></div></td></tr>` : ''}`; }).join('')}</table>
-    <label class="small" style="display:block;margin-top:10px"><input type="checkbox" id="kp" ${u.keep ? 'checked' : ''}> 원본 PDF도 서버에 올리기 (${mb(u.file.size)} · 사무실에서 원본 열기용)${u.file.size > 40 * 1048576 ? ' — <b style="color:var(--err)">파일이 큽니다. 줄인 PDF를 쓰는 것을 권합니다</b>' : ''}</label>
+    ${u.file.pack ? '<p class="small mut" style="margin-top:10px">조항 묶음 파일 — 원본 PDF 없이 조항만 올립니다. 원본은 나중에 같은 번호·같은 판으로 PDF를 올리면 붙습니다.</p>' : ''}<label class="small" style="display:${u.file.pack ? 'none' : 'block'};margin-top:10px"><input type="checkbox" id="kp" ${u.keep ? 'checked' : ''}> 원본 PDF도 서버에 올리기 (${mb(u.file.size)} · 사무실에서 원본 열기용)${u.file.size > 40 * 1048576 ? ' — <b style="color:var(--err)">파일이 큽니다. 줄인 PDF를 쓰는 것을 권합니다</b>' : ''}</label>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="cx">처음부터</button><span style="flex:1"></span><button class="btn p" id="sv" ${n ? '' : 'disabled'}>저장 — 서버에 올리기 (${n}개 문서)</button></div>`; }
 function bindUp() { const u = UP; const bk = $('#bk'); if (bk) bk.onclick = () => { if (u.step === 4) return; UP = U0(); location.hash = ''; };
   $$('[data-uc]').forEach(b => b.onclick = () => { u.cat = b.dataset.uc; viewUp(); });
@@ -306,7 +306,7 @@ function bindUp() { const u = UP; const bk = $('#bk'); if (bk) bk.onclick = () =
   const ag = $('#ag'); if (ag) ag.onclick = () => { const c = u.cat; UP = U0(); UP.cat = c; viewUp(); }; }
 let PDFJS = null;
 function pdfjs() { if (PDFJS) return PDFJS; PDFJS = new Promise((ok, no) => { if (window.pdfjsLib) return ok(window.pdfjsLib); const s = document.createElement('script'); s.src = '../lib/pdf.min.js'; s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = '../lib/pdf.worker.min.js'; ok(pdfjsLib); }; s.onerror = () => no(new Error('PDF 모듈을 불러오지 못했습니다')); document.head.appendChild(s); }); return PDFJS; }
-async function pick(f) { const u = UP; if (!/pdf$/i.test(f.name) && f.type !== 'application/pdf') return toast('PDF 파일만 올릴 수 있습니다');
+async function pick(f) { const u = UP; if (/\.json$/i.test(f.name)) return pickPack(f); if (!/pdf$/i.test(f.name) && f.type !== 'application/pdf') return toast('PDF 파일만 올릴 수 있습니다');
   if (u.cat === 'pub' && !u.meta.code.trim()) return toast('간행물 약칭을 먼저 적어 주세요 (예: ISGOTT 6)');
   u.file = f; u.step = 2; u.msg = 'PDF 여는 중…'; u.prog = 0; viewUp();
   try { const lib = await pdfjs(), buf = await f.arrayBuffer(), pdf = await lib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false }).promise, P = [];
@@ -320,6 +320,11 @@ async function pick(f) { const u = UP; if (!/pdf$/i.test(f.name) && f.type !== '
     if (!u.docs.length) { u.step = 1; viewUp(); return toast(u.cat === 'pub' ? '조항을 찾지 못했습니다' : '쪽 머리에서 문서번호(예: SMM-06, SMS-SBM-03P)를 찾지 못했습니다', 6000); }
     u.step = 3; viewUp(); }
   catch (e) { console.error(e); u.step = 1; viewUp(); toast('PDF를 읽지 못했습니다 — ' + (e.message || e), 6000); } }
+/* 미리 나눈 조항 묶음 (.json) — 원본 PDF 없이 조항만 올림 · 나중에 같은 번호·같은 판의 PDF를 올리면 원본이 붙음 */
+async function pickPack(f) { const u = UP; try { const o = JSON.parse(await f.text()); if (!o || o.sejul_lib !== 1 || !Array.isArray(o.docs)) throw new Error('절차·간행물 묶음 파일이 아닙니다');
+    if (o.cat && CATN[o.cat]) u.cat = o.cat; u.file = { name: f.name, size: f.size, pack: true }; u.pages = { length: o.pages || 0 }; u.mode = o.mode || 'pack'; u.keep = false;
+    u.docs = o.docs.map(d => Object.assign({ code: '', title: '', rev: '', p_from: 1, p_to: 1, secs: [] }, d, { on: true, secs: (d.secs || []).map((x, k) => Object.assign({ s: k + 1, no: '', ko: '', en: '', sm: '', b: '', p: null }, x)) }));
+    u.step = 3; viewUp(); } catch (e) { toast('묶음 파일을 읽지 못했습니다 — ' + (e.message || e), 5000); } }
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 async function sha(buf) { const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -332,7 +337,7 @@ async function save() { const u = UP, ds = u.docs.filter(d => d.on); if (!ds.len
       try { await DB.put('files', fid, u.file.slice(0, u.file.size, 'application/pdf')); } catch (e) { } }
     for (let i = 0; i < ds.length; i++) { const d = ds[i], same = Object.values(DOCS).find(x => x.cat === u.cat && x.code === d.code.trim() && x.status === 'cur' && x.rev === d.rev);
       set(60 + Math.round(i / ds.length * 40), `조항 저장 중… ${d.code} (${i + 1} / ${ds.length})`);
-      const doc = { id: same ? same.id : uid('L'), cat: u.cat, code: d.code.trim(), title: d.title.trim(), rev: d.rev.trim(), file: fid, p_from: d.p_from, p_to: d.p_to, meta: { src: u.file.name, mode: u.mode, ...(d.warn && d.warn.length ? { warn: d.warn } : {}) } };
+      const doc = { id: same ? same.id : uid('L'), cat: u.cat, code: d.code.trim(), title: d.title.trim(), rev: d.rev.trim(), file: fid || (same && same.file) || null, p_from: d.p_from, p_to: d.p_to, meta: { src: u.file.name, mode: u.mode, ...(d.warn && d.warn.length ? { warn: d.warn } : {}) } };
       await rpc('sj_lib_doc_put', { p_doc: doc, p_secs: d.secs.map((s, k) => ({ s: k + 1, no: s.no, ko: s.ko, en: s.en, sm: s.sm, b: s.b, p: s.p })) }, 180e3); }
     await sync(false); u.step = 5; u.msg = `문서 ${ds.length}개 · 조항 ${ds.reduce((a, d) => a + d.secs.length, 0).toLocaleString()}개를 저장했습니다.${u.keep ? ' 원본 PDF도 올렸습니다.' : ''}`; viewUp(); }
   catch (e) { console.error(e); u.step = 3; viewUp(); toast('저장 실패 — ' + (e.message || e) + ' · 다시 누르면 이어서 올립니다', 7000); } }
