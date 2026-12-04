@@ -134,6 +134,8 @@ body.pane-on{overflow:hidden}
 @media print{.tw{overflow:visible!important;margin:0!important;padding:0!important}.tw table.t,table.t{min-width:0!important;width:100%!important;font-size:8.5pt!important;table-layout:auto}table.t td,table.t th{padding:3px 4px!important;white-space:normal!important;word-break:keep-all}table.t td.w{min-width:0!important}table.t tr{break-inside:avoid}.card{break-inside:auto!important;box-shadow:none!important}.kpi,.kp{break-inside:avoid}.g2{grid-template-columns:minmax(0,1fr)!important}.g2>.card{margin-bottom:10px!important}h2{break-after:avoid}.sc{font-size:11pt!important}.lnk,.pcnote,a.lnk{display:none!important}body.rail{padding-left:0!important}.chart svg{height:58mm!important;width:100%!important}}
 .rdel{border:1px solid #F2C4C4;background:#fff;color:#C0392B;border-radius:8px;width:34px;height:32px;cursor:pointer;font-size:15px;flex:none}.rdel:hover{background:#FDECEC}ul.rl li{display:flex;align-items:center;gap:4px}ul.rl li>a{flex:1;min-width:0}.rl a>div:nth-child(2){max-width:40%;flex:none}.rl .rdel{width:30px;height:30px;font-size:13px}
 /* ===== v98 절차·간행물 ===== */
+.lbm{position:fixed;inset:0;z-index:400;background:rgba(20,36,74,.35);display:flex;align-items:center;justify-content:center;padding:16px}.lbp{background:#fff;border-radius:16px;padding:18px 20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.2)}.lbp b{font-size:17px}.lbp p{font-size:14px;color:var(--ink);margin:10px 0 16px;line-height:1.6}.lbb{display:flex;gap:8px;justify-content:flex-end}
+.dl .rdel{color:#C0392B;border-color:#F2C4C4}
 .lbt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .lbt button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;text-align:left;cursor:pointer}
 .lbt button b{display:block;font-size:15px}.lbt button small{color:var(--mut);font-size:12.5px}.lbt button.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:#F6F8FC}
@@ -230,7 +232,7 @@ function viewHome() { const k = S.cat, L = docsOf(k, S.old), q = S.q.trim();
   if (q) body = searchHTML(q, k);
   else if (!L.length) body = `<div class="card empty">${CATN[k][1]} ${CATN[k][2]}에 올린 문서가 없습니다.${EDIT() && PCW() ? `<div style="margin-top:12px"><button class="btn p" data-go="up">＋ PDF 올리기</button></div>` : EDIT() ? '<br><span class="small">올리기는 PC에서 합니다.</span>' : ''}</div>`;
   else body = `<div class="card"><table class="dl"><tr><th>문서번호</th><th>제목</th><th>개정</th><th class="hide-m">조항</th><th class="hide-m">올린 날 · 사람</th><th></th></tr>${L.map(d => `<tr data-doc="${esc(d.id)}" class="${d.status === 'old' ? 'old' : ''}"><td><span class="code">${esc(d.code)}</span></td><td>${esc(d.title)}${d.status === 'old' ? ' <span class="lbadge old">폐기본</span>' : ''}</td><td>${esc(d.rev || '')}</td><td class="hide-m">${(d.nsec || 0).toLocaleString()}</td><td class="hide-m small mut">${dot(d.up)} · ${esc(d.by || '')}</td>
-      <td class="acts">${OFF() && d.file ? `<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${d.p_from || 1}" title="원본 PDF">📄<span class="hide-m"> 원본</span></button>` : ''}${EDIT() && PCW() ? ` <button class="btn s" data-act="${esc(d.id)}" title="현행·폐기본·삭제">⋯</button>` : ''}</td></tr>`).join('')}</table></div>`;
+      <td class="acts">${OFF() && d.file ? `<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${d.p_from || 1}" title="원본 PDF">📄<span class="hide-m"> 원본</span></button>` : ''}${EDIT() && PCW() ? ` <button class="btn s rdel" data-act="${esc(d.id)}" title="삭제">🗑</button>` : ''}</td></tr>`).join('')}</table></div>`;
   $('#app').innerHTML = tabsHTML() + `<div class="lbs"><input id="q" type="search" placeholder="번호·제목·내용 검색 (예: 밀폐구역, 6.35, enclosed, 5.2.4)" value="${esc(S.q)}">
     <label class="small mut"><input type="checkbox" id="qa" ${S.qa ? 'checked' : ''}> 모든 칸</label>${q ? '' : `<label class="small mut"><input type="checkbox" id="old" ${S.old ? 'checked' : ''}> 폐기본도 보기</label>`}${EDIT() && PCW() ? '<button class="btn p" data-go="up" style="margin-left:auto">＋ PDF 올리기</button>' : ''}</div>` + body
     + `<div class="pcnote">${OFF() ? '원본 PDF는 처음 열 때 한 번 받고 이 기기에 보관합니다.' : '선박에서는 번호·제목·요약을 검색합니다. 원본 PDF는 사무실에서 엽니다.'}</div>`;
@@ -253,8 +255,11 @@ function bindHome() {
   $$('[data-pdf]').forEach(b => b.onclick = e => { e.stopPropagation(); openPdf(b.dataset.pdf, +b.dataset.pg); });
   $$('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); docMenu(DOCS[b.dataset.act]); });
   $$('[data-sec]').forEach(li => li.onclick = () => { const [id, s] = li.dataset.sec.split('|'); S.open = { [id + '|' + s]: 1 }; location.hash = '#/d/' + id + '/' + s; }); }
-async function docMenu(d) { if (!d) return; const cur = d.status === 'cur', a = prompt(`${d.code} ${d.title} (${d.rev || '-'})\n\n1 = ${cur ? '폐기본으로 돌리기' : '현행으로 되살리기 (같은 번호의 현행본은 폐기본)'}\n2 = 삭제 (서버에서 지움 · 되돌릴 수 없음)\n\n번호를 입력하세요`, '');
-  if (a === '1') await setSt(d, cur ? 'old' : 'cur'); else if (a === '2') { if (confirm(`${d.code} 를 서버에서 삭제할까요? 되돌릴 수 없습니다.`)) await setSt(d, 'del'); } }
+/* v98.5: 삭제만 (개정판을 올리면 이전 판은 자동으로 폐기본) */
+function docMenu(d) { if (!d) return; const n = (SECS[d.id] || []).length;
+  const m = document.createElement('div'); m.className = 'lbm'; m.innerHTML = `<div class="lbp"><b>🗑 문서 삭제</b><p><span class="code">${esc(d.code)}</span> ${esc(d.title)} ${esc(d.rev || '')}${d.status === 'old' ? ' (폐기본)' : ''}<br>조항 ${n.toLocaleString()}개와 함께 서버에서 지웁니다. 모든 기기에서 사라지고 되돌릴 수 없습니다.</p><div class="lbb"><button class="btn" data-x>취소</button><button class="btn p" data-ok style="background:var(--err);border-color:var(--err)">삭제</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) close(); };
+  m.querySelector('[data-ok]').onclick = async () => { close(); await setSt(d, 'del'); }; }
 async function setSt(d, st) { try { await rpc('sj_lib_doc_set', { p_id: d.id, p_st: st }); toast(st === 'del' ? '삭제했습니다' : st === 'old' ? '폐기본으로 바꿨습니다' : '현행으로 바꿨습니다'); await sync(false); render(); } catch (e) { toast('실패 — ' + (e.message || e), 5000); } }
 function viewDoc(d) { const L = SECS[d.id] || [], r = route(), want = r[2] ? +r[2] : 0, f = (S.df || '').toLowerCase();
   const LL = f ? L.filter(s => `${s.no} ${s.ko} ${s.en} ${s.sm}`.toLowerCase().includes(f)) : L;
