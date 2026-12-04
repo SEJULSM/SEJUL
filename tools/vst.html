@@ -616,7 +616,10 @@ const ncDom = x => x && x.h && x.h.src === 'vst' && x.ref && x.ref.rid;   /* v90
 function ncState(x) { if (!ncLive(x)) return ['x', '취소']; const i = ncInfo(x), t0 = ymd();
   if (isDf(x)) { if (x.v.vdate) return ['ok', '종결']; if (i.done) return ['y', '사무실 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '조치 중']; }
   if (ncDom(x)) { const f = i.src ? i.src.f : {}; if (f.ver) return ['ok', '종결']; if (f.done) return ['y', '현장 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; } if (x.v.cdate) return ['ok', x.v.vdate ? '종결 · 검증 완료' : '종결 · 유효성 검증 필요'];   /* v97.17: D.P 확인 = 종결 — 유효성 검증은 상태로만 */ if (i.done || x.s.rep) return ['y', 'D.P 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; }
-async function saveN(x) { x.lu = now(); NC[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } }
+/* v100.16: 검증 예정일 = 시정조치 완료일 + 3개월 (자동 · 직접 고치면 그대로 둠) */
+const vt3 = d => { if (!d) return ''; const t = new Date(d + 'T00:00:00'); if (isNaN(t)) return ''; const day = t.getDate(); t.setMonth(t.getMonth() + 3); if (t.getDate() !== day) t.setDate(0); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+function ncVt(x) { if (!x || x.kind !== 'nc' || !x.s || !x.v) return; const dn = x.s.done || ''; if (!dn) { if (x.v.vtA && x.v.vt === x.v.vtA) { x.v = Object.assign({}, x.v, { vt: '', vtA: '' }); } return; } const a = vt3(dn); if (x.v.vt && x.v.vt === a && x.v.vtA !== a) x.v = Object.assign({}, x.v, { vtA: a }); if ((!x.v.vt || x.v.vt === x.v.vtA) && x.v.vt !== a) x.v = Object.assign({}, x.v, { vt: a, vtA: a, u: now() }); }
+async function saveN(x) { try { ncVt(x); } catch (e) { } x.lu = now(); NC[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } }
 let NCBUSY = false;
 async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY = true; let n = 0; const dirty = new Set();
   try { const want = {}, t = now();
@@ -711,7 +714,7 @@ function ncPaper(x, mode) { const NEW = mode === 'new', off = isOffice() && !CEO
     ${R2(3, TH('조치 완료자', 'Completed by (Rank / Name / Sign)'), SG('s.sig', 's.cby', c2, '조치 완료자 서명 Completed by'), TH('시정조치 완료일', 'Completion date'), inp('s.done', x.s.done || (srcO ? i.done : ''), c2, 'date'))}
     ${R2(3, TH('D.P 확인', 'D.P (Name / Sign)'), SG('v.dsig', 'v.dp', dpa, 'D.P 확인 서명'), TH('종결일', 'Closed date'), inp('v.cdate', x.v.cdate, dpa, 'date'))}
     <tr class="sec"><th colspan="4">유효성 검증 <i>Effectiveness verification</i> <span>종결 뒤 — D.P</span></th></tr>
-    ${R(4, TH('검증 예정일', 'Planned verification date'), `<div style="max-width:340px">${inp('v.vt', x.v.vt, dpa, 'date')}</div>`)}
+    ${R(4, TH('검증 예정일', 'Planned verification date'), `<div style="max-width:340px">${inp('v.vt', x.v.vt || vt3(x.s.done || (srcO ? i.done : '')), dpa, 'date')}</div><div class="muted" style="font-size:12px;margin-top:4px">시정조치 완료일 + 3개월 자동 · 바꾸려면 직접 고치세요</div>`)}
     ${R(4, TH('검증 내용', 'Verification'), ta('v.vc', x.v.vc, dpa))}
     ${R(4, TH('검증 결과', 'Result'), seg('v.res', x.v.res, dpa, [['ok', '유효 Effective'], ['ng', '무효 — 재조치 Not effective']]))}
     ${R2(4, TH('검증일', 'Verification date'), inp('v.vdate', x.v.vdate, dpa, 'date'), TH('검증자 (D.P)', 'Verified by (Name / Sign)'), SG('v.vsig', 'v.by', dpa, '유효성 검증 서명 (D.P)'))}
@@ -747,7 +750,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = 
       $$('[data-ncseg]').forEach(g => { const b = g.querySelector('button.on'); if (!b || b.disabled) return; const [a, k] = g.dataset.ncseg.split('.'); sec[a][k] = b.dataset.v; });
       const rc2 = {}; let rcc = 0; $$('[data-ncrc]').forEach(c => { if (c.disabled) return; rcc = 1; if (c.checked) rc2[c.dataset.ncrc] = 1; }); if (rcc) sec.s.rc = rc2;
       ['h', 's', 'v', 'p'].forEach(a => { if (JSON.stringify(sec[a]) !== JSON.stringify(y[a])) { sec[a].u = t; y[a] = sec[a]; } });
-      await saveN(y); try { ncRegPut(); } catch (er) { } const sv = $('#ncsv'); if (sv) sv.textContent = '✓ 저장됨 ' + new Date().toTimeString().slice(0, 5); paintSync(); }, 700); };
+      await saveN(y); try { ncRegPut(); } catch (er) { } { const vn = $('[data-nc="v.vt"]'); if (vn && vn.value !== (y.v.vt || '')) { vn.value = y.v.vt || ''; const t = vn.parentNode.querySelector('.dpk-t'); if (t) t.value = dEn(y.v.vt); } } const sv = $('#ncsv'); if (sv) sv.textContent = '✓ 저장됨 ' + new Date().toTimeString().slice(0, 5); paintSync(); }, 700); };
   const pm = $('#pm'); pm.addEventListener('input', put); pm.addEventListener('change', put);
   pm.addEventListener('click', ev => { const sg = ev.target.closest('.ncstp [data-go]'); if (sg) { const n = +sg.dataset.go, r = n === 5 ? $('#ncpCard') : pm.querySelector(`tr[data-st="${n}"]`); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const b = ev.target.closest('[data-ncseg] button'); if (!b || b.disabled) return; b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); put(); });
@@ -985,7 +988,7 @@ function docNC(x) { normN(x); const i = ncInfo(x), e = v => esc(v || ''), nl = v
       <tr>${TH('조치 완료자', 'Completed by (Rank / Name / Sign)')}<td class="v">${e(x.s.cby || (x.s.sig ? 'Master / ' + x.s.sig.name : ''))} ${sg(x.s.sig)}</td>${TH('시정조치 완료일', 'Completion date')}<td class="v">${d2(x.s.done || i.done)}</td></tr>
       <tr>${TH('D.P 확인', 'D.P (Name / Sign)')}<td class="v">${e(x.v.dp)} ${sg(x.v.dsig)}</td>${TH('종결일', 'Closed date')}<td class="v">${d2(x.v.cdate)}</td></tr>
       <tr class="sec"><th colspan="4">유효성 검증<i>Effectiveness verification</i></th></tr>
-      ${R('검증 예정일', 'Planned verification date', x.v.vt ? '~ ' + d2(x.v.vt) : '~')}
+      ${R('검증 예정일', 'Planned verification date', (x.v.vt || vt3(x.s.done || i.done)) ? '~ ' + d2(x.v.vt || vt3(x.s.done || i.done)) : '~')}
       ${R('검증 내용', 'Verification', nl(x.v.vc), 40)}
       ${R('검증 결과', 'Result', `<div class="cbg">${cb(res === 'ok', '유효', 'Effective')}${cb(res === 'ng', '무효 — 재조치', 'Not effective — re-action')}</div>`)}
       <tr>${TH('검증일', 'Verification date')}<td class="v">${d2(x.v.vdate)}</td>${TH('검증자', 'Verified by (Name / Sign)')}<td class="v">${e(x.v.by)} ${sg(x.v.vsig)}</td></tr>
