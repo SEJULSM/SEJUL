@@ -444,6 +444,11 @@ html.sj-railmin .sjr .sj-vtg{display:none}html.sj-railmin .sjr .sj-flr{margin-to
  .seg.sjt-hide>button{flex:1 0 auto!important;background:none!important;border:0!important;border-radius:0!important;border-bottom:3px solid transparent!important;color:var(--mut,#5B6578)!important;font-weight:700!important;font-size:15px!important;padding:13px 12px 11px!important;white-space:nowrap;min-height:0!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center;gap:5px}
  .seg.sjt-hide>button.on{color:var(--navy,#14244A)!important;border-bottom-color:var(--gold,#E0A100)!important;background:none!important}
  .seg.sjt-hide>button svg{width:17px;height:17px}.seg.sjt-hide>button span[style]{display:none}
+ /* v100.32: 관리대장·통계 탭(.tabs.sjt-hide)도 같은 모양 — 한 줄 · 고르게 나눔 · 영문 작은 글씨 숨김 */
+ .tabs.sjt-hide{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:0 4px}.tabs.sjt-hide::-webkit-scrollbar{display:none}
+ .tabs.sjt-hide>button{flex:1 0 auto!important;display:flex!important;align-items:center;justify-content:center;gap:5px;font-size:15px!important;font-weight:700!important;padding:13px 12px 11px!important;white-space:nowrap}
+ .tabs.sjt-hide>button small,.tabs.sjt-hide>button .sh2:empty{display:none!important}
+ .seg.sjt-hide>button,.tabs.sjt-hide>button{font-size:clamp(13.5px,3.9vw,15px)!important;padding-left:8px!important;padding-right:8px!important}
 }
 /* 위쪽 줄 오른쪽 동기화 버튼 — 모든 도구 같은 모양 (PC만 · 휴대폰은 앱 머리줄의 점) */
 .sjt-sync,.sjt-gap,.sjt-sw{display:none}

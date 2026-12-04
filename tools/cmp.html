@@ -33,6 +33,7 @@ button{cursor:pointer}
 .tabs button.on{color:var(--navy);border-bottom-color:var(--gold)}
 .tabs .ck{color:var(--ok)}
 main{max-width:860px;margin:0 auto;padding:14px 12px 120px}
+@media(min-width:900px){main.hm{max-width:none;margin:0;padding:16px 24px 120px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 h2{font-size:19px;margin:6px 0 12px}
 h3{font-size:16px;margin:0 0 8px}
@@ -285,7 +286,7 @@ const homeBtns = () => [['ev', '📣', '캠페인 평가'], ['adm', PHN() ? '�
 const homeSeg = () => SHIP() ? '' : `<div class="seg sjt-hide" style="margin-bottom:12px">${homeBtns()}</div>`;
 function header(title, sub, back, home) { const P = home && !SHIP() ? homeBtns() : '';
   return `<header class="hd sjt ${back ? 'sub' : 'home'}"><a class="home" href="${back || '../index.html'}" aria-label="뒤로">${back ? '‹' : `<img src="../logo.svg" width="22" height="21" alt="">`}</a>${sjtId()}${P ? `<nav class="sjt-p">${P}</nav>` : ''}
-    <div class="tt"><b>${title}</b><small>${sub || ''}</small></div>${UI && UI.topSync ? `<span class="sjt-gap"></span><span class="sjt-sw">${UI.topSync()}</span>` : ''}</header>`; }
+    <div class="tt"><b>${home ? `📣 안전 캠페인 <span class="en" style="color:inherit;opacity:.7">Safety campaign</span>` : title}</b><small>${sub || ''}</small></div>${UI && UI.topSync ? `<span class="sjt-gap"></span><span class="sjt-sw">${UI.topSync()}</span>` : ''}</header>`; }
 const WHO = () => { const m = K.me(); return SHIP() ? esc(APP.get('vessel') || '') : `${esc(m.name || '')}${m.team ? ' · ' + esc(m.team) : ''}`; };
 
 /* ---------- 조각 ---------- */
@@ -302,7 +303,7 @@ const myEv = e => { const m = K.me(); return e.buid ? e.buid === m.uid : (e.by |
 
 /* ---------- 홈: 캠페인 평가 ---------- */
 function viewHome() { const L0 = K.rounds(); let r = S.rid && K.db.R[S.rid] && !K.db.R[S.rid].del ? K.db.R[S.rid] : K.current();
-  let h = header('안전 캠페인', `Safety campaign · ${WHO()}`, '', 1) + `<main><style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0;font:inherit;color:inherit}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.vs.best{border:2px solid var(--gold)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>${homeSeg()}`;
+  let h = header('안전 캠페인', `캠페인 평가 · ${WHO()}`, '', 1) + `<main class="hm"><style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0;font:inherit;color:inherit}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.vs.best{border:2px solid var(--gold)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>${homeSeg()}`;
   if (!r) return h + `<div class="empty">아직 캠페인 회차가 없습니다.${K.canAdmin() && WIDE() ? '<br><br><button class="btn p" data-go="#/new">＋ 새 회차 — 📄 포스터 PDF</button>' : K.canAdmin() ? '<br><span style="font-size:13px">회차는 PC에서 만듭니다</span>' : ''}</div></main>`;
   S.rid = r.id; const i0 = L0.findIndex(x => x.id === r.id), rr = K.roundRes(r), E0 = K.evals(r.id), drafts = E0.filter(e => !e.done), done = E0.filter(e => e.done).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.ct - a.ct);
   /* 내 할 일 */

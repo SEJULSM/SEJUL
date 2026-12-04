@@ -1204,7 +1204,7 @@ main.ncv{max-width:880px}@media(min-width:1180px){main.ncv{max-width:1360px}.ncv
 function header(title, sub, back, home) { const P = home ? homePills() : '';
   const bk = UI && UI.back ? UI.back() : null;   /* v90: 관리대장에서 왔으면 ‹ 관리대장 */
   return `<header class="hd sjt ${back ? 'sub' : 'home'}"><a class="home" href="${back || '../index.html'}" aria-label="뒤로">${back ? '‹' : `<img src="../logo.svg" width="22" height="21" alt="">`}</a>${bk ? `<a class="sjtb-back" href="${esc(bk.h)}" data-sjback>‹ ${esc(bk.l)}</a>` : ''}${sjtId()}${P ? `<nav class="sjt-p">${P}</nav>` : ''}
-    <div class="tt"><b>${title}</b><small>${sub || ''}</small></div>${UI && UI.topSync ? `<span class="sjt-gap"></span><span class="sjt-sw">${UI.topSync()}</span>` : `<button class="ib" id="syncB" title="서버 동기화"><span class="sd" id="sdot"></span><span id="stxt" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></button>`}</header>`; }
+    <div class="tt"><b>${home ? `📋 방선 보고서 <span class="en" style="color:inherit;opacity:.7">Visit reports</span>` : title}</b><small>${sub || ''}</small></div>${UI && UI.topSync ? `<span class="sjt-gap"></span><span class="sjt-sw">${UI.topSync()}</span>` : `<button class="ib" id="syncB" title="서버 동기화"><span class="sd" id="sdot"></span><span id="stxt" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></button>`}</header>`; }
 
 /* v97: 위쪽 [공무 특별점검] [D.P.A 방선] 탭에도 미결 지적 수 (방선 보고서 탭과 같은 모양 · 기한 지남 있으면 빨강) */
 function spdpBadges() { try { const ms = SHIP() ? myShip() : '', t0 = ymd(); let sp = 0, so = 0, dp = 0, dov = 0;
@@ -1253,7 +1253,7 @@ function viewListSp() { const ms = myShip(); let list = Object.values(XS).filter
     if (x) { const st = spState(x); if (st.ok) { cls = 'ok'; t = '완료'; } else if (st.sg1) { cls = 'warn'; t = st.done < st.n ? `조치 대기 ${st.n - st.done}` : !st.sg2 ? '기관장 확인 대기' : 'D.P.A 검토 대기'; } else { cls = 'warn'; t = `작성 중 · ${st.n}건`; } }
     return `<button class="vs ${cls}" ${x ? `data-sopen="${x.id}"` : mon === cur && !RO() && !spGuest() ? `data-snew="${esc(v)}"` : 'disabled'}><b>${esc(v)}</b><small>${x ? dot(x.h.date).slice(5) + ' ' : ''}${x ? (cls === 'ok' ? '✓ ' : '◐ ') : mon === cur && !RO() && !spGuest() ? '＋ ' : ''}${t}</small></button>`; };
   const ym = m => `${m.slice(0, 4) !== cur.slice(0, 4) ? m.slice(0, 4) + '년 ' : ''}${+m.slice(5)}월`;
-  $('#app').innerHTML = header('공무 특별점검', `사내용 · ${WHO()}`, '', 1) + `<main>
+  $('#app').innerHTML = header('공무 특별점검', `공무 특별점검 · 사내용 · ${WHO()}`, '', 1) + `<main>
     <style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>
     ${homeSeg()}
     ${todoHTML()}
@@ -1379,7 +1379,7 @@ function viewListDp() { const ms = myShip(), cur = String(new Date().getFullYear
     const go2 = s.prog ? `data-dopen="${s.prog.id}"` : y ? `data-dopen="${y.id}"` : yr === cur && CAN('dpa') && !SHIP() && !CEO() ? `data-dnew="${esc(v)}"` : 'disabled';
     return `<button class="vs ${cls}" ${go2}><b>${esc(v)}</b><small>${t}</small></button>`; };
   const nOk = ships.filter(v => !isForeign(v) && (list.some(o => o.h.ship === v && (o.h.date || '').startsWith(yr) && sig(o.sg.vis)) || (DPL()[v] || '').startsWith(yr))).length;
-  $('#app').innerHTML = header('D.P.A 연간 방선', `SMM-3C-03F · ${WHO()}`, '', 1) + `<main>
+  $('#app').innerHTML = header('D.P.A 연간 방선', `D.P.A 방선 · SMM-3C-03F · ${WHO()}`, '', 1) + `<main>
     <style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>
     <style>.vs.bad{border-color:#F3B4B4;background:var(--errBg,#FDECEC)}.vs.bad small{color:var(--err)}</style>
     ${homeSeg()}${todoHTML()}
@@ -1801,7 +1801,7 @@ function viewList() { if (S.home === 'dp' && !SHIP()) return viewListDp(); if (c
     const x = L[0]; let cls = 'no', t = '방선 없음';
     if (x) { const st = repState(x), my = mp ? st.sp[PS(x).findIndex(p => p.k === mp)] : null; const ns = st.sp.filter(z => z.signed).length; if (st.done) { cls = 'ok'; t = '완료'; } else if (my && my.signed) { cls = 'ok'; t = `우리 ✓ · ${ns}/3`; } else { cls = 'warn'; t = (mp && my ? '우리 ✗' : '진행') + ` · ${ns}/3`; } }
     return `<button class="vs ${cls}" ${L.length > 1 ? `data-pick="${esc(v)}"` : x ? `data-open="${x.id}"` : mon === cur && !RO() ? `data-newv="${esc(v)}"` : 'disabled'}><b>${esc(v)}${L.length > 1 ? ` <span class="chip q" style="font-size:11px;padding:0 6px">${L.length}건</span>` : ''}</b><small>${x ? dot(x.h.date).slice(5) + ' ' : ''}${x ? (cls === 'ok' ? '✓ ' : '◐ ') : mon === cur && !RO() ? '＋ ' : ''}${t}</small></button>`; };
-  $('#app').innerHTML = header('감독 방선 보고서', `${ms && isForeign(ms) ? 'SBM-07P-09F 외항선' : 'SMM-3C-01F'} · ${WHO()}`, '', 1) + `<main>
+  $('#app').innerHTML = header('감독 방선 보고서', `감독 방선 · ${ms && isForeign(ms) ? 'SBM-07P-09F 외항선' : 'SMM-3C-01F'} · ${WHO()}`, '', 1) + `<main>
     <style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>
     ${homeSeg()}
     ${todoHTML()}
