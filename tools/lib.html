@@ -250,7 +250,7 @@ function bindHome() {
   const q = $('#q'); if (q) q.oninput = () => { S.q = q.value; clearTimeout(bindHome.t); bindHome.t = setTimeout(() => { render(); const f = $('#q'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 220); };
   const qa = $('#qa'); if (qa) qa.onchange = () => { S.qa = qa.checked; render(); }; const qa2 = $('#qa2'); if (qa2) qa2.onclick = () => { S.qa = true; render(); };
   const od = $('#old'); if (od) od.onchange = () => { S.old = od.checked; render(); };
-  $$('[data-go="up"]').forEach(b => b.onclick = () => location.hash = '#/up');
+  $$('[data-go="up"]').forEach(b => b.onclick = goUp);
   $$('tr[data-doc]').forEach(tr => tr.onclick = e => { if (e.target.closest('button')) return; location.hash = '#/d/' + tr.dataset.doc; });
   $$('[data-pdf]').forEach(b => b.onclick = e => { e.stopPropagation(); openPdf(b.dataset.pdf, +b.dataset.pg); });
   $$('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); docMenu(DOCS[b.dataset.act]); });
@@ -274,6 +274,8 @@ function viewDoc(d) { const L = SECS[d.id] || [], r = route(), want = r[2] ? +r[
   if (want) setTimeout(() => { const el = $('#s' + want); if (el) el.scrollIntoView({ block: 'center' }); }, 50); }
 
 /* ---------- 올리기 (PC · 사무실) ---------- */
+/* v98.8: 올리기를 열면 지금 보고 있는 칸으로 (올리는 중이 아니면 새로 시작) */
+function goUp() { if (UP.step === 1 || UP.step === 5 || !UP.file) UP = U0(); location.hash = '#/up'; if (route()[0] === 'up') render(); }
 const U0 = () => ({ step: 1, cat: S.cat, file: null, pages: null, mode: '', docs: null, meta: { code: '', title: '', rev: '', ed: '' }, keep: true, prog: 0, msg: '' });
 let UP = U0();
 function viewUp() { const u = UP, h = [];
@@ -352,7 +354,7 @@ async function save() { const u = UP, ds = u.docs.filter(d => d.on); if (!ds.len
       [...w.children].forEach(x => document.body.appendChild(x)); UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
   try { if (UI && UI.ic && UI.IC_LIB) $('#sjtId i').innerHTML = UI.ic(UI.IC_LIB, 17); } catch (e) { }
   if (UI && UI.toolOn && !UI.toolOn('lib')) { $('#app').innerHTML = '<div class="card empty">절차·간행물은 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
-  $('#bRe').onclick = () => sync(true); $('#bUp').onclick = () => location.hash = '#/up';
+  $('#bRe').onclick = () => sync(true); $('#bUp').onclick = goUp;
   try { await loadLocal(); } catch (e) { console.warn('lib idb', e); }
   render(); sync(false);
 })();
