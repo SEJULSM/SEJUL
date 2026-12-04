@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
 <title>감독 방선 보고서 SMM-3C-01F | Sejul Ship Management</title>
 <script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true; /* 자체 화면 틀 사용 (shell.js 미사용) */</script>
-<script src="../ui.js"></script><script src="../cloud.js"></script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="libdata.js"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}/* 아이폰 Safari 글자 자동 확대 끔 (출력 화면 글자 겹침) */
 @font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
@@ -730,12 +730,34 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = 
   pm.addEventListener('click', ev => { const tg = ev.target.closest('[data-tog]'); if (tg && !ev.target.closest('a,button')) { const n = +tg.dataset.tog, c = tg.closest('.ncc'); c.classList.toggle('on'); c.classList.contains('on') ? OPN.s.add(n) : OPN.s.delete(n); return; }
     const sg = ev.target.closest('[data-go]'); if (sg) { const n = +sg.dataset.go, c = pm.querySelector(`.ncc[data-step="${n}"]`); if (c) { c.classList.add('on'); OPN.s.add(n); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; } });
   pm.addEventListener('click', ev => { const b = ev.target.closest('[data-ncseg] button'); if (!b || b.disabled) return; b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); put(); });
+  { const ds = () => { const y = NC[x.id] || x, ii = ncInfo(y); return `${ii.title || ''} ${ii.desc || ''}`; }; libRef($('[data-nc="h.refs"]'), 'proc', () => x.h.ship, ds); libRef($('[data-nc="h.refs2"]'), 'pub', () => x.h.ship, ds); }
   if (showP && !ncpOn(x)) put();   /* 계획서 칸을 연 것만으로 제출일 저장 → 관리대장에 '계획서' 표시 */
   try { if (sessionStorage.getItem('sejul_ncdel') === x.id) { sessionStorage.removeItem('sejul_ncdel'); setTimeout(() => { const b = $('#ncdel'); if (b) b.click(); }, 150); } } catch (e) { }
   const d = $('#ncdel'); if (d) d.onclick = () => ask(`${x.no || ''} 부적합을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, async () => { x.del = { v: true, u: now(), why: '삭제' }; x.dno = x.no || ''; await saveN(x); toast('부적합을 삭제했습니다'); ncGone(); }, '삭제', true);
   paintSync(); }
 /* 본선이 입력하는 칸: 선박 계정은 자기 선박 NC만 (사무실 NC는 사무실이 모두 입력) */
 const SHP_OR = x => SHIP() && x.h.ship !== 'OFFICE';
+/* v99: NC 관련 기준 칸 ← 📚 절차·간행물 (검색 + 부적합 내용으로 추천) · 내항선 = 내항선·공통 / 외항선 = 외항선·공통 / OFFICE = 모든 절차서 · 간행물 칸은 간행물 */
+const libCats = (kind, ship) => kind === 'pub' ? ['pub'] : ship === 'OFFICE' || !ship ? ['dom', 'frn', 'com'] : isForeign(ship) ? ['frn', 'com'] : ['dom', 'com'];
+function libRef(inp, kind, shipOf, descOf) { if (!inp || inp.disabled || inp.dataset.lr || !window.SJLIB || !isOffice() || CEO()) return; inp.dataset.lr = '1';
+  const bar = document.createElement('div'); bar.className = 'lrf'; inp.insertAdjacentElement('afterend', bar);
+  const add = t => { const v = inp.value.trim(); if (v.split(/\s*\/\s*/).includes(t)) return; inp.value = v ? v + ' / ' + t : t; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); paint(); };
+  const paint = () => { if (!SJLIB.has()) { bar.innerHTML = ''; return; } const cats = libCats(kind, shipOf()), sg = SJLIB.suggest(descOf(), cats, 4).filter(r => !inp.value.includes(SJLIB.label(r.d, r.s)));
+    bar.innerHTML = `<button type="button" class="lrb">🔍 ${kind === 'pub' ? '간행물에서 찾기' : '절차서에서 찾기'}</button>${sg.length ? `<span class="lrs">추천</span>${sg.map((r, k) => `<button type="button" class="lrc" data-k="${k}" title="${esc(r.d.title)}">＋ ${esc(SJLIB.label(r.d, r.s))}</button>`).join('')}` : ''}`;
+    $$('.lrc', bar).forEach(b => b.onclick = () => add(SJLIB.label(sg[+b.dataset.k].d, sg[+b.dataset.k].s)));
+    $('.lrb', bar).onclick = () => libPick(kind, shipOf(), descOf(), add); };
+  SJLIB.ready().then(paint); libRef.paints = (libRef.paints || []).filter(f => f.el && document.body.contains(f.el)).concat([{ el: inp, f: paint }]); return paint; }
+const libRepaint = () => (libRef.paints || []).forEach(o => { try { o.f(); } catch (e) { } });
+function libPick(kind, ship, desc, add) { const cats = libCats(kind, ship), CN = { dom: '📘 내항선', frn: '📗 외항선', com: '📒 공통', pub: '📙 간행물' };
+  modal(`<h3>📚 ${kind === 'pub' ? '간행물' : '절차서'}에서 찾기 <button class="x" data-x>✕</button></h3><div class="muted" style="font-size:12.5px;margin:-4px 0 8px">찾는 곳: ${cats.map(c => CN[c]).join(' · ')}${ship ? ' — ' + esc(ship === 'OFFICE' ? 'OFFICE' : ship) : ''}</div>
+    <input class="i" id="lq" placeholder="번호·제목·내용 (예: 밀폐구역, 6.35, enclosed, 5.2.4)" autocomplete="off"><div id="lr" class="lrl"></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn" data-x>닫기</button></div>`, (m, close) => {
+    const q = $('#lq', m), out = $('#lr', m);
+    const draw = () => { const t = q.value.trim(), R = t ? SJLIB.search(t, cats, 40) : SJLIB.suggest(desc, cats, 12);
+      out.innerHTML = (t ? '' : `<div class="muted" style="font-size:12.5px;margin:8px 0 4px">${R.length ? '부적합 내용으로 찾은 추천' : '낱말을 넣어 찾으세요'}</div>`) + (R.length ? R.map(({ d, s }, k) => `<button type="button" class="lri" data-k="${k}"><b>${esc(d.code)} ${esc(s.no)}</b> ${esc(s.ko || s.en)}${s.ko && s.en ? ` <span class="muted">${esc(s.en)}</span>` : ''}<small>${esc(d.title)}${s.sm ? ' — ' + esc(s.sm.slice(0, 90)) : ''}</small></button>`).join('') : (t ? '<div class="muted" style="padding:10px 2px">찾은 조항이 없습니다</div>' : ''));
+      $$('.lri', out).forEach(b => b.onclick = () => { const r = R[+b.dataset.k]; add(SJLIB.label(r.d, r.s)); b.classList.add('on'); toast('넣었습니다 — ' + SJLIB.label(r.d, r.s), 1600); }); };
+    let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(draw, 200); }; draw(); setTimeout(() => q.focus(), 50); }); }
+document.head.insertAdjacentHTML('beforeend', `<style>.lrf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.lrf:empty{display:none}.lrb{border:1px solid #C9D6EE;background:#EEF3FB;color:#1D5FAE;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;cursor:pointer}.lrs{font-size:12px;color:var(--mut);font-weight:700;margin-left:4px}.lrc{border:1px dashed #C9D1DD;background:#fff;border-radius:8px;padding:4px 9px;font-size:12.5px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.lrc:hover{border-color:#1D5FAE;color:#1D5FAE}
+.lrl{max-height:55vh;overflow:auto;margin-top:6px}.lri{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:9px 4px;font-size:14px;cursor:pointer}.lri:hover{background:#F4F8FD}.lri.on{background:#E6F5EC}.lri small{display:block;color:var(--mut);font-size:12px;margin-top:2px}</style>`);
 function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000); return go('#/'); }   /* v96.2: 본선도 NC 등록 (자기 선박) · v97.18: 보고서 1쪽을 한 화면에서 (PC 2열 · 휴대폰 1열) */
   const q = new URLSearchParams((location.hash.split('?')[1]) || ''), ships = isOffice() ? [...VES(), 'OFFICE'] : [myShip()].filter(Boolean), q0 = q.get('ship') || (ships.length === 1 ? ships[0] : '');
   const L = (ko, en, req) => `<label class="f">${ko} <span class="en">${en}</span>${req ? ' <span class="rq">*</span>' : ''}</label>`, chips = (id, ops, v) => `<div class="chips" data-pick="${id}">${ops.map(([k, l]) => `<button type="button" data-v="${esc(k)}" class="${k === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -757,6 +779,7 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
   const pre = () => pk('nnC') === 'int' ? 'IA' : 'NC', shw = () => { const sh = pk('nnS'); $('#nnTm').style.display = sh === 'OFFICE' ? '' : 'none'; $('#nnNo').textContent = sh ? '번호: ' + ncNext(sh, ($('#nnD').value || ymd()).slice(0, 4), pre()) + (pre() === 'IA' ? ' (내부 심사 = IA 번호)' : '') : '부서/선박을 고르면 번호가 보입니다'; };
   $('#pm').addEventListener('click', ev => { const b = ev.target.closest('[data-pick] button'); if (!b) return; b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); shw(); });
   $('#nnD').addEventListener('change', shw); shw();
+  { const sh = () => pk('nnS'), ds = () => $('#nnT').value; libRef($('#nnP'), 'proc', sh, ds); libRef($('#nnG'), 'pub', sh, ds); let t; $('#nnT').addEventListener('input', () => { clearTimeout(t); t = setTimeout(libRepaint, 500); }); $('#pm').addEventListener('click', e => { if (e.target.closest('[data-pick="nnS"]')) setTimeout(libRepaint, 50); }); }
   $('#nnOk').onclick = async () => { const ship = pk('nnS'), src = pk('nnC'), d = $('#nnD').value || ymd(), desc = $('#nnT').value.trim(); if (!ship) return toast('부서/선박을 고르세요'); if (!src) return toast('발견 경위를 고르세요'); if (!desc) return toast('부적합 내용을 적어 주세요'); const t = now();
     const x = normN({ id: uid(isOffice() ? 'NCM' : 'NCS'), kind: 'nc', ct: t, cdev: DEV, nt: t, ...(isOffice() ? {} : { cby: 'ship' }), no: ncNext(ship, d.slice(0, 4), src === 'int' ? 'IA' : 'NC'), h: { ship, ...(ship === 'OFFICE' ? { team: pk('nnM') || 'SQOT' } : {}), date: d, rdate: $('#nnR').value || d, src, by: $('#nnB').value.trim(), desc, refs: $('#nnP').value.trim(), refs2: $('#nnG').value.trim(), agreed: $('#nnA').value.trim(), due: $('#nnU').value, u: t }, lu: t });
     await saveN(x); try { ncRegPut(); } catch (e) { } toast('등록했습니다 — ' + x.no, 3000); viewNc.open = null; go('#/n/' + x.id); }; }
