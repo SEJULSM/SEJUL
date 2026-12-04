@@ -274,7 +274,7 @@ const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { ret
 function toast(m, ms) { if (UI && UI.toast) return UI.toast(m, ms || 2600); alert(m); }
 const ask = (m, ok, danger) => window.SJUI.ask(m, { ok: ok || '확인', danger: !!danger }); /* 앱 확인 창 */
 const hp = t => `<button class="hp" type="button" data-hp="${esc(t)}" aria-label="도움말">?</button>`;
-const S = { home: LS.get('sejul_cmp_home') === 'adm' ? 'adm' : 'ev', rid: '', ship: '', only: 0, doneOpen: 0 };
+const S = { home: LS.get('sejul_cmp_home') === 'adm' ? 'adm' : 'ev', rid: '', ship: '', only: 0, doneOpen: null };
 function route() { const h = location.hash.replace(/^#\/?/, ''), [p, qs] = h.split('?'), a = p.split('/'); return { v: a[0] || '', id: a[1] || '', tab: a[2] || '', q: new URLSearchParams(qs || '') }; }
 function go(h) { location.hash = h; }
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
@@ -318,13 +318,14 @@ function viewHome() { const L0 = K.rounds(); let r = S.rid && K.db.R[S.rid] && !
     <div style="font-weight:700;margin:2px 0 2px">${esc(r.title)} <span class="en">${esc(r.en || '')}</span></div><div class="muted" style="font-size:12.5px;margin-bottom:8px"><span class="chip ${st[1]}">${st[0]}${K.status(r) === 'on' ? ' · ' + dday(r) : ''}</span> ${dot(r.from)} ~ ${dot(r.to)}${rr.fleet != null ? ` · 선단 종합 <b>${fmt(rr.fleet)}점</b>` : ''}${rr.best.length ? ` · 🏆 ${rr.best.map(x => esc(x.ship)).join(' · ')}${rr.best.length > 1 ? ' 공동' : ''}` : ''}</div>
     <div class="vg">${VES().map(cell).join('')}</div></div>`;
   h += `<div class="sec"><h3>작성 중</h3><span class="chip warn">${drafts.length}</span>${hp('평가 완료를 누르기 전 평가입니다. 완료한 평가만 점수에 들어갑니다.')}</div>${drafts.length ? drafts.map(evCard).join('') : '<div class="muted" style="padding:6px 2px 4px">작성 중인 평가가 없습니다.</div>'}`;
-  h += `<div class="sec"><h3>완료 · ${esc(K.code(r))}회차</h3><span class="chip ok">${done.length}</span>${hp('같은 선박을 여러 번 평가하면 그 배의 회차 점수는 완료된 평가들의 평균입니다. 최고점이 같으면 공동 최우수.')}</div>`;
-  h += !done.length ? '<div class="muted" style="padding:6px 2px">완료된 평가가 없습니다.</div>' : !WIDE() && !S.doneOpen && done.length > 3 ? done.slice(0, 3).map(evCard).join('') + `<button class="btn w" id="doneB">완료 ${done.length - 3}건 더 보기 ▾</button>` : done.map(evCard).join('');
+  const DOPEN = () => { if (S.doneOpen != null) return !!S.doneOpen; let v = null; try { v = localStorage.getItem('sejul_cdone_' + (WIDE() ? 'pc' : 'ph')); } catch (e) { } return v ? v === '1' : WIDE(); };   /* v100.31: 완료 숨기기·열기 */
+  h += `<div class="sec"><h3>완료 · ${esc(K.code(r))}회차</h3><span class="chip ok">${done.length}</span>${hp('같은 선박을 여러 번 평가하면 그 배의 회차 점수는 완료된 평가들의 평균입니다. 최고점이 같으면 공동 최우수.')}<span style="flex:1"></span>${done.length ? `<button type="button" class="btn s" id="dTog">${DOPEN() ? '숨기기 ▴' : '열기 ▾'}</button>` : ''}</div>`;
+  h += !done.length ? '<div class="muted" style="padding:6px 2px">완료된 평가가 없습니다.</div>' : !DOPEN() ? `<button class="btn w" id="doneB">완료 ${done.length}건 열기 ▾</button>` : done.map(evCard).join('') + `<button class="btn w" id="doneB" style="margin-top:6px">완료 숨기기 ▴</button>`;
   h += `<div style="height:12px"></div>${infoCard(r)}${WIDE() ? `<div class="muted" style="text-align:center;font-size:12.5px"><a href="stat.html?tab=cp&rid=${r.id}">📊 통계·분석에서 회차별 점수표 보기 ›</a></div>` : ''}</main>`;
   return h; }
 function bindHome() { const L0 = K.rounds(), i0 = L0.findIndex(x => x.id === S.rid);
   const p = $('#rPrev'), n = $('#rNext'); if (p) p.onclick = () => { if (L0[i0 + 1]) { S.rid = L0[i0 + 1].id; render(); } }; if (n) n.onclick = () => { if (L0[i0 - 1]) { S.rid = L0[i0 - 1].id; render(); } };
-  const d = $('#doneB'); if (d) d.onclick = () => { S.doneOpen = 1; render(); };
+  { const tg = () => { const o = !(S.doneOpen != null ? !!S.doneOpen : (() => { let v = null; try { v = localStorage.getItem('sejul_cdone_' + (WIDE() ? 'pc' : 'ph')); } catch (e) { } return v ? v === '1' : WIDE(); })()); S.doneOpen = o; try { localStorage.setItem('sejul_cdone_' + (WIDE() ? 'pc' : 'ph'), o ? '1' : '0'); } catch (e) { } render(); }; const d = $('#doneB'); if (d) d.onclick = tg; const t2 = $('#dTog'); if (t2) t2.onclick = tg; }
   $$('[data-vc]').forEach(b => b.onclick = () => { const v = b.dataset.vc, r = K.db.R[S.rid], E0 = K.evals(S.rid).filter(e => e.ship === v); if (!r) return;
     if (E0.length === 1) return go('#/e/' + E0[0].id); if (E0.length > 1) { const dr = E0.find(e => !e.done && myEv(e)); if (dr) return go('#/e/' + dr.id); const c = document.querySelector(`.rep[data-go="#/e/${E0[0].id}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('sel'); setTimeout(() => c.classList.remove('sel'), 1600); } return; }
     if (K.canEval() && K.status(r) !== 'plan') go(`#/e/new?rid=${r.id}&ship=${encodeURIComponent(v)}`); else toast(`${v} — 아직 평가가 없습니다`); }); }

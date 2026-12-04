@@ -1261,8 +1261,8 @@ function viewListSp() { const ms = myShip(); let list = Object.values(XS).filter
     <div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px;gap:6px"><button class="btn s" id="mPrev" aria-label="이전 달" style="min-height:32px;padding:2px 10px">‹</button><h3 style="margin:0">${ym(mon)} 특별점검 현황</h3><button class="btn s" id="mNext" aria-label="다음 달" style="min-height:32px;padding:2px 10px" ${mon >= cur ? 'disabled' : ''}>›</button>${mon !== cur ? '<button class="btn s" id="mNow" style="min-height:32px;padding:2px 10px">이번 달</button>' : ''}<span class="sp"></span><span class="muted" style="font-size:12px">${ships.filter(v => !isForeign(v) && list.some(o => o.h.ship === v && (o.h.date || '').startsWith(mon))).length}/${ships.filter(v => !isForeign(v)).length}척</span></div><div class="vg">${ships.map(cell).join('')}</div></div>
     <div class="sec"><h3>진행 중</h3><span class="chip warn">${prog.length}</span>${hp('서명 또는 시정조치가 남은 특별점검입니다. 지난달 것도 끝날 때까지 여기에 남습니다.')}</div>
     ${prog.length ? prog.map(spCard).join('') : '<div class="muted" style="padding:6px 2px 4px">진행 중인 특별점검이 없습니다.</div>'}
-    <div class="sec"><h3>완료 · ${ym(mon)}</h3><span class="chip ok">${done.length}</span>${hp('완료 기준: 공무 감독·기관장·D.P.A 서명 + 모든 지적 조치 완료')}</div>
-    ${!done.length ? '<div class="muted" style="padding:6px 2px">완료된 특별점검이 없습니다.</div>' : !WIDE() && !S.doneOpen ? `<button class="btn w" id="doneB">완료 ${done.length}건 보기 ▾</button>` : done.map(spCard).join('') + (!WIDE() ? `<button class="btn w" id="doneB">완료 접기 ▴</button>` : '')}</main>`;
+    <div class="sec"><h3>완료 · ${ym(mon)}</h3><span class="chip ok">${done.length}</span>${hp('완료 기준: 공무 감독·기관장·D.P.A 서명 + 모든 지적 조치 완료')}<span class="sp" style="flex:1"></span>${dHead(done.length)}</div>
+    ${!done.length ? '<div class="muted" style="padding:6px 2px">완료된 특별점검이 없습니다.</div>' : !DOPEN() ? `<button class="btn w" id="doneB">완료 ${done.length}건 열기 ▾</button>` : done.map(spCard).join('') + `<button class="btn w" id="doneB">완료 숨기기 ▴</button>`}</main>`;
   const sb = $('#snB'); if (sb) sb.onclick = () => newSp();
   $('#mPrev').onclick = () => { S.mon = mAdd(mon, -1); render(); }; $('#mNext').onclick = () => { S.mon = mAdd(mon, 1); render(); }; const mn = $('#mNow'); if (mn) mn.onclick = () => { S.mon = ''; render(); };
   $('#app').onclick = e => { const h = e.target.closest('[data-home]'); if (h) return setHome(h.dataset.home);
@@ -1272,7 +1272,7 @@ function viewListSp() { const ms = myShip(); let list = Object.values(XS).filter
     const fg = e.target.closest('[data-foreign]'); if (fg) return toast(`${fg.dataset.foreign} — ${FMSG}`, 3500);
     const nw = e.target.closest('[data-snew]'); if (nw) return newSp(nw.dataset.snew);
     const o = e.target.closest('[data-sopen]'); if (o) { if (WIDE() && !CEO() && o.classList.contains('rep')) { S.ssel = o.dataset.sopen; return render(); } go((CEO() ? '#/x/' : '#/s/') + o.dataset.sopen); } };
-  const dB = $('#doneB'); if (dB) dB.onclick = () => { S.doneOpen = !S.doneOpen; if (!S.doneOpen) S.showDone = 0; render(); };
+  const dB = $('#doneB'); if (dB) dB.onclick = DTOG;
   /* PC 넓은 화면: 방선 보고서와 같은 2단 (목록 + 고른 특별점검 요약) */
   document.body.classList.toggle('wide', WIDE() && !CEO());
   if (WIDE() && !CEO()) { const mainEl = $('#app main'), sel = XS[S.ssel] && live(XS[S.ssel]) ? XS[S.ssel] : prog[0] || list[0]; if (sel) S.ssel = sel.id; const L = document.createElement('div'); L.style.minWidth = '0'; [...mainEl.children].forEach(c => L.appendChild(c)); mainEl.appendChild(L); mainEl.classList.add('two');
@@ -1387,11 +1387,11 @@ function viewListDp() { const ms = myShip(), cur = String(new Date().getFullYear
     <div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px;gap:6px"><button class="btn s" id="yPrev" aria-label="이전 해" style="min-height:32px;padding:2px 10px">‹</button><h3 style="margin:0">${yr}년 D.P.A 방선 현황</h3><button class="btn s" id="yNext" aria-label="다음 해" style="min-height:32px;padding:2px 10px" ${yr >= cur ? 'disabled' : ''}>›</button>${hp('내항선 안전관리매뉴얼 3.2 1) (8): 안전관리책임자는 선박마다 연 1회 이상 방선합니다 (부득이하면 감독에게 위임).\n칸 색: 초록 = 기한 여유 · 노랑 = 진행 중이거나 기한 30일 이내 · 빨강 = 기한 지남.\n다음 기한 = 직전 방선일 + 12개월.')}<span class="sp"></span>${CAN('dpa') && !SHIP() && !CEO() ? '<button class="btn s" id="dlB" style="min-height:30px;padding:2px 10px" title="직전 방선일 기준표" aria-label="직전 방선일 기준표">✏</button>' : ''}<span class="muted" style="font-size:12px">${nOk}/${ships.filter(v => !isForeign(v)).length}척</span></div><div class="vg">${ships.map(cell).join('')}</div></div>
     <div class="sec"><h3>진행 중</h3><span class="chip warn">${prog.length}</span>${hp('서명이 남은 D.P.A 방선입니다. 서명 순서: 방선자 → 선장 → D.P.A 검토(위임 방선일 때만) → 대표이사')}</div>
     ${prog.length ? prog.map(dpCard).join('') : '<div class="muted" style="padding:6px 2px 4px">진행 중인 D.P.A 방선이 없습니다.</div>'}
-    <div class="sec"><h3>완료 · ${yr}년</h3><span class="chip ok">${done.length}</span></div>
-    ${!done.length ? '<div class="muted" style="padding:6px 2px">완료된 D.P.A 방선이 없습니다.</div>' : !WIDE() && !S.doneOpen ? `<button class="btn w" id="doneB">완료 ${done.length}건 보기 ▾</button>` : done.map(dpCard).join('') + (!WIDE() ? `<button class="btn w" id="doneB" style="margin-top:6px">완료 접기 ▴</button>` : '')}</main>`;
+    <div class="sec"><h3>완료 · ${yr}년</h3><span class="chip ok">${done.length}</span><span class="sp" style="flex:1"></span>${dHead(done.length)}</div>
+    ${!done.length ? '<div class="muted" style="padding:6px 2px">완료된 D.P.A 방선이 없습니다.</div>' : !DOPEN() ? `<button class="btn w" id="doneB">완료 ${done.length}건 열기 ▾</button>` : done.map(dpCard).join('') + `<button class="btn w" id="doneB" style="margin-top:6px">완료 숨기기 ▴</button>`}</main>`;
   const nb = $('#dnB'); if (nb) nb.onclick = () => newDp(); const dl = $('#dlB'); if (dl) dl.onclick = dpLastEdit;
   $('#yPrev').onclick = () => { S.dyr = String(+yr - 1); render(); }; $('#yNext').onclick = () => { S.dyr = String(+yr + 1); render(); };
-  const dB = $('#doneB'); if (dB) dB.onclick = () => { S.doneOpen = !S.doneOpen; render(); };
+  const dB = $('#doneB'); if (dB) dB.onclick = DTOG;
   $('#app').onclick = e => { const h = e.target.closest('[data-home]'); if (h) return setHome(h.dataset.home); dpListClick(e); };
   document.body.classList.toggle('wide', WIDE() && !CEO());
   if (WIDE() && !CEO()) { const mainEl = $('#app main'), sel = dprec(S.dsel) || prog[0] || list[0]; if (sel) S.dsel = sel.id; const L2 = document.createElement('div'); L2.style.minWidth = '0'; [...mainEl.children].forEach(c => L2.appendChild(c)); mainEl.appendChild(L2); mainEl.classList.add('two');
@@ -1726,6 +1726,11 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 
 /* ---------- PC 넓은 화면: 오른쪽 요약 ---------- */
 const WIDE = () => innerWidth >= 1100 && !(UI && UI.phone && UI.phone());
+/* v100.31: 완료 목록 숨기기·열기 (PC·휴대폰 같음) — PC는 기본 열림 · 휴대폰은 기본 닫힘 · 고른 것은 기억 */
+const DOPEN = () => { if (S.doneOpen != null) return !!S.doneOpen; const v = LS.get('sejul_done_' + (WIDE() ? 'pc' : 'ph')); return v ? v === '1' : WIDE(); };
+const DTOG = () => { const o = !DOPEN(); S.doneOpen = o; LS.set('sejul_done_' + (WIDE() ? 'pc' : 'ph'), o ? '1' : '0'); if (!o) S.showDone = 0; render(); };
+const dHead = n => n ? `<button type="button" class="btn s dtog" data-dtog>${DOPEN() ? '숨기기 ▴' : `열기 ▾`}</button>` : '';
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dtog]'); if (b) { e.preventDefault(); DTOG(); } });
 function sumHTML(r) { if (!r) return '<div class="card empty">왼쪽에서 보고서를 고르세요.</div>';
   const st = repState(r), F = findings(r), t0 = ymd(), er = (r.ext && r.ext.r) || {}, sgc = (l, s) => `<span class="chip ${sig(s) ? 'ok' : ''}">${l} ${sig(s) ? '✓ ' + esc(s.name || '') : '—'}</span>`;
   return `<div class="card"><div class="row" style="gap:8px"><b style="font-size:18px">${esc(r.h.ship)}</b><span class="muted">${dot(r.h.date)}${portTxt(r) ? ' · ' + portTxt(r) : ''}</span><span class="chip ${r.h.q || isF(r) ? 'q' : ''}">${isF(r) ? '외항 6개월' : r.h.q ? '분기' : '월간'}</span></div>
@@ -1808,12 +1813,12 @@ function viewList() { if (S.home === 'dp' && !SHIP()) return viewListDp(); if (c
     ${SHIP() ? (L3 => L3.length ? `<div class="sec"><h3>🛡 D.P.A 방선</h3><span class="chip warn">${L3.length}</span>${hp('안전관리책임자(D.P.A) 연 1회 방선입니다. 선장 확인 서명과 부적합 조치 결과를 입력합니다.')}</div>${L3.map(dpCard).join('')}` : '')(Object.values(DP).filter(live).filter(o => o.h.ship === ms && (!dpState(o).ok || dpState(o).open))) : ''}
     <div class="sec"><h3>진행 중</h3><span class="chip warn">${prog.length}</span>${hp('서명이 남은 보고서입니다. 지난달 것도 끝날 때까지 여기에 남습니다.')}</div>
     ${prog.length ? prog.map(repCard).join('') : '<div class="muted" style="padding:6px 2px 4px">진행 중인 방선이 없습니다.</div>'}
-    <div class="sec"><h3>완료 · ${mon.slice(0, 4) !== cur.slice(0, 4) ? mon.slice(0, 4) + '년 ' : ''}${+mon.slice(5)}월</h3><span class="chip ok">${done.length}</span>${hp('완료 기준: 감독 3개 파트 서명 + 선장·기관장·D.P.A·C.E.O 서명')}</div>
-    ${!done.length ? '<div class="muted" style="padding:6px 2px">완료된 방선이 없습니다.</div>' : !WIDE() && !S.doneOpen ? `<button class="btn w" id="doneB">완료 ${done.length}건 보기 ▾</button>` : showDone.map(repCard).join('') + (done.length > 5 && !S.showDone ? `<button class="btn w" id="moreB">완료 ${done.length - 5}건 더 보기</button>` : '') + (!WIDE() ? `<button class="btn w" id="doneB" style="margin-top:6px">완료 접기 ▴</button>` : '')}
+    <div class="sec"><h3>완료 · ${mon.slice(0, 4) !== cur.slice(0, 4) ? mon.slice(0, 4) + '년 ' : ''}${+mon.slice(5)}월</h3><span class="chip ok">${done.length}</span>${hp('완료 기준: 감독 3개 파트 서명 + 선장·기관장·D.P.A·C.E.O 서명')}<span class="sp" style="flex:1"></span>${dHead(done.length)}</div>
+    ${!done.length ? '<div class="muted" style="padding:6px 2px">완료된 방선이 없습니다.</div>' : !DOPEN() ? `<button class="btn w" id="doneB">완료 ${done.length}건 열기 ▾</button>` : showDone.map(repCard).join('') + (done.length > 5 && !S.showDone ? `<button class="btn w" id="moreB">완료 ${done.length - 5}건 더 보기</button>` : '') + `<button class="btn w" id="doneB" style="margin-top:6px">완료 숨기기 ▴</button>`}
   </main>`;
   const nb = $('#newB'); if (nb) nb.onclick = () => newVisit(); const ib = $('#impB'); if (ib) ib.onclick = importFile;
   const tb = $('#teamB'); if (tb) tb.onclick = pickTeam;
-  const mb = $('#moreB'); if (mb) mb.onclick = () => { S.showDone = 1; render(); }; const dB = $('#doneB'); if (dB) dB.onclick = () => { S.doneOpen = !S.doneOpen; if (!S.doneOpen) S.showDone = 0; render(); };
+  const mb = $('#moreB'); if (mb) mb.onclick = () => { S.showDone = 1; render(); }; const dB = $('#doneB'); if (dB) dB.onclick = DTOG;
   $('#mPrev').onclick = () => { S.mon = mAdd(mon, -1); S.showDone = 0; render(); }; $('#mNext').onclick = () => { S.mon = mAdd(mon, 1); S.showDone = 0; render(); };
   const mn = $('#mNow'); if (mn) mn.onclick = () => { S.mon = ''; render(); };
   const f = $('#fship'); if (f) f.onchange = () => { S.fship = f.value; render(); };
