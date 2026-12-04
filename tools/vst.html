@@ -167,7 +167,7 @@ body.bnav main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
  body.sjm-on main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
  body.sjm-on .hd{top:54px;background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:8px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
  html.sj-hasupd body.sjm-on .hd{top:100px}
- body.sjm-on .hd a.home{background:#EEF1F5;color:var(--navy);width:34px;height:34px;font-size:20px}
+ body.sjm-on .hd a.home{background:var(--navy);color:#fff;width:42px;height:42px;font-size:26px;font-weight:800;border-radius:12px;box-shadow:0 2px 6px rgba(20,36,74,.25)}   /* v98.7: 뒤로 단추 잘 보이게 */
  body.sjm-on .hd a.home img{display:none}body.sjm-on .hd a.home[href="../index.html"]{display:none}
  body.sjm-on .hd .tt b{font-size:18px;font-weight:800}body.sjm-on .hd .tt small{color:var(--mut);opacity:1}
  body.sjm-on .hd .ib{display:none}
@@ -1046,8 +1046,26 @@ function signPad(title, name0, cb, who) {
   }); }
 
 /* 사진 크게 보기 */
-async function viewPhoto(id, onDel) { const src = await photo(id); modal(`<h3>사진 Photo <button class="x" data-x>✕</button></h3>${src ? `<img src="${src}" style="width:100%;border-radius:12px">` : '<p class="muted">이 기기에 아직 사진이 없습니다 (동기화 대기)</p>'}
-  <div class="row" style="margin-top:12px">${onDel ? '<button class="btn r" id="pdel">사진 삭제</button>' : ''}<span class="sp"></span><button class="btn p" data-x>닫기</button></div>`, (m, close) => { const b = $('#pdel', m); if (b) b.onclick = () => { close(); onDel(); }; }); }
+/* v98.7: 사진 크게 보기 — 같은 칸(지적 사진·시정조치 사진)의 사진을 좌우로 넘겨 봄 (밀기 · ‹ › · 키보드 ← →) */
+let PHCTX = null;
+document.addEventListener('click', e => { const im = e.target.closest && e.target.closest('img[data-ph]'); if (!im) return; const box = im.closest('.th') || (im.parentNode && im.parentNode.parentNode) || im.parentNode; PHCTX = { ids: [...box.querySelectorAll('img[data-ph]')].map(x => x.dataset.ph), id: im.dataset.ph, t: Date.now() }; }, true);
+async function viewPhoto(id, onDel) {
+  const L = PHCTX && PHCTX.id === id && Date.now() - PHCTX.t < 4000 && PHCTX.ids.includes(id) ? PHCTX.ids : [id]; let i = L.indexOf(id);
+  modal(`<h3>사진 Photo <span class="muted" id="pvn" style="font-size:14px;font-weight:700;margin-left:6px"></span><button class="x" data-x>✕</button></h3>
+    <div class="pvw" id="pvw">${L.length > 1 ? '<button class="pva l" id="pvl" aria-label="이전 사진">‹</button><button class="pva r" id="pvr" aria-label="다음 사진">›</button>' : ''}<div id="pvi"></div></div>
+    ${L.length > 1 ? `<div class="pvd" id="pvd">${L.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div>` : ''}
+    <div class="row" style="margin-top:12px">${onDel ? '<button class="btn r" id="pdel">사진 삭제</button>' : ''}<span class="sp"></span><button class="btn p" data-x>닫기</button></div>`, (m, close) => {
+    const show = async k => { i = (k + L.length) % L.length; const n = $('#pvn', m); if (n && L.length > 1) n.textContent = `${i + 1} / ${L.length}`; $$('#pvd i', m).forEach((d, j) => d.classList.toggle('on', j === i));
+      const db = $('#pdel', m); if (db) db.style.visibility = L[i] === id ? '' : 'hidden';   /* 삭제는 처음 누른 사진만 */
+      const box = $('#pvi', m), want = L[i]; box.innerHTML = '<div class="muted" style="padding:40px 0;text-align:center">불러오는 중…</div>'; const src = await photo(want); if (L[i] !== want) return;
+      box.innerHTML = src ? `<img src="${src}" style="width:100%;border-radius:12px;display:block" draggable="false">` : '<p class="muted">이 기기에 아직 사진이 없습니다 (동기화 대기)</p>'; };
+    show(i);
+    const b = $('#pdel', m); if (b) b.onclick = () => { close(); onDel(); };
+    if (L.length > 1) { $('#pvl', m).onclick = () => show(i - 1); $('#pvr', m).onclick = () => show(i + 1); $$('#pvd i', m).forEach(d => d.onclick = () => show(+d.dataset.k));
+      const w = $('#pvw', m); let x0 = null, y0 = 0; w.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+      w.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) show(i + (dx < 0 ? 1 : -1)); }, { passive: true });
+      const kh = e => { if (!document.body.contains(m)) return removeEventListener('keydown', kh); if (e.key === 'ArrowLeft') show(i - 1); if (e.key === 'ArrowRight') show(i + 1); }; addEventListener('keydown', kh); } }); }
+document.head.insertAdjacentHTML('beforeend', `<style>.pvw{position:relative;touch-action:pan-y}.pva{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:42px;height:42px;border-radius:50%;border:0;background:rgba(20,36,74,.55);color:#fff;font-size:26px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}.pva.l{left:6px}.pva.r{right:6px}.pvd{display:flex;gap:6px;justify-content:center;margin-top:10px}.pvd i{width:8px;height:8px;border-radius:50%;background:#C9D1DD;cursor:pointer}.pvd i.on{background:var(--navy);width:20px;border-radius:4px}</style>`);
 
 /* =============================== 화면 =============================== */
 /* 메뉴에서 ?home=rep|sp 로 열면 그 목록으로 */
