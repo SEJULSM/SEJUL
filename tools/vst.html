@@ -612,7 +612,7 @@ function ncInfo(x) { const o = ncSrcF(x), f = o ? o.f : null, due0 = f ? f.due |
 const ncDom = x => x && x.h && x.h.src === 'vst' && x.ref && x.ref.rid;   /* v90: 내항선 방선 지적 = NC 번호만, 부적합 보고서는 만들지 않음 (방선 보고서 지적에서 조치·확인) */
 function ncState(x) { if (!ncLive(x)) return ['x', '취소']; const i = ncInfo(x), t0 = ymd();
   if (isDf(x)) { if (x.v.vdate) return ['ok', '종결']; if (i.done) return ['y', '사무실 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '조치 중']; }
-  if (ncDom(x)) { const f = i.src ? i.src.f : {}; if (f.ver) return ['ok', '종결']; if (f.done) return ['y', '현장 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; } if (x.v.vdate) return ['ok', '종결']; if (x.v.cdate) return ['b', '유효성 검증 대기']; if (i.done || x.s.rep) return ['y', 'D.P 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; }
+  if (ncDom(x)) { const f = i.src ? i.src.f : {}; if (f.ver) return ['ok', '종결']; if (f.done) return ['y', '현장 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; } if (x.v.cdate) return ['ok', x.v.vdate ? '종결 · 검증 완료' : '종결 · 유효성 검증 필요'];   /* v97.17: D.P 확인 = 종결 — 유효성 검증은 상태로만 */ if (i.done || x.s.rep) return ['y', 'D.P 확인 대기']; if (i.due && i.due < t0) return ['r', '기한 초과']; return ['n', '시정조치 중']; }
 async function saveN(x) { x.lu = now(); NC[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } }
 let NCBUSY = false;
 async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY = true; let n = 0; const dirty = new Set();
@@ -657,7 +657,7 @@ function rbox(r, f) { f = Object.assign({}, f, { rno: f.rno || RNO(r, f.id, f) }
     ${f.rno ? `<a class="btn p" href="${href}" style="margin-top:6px">${nc ? '📌' : '🛠'} ${esc(f.rno)} ${nc ? '부적합 보고서' : '결함 보고서'} 열기 ›</a>${st ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${esc(st)}</div>` : ''}` : `<div class="muted" style="font-size:13px;margin-top:6px">⏳ ${nc ? 'NC' : '결함'} 번호 생성 대기 — 사무실 기기가 동기화하면 자동으로 생깁니다</div>`}
     ${(f.cph || []).length ? `<div class="th" style="margin-top:8px">${f.cph.map(id2 => thumb(id2, false)).join('')}</div>` : ''}</div>`; }
 /* 관리대장 도구용 목록 (sejul_reg_nc) */
-function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = ncInfo(x), st = ncState(x); return { id: x.id, ship: x.h.ship || '', no: x.no || '', date: x.h.date || '', src: x.h.src || '', t: (i.title || i.desc || '').replace(/\s+/g, ' ').slice(0, 120), due: i.due || '', done: i.done || '', cls: x.h.cls || '', st: st[0], stt: st[1], vdate: ncDom(x) ? ((i.src && i.src.f.ver) || '') : (x.v.vdate || ''), cdate: x.v.cdate || '', rep: ncDom(x) ? 1 : 0, rid: x.ref.rid || '', fid: x.ref.fid || '', go: ncDom(x) ? `#/r/${x.ref.rid}/F` : `#/n/${x.id}`, ty: isDf(x) ? 'df' : 'nc', who: st[0] === 'ok' || st[0] === 'x' ? '' : x.h.ship === 'OFFICE' ? 'off' : ncDom(x) ? ((i.src && i.src.f.done) ? 'off' : 'ship') : ({ 2: 'ship', 3: 'off', 4: 'off' })[ncTurn(x)] || '', back: x.v.back ? 1 : 0, eq: x.h.eq || '', sev: x.h.sev || '', team: x.h.team || '', ncp: ncpOn(x) ? (x.p.dpd ? 'ok' : 'w') : '', ext: i.ext ? 1 : 0, ph: ((x.s.ph || []).length + ((i.src && i.src.f.cph) || []).length) || 0 }; }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
+function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = ncInfo(x), st = ncState(x); return { id: x.id, ship: x.h.ship || '', no: x.no || '', date: x.h.date || '', src: x.h.src || '', t: (i.title || i.desc || '').replace(/\s+/g, ' ').slice(0, 120), due: i.due || '', done: i.done || '', cls: x.h.cls || '', st: st[0], stt: st[1], vdate: ncDom(x) ? ((i.src && i.src.f.ver) || '') : isDf(x) ? (x.v.vdate || '') : (x.v.cdate || ''), vver: x.v.vdate || '', vp: !isDf(x) && !ncDom(x) && ncLive(x) && x.v.cdate && !x.v.vdate ? 1 : 0, cdate: x.v.cdate || '', rep: ncDom(x) ? 1 : 0, rid: x.ref.rid || '', fid: x.ref.fid || '', go: ncDom(x) ? `#/r/${x.ref.rid}/F` : `#/n/${x.id}`, ty: isDf(x) ? 'df' : 'nc', who: st[0] === 'ok' || st[0] === 'x' ? '' : x.h.ship === 'OFFICE' ? 'off' : ncDom(x) ? ((i.src && i.src.f.done) ? 'off' : 'ship') : ({ 2: 'ship', 3: 'off', 4: 'off' })[ncTurn(x)] || '', back: x.v.back ? 1 : 0, eq: x.h.eq || '', sev: x.h.sev || '', team: x.h.team || '', ncp: ncpOn(x) ? (x.p.dpd ? 'ok' : 'w') : '', ext: i.ext ? 1 : 0, ph: ((x.s.ph || []).length + ((i.src && i.src.f.cph) || []).length) || 0 }; }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.no || '').localeCompare(a.no || ''));
     localStorage.setItem('sejul_reg_nc', JSON.stringify({ at: Date.now(), off: isOffice(), rows: rows.filter(r => r.ty !== 'df') })); localStorage.setItem('sejul_reg_vdf', JSON.stringify({ at: Date.now(), off: isOffice(), rows: rows.filter(r => r.ty === 'df') })); } catch (e) { console.warn('ncReg', e); } }
 
 document.addEventListener('change', e => { const sl = e.target.closest && e.target.closest('[data-vstship]'); if (!sl) return; S.fship = sl.value; render(); });   /* v96.2: 위쪽 선박 칸 */
@@ -693,7 +693,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = 
       ${L('예방조치 내용', 'Preventive action')}${ta('s.pa', x.s.pa, shp || off, '앞으로 할 조치 — 예: The procedure will be revised ~')}
       <div class="ncg"><div>${L('조치 완료자', 'Completed by (Rank / Name)')}${inp('s.cby', x.s.cby, shp || off)}</div><div>${L('시정조치 완료일', 'Completion date', srcO && !x.s.done && i.done ? ' <span class="muted">(지적 조치완료일)</span>' : '')}${inp('s.done', x.s.done || (srcO ? i.done : ''), shp || off, 'date')}</div></div>
       <div class="ncg"><div>${L('D.P 확인', 'D.P (Name)')}${inp('v.dp', x.v.dp, dpa)}</div><div>${L('종결일', 'Closed date')}${inp('v.cdate', x.v.cdate, dpa, 'date')}</div></div></div>
-    <div class="card"><h3 class="nch">4. 유효성 검증 <span class="en">Effectiveness verification</span> <span class="muted">D.P.A·관리자 입력</span></h3>
+    <div class="card"><h3 class="nch">4. 유효성 검증 <span class="en">Effectiveness verification</span> <span class="muted">종결 뒤 — D.P.A·관리자 입력</span></h3>
       <div class="ncg"><div>${L('검증 예정일', 'Planned verification date')}${inp('v.vt', x.v.vt, dpa, 'date')}</div><div>${L('검증 결과', 'Result')}${seg('v.res', x.v.res, dpa, [['ok', '유효 Effective'], ['ng', '무효 — 재조치 Not effective']])}</div></div>
       ${L('검증 내용', 'Verification')}${ta('v.vc', x.v.vc, dpa)}
       <div class="ncg"><div>${L('검증일', 'Verification date')}${inp('v.vdate', x.v.vdate, dpa, 'date')}</div><div>${L('검증자', 'Verified by (Name)')}${inp('v.by', x.v.by, dpa)}</div></div>
@@ -916,7 +916,7 @@ function viewNcPrint(x, kind) { const back = '#/n/' + x.id, P_ = kind === 'p'; d
 
 /* ===================== v94 NC 스마트폰 — 차례 4장 (① 사무실 발행 → ② 본선 원인·시정조치 + 선장 서명 → ③ D.P 확인 → ④ 유효성 검증·종결) ===================== */
 function ncTurn(x) { if (!ncLive(x)) return 0; if (x.v.vdate) return 5; if (x.v.cdate) return 4; if (x.s.rep) return 3; return 2; }
-const NCT_L = { 2: ['② 본선 원인·시정조치', 'ship'], 3: ['③ D.P 확인', 'off'], 4: ['④ 유효성 검증·종결', 'off'], 5: ['종결', ''] };
+const NCT_L = { 2: ['② 본선 원인·시정조치', 'ship'], 3: ['③ D.P 확인·종결', 'off'], 4: ['④ 종결 · 유효성 검증 필요', 'off'], 5: ['종결 · 검증 완료', ''] };
 function viewNcFlow(x) { const off = isOffice() && !CEO(), shp = SHIP(), dpa = off && CAN('dpa'), i = ncInfo(x), tn = ncTurn(x), e = v => esc(v || ''), st = ncState(x), srcO = i.src;
   const rc = ncRc(x);
   const sum = (t, b, on) => `<details class="card ncfl ${on ? 'on' : ''}" ${on ? 'open' : ''}><summary class="nch">${t}</summary>${b}</details>`;
@@ -939,7 +939,7 @@ function viewNcFlow(x) { const off = isOffice() && !CEO(), shp = SHIP(), dpa = o
     : ro('D.P 확인자', x.v.dp) + ro('확인일', dot(x.v.cdate)) + (tn === 3 ? `<p class="muted">🏢 ${dpa ? '' : 'D.P.A·관리자 '}확인 대기</p>` : '');
   const c4 = tn === 4 && dpa ? `<div class="ncg"><div><label class="f">검증 목표일</label><input class="i" type="date" data-nc="v.vt" value="${e(x.v.vt)}"></div><div><label class="f">검증자</label><input class="i" data-nc="v.by" value="${e(x.v.by || myName())}"></div></div>
       <label class="f">유효성 검증 내용</label><textarea class="i" data-nc="v.vc">${e(x.v.vc)}</textarea>
-      <button class="btn p w" id="ncCl" style="margin-top:12px">🏁 유효성 검증 완료 — 종결</button>`
+      <button class="btn p w" id="ncCl" style="margin-top:12px">🏁 유효성 검증 완료</button>`
     : ro('유효성 검증 내용', x.v.vc) + ro('검증자', x.v.by) + ro('검증일', dot(x.v.vdate)) + (tn === 4 ? `<p class="muted">🏢 ${dpa ? '' : 'D.P.A·관리자 '}검증 대기</p>` : '');
   $('#app').innerHTML = header(`📌 ${e(x.no)}`, `부적합(NC) · <span class="ncst ${st[0]}">${st[1]}</span>`, '../tools/reg.html?t=nc') + `<main id="pm" class="ncv">
     ${tn === 0 ? `<div class="issues">이 NC는 취소되었습니다</div>` : ''}
@@ -958,8 +958,8 @@ function viewNcFlow(x) { const off = isOffice() && !CEO(), shp = SHIP(), dpa = o
   if (q('ncRep')) q('ncRep').onclick = () => { const y = NC[x.id], ca = ($('[data-nc="s.ca"]') || {}).value || ''; if (!ca.trim()) return toast('시정조치 내용을 적어 주세요'); if (!(y.s.sig && y.s.sig.img)) return toast('선장 서명을 해 주세요');
     upd(z => { z.s = Object.assign({}, z.s, { rep: ymd(), done: z.s.done || ymd(), u: now() }); z.v = Object.assign({}, z.v, { back: '', u: now() }); }, '회사로 보고했습니다 — D.P 확인을 기다립니다'); };
   if (q('ncBack')) q('ncBack').onclick = () => { const m = prompt('보완 요청 내용 (본선에 전달)'); if (m == null) return; upd(z => { z.s = Object.assign({}, z.s, { rep: '', u: now() }); z.v = Object.assign({}, z.v, { back: m.trim() || '보완 요청', u: now() }); }, '본선에 보완 요청했습니다'); };
-  if (q('ncCf')) q('ncCf').onclick = () => { const dt = ($('[id="ncCd"]') || {}).value || ymd(); upd(z => { z.v = Object.assign({}, z.v, { cdate: dt, dp: z.v.dp || myName(), u: now() }); }, 'D.P 확인했습니다 — 유효성 검증 차례'); };
-  if (q('ncCl')) q('ncCl').onclick = () => ask('유효성 검증을 마치고 이 NC를 종결할까요?', () => upd(z => { z.v = Object.assign({}, z.v, { vdate: ymd(), by: z.v.by || myName(), u: now() }); }, '종결했습니다'), '종결');
+  if (q('ncCf')) q('ncCf').onclick = () => { const dt = ($('[id="ncCd"]') || {}).value || ymd(); upd(z => { z.v = Object.assign({}, z.v, { cdate: dt, dp: z.v.dp || myName(), u: now() }); }, 'D.P 확인 — 종결했습니다 (유효성 검증 필요)'); };
+  if (q('ncCl')) q('ncCl').onclick = () => ask('유효성 검증 완료로 표시할까요?', () => upd(z => { z.v = Object.assign({}, z.v, { vdate: ymd(), res: z.v.res || 'ok', by: z.v.by || myName(), u: now() }); }, '유효성 검증 완료'), '검증 완료');
   paintSync(); }
 document.head.insertAdjacentHTML('beforeend', `<style>.ncturn{display:flex;gap:4px;margin:0 0 10px;overflow-x:auto}.ncturn span{flex:0 0 auto;white-space:nowrap;text-align:center;font-size:12.5px;font-weight:800;padding:7px 8px;border-radius:999px;background:#EEF1F5;color:#5B6578}.ncturn span.on{background:#FFF3C4;color:#7A5A00}.ncturn span.ok{background:#E3F6EA;color:#1E7A43}
 details.ncfl>summary{list-style:none;cursor:pointer}details.ncfl>summary::-webkit-details-marker{display:none}details.ncfl.on{border:2px solid #F0C64B}.ncro{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px dashed #E3E8EF}.ncro span{font-size:12.5px;color:#5B6578}.ncro b{font-weight:600;font-size:14.5px}
