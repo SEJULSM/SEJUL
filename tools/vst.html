@@ -681,11 +681,12 @@ function ncPaper(x, mode) { const NEW = mode === 'new', off = isOffice() && !CEO
   const cur = NEW ? 1 : !(i.desc || '').trim() ? 1 : !(x.s.ic || x.s.ca || x.s.pic) ? 2 : !x.v.cdate ? 3 : 4;
   const R = (st, th, td) => `<tr class="${st === cur && !NEW ? 'now' : ''}" data-st="${st}">${th}<td colspan="3">${td}</td></tr>`;
   const R2 = (st, th1, td1, th2, td2) => `<tr class="${st === cur && !NEW ? 'now' : ''}" data-st="${st}">${th1}<td>${td1}</td>${th2}<td>${td2}</td></tr>`;
-  const c1 = NEW ? true : off, c2 = NEW || shp || off, ships = isOffice() ? [...VES(), 'OFFICE'] : [myShip()].filter(Boolean);
+  const own = !NEW && SHIP() && x.cby === 'ship' && String(x.id).startsWith('NCS') && x.h.ship === myShip() && !x.v.cdate, c1 = NEW ? true : off || own, c2 = NEW || shp || off,   /* v100.19: 선박이 등록한 NC는 D.P 확인 전까지 1쪽도 선박이 고침 */
+    ships = isOffice() ? [...VES(), 'OFFICE'] : [myShip()].filter(Boolean);
   const srcOps = Object.entries(NCSRC).filter(([k]) => srcO || NCSRC_NEW.includes(k) || k === x.h.src).map(([k, v]) => [k, v[0]]);
   const dept = NEW ? `<div class="chips ncchips" data-pick="nnS">${ships.map(v => `<button type="button" data-v="${esc(v)}" class="${v === x.h.ship ? 'on' : ''}">${v === 'OFFICE' ? '🏢 OFFICE' : esc(v)}</button>`).join('')}</div><div id="nnTm" style="${O ? '' : 'display:none'};margin-top:8px">${seg('h.team', x.h.team || 'SQOT', true, Object.entries(NCTEAM).map(([k, v]) => [k, `${v[0]} ${k}`]))}</div>`
     : `<b class="ncv0">${e(O ? 'OFFICE' : x.h.ship)}</b>${O ? `<div style="margin-top:6px">${seg('h.team', x.h.team, off, Object.entries(NCTEAM).map(([k, v]) => [k, `${v[0]} ${k}`]))}</div>` : ''}`;
-  const ph = (x.h.ph || []), phCan = live0 && (NEW || off || (shp && !(x.s.rep)));
+  const ph = (x.h.ph || []), phCan = live0 && (NEW || off || own || (shp && !(x.s.rep)));
   const phH = `<div class="ncphr">${phCan ? '<button type="button" class="btn s" data-ncph="cam">📷 촬영</button><button type="button" class="btn s" data-ncph="alb">🖼 사진 넣기</button><span class="muted">사진은 있어도 되고 없어도 됩니다</span>' : ''}</div><div class="th" id="ncphb">${ph.map(id => thumb(id, phCan)).join('')}</div>`;
   const descTd = srcO ? `<div class="ncbox">${i.title ? '<b>' + e(i.title) + '</b><br>' : ''}${e(i.desc).replace(/\n/g, '<br>')}</div><div class="muted" style="font-size:12.5px;margin-top:4px">방선 지적에서 자동 — <a href="#/${srcO.r.kind === 'dp' ? 'd' : 'r'}/${srcO.r.id}/${srcO.r.kind === 'dp' ? 'D' : 'F'}">🔗 지적 보기</a></div>` : ta('h.desc', x.h.desc, c1, '무엇이, 어디서, 어떻게', 120) + phH;
   const due = srcO ? `<input class="i" value="${e(dEn(i.due0))}" disabled><div class="muted" style="font-size:12px">지적 기한</div>` : `<div class="dqw">${inp('h.due', x.h.due, c1, 'date')}${c1 && live0 ? dqBtns() : ''}</div>`;
@@ -774,7 +775,7 @@ function ncPhBind(x, upd, mem) { const box = $('#ncphb'); if (!box) return; cons
 const SHP_OR = x => SHIP() && x.h.ship !== 'OFFICE';
 /* v99: NC 관련 기준 칸 ← 📚 절차·간행물 (검색 + 부적합 내용으로 추천) · 내항선 = 내항선·공통 / 외항선 = 외항선·공통 / OFFICE = 모든 절차서 · 간행물 칸은 간행물 */
 const libCats = (kind, ship) => kind === 'pub' ? ['pub'] : ship === 'OFFICE' || !ship ? ['dom', 'frn', 'com'] : isForeign(ship) ? ['frn', 'com'] : ['dom', 'com'];
-function libRef(inp, kind, shipOf, descOf) { if (!inp || inp.disabled || inp.dataset.lr || !window.SJLIB || !isOffice() || CEO()) return; inp.dataset.lr = '1';
+function libRef(inp, kind, shipOf, descOf) { if (!inp || inp.disabled || inp.dataset.lr || !window.SJLIB || CEO()) return;   /* v100.19: 선박 PC도 관련 기준 추천 */ inp.dataset.lr = '1';
   const bar = document.createElement('div'); bar.className = 'lrf'; inp.insertAdjacentElement('afterend', bar);
   const add = t => { inp.dataset.lrUser = '1'; const v = inp.value.trim(); if (v.split(/\s*\/\s*/).includes(t)) return; inp.value = v ? v + ' / ' + t : t; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); paint(); };
   /* v100.12: 부적합 제목·내용에 가장 맞는 1개를 칸에 자동으로 넣고, 아래에 추천 3개 (직접 고치면 그 뒤로는 자동으로 바꾸지 않음) */
