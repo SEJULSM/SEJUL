@@ -896,16 +896,16 @@ function viewSimple(x) { const live0 = ncLive(x), i = ncInfo(x), st = ncState(x)
     <div class="card"><div class="ncbox">${i.title ? '<b>' + e(i.title) + '</b><br>' : ''}${e(i.desc).replace(/\n/g, '<br>')}</div>
       <div class="muted" style="font-size:13px;margin-top:6px">${e(x.h.ship)} · ${dot(x.h.date)}${i.due ? ' · 기한 ' + dot(i.due) : ''}${x.h.eq ? ' · ' + e(x.h.eq) : ''}</div>${hp.length ? `<div class="th" id="ncphb" style="margin-top:8px">${hp.map(id => thumb(id, false)).join('')}</div>` : ''}${!df && x.s.rep ? `<div class="muted" style="font-size:13px;margin-top:6px">📤 회사로 보고 ${dot(x.s.rep)}${x.v.cdate ? ' · ✅ D.P 종결 ' + dot(x.v.cdate) : ' · D.P 확인 대기'}</div>` : ''}</div>
     <div class="card"><h3 class="nch">시정조치 <span class="en">Corrective action</span></h3>
-      <label class="f">조치 내용</label><textarea class="i" data-nc="s.ca" ${can ? '' : 'disabled'} placeholder="무엇을 했는지 짧게">${e(x.s.ca)}</textarea>
+      ${x.s.ca ? `<label class="f">조치 내용 <span class="muted">(PC에서 작성)</span></label><div class="ncbox" style="white-space:pre-wrap">${e(x.s.ca)}</div>` : ''}
       <label class="f">조치 사진</label>${photoBox(x, can)}
       <label class="f">조치 완료일</label><input class="i" type="date" data-nc="s.done" value="${e(x.s.done || i.done)}" ${can ? '' : 'disabled'}>
       ${!df && x.h.ship !== 'OFFICE' ? `<label class="f">선장 서명 <span class="en">Master</span></label><div class="ncsgr" id="smSg">${x.s.sig && x.s.sig.img ? `<img src="${x.s.sig.img}" alt="서명"><small>${e(x.s.sig.name || '')}</small>` : '<span class="muted">서명 없음 — PC에서 해도 됩니다</span>'}${live0 && !CEO() && !x.v.cdate ? `<button type="button" class="btn s" id="smSgB">✍ ${x.s.sig && x.s.sig.img ? '다시 서명' : '서명'}</button>` : ''}</div>` : ''}
-      ${can && (df || !x.s.rep) ? `<button class="btn p w" id="smDone" style="margin-top:12px">✅ 조치 완료${df ? '' : ' — 회사로 보고'}</button>` : ''}${df ? '' : '<p class="muted" style="font-size:12.5px;margin:10px 0 0">원인·예방조치·D.P 종결은 PC에서 합니다.</p>'}</div>
+      ${can && (df || !x.s.rep) ? `<button class="btn p w" id="smDone" style="margin-top:12px">✅ 조치 완료${df ? '' : ' — 회사로 보고'}</button>` : ''}${df ? '' : '<p class="muted" style="font-size:12.5px;margin:10px 0 0">조치 내용·원인·예방조치·D.P 종결은 PC에서 합니다.</p>'}</div>
     <div class="ncbar"><span id="ncsv" class="muted">${can ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span></div></main>`;
   autoSaveN(x); photoBind(x, can); { const hb = $('#ncphb'); if (hb) { fillThumbs(hb); hb.onclick = ev => { const im = ev.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph); }; } }
   { const sb = $('#smSgB'); if (sb) sb.onclick = () => signPad('선장 서명 Master', ((NC[x.id] || x).s.sig || {}).name || '', async g => { clearTimeout(NCT); const y = NC[x.id]; y.s = Object.assign({}, y.s, { sig: g, cby: (y.s.cby && y.s.cby !== 'Master') ? y.s.cby : 'Master / ' + (g.name || ''), u: now() }); await saveN(y); toast('서명했습니다'); viewSimple(y); }); }
-  const b = $('#smDone'); if (b) b.onclick = async () => { const ca = ($('[data-nc="s.ca"]') || {}).value || ''; if (!df && !ca.trim()) return toast('조치 내용을 적어 주세요'); const dd = $('[data-nc="s.done"]'); if (!dd.value) dd.value = ymd(); dd.dispatchEvent(new Event('change', { bubbles: true }));
-    if (!df) { await new Promise(r => setTimeout(r, 800)); const y = NC[x.id]; y.s = Object.assign({}, y.s, { ca: ca.trim(), done: dd.value, rep: y.s.rep || ymd(), u: now() }); await saveN(y); try { ncRegPut(); } catch (e) { } toast('회사로 보고했습니다 — D.P 확인을 기다립니다', 3000); return viewSimple(y); }
+  const b = $('#smDone'); if (b) b.onclick = async () => { const dd = $('[data-nc="s.done"]'); if (!dd.value) dd.value = ymd(); dd.dispatchEvent(new Event('change', { bubbles: true }));
+    if (!df) { await new Promise(r => setTimeout(r, 800)); const y = NC[x.id]; y.s = Object.assign({}, y.s, { done: dd.value, rep: y.s.rep || ymd(), u: now() }); await saveN(y); try { ncRegPut(); } catch (e) { } toast('회사로 보고했습니다 — D.P 확인을 기다립니다', 3000); return viewSimple(y); }
     toast('조치 완료로 저장했습니다 — 사무실 확인을 기다립니다', 3000); };
   paintSync(); }
 function newDfView() { if (CEO()) { toast('대표이사 계정은 보기만 합니다', 3000); return go('#/'); }

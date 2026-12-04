@@ -148,21 +148,21 @@
       const can = !cl && !ceo() && !rep, ca0 = String((s[5] || {}).t || '').replace(/^(원인|Cause): .*\n/, '').replace(/^(조치|Action): /, ''), dd0 = (s[4] || {}).d || '', ph = d.rph || [];
       const o = ov(`<div class="sjrd-c"><div class="sjrd-h">🛠 ${e(fullNo(db, d))}<small>${T('결함', 'Defect')} · ${cl ? T('종결', 'Closed') : rep ? T('회사 확인 대기', 'Awaiting office') : T('조치 중', 'In progress')}</small></div>
         <div class="dfbox" style="background:#F4F6FA;border-radius:10px;padding:10px 12px"><b>${e(d.title)}</b>${d.desc && d.desc !== d.title ? `<div style="margin-top:4px;white-space:pre-wrap">${e(d.desc)}</div>` : ''}<div class="muted" style="font-size:12.5px;margin-top:6px">${e(d.ship)} · ${e(d.found || '')}${d.eqN ? ' · ' + e(d.eqN) : ''}</div>${ph.length ? `<div class="sjph-t" id="sfR" style="margin-top:8px">${ph.map(id => `<span class="sjph-i"><img data-sjpi="${id}" alt=""></span>`).join('')}</div>` : ''}${rep && !cl ? `<div class="muted" style="font-size:12.5px;margin-top:6px">📤 ${T('회사로 보고함 — 확인 대기', 'Reported — awaiting office')}</div>` : ''}</div>
-        <label>${T('조치 내용', 'Action taken')} <em>Corrective action</em></label><textarea id="sfT" ${can ? '' : 'disabled'} placeholder="${T('무엇을 했는지 짧게 (교환 부품·시운전 결과 등)', 'What was done')}">${e(ca0)}</textarea>
+        ${ca0 ? `<label>${T('조치 내용', 'Action taken')} <em>${T('PC에서 작성', 'written on PC')}</em></label><div style="background:#F4F6FA;border-radius:10px;padding:10px 12px;white-space:pre-wrap">${e(ca0)}</div>` : ''}
         <label>${T('조치 사진', 'Photos')} <em>Photo</em></label><div id="sfP">${phHTML(d.fph || [], can)}</div>
         <label>${T('조치 완료일', 'Completion date')} <em>Date</em></label><input id="sfD" type="date" value="${e(dd0)}" max="${td()}" ${can ? '' : 'disabled'}>
         <p class="sjrd-e" id="sfE"></p>
         <div class="sjrd-b"><button type="button" class="btn" id="sfX">${T('닫기', 'Close')}</button>${can ? `<button type="button" class="btn pri" id="sfOk">✅ ${T('조치 완료 — 회사로 보고', 'Done — report to office')}</button>` : ''}</div>
-        <p class="muted" style="font-size:12.5px;margin:8px 0 0">${T('결함 상세·임시조치·서명·회사 확인은 PC에서 합니다.', 'Details, signatures and office review are on PC.')}</p></div>`);
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">${T('조치 내용·결함 상세·임시조치·서명·회사 확인은 PC에서 합니다.', 'Action details, signatures and office review are on PC.')}</p></div>`);
       const box = o.querySelector('#sfP'), rb = o.querySelector('#sfR'); if (rb) { phFill(rb); rb.onclick = ev2 => { const im = ev2.target.closest('img[data-sjpi]'); if (im) view(im.dataset.sjpi); }; }
       const paintP = () => { box.innerHTML = phHTML(d.fph || [], can); phBindK(box, db, d, can, 'fph', paintP); }; phBindK(box, db, d, can, 'fph', paintP);
       const close = () => { o.remove(); DEF.closed(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e2) { } } };
       o.querySelector('#sfX').onclick = close;
-      const ok = o.querySelector('#sfOk'); if (ok) ok.onclick = () => { const t = o.querySelector('#sfT').value.trim(), dd = o.querySelector('#sfD').value || td(); if (!t) { o.querySelector('#sfE').textContent = T('조치 내용을 적어 주세요', 'Enter the action taken'); return; }
+      const ok = o.querySelector('#sfOk'); if (ok) ok.onclick = () => { const t = ca0, dd = o.querySelector('#sfD').value || td();
         const now0 = typeof nowStr === 'function' ? nowStr() : new Date().toISOString(), nm = myNm() || 'Ship';
         if (!d.steps[2]) d.steps[2] = { d: d.found || dd, by: nm, t: '', at: now0, f: {} };
-        d.steps[4] = Object.assign({}, d.steps[4] || {}, { d: dd, by: nm, t, at: now0, f: Object.assign({ svc: 'na' }, (d.steps[4] || {}).f || {}) });
-        d.steps[5] = Object.assign({}, d.steps[5] || {}, { d: dd, by: nm, t: T('조치', 'Action') + ': ' + t, at: now0, f: (d.steps[5] || {}).f || {} });
+        d.steps[4] = Object.assign({}, d.steps[4] || {}, { d: dd, by: nm, t: t || (d.steps[4] || {}).t || '', at: now0, f: Object.assign({ svc: 'na' }, (d.steps[4] || {}).f || {}) });
+        d.steps[5] = Object.assign({}, d.steps[5] || {}, { d: dd, by: nm, t: (d.steps[5] || {}).t || '', at: now0, f: (d.steps[5] || {}).f || {} });
         try { typeof dRepDone === 'function' && dRepDone(db, d, dd); } catch (e2) { } d.fl = Object.assign({}, d.fl || {}, { done: 1, back: null }); ev(d, 'done'); d.upd = Date.now(); persist(); toast(T('회사로 보고했습니다 — 확인을 기다립니다', 'Reported to office')); try { render(); } catch (e2) { } simpleFlow(d, db); };
       return o; };
     window.sjDefFlow = id => { MODE = OFF() ? 'admin' : 'ship'; const d = DEF.get(id), db = d ? DBX(d) : null; CUR = d; if (!d) { toast(T('결함을 찾지 못했습니다 — 동기화 후 다시', 'Defect not found — sync and retry')); return; }
