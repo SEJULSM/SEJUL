@@ -791,7 +791,7 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
   const id0 = uid(isOffice() ? 'NCM' : 'NCS'), mem = [], PHN0 = phoneNow();
   const L = (ko, en, req) => `<label class="f">${ko} <span class="en">${en}</span>${req ? ' <span class="rq">*</span>' : ''}</label>`, chips = (id, ops, v) => `<div class="chips" data-pick="${id}">${ops.map(([k, l]) => `<button type="button" data-v="${esc(k)}" class="${k === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const draft = normN({ id: id0, no: '', h: { ship: q0, date: ymd(), rdate: ymd(), team: 'SQOT' } });
-  if (PHN0) $('#app').innerHTML = header('📌 NC 등록', '간단 등록 — 나머지는 PC에서', '../tools/reg.html?t=nc') + `<main id="pm" class="ncv ncnew ncm"><div class="card">
+  if (PHN0) $('#app').innerHTML = header('📌 부적합 등록', '간단 등록 — 나머지는 PC에서', '../index.html') + `<main id="pm" class="ncv ncnew ncm"><div class="card">
       ${ships.length > 1 ? L('부서/선박', 'Dept. / Ship', 1) + chips('nnS', ships.map(v => [v, v === 'OFFICE' ? '🏢 OFFICE' : esc(v)]), q0) : `<div class="ncm0">🚢 <b>${esc(q0 || '선박 미지정')}</b></div><div data-pick="nnS" style="display:none"><button class="on" data-v="${esc(q0)}"></button></div>`}
       <div id="nnTm" style="display:none">${L('부서', 'Department', 1)}${chips('nnM', Object.entries(NCTEAM).map(([k, v]) => [k, `${v[0]} ${k}`]), 'SQOT')}</div>
       ${L('발견 경위', 'Circumstances', 1)}<select class="i" id="nnCs"><option value="">— 고르세요 —</option>${NCSRC_NEW.map(k => `<option value="${k}">${esc(NCSRC[k][0])}</option>`).join('')}</select>
@@ -799,7 +799,7 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
       ${L('부적합 제목', 'Title', 1)}<input class="i" data-nc="h.desc" placeholder="예: 펌프룸 출입 전 밀폐구역 출입허가서 미작성">
       <label class="f">사진 <span class="en">Photo — 필요할 때만</span></label><div class="ncphr"><button type="button" class="btn s" data-ncph="cam">📷 촬영</button><button type="button" class="btn s" data-ncph="alb">🖼 앨범</button></div><div class="th" id="ncphb"></div>
       <p class="muted" style="font-size:12.5px;margin:12px 0 0">자세한 내용·관련 기준·원인·담당자·기한은 PC에서 넣습니다.</p>
-      <div class="nnft"><span class="muted" id="nnNo"></span><span class="sp"></span><a class="btn" href="../tools/reg.html?t=nc">취소</a><button class="btn p" id="nnOk">등록</button></div></div></main>`;
+      <div class="nnft"><span class="muted" id="nnNo"></span><span class="sp"></span><a class="btn" href="../index.html">취소</a><button class="btn p" id="nnOk">등록</button></div></div></main>`;
   else $('#app').innerHTML = header('📌 NC 등록', '부적합 시정조치 보고서 — 서식 그대로 적고 [등록]', '../tools/reg.html?t=nc') + `<main id="pm" class="ncv ncdv ncnew">${ncPaper(draft, 'new')}
     <div class="ncbar"><span class="muted" id="nnNo"></span><span class="sp"></span><span class="muted" style="font-size:12.5px">* 필수 · 2쪽(조치 결과·유효성 검증)은 등록 뒤</span><a class="btn s" href="../tools/reg.html?t=nc">취소</a><button class="btn s p" id="nnOk">등록 — 번호 자동 생성</button></div></main>`;
   const pk = id => { const b = $(`[data-pick="${id}"] button.on`); return b ? b.dataset.v : ''; }, sv = k => { const g = $(`[data-ncseg="${k}"] button.on`); return g ? g.dataset.v : ''; };
@@ -816,7 +816,7 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
     const x = normN({ id: id0, kind: 'nc', ct: t, cdev: DEV, nt: t, ...(isOffice() ? {} : { cby: 'ship' }), no: ncNext(ship, d.slice(0, 4), s === 'int' ? 'IA' : 'NC'),
       h: { ship, ...(ship === 'OFFICE' ? { team: PHN0 ? (pk('nnM') || 'SQOT') : (sv('h.team') || 'SQOT') } : {}), date: d, rdate: g('h.rdate') || d, src: s, by: g('h.by'), desc, refs: g('h.refs'), refs2: g('h.refs2'), agreed: g('h.agreed'), due: g('h.due'), ...(mem.length ? { ph: mem.map(o => o.id) } : {}), u: t },
       s: (g('s.ic') || g('s.pic') || g('s.rco') || Object.keys(rc).length) ? { ic: g('s.ic'), rc, rco: g('s.rco'), pic: g('s.pic'), u: t } : {}, lu: t });
-    await saveN(x); try { ncRegPut(); } catch (e) { } toast('등록했습니다 — ' + x.no, 3000); viewNc.open = null; if (PHN0) { setTimeout(() => { location.href = '../tools/reg.html?t=nc'; }, 900); return; } go('#/n/' + x.id); }; }
+    await saveN(x); try { ncRegPut(); } catch (e) { } toast('등록했습니다 — ' + x.no, 3000); viewNc.open = null; if (PHN0) { setTimeout(() => { location.href = '../index.html'; }, 900); return; } go('#/n/' + x.id); }; }
 /* v97.17: ＋ NCP 등록 — 진행 중인 NC를 골라 시정조치 계획서(기한 연장)를 붙임 (PC 관리대장) */
 function newNcpView() { if (CEO()) { toast('보기 전용 계정입니다', 3000); return go('#/'); }
   const q = new URLSearchParams((location.hash.split('?')[1]) || ''), sh = q.get('ship') || '', mine = isOffice() ? '' : myShip(), t0 = ymd();

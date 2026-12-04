@@ -218,6 +218,8 @@ function stepHTML(r) { const k = Math.min(r.step || 0, 7); return `<span class="
 
 /* ---------- 상태 ---------- */
 const q0 = new URLSearchParams(location.search);
+/* v100.2: 관리대장은 PC 전용 — 휴대폰은 등록(new=1)·바로 열기(go/open)만 · 목록은 홈으로 */
+if (innerWidth < 760 && !q0.get('new') && !q0.get('go') && !q0.get('open') && !q0.get('bgdef') && window.top === window) location.replace('../index.html');
 const S = { who: 'all', tab: TABS.includes(q0.get('t')) ? q0.get('t') : (TABS.includes(LS.get('sejul_reg_tab')) ? LS.get('sejul_reg_tab') : 'nc'), st: LS.get('sejul_reg_st') || 'open', per: LS.get('sejul_reg_per') || 'all', kind: 'all', ship: q0.get('ship') || '', q: '' };   /* v96.2: 들어올 때는 전체 선박 */
 function data(k) { const d = J(REG[k].key), d2 = REG[k].key2 ? J(REG[k].key2) : null; let R = [...(d && Array.isArray(d.rows) ? d.rows : []), ...(d2 && Array.isArray(d2.rows) ? d2.rows.map(r => Object.assign({ _p: 1 }, r)) : [])].filter(r => r._p || r.st !== 'x').sort((a, b) => (b.date || '').localeCompare(a.date || ''));   /* v94.5: 취소·삭제된 NC·결함은 관리대장에 안 보임 */ if (!OFF()) { const v = myShip().toUpperCase(); R = R.filter(r => String(r.ship || '').toUpperCase() === v); } return { at: Math.max(d ? d.at || 0 : 0, d2 ? d2.at || 0 : 0), R }; }
 function rows(k) { const D = REG[k], t0 = ymd(), y = t0.slice(0, 4), m12 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return ymd(d); })(), q = S.q.trim().toLowerCase();

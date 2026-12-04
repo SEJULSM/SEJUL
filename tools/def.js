@@ -111,14 +111,14 @@
       o.querySelectorAll('[data-rdph]').forEach(b => b.onclick = async () => { const L = await pick(b.dataset.rdph === 'cam'); L.forEach(x => RPH.push(x)); rph(); });
       o.querySelector('#rdPh').onclick = async e => { const x = e.target.closest('[data-rdx]'); if (!x) return; if (!(await window.SJUI.ask(T('이 사진을 지울까요?', 'Delete this photo?'), { ok: T('삭제', 'Delete'), danger: true }))) return; RPH.splice(+x.dataset.rdx, 1); rph(); };
       o.querySelector('#rdE').oninput = paintK; o.querySelector('#rdM').onchange = () => { mTouched = true; paintK(); }; paintK();
-      o.querySelector('#rdNo').onclick = () => { o.remove(); DEF.closed(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e) { } } };
+      o.querySelector('#rdNo').onclick = () => { o.remove(); if (PHN && /reg\.html/.test(location.pathname) && /new=1/.test(location.search)) { location.href = '../index.html'; return; } DEF.closed(); if (C.embed) { try { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); } catch (e) { } } };
       o.querySelector('#rdOk').onclick = async () => { const v = id => o.querySelector(id).value.trim(), err = t => { o.querySelector('#rdErr').textContent = t; }; const n = o.querySelector('#rdS').value, db = S();
         if (!db) return err(T('이 선박의 계획정비 자료가 없습니다', 'No PMS data for this vessel')); if (PHN && !v('#rdW')) return err(T('발견 경위를 고르세요', 'Select how it was found')); if (PHN && !v('#rdT')) return err(T('결함 제목을 적어 주세요', 'Enter a title')); const ti = v('#rdT') || v('#rdX').split('\n')[0].slice(0, 80); if (!ti) return err(T('결함 제목이나 내용을 적어 주세요', 'Enter a title or description'));
         const eqTx = v('#rdE'), e0 = eqOf(), eq = e0 ? e0.id : ''; if (eqTx && !eq) return err(T('장비를 목록에서 고르거나 비워 두세요', 'Pick equipment from the list or leave it blank'));
         const sc = src(), inc = v('#rdI'), d = DEF.make(n, { eq, title: ti, desc: v('#rdX') || ti, found: v('#rdD') || td(), by: v('#rdB'), sev: 'B', src: sc, srcO: sc === 'other' ? v('#rdO') : '', incNo: inc }); if (d.steps.length > 1) d.steps.length = 1;
         const m = o.querySelector('#rdM').checked; if (m !== !!d.cri) d.criM = m ? 'y' : 'n'; if (RPH.length) { const ids = []; for (const x of RPH) ids.push(await phPut(x, db.ship.name)); d.rph = ids; } syncSev(d); d.reg = 1; d.upd = Date.now();
         DEF.put(d); o.remove(); toast(T('등록했습니다 — ', 'Registered — ') + fullNo(db, d));
-        try { DEF.changed && DEF.changed(); } catch (e) { } if (!PHN) setTimeout(() => window.sjDefFlow(d.id), 120); else DEF.closed(); }; };
+        try { DEF.changed && DEF.changed(); } catch (e) { } if (!PHN) setTimeout(() => window.sjDefFlow(d.id), 120); else if (/new=1/.test(location.search)) setTimeout(() => { location.href = '../index.html'; }, 900); else DEF.closed(); }; };
 
     /* ===== v94 결함 — 휴대폰 차례 4장 (① 본선 보고 → ② 회사 확인 → ③ 본선 완료 보고 → ④ 회사 종결) · 7단계 자료에 그대로 기록 ===== */
     const dTurn = d => { if (!d) return 0; if (d.st === 'closed') return 5; const s = d.steps || [], g = d.sigs || {}, fl = d.fl || {};
