@@ -544,9 +544,9 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
      색: 'r' 빨강 = 지금 처리할 것 (기한 초과·미결) / 'y' 노랑 = 곧 할 것 (7일 이내·승인 대기·재고 미달) / '' = 없음
      칸 P: [건수, 색, 이름, 표시만(f: 숫자에 더하지 않음 — 방선 기한)] */
   /* v100.9: 휴식 도구는 숫자·배지·선대 현황에서 빠짐 · 결함 = 관리대장 자료 (외항선만) */
-  U.cellOn = k => U.toolOn(k === 'def' ? 'reg' : k);
+  U.cellOn = k => k === 'def' ? (U.toolOn('reg') && U.perm && U.perm() === 'admin') : U.toolOn(k);   /* v100.28: 결함은 시험 중 — 관리자만 */
   Object.defineProperty(U, 'CELLS', { configurable: true, get: () => ['pms', 'def', 'rsk', 'inv', 'cert', 'vst'].filter(U.cellOn) });
-  Object.defineProperty(U, 'TK', { configurable: true, get: () => { const o = {}; [['pms', ['pms']], ['reg', ['def']], ['rsk', ['rsk']], ['inv', ['inv']], ['cert', ['cert']], ['vst', ['vst']]].forEach(([k, L]) => { if (U.toolOn(k)) o[k] = L; }); return o; } });
+  Object.defineProperty(U, 'TK', { configurable: true, get: () => { const o = {}; [['pms', ['pms']], ['reg', U.perm && U.perm() === 'admin' ? ['def'] : []], ['rsk', ['rsk']], ['inv', ['inv']], ['cert', ['cert']], ['vst', ['vst']]].forEach(([k, L]) => { if (U.toolOn(k)) o[k] = L; }); return o; } });
   U.regDef = v => { const J = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }, a = (J('sejul_reg_vdf').rows || []).filter(r => r.st !== 'ok' && r.st !== 'x'), b = (J('sejul_reg_def').rows || []).filter(r => r.st !== 'closed');
     if (!U.foreign(v)) return null; const L = [...a, ...b].filter(r => r.ship === v); return { n: L.length, sp: b.filter(r => r.ship === v && (r.sp || r.w24)).length }; };
   U.cellName = k => ({ pms: U.T('계획정비', 'PMS'), def: U.T('결함', 'Defects'), rsk: U.T('위험성', 'Risk'), inv: U.T('재고', 'Stores'), cert: U.T('증서·검사', 'Surveys'), cls: U.T('선급 검사', 'Class'), cal: U.T('검교정', 'Calibration'), vst: U.T('방선', 'Visits') })[k] || k;

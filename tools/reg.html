@@ -221,7 +221,8 @@ const REG = {
     xlh: ['번호 No.', '선박 Vessel', '제안일 Proposed', '분류 Category', '구분 Class', '변화 내용 Change', '기간 Duration', '상태 Status', '종결일 Closed'],
     pane: r => ({ u: toolU('rsk', Object.assign({ attrs: { a: 'open', k: 'moc', id: r.id } }, OFF() ? { view: r.ship } : {})) }) }
 };
-const TABS = ['nc', 'def', 'moc'].filter(k => k !== 'def' || OFF() || isFV(myShip()));   /* v100.4: 결함 관리대장은 외항선만 (내항선 = 부적합만) */
+const ADMX = () => { try { return !!(UI && UI.perm && UI.perm() === 'admin'); } catch (e) { return false; } };
+const TABS = ['nc', 'def', 'moc'].filter(k => k === 'nc' || ADMX()).filter(k => k !== 'def' || OFF() || isFV(myShip()));   /* v100.28: 결함·변화관리는 아직 시험 중 — 관리자만 */   /* v100.4: 결함 관리대장은 외항선만 (내항선 = 부적합만) */
 const toolU = (t, o) => `${t}.html?embed=1&go=${encodeURIComponent(JSON.stringify(o))}`;
 function stepHTML(r) { const k = Math.min(r.step || 0, 7); return `<span class="stp">${DSTEP.map((_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span><small class="mut">${k}/7</small>`; }
 
