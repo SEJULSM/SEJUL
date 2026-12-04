@@ -503,7 +503,8 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   /* v96.2: 선박 선택 칸 — 모든 도구 같은 모양 (도구 이름 옆) · attr = 이 칸의 data- 속성 (도구마다 처리) */
   U.vesSel = (cur, attr, list) => `<label class="sjtb-ves" title="${U.T('보는 선박', 'Vessel')}"><span>${U.ic('ship', 16)}</span><select ${attr || 'data-sjvsel'} aria-label="${U.T('보는 선박', 'Vessel')}"><option value="">${U.T('전체 선박', 'All vessels')}</option>${(list || U.VES).map(n => `<option ${n === cur ? 'selected' : ''}>${U.esc(n)}</option>`).join('')}</select></label>`;
   U.TOOLDEF = { stat: 'office', reg: 'all', cmp: 'office', lib: 'office' };   /* v98: 절차·간행물 기본 = 사무실만 */   /* v97: 안전 캠페인 기본 = 사무실만 (전체 공개면 선박은 자기 배 점수·순위만) */   /* v88: 도구마다 전체 공개 · 사무실만 · 관리자만 (통계·분석은 기본 사무실만) */
-  U.toolOn = k => { const off = U.role() === 'office'; if (U.perm() === 'admin') return true; const m = U.me(); if (!m || m.status !== 'approved') return true; const v = U.toolCfg()[k] || U.TOOLDEF[k] || 'all'; return v === 'all' || (v === 'office' && off); };
+  U.toolOn = k => { const off = U.role() === 'office', v = U.toolCfg()[k] || U.TOOLDEF[k] || 'all'; if (v === 'rest') return false;   /* v100.6: 휴식 = 관리자 포함 모두에게 숨김 · 백그라운드 동기화도 쉼 (자료는 그대로) */
+    if (U.perm() === 'admin') return true; const m = U.me(); if (!m || m.status !== 'approved') return true; return v === 'all' || (v === 'office' && off); };
   U.lite = () => !!U.role() && !['pms', 'rsk', 'inv', 'cert'].some(U.toolOn);   /* 방선 보고서만 쓰는 화면 */
   U.canSp = () => true;   /* v75: 공무 특별점검은 모든 감독이 봄 (다른 팀은 보기 + 지적 칸 추가 — 권한은 방선 보고서 안에서) */
   U.spOwner = () => { if (U.role() !== 'office') return true; const m = U.me() || {}, t = String((m.user || {}).team || C.get('team') || '').toUpperCase(); return ['TST', 'ALL', ''].includes(t) || U.perm() === 'admin'; };
