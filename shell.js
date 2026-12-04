@@ -503,6 +503,10 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
       try { fsCard = () => appCard('card') + '<div>'; pcNameHTML = () => ''; } catch (e) { }
       try { const h0 = V.home; V.home = () => h0().replace(/<div class="al (?:warn|err)" style="margin-bottom:14px"><span class="ic">(?:🔓|💾)[\s\S]*?<\/div>/, ''); } catch (e) { }
       try { const h1 = V.home; V.home = () => { try { return RSK.home(); } catch (e) { console.warn('rsk home', e); return h1(); } }; } catch (e) { }
+      /* v97.17: 사무실 MoC — 관리대장 [＋ MoC 등록]에서 고른 곳(선박 또는 OFFICE)으로, 번호도 그 이름으로 (MOC-OFFICE-2026-001) */
+      try { const nm = A.newMoC; A.newMoC = function () { if (DB.settings.site !== 'office') return nm.apply(this, arguments); let v = ''; try { v = sessionStorage.getItem('sejul_moc_new') || ''; sessionStorage.removeItem('sejul_moc_new'); } catch (e) { } v = v || C.get('view') || 'OFFICE';
+        const m = newMoC(), pre = `MOC-${v.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12)}-${new Date().getFullYear()}-`; let mx = 0; DB.mocs.forEach(x => { if (x.no && x.no.startsWith(pre)) mx = Math.max(mx, parseInt(x.no.slice(pre.length)) || 0); });
+        Object.assign(m, { vessel: v, no: pre + String(mx + 1).padStart(3, '0') }); if (v === 'OFFICE') { m.proposer = ''; m.proposerRank = ''; } DB.mocs.push(m); save(); go({ name: 'moc', id: m.id }); }; } catch (e) { console.warn('newMoC', e); }
     },
     apply() { let ch = 0; const s = DB.settings, co = C.company();
       Object.entries(co).forEach(([k, v]) => { if (s[k] !== v) { s[k] = v; ch++; } });
