@@ -669,7 +669,7 @@ function ncRegPut() { try { const rows = Object.values(NC).map(x => { const i = 
 document.addEventListener('change', e => { const sl = e.target.closest && e.target.closest('[data-vstship]'); if (!sl) return; S.fship = sl.value; render(); });   /* v96.2: 위쪽 선박 칸 */
 /* NC 화면 (#/n/<id> · #/n/new) */
 let NCT = null;
-function ncGone() { try { ncRegPut(); } catch (e) { } try { if (window.top !== window) { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); return; } } catch (e) { } location.href = 'reg.html?t=nc'; }
+async function ncGone() { try { ncRegPut(); } catch (e) { } try { const C = window.SJCLOUD; if (C && C.A && C.sync && navigator.onLine) { toast('서버로 올리는 중…', 2500); await Promise.race([C.sync(C.A), new Promise(r => setTimeout(r, 8000))]); } } catch (e) { }   /* v100.23: 창을 닫기 전에 먼저 서버로 올림 (창이 닫히면 예약된 올리기가 사라짐) */ try { if (window.top !== window) { parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); return; } } catch (e) { } location.href = 'reg.html?t=nc'; }
 /* v100: PC NC = 서식 그대로 입력 (1쪽 → 2쪽, 한 열 · 출력과 같은 순서) · 등록도 같은 빈 서식 · 휴대폰은 viewNcFlow / 간단 등록 */
 function ncPaper(x, mode) { const NEW = mode === 'new', off = isOffice() && !CEO(), shp = NEW ? true : SHP_OR(x), live0 = NEW || ncLive(x), i = ncInfo(x), dpa = off && CAN('dpa');
   const dis = c => c && live0 ? '' : 'disabled', e = v => esc(v || '');

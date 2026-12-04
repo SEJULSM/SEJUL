@@ -309,7 +309,9 @@ function openRow(r) { if (S.tab === 'def' && r._p && r.rid && r.fid && PH()) { f
 function openPane(u, title, sub) { const P = $('#pane'); $('#pT').textContent = title || ''; $('#pS').textContent = sub || ''; const fr = $('#pFr');
   /* v94.17: 결함 등록·결함 카드는 다른 도구 화면이 잠깐 비치지 않게 다 그려진 뒤 보여 줌 */ if (/sjRegDefNew|sjDefFlow/.test(decodeURIComponent(u))) { fr.style.visibility = 'hidden'; P.classList.add('ld'); clearTimeout(openPane.t); openPane.t = setTimeout(() => { fr.style.visibility = ''; P.classList.remove('ld'); }, 8000); } else { fr.style.visibility = ''; P.classList.remove('ld'); } fr.src = u; P.hidden = false; document.body.classList.add('pane-on');
   if (!history.state || !history.state.pane) history.pushState({ pane: 1 }, ''); }
-function closePane(fromPop) { const P = $('#pane'); if (P.hidden) return; P.hidden = true; document.body.classList.remove('pane-on'); $('#pFr').src = 'about:blank'; if (!fromPop && history.state && history.state.pane) history.back(); setTimeout(render, 300); }
+function closePane(fromPop) { const P = $('#pane'); if (P.hidden) return; P.hidden = true; document.body.classList.remove('pane-on'); $('#pFr').src = 'about:blank'; if (!fromPop && history.state && history.state.pane) history.back(); setTimeout(render, 300); setTimeout(dirtyFlush, 600); }
+/* v100.23: 창 안에서 고친 것이 아직 안 올라갔으면 (창을 닫아 예약이 사라짐) 숨은 창으로 그 도구를 열어 올리고 받음 */
+function dirtyFlush() { [['vst', 'vst'], ['rsk', 'rsk']].forEach(([t]) => { if (LS.get('sejul_cloud_' + t + '_dirty')) refresh(true, t); }); }
 addEventListener('popstate', () => closePane(true));
 addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.kind === 'SEJUL-PANE-CLOSE') closePane(); if (e.origin === location.origin && e.data && e.data.kind === 'SEJUL-PANE-READY') { const f = $('#pFr'); if (f) f.style.visibility = ''; $('#pane').classList.remove('ld'); } });
 function defNew() { defGo(OFF() ? S.ship : myShip()); }
@@ -326,7 +328,7 @@ function refresh(force, only) { if (refresh.p) return refresh.p;
     BUSY = TN[t]; paintSub(); const at0 = (J(key) || {}).at || 0, f = document.createElement('iframe');
     f.className = 'sjbg'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;width:1200px;height:800px;left:-3000px;top:0;border:0;visibility:hidden;pointer-events:none';
     f.src = t + '.html?bg=1'; document.body.appendChild(f); FR = f; const t0 = Date.now();
-    const iv = setInterval(() => { const at = (J(key) || {}).at || 0; if ((at > at0 && Date.now() - t0 > 6000) || Date.now() - t0 > 45000) { clearInterval(iv); f.remove(); render(); setTimeout(next, 300); } }, 1000); }; next(); }); }
+    const iv = setInterval(() => { const at = (J(key) || {}).at || 0; if ((at > at0 && Date.now() - t0 > 6000 && !LS.get('sejul_cloud_' + t + '_dirty')) || Date.now() - t0 > 45000) { clearInterval(iv); f.remove(); render(); setTimeout(next, 300); } }, 1000); }; next(); }); }
 addEventListener('storage', e => { if (/^sejul_reg_/.test(e.key || '') && !(document.activeElement && document.activeElement.matches('input,select'))) { clearTimeout(window.__rgP); window.__rgP = setTimeout(render, 400); } });
 
 /* ---------- 엑셀 (저장 위치 고르기) · 세 대장을 한 파일에 ---------- */
@@ -356,7 +358,7 @@ function toast(m) { if (UI && UI.toast) return UI.toast(m, 2600); alert(m); }
   $('#pBk').onclick = () => closePane();
   $('#bXl').onclick = exportXL; $('#bPr').onclick = () => print();
   if (UI && UI.toolOn && !UI.toolOn('reg')) { $('#app').innerHTML = '<div class="card empty">관리대장은 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
-  render(); setTimeout(() => refresh(false), 600);
+  render(); setTimeout(() => refresh(false), 600); setTimeout(dirtyFlush, 4000);
   /* v95: 결함 관리대장 동기화 (도구 'def') */
   if (window.SJDEF) SJDEF.ready().then(() => { render(); try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(SJDEF.adapter); SJCLOUD.kick && SJCLOUD.kick(800); } } catch (e) { } });
   try { const g0 = q0.get('go'); if (g0) { const o = JSON.parse(g0) || {}, a = o.attrs || {}; if (a.opsk === 'def' && a.opsid) { S.tab = 'def'; render(); SJDEF.ready().then(() => SJDEF.open(a.opsid)); } else if (o.t && TABS.includes(o.t)) { S.tab = o.t; render(); } history.replaceState(null, '', location.pathname + '?t=' + S.tab); } } catch (e) { }
