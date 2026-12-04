@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
+<title>절차·간행물 | Sejul Ship Management</title>
+<script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true; /* 서버 연결은 숨은 도구 화면(방선·계획정비·위험성)이 맡음 */</script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="libparse.js"></script>
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
+@font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Bold.subset.woff2) format('woff2');font-weight:700}
+:root{--navy:#14244A;--gold:#E0A100;--bg:#F4F6FA;--card:#fff;--ink:#1A2233;--mut:#5B6578;--line:#DDE3EC;--grid:#E9EDF3;--blu:#1F64B8;--bluBg:#E8F0FB;
+ --ok:#2FA36B;--okBg:#E6F5EC;--warn:#E0A100;--warnBg:#FFF6D6;--err:#D93636;--errBg:#FDECEC;--na:#8A94A6;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:15px/1.5 'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.en{color:var(--mut);font-size:.82em;font-weight:400;margin-left:.3em}
+.hd{position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+.hd .tt{flex:1;min-width:0}.hd .tt b{display:block;font-size:17px}.hd .tt small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .ib{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;height:38px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}
+.tabs{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:40;background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto}
+.tabs button{flex:0 0 auto;border:0;background:none;padding:13px 18px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--gold)}.tabs button:disabled{opacity:.45;cursor:default}.tabs button small{font-weight:400;font-size:11px;margin-left:4px}
+main{max-width:1280px;margin:0 auto;padding:14px}
+.flt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.flt label{font-size:12.5px;color:var(--mut);font-weight:700;margin-right:-6px}
+.seg{display:inline-flex;border:1px solid #C9D1DD;border-radius:10px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:7px 12px;font-weight:700;font-size:13.5px}.seg button+button{border-left:1px solid #E1E6EE}.seg button.on{background:var(--navy);color:#fff}
+select{border:1px solid #C9D1DD;border-radius:10px;padding:7px 10px;background:#fff;font-weight:700;font-size:13.5px}
+.card{scroll-margin-top:120px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.card h2 .sp{flex:1}
+.card .sub{font-size:12.5px;color:var(--mut);margin:0 0 10px}
+.kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+.kp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kp .l{font-size:12.5px;color:var(--mut);font-weight:700}.kp .v{font-size:26px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}.kp .v small{font-size:14px;font-weight:700;color:var(--mut);margin-left:2px}
+.kp .s{font-size:12px;color:var(--mut)}.kp.err .v{color:var(--err)}.kp.ok .v{color:#1E7A4E}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.card,.kp,main{min-width:0}.g2>.card{margin-bottom:0}.g2+.card,.g2+.g2{margin-top:12px}
+.tw{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+table.t th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+table.t td{border-bottom:1px solid var(--grid);padding:7px 8px;vertical-align:middle}
+table.t td.n,table.t th.n{text-align:right;white-space:nowrap}table.t tr:last-child td{border-bottom:0}
+table.t td:first-child b{white-space:nowrap}table.t.sm td:first-child{white-space:nowrap}table.t tr[data-go]{cursor:pointer}table.t tr[data-go]:hover td{background:#F7F9FC}
+.bx{display:flex;align-items:center;gap:6px;min-width:120px}.bx i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--s1);min-width:2px}.bx span{font-size:12.5px;white-space:nowrap}
+.tag{display:inline-block;border-radius:7px;padding:0 6px;font-size:11.5px;font-weight:700;background:#EEF1F5;color:var(--mut);margin-right:3px;white-space:nowrap}
+.tag.f{background:var(--bluBg);color:var(--blu)}.tag.err{background:var(--errBg);color:var(--err)}.tag.ok{background:var(--okBg);color:#1E7A4E}.tag.warn{background:var(--warnBg);color:#8A6400}
+.no{font-weight:800;color:var(--navy);margin-right:4px}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:2px 0 6px}.lg span{display:inline-flex;align-items:center;gap:5px}.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:fixed;z-index:200;pointer-events:none;background:#1A2233;color:#fff;border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;max-width:260px}
+.tip b{display:block;margin-bottom:2px}.tip .r{display:flex;align-items:center;gap:6px}.tip .r i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.lnk{border:0;background:none;color:var(--blu);font-weight:700;padding:0;font-size:12.5px}
+.note{background:var(--warnBg);border:1px solid #F0D98A;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.note.i{background:var(--bluBg);border-color:#C9DBF3}
+.sc{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}.sc.g{color:#1E7A4E}.sc.y{color:#8A6400}.sc.r{color:var(--err)}
+.ph{color:#A0A8B8;font-size:12px}
+.load{display:flex;align-items:center;gap:10px;justify-content:center;padding:50px 10px;color:var(--mut)}
+.spin{width:22px;height:22px;border:3px solid #DDE3EC;border-top-color:var(--navy);border-radius:50%;animation:sp 0.9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.pr-only{display:none}
+@media(min-width:900px){body.rail .ib.noPC{display:none}body.rail{padding-left:var(--sjr-w,248px)}body.rail .hd.sjt .tt{text-align:right}body.rail .hd.sjt .tt b{display:none}}
+@media(max-width:1100px){.kpi{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:899px){
+ body.sjm-on{padding-top:54px}html.sj-hasupd body.sjm-on{padding-top:100px}
+ html.sj-phone,html.sj-phone body{overflow-x:clip!important}
+ body.sjm-on main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ body.sjm-on .hd{top:54px;background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:8px 12px}
+ html.sj-hasupd body.sjm-on .hd{top:100px}
+ body.sjm-on .hd .tt b{font-size:18px;font-weight:800}body.sjm-on .hd .tt small{color:var(--mut);opacity:1}
+ body.sjm-on .hd .ib{background:#EEF3FB;color:var(--navy);border:1px solid #D5DEEC}
+ body.sjm-on .tabs{top:108px}html.sj-hasupd body.sjm-on .tabs{top:154px}
+ .g2{grid-template-columns:minmax(0,1fr)}.hd .ib .tx{display:none}
+ .tw{margin:0 -16px;padding:0 16px}.tw table.t{min-width:640px}.tw table.t.sm{min-width:0}
+ main{padding:10px}
+}
+@media(max-width:560px){.kpi{grid-template-columns:repeat(2,1fr)}.kp .v{font-size:22px}.hide-s{display:none}}
+/* 휴대폰: 간단히 보기 (요약·반복 지적·선박·미조치만) */
+@media(max-width:759px){#bXl,#bPr{display:none!important}.tabs button:disabled{display:none}.tabs button{padding:12px 16px}}
+.fm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}.fm select{width:100%;padding:8px 6px;font-size:13.5px}
+.ml{list-style:none;margin:0;padding:0}.ml li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--grid)}.ml li:last-child{border-bottom:0}
+.ml .nm{flex:1;min-width:0;font-weight:700;font-size:14.5px}.ml .nm small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml .ct{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}.ml .rk{width:22px;height:22px;border-radius:50%;background:var(--bluBg);color:var(--blu);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.pcnote{font-size:12.5px;color:var(--mut);text-align:center;padding:6px 0 14px}
+.sjb a,.sjr a{text-decoration:none}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ body{background:#fff;padding:0!important;font-size:11pt}
+ .sjr,.sjmob,.sjb,.hd,.tabs,.flt,.noprint,.lnk{display:none!important}
+ .pr-only{display:block}
+ main{max-width:none;padding:0}
+ .card,.kp{break-inside:avoid;border-color:#BFC7D3}
+ .kpi{grid-template-columns:repeat(6,1fr)}
+ .g2{grid-template-columns:1fr 1fr}
+ .pgb{break-before:page}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+.tic{display:inline-flex;font-style:normal;color:var(--tc);margin-right:6px;vertical-align:-3px}button.on .tic{color:inherit}#ptabs button .tic,#tabs button .tic{flex:none}
+.srch{border:1px solid #C9D1DD;border-radius:10px;padding:7px 10px;background:#fff;font-size:13.5px;min-width:180px}
+.kpi.k4{grid-template-columns:repeat(4,1fr)}
+.tabs button .ct{display:inline-block;margin-left:6px;background:#EEF1F5;color:var(--mut);border-radius:9px;padding:0 7px;font-size:12px;font-weight:800}.tabs button.on .ct{background:var(--warnBg);color:#8A6400}
+table.t tr.x td{color:#9AA3B2}table.t tr.x td .tt2{text-decoration:line-through}
+table.t td .tt2{font-weight:700}table.t td .s2{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #C9D1DD;background:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13.5px;text-decoration:none;color:var(--navy)}
+.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.stp{display:inline-flex;gap:2px;vertical-align:middle;margin-right:6px}.stp i{width:7px;height:7px;border-radius:2px;background:#DDE3EC}.stp i.on{background:var(--ok)}
+.rl{list-style:none;margin:0;padding:0}.rl li{border-bottom:1px solid var(--grid)}.rl li:last-child{border-bottom:0}
+.rl a{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;color:inherit;text-decoration:none}.rl .b{flex:1;min-width:0}.rl .b b{display:block;font-size:14.5px}.rl .b small{display:block;color:var(--mut);font-size:12.5px}
+.rl .b .tx{display:block;font-size:13.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rl .ar{color:#B6BECB;font-size:20px;line-height:1;align-self:center}
+.fresh{font-size:12.5px;color:var(--mut);margin:-4px 0 10px;display:flex;gap:12px;flex-wrap:wrap}.fresh b{color:var(--ink)}
+table.t td{white-space:nowrap}table.t td.w{white-space:normal;min-width:180px}
+.nbtns{margin-left:auto;display:flex;gap:8px}
+@media(max-width:759px){.nbtns{margin-left:0;width:100%}.nbtns .btn{flex:1}.kpi.k4{grid-template-columns:repeat(2,1fr)}.flt .srch,.fresh,.pcnote{display:none!important}.flt .btn.p{margin-left:0!important;width:100%;justify-content:center;height:44px;font-weight:800}.flt .hide-s{display:none}.lg2{display:none}.kp .v{font-size:22px}}
+@media(min-width:760px){.sh2{display:none}}
+@media print{.kpi.k4{grid-template-columns:repeat(4,1fr)}table.t{font-size:9.5pt}table.t td,table.t th{padding:4px 5px}.pr-h{display:flex!important;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:6px;margin-bottom:10px}.pr-h b{font-size:16pt}.fresh,.rl{display:none!important}.prt{display:block!important}}
+.pr-h{display:none}
+table.t td .od{color:var(--err);font-weight:800}
+.pane{position:fixed;z-index:70;top:0;right:0;bottom:0;left:0;background:var(--bg);display:flex;flex-direction:column}.pane[hidden]{display:none}
+@media(min-width:900px){body.rail .pane{left:var(--sjr-w,248px)}}
+@media(max-width:899px){body.sjm-on .pane{top:calc(54px + env(safe-area-inset-top))}html.sj-phone body.sjm-on .pane{bottom:calc(62px + env(safe-area-inset-bottom))}}
+.pbar{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;min-height:54px}
+.pbk{border:1px solid #F0D98A;background:var(--warnBg);color:#8A6400;border-radius:10px;height:38px;padding:0 14px;font-weight:800;white-space:nowrap}
+.pbar .pt{flex:1;min-width:0}.pbar .pt b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbar .pt small{display:block;color:var(--mut);font-size:12.5px}
+.pane iframe{flex:1;width:100%;border:0;background:var(--bg)}.pane{position:fixed}.pane.ld:after{content:'불러오는 중… Loading…';position:absolute;top:45%;left:0;right:0;text-align:center;color:var(--mut,#5B6578);font-size:15px}
+body.pane-on{overflow:hidden}
+.rgm{position:fixed;inset:0;z-index:300;background:rgba(20,36,74,.35);display:flex;align-items:center;justify-content:center;padding:16px}.rgp{background:#fff;border-radius:16px;padding:16px 18px;width:min(520px,100%);box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.rgh{display:flex;align-items:center;margin-bottom:8px}.rgh b{flex:1;font-size:16px}.rgh button{border:0;background:#EEF1F5;border-radius:8px;width:32px;height:32px}
+.rgg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.rgg button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;font-weight:800}.rgg button small{display:block;font-weight:400;color:var(--mut);font-size:12px}.rgg button:hover{border-color:var(--blu);background:var(--bluBg)}
+
+/* v97.6 출력: 표가 잘리지 않게 (가로 스크롤 없앰 · 글자 줄임 · 줄바꿈 · 카드가 페이지를 넘어가도 됨) */
+@media print{.tw{overflow:visible!important;margin:0!important;padding:0!important}.tw table.t,table.t{min-width:0!important;width:100%!important;font-size:8.5pt!important;table-layout:auto}table.t td,table.t th{padding:3px 4px!important;white-space:normal!important;word-break:keep-all}table.t td.w{min-width:0!important}table.t tr{break-inside:avoid}.card{break-inside:auto!important;box-shadow:none!important}.kpi,.kp{break-inside:avoid}.g2{grid-template-columns:minmax(0,1fr)!important}.g2>.card{margin-bottom:10px!important}h2{break-after:avoid}.sc{font-size:11pt!important}.lnk,.pcnote,a.lnk{display:none!important}body.rail{padding-left:0!important}.chart svg{height:58mm!important;width:100%!important}}
+.rdel{border:1px solid #F2C4C4;background:#fff;color:#C0392B;border-radius:8px;width:34px;height:32px;cursor:pointer;font-size:15px;flex:none}.rdel:hover{background:#FDECEC}ul.rl li{display:flex;align-items:center;gap:4px}ul.rl li>a{flex:1;min-width:0}.rl a>div:nth-child(2){max-width:40%;flex:none}.rl .rdel{width:30px;height:30px;font-size:13px}
+/* ===== v98 절차·간행물 ===== */
+.lbt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.lbt button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;text-align:left;cursor:pointer}
+.lbt button b{display:block;font-size:15px}.lbt button small{color:var(--mut);font-size:12.5px}.lbt button.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:#F6F8FC}
+.lbs{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.lbs input{flex:1 1 280px;border:1px solid #C9D1DD;border-radius:10px;padding:10px 12px;font-size:15px;background:#fff}
+.dl{width:100%;border-collapse:collapse}.dl td,.dl th{border-bottom:1px solid var(--grid);padding:9px 8px;text-align:left;vertical-align:middle;font-size:14px}.dl th{font-size:12px;color:var(--mut)}
+.dl tr.old td{color:#98A1B1}.dl tr[data-doc]{cursor:pointer}.dl tr[data-doc]:hover td{background:#F7F9FC}
+.code{font-weight:800;color:var(--navy);white-space:nowrap}.dl .acts{white-space:nowrap;text-align:right}
+.sl{list-style:none;margin:0;padding:0}.sl li{border-bottom:1px solid var(--grid)}.sl li>a{display:flex;gap:10px;padding:9px 4px;color:inherit;text-decoration:none;cursor:pointer;align-items:baseline}
+.sl .no{min-width:58px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}.sl .tt{flex:1;min-width:0}.sl .tt small{display:block;color:var(--mut);font-size:12.5px}.sl .pg{color:var(--mut);font-size:12px;white-space:nowrap}
+.sl .bd{white-space:pre-wrap;font-size:13.5px;line-height:1.55;background:#F8FAFC;border:1px solid var(--grid);border-radius:10px;padding:10px 12px;margin:0 4px 10px;max-height:420px;overflow:auto}
+.hit{background:#FFF1B8;border-radius:3px}
+.rs{list-style:none;margin:0;padding:0}.rs li{border-bottom:1px solid var(--grid);padding:9px 4px;cursor:pointer}.rs li:hover{background:#F7F9FC}.rs .r1{display:flex;gap:8px;align-items:baseline}.rs .r2{font-size:12.5px;color:var(--mut);margin-top:2px}
+.up{display:grid;gap:12px}.drop{border:2px dashed #C2CBD9;border-radius:14px;padding:26px;text-align:center;color:var(--mut);background:#FBFCFE;cursor:pointer}.drop.on{border-color:var(--navy);background:#F2F6FC}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid #C9D1DD;background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}.chips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.fi{width:100%;border:1px solid #C9D1DD;border-radius:10px;padding:9px 11px;font-size:14.5px;background:#fff}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lbar{height:10px;background:#EEF1F5;border-radius:6px;overflow:hidden}.lbar i{display:block;height:100%;background:var(--navy);width:0;transition:width .2s}
+.rv td input{border:1px solid transparent;background:transparent;padding:4px 6px;border-radius:6px;font:inherit;width:100%}.rv td input:hover,.rv td input:focus{border-color:#C9D1DD;background:#fff}
+.warn{background:var(--warnBg);border:1px solid #F0D98A;border-radius:10px;padding:8px 11px;font-size:13px;margin:6px 0}
+.lbadge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:7px;padding:0 6px;background:#EEF1F5;color:var(--mut)}.lbadge.cur{background:var(--okBg);color:#1E7A4E}.lbadge.old{background:#EEF1F5;color:#8A94A6}
+@media(max-width:899px){.lbt{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr}.pconly{display:none!important}.dl .hide-m{display:none}}
+</style></head>
+<body>
+<div class="hd sjt"><span class="sjt-id lib" id="sjtId"><i>📚</i>절차·간행물</span><div class="tt"><b>📚 절차·간행물 <span class="en" style="color:inherit;opacity:.7">Procedures &amp; Publications</span></b><small id="hsub">불러오는 중…</small></div>
+ <span id="syncSlot"></span><button class="ib" id="bRe" title="서버에서 다시 받기">🔄<span class="tx"> 새로 고침</span></button>
+ <button class="ib pconly" id="bUp" hidden>＋<span class="tx"> 올리기</span></button></div>
+<main id="app"><div class="load"><div class="spin"></div>불러오는 중…</div></main>
+<script>
+'use strict';
+/* =====================================================================
+   절차·간행물 (v98)
+   · 칸 4개: 📘 내항선 절차서 · 📗 외항선 절차서 · 📒 공통 · 📙 간행물
+   · 올리기 (PC · 사무실 계정 · CEO 제외): PDF → 글자 읽기 → 문서·조항 자동 나누기 → 확인·수정 → 저장
+     같은 칸·같은 문서번호의 현행본이 있으면 새로 올린 것이 현행, 이전 것은 폐기본 (같은 개정번호면 덮어씀)
+   · 검색: 번호·제목·본문 · 선박은 간행물 본문 없이 번호·제목·요약만 · 원본 PDF는 사무실만 (누를 때만 받음, 받은 뒤엔 기기에 보관)
+   ===================================================================== */
+const UI = window.SJUI || null, C = () => window.SJCLOUD, LP = window.SJLIBP;
+const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CATS = [['dom', '📘', '내항선 절차서', 'Domestic'], ['frn', '📗', '외항선 절차서', 'Foreign-going'], ['com', '📒', '공통', 'Common'], ['pub', '📙', '간행물', 'Publications']];
+const CATN = Object.fromEntries(CATS.map(c => [c[0], c]));
+const OFF = () => !!(UI && UI.role && UI.role() === 'office'), PERM = () => (UI && UI.perm && UI.perm()) || '';
+const EDIT = () => OFF() && PERM() !== 'ceo', PCW = () => innerWidth >= 900;
+const toast = (m, ms) => UI && UI.toast ? UI.toast(m, ms || 2600) : alert(m);
+const ymd = d => { d = d ? new Date(d) : new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dot = v => v ? String(v).slice(0, 10).replace(/-/g, '.') : '';
+const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + 'MB';
+const rpc = (fn, a, t) => { const c = C(); if (!c || !c.rpc) throw new Error('서버 연결 모듈이 없습니다'); return c.rpc(fn, a, t); };
+
+/* ---------- 기기 보관 (IndexedDB) ---------- */
+const DB = (() => { let dbp = null; const open = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('sejul_lib', 1); r.onupgradeneeded = () => { const d = r.result; ['docs', 'secs', 'files', 'kv'].forEach(n => d.objectStoreNames.contains(n) || d.createObjectStore(n)); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const tx = async (st, mode, f) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction(st, mode), s = t.objectStore(st); let out; Promise.resolve(f(s)).then(v => { out = v; }); t.oncomplete = () => ok(out); t.onerror = () => no(t.error); }); };
+  const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return { get: (st, k) => tx(st, 'readonly', s => req(s.get(k))), put: (st, k, v) => tx(st, 'readwrite', s => { s.put(v, k); }), del: (st, k) => tx(st, 'readwrite', s => { s.delete(k); }),
+    all: st => tx(st, 'readonly', s => req(s.getAll())), keys: st => tx(st, 'readonly', s => req(s.getAllKeys())) }; })();
+
+/* ---------- 자료 ---------- */
+const S = { cat: sessionStorage.getItem('sejul_lib_cat') || 'dom', q: '', old: false, open: {}, busy: '' };
+let DOCS = {}, SECS = {};
+async function loadLocal() { const ds = await DB.all('docs'); DOCS = {}; ds.forEach(d => DOCS[d.id] = d); const ks = await DB.keys('secs'); for (const k of ks) SECS[k] = await DB.get('secs', k); }
+async function sync(full) { const c = C(); if (!c || !c.me || !c.me() || c.me().status !== 'approved') { paintSub('서버 승인 전 — 이 기기에 받은 자료만 보입니다'); return; }
+  S.busy = '서버 확인 중…'; paintSub();
+  try { const since = full ? null : await DB.get('kv', 'since'); const L = await rpc('sj_lib_list', { p_since: since || null }) || []; let mx = since || '', ch = 0;
+    for (const d of L) { if (d.up > mx) mx = d.up;
+      if (d.code === 'DEL' && d.meta && d.meta.del) { const id = d.meta.del; if (DOCS[id]) { delete DOCS[id]; delete SECS[id]; await DB.del('docs', id); await DB.del('secs', id); ch++; } continue; }
+      const o = DOCS[d.id]; DOCS[d.id] = d; await DB.put('docs', d.id, d); ch++;
+      if (d.nsec && (!o || o.up !== d.up || !SECS[d.id])) { S.busy = `조항 받는 중… ${d.code}`; paintSub(); const s = await rpc('sj_lib_secs', { p_doc: d.id }, 120e3) || []; SECS[d.id] = s; await DB.put('secs', d.id, s); } }
+    if (mx) await DB.put('kv', 'since', mx); S.busy = ''; paintSub(); if (ch) render(); }
+  catch (e) { S.busy = ''; paintSub('서버 오류 — ' + (e.message || e)); } }
+const docsOf = (cat, old) => Object.values(DOCS).filter(d => d.cat === cat && d.code !== 'DEL' && (old || d.status === 'cur')).sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }) || (a.status === 'cur' ? -1 : 1));
+function paintSub(m) { const el = $('#hsub'); if (!el) return; const n = Object.values(DOCS).filter(d => d.status === 'cur' && d.code !== 'DEL'), s = n.reduce((a, d) => a + (d.nsec || 0), 0);
+  el.textContent = m || S.busy || (n.length ? `현행 문서 ${n.length}개 · 조항 ${s.toLocaleString()}개` : '아직 올린 문서가 없습니다'); }
+
+/* ---------- 원본 PDF (사무실만 · 누를 때 받음) ---------- */
+async function fileBlob(fid, prog) { let b = await DB.get('files', fid); if (b) return b;
+  const inf = await rpc('sj_lib_file_info', { p_id: fid }); if (!inf) throw new Error('원본 파일이 서버에 없습니다');
+  const parts = []; for (let n = 0; n < inf.parts; n++) { if (prog) prog(n, inf.parts); const b64 = await rpc('sj_lib_file_get', { p_id: fid, p_n: n }, 180e3); const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); parts.push(u); }
+  b = new Blob(parts, { type: 'application/pdf' }); await DB.put('files', fid, b); return b; }
+async function openPdf(fid, page) { if (!OFF()) return toast('원본은 사무실 계정만 열 수 있습니다'); if (!fid) return toast('원본 파일이 올라가 있지 않습니다');
+  const w = window.open('', '_blank'); if (w) w.document.write('<p style="font:15px sans-serif;padding:20px">원본 PDF를 받는 중… (처음 한 번만)</p>');
+  try { const b = await fileBlob(fid, (n, k) => { if (w) w.document.body.innerHTML = `<p style="font:15px sans-serif;padding:20px">원본 PDF를 받는 중… ${n + 1}/${k}</p>`; }); const u = URL.createObjectURL(b) + (page ? '#page=' + page : ''); if (w) w.location.href = u; else location.href = u; }
+  catch (e) { if (w) w.close(); toast('원본을 열지 못했습니다 — ' + (e.message || e), 5000); } }
+
+/* ---------- 화면 ---------- */
+const route = () => (location.hash.replace(/^#\/?/, '') || '').split('/');
+addEventListener('hashchange', () => render());
+function render() { paintSub(); const r = route(); $('#bUp').hidden = !(EDIT() && PCW());
+  if (r[0] === 'd' && DOCS[r[1]]) return viewDoc(DOCS[r[1]]);
+  if (r[0] === 'up') return EDIT() && PCW() ? viewUp() : (location.hash = '');
+  viewHome(); }
+function tabsHTML() { return `<div class="lbt">${CATS.map(([k, ic, ko, en]) => { const n = docsOf(k).length, s = docsOf(k).reduce((a, d) => a + (d.nsec || 0), 0); return `<button data-cat="${k}" class="${S.cat === k ? 'on' : ''}"><b>${ic} ${ko}</b><small>${en} · ${n ? `문서 ${n} · 조항 ${s.toLocaleString()}` : '없음'}</small></button>`; }).join('')}</div>`; }
+function viewHome() { const k = S.cat, L = docsOf(k, S.old), q = S.q.trim();
+  let body;
+  if (q) body = searchHTML(q, k);
+  else if (!L.length) body = `<div class="card empty">${CATN[k][1]} ${CATN[k][2]}에 올린 문서가 없습니다.${EDIT() && PCW() ? `<div style="margin-top:12px"><button class="btn p" data-go="up">＋ PDF 올리기</button></div>` : EDIT() ? '<br><span class="small">올리기는 PC에서 합니다.</span>' : ''}</div>`;
+  else body = `<div class="card"><table class="dl"><tr><th>문서번호</th><th>제목</th><th>개정</th><th class="hide-m">조항</th><th class="hide-m">올린 날 · 사람</th><th></th></tr>${L.map(d => `<tr data-doc="${esc(d.id)}" class="${d.status === 'old' ? 'old' : ''}"><td><span class="code">${esc(d.code)}</span></td><td>${esc(d.title)}${d.status === 'old' ? ' <span class="lbadge old">폐기본</span>' : ''}</td><td>${esc(d.rev || '')}</td><td class="hide-m">${(d.nsec || 0).toLocaleString()}</td><td class="hide-m small mut">${dot(d.up)} · ${esc(d.by || '')}</td>
+      <td class="acts">${OFF() && d.file ? `<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${d.p_from || 1}" title="원본 PDF">📄<span class="hide-m"> 원본</span></button>` : ''}${EDIT() && PCW() ? ` <button class="btn s" data-act="${esc(d.id)}" title="현행·폐기본·삭제">⋯</button>` : ''}</td></tr>`).join('')}</table></div>`;
+  $('#app').innerHTML = tabsHTML() + `<div class="lbs"><input id="q" type="search" placeholder="번호·제목·내용 검색 (예: 밀폐구역, 6.35, enclosed, 5.2.4)" value="${esc(S.q)}">
+    <label class="small mut"><input type="checkbox" id="qa" ${S.qa ? 'checked' : ''}> 모든 칸</label>${q ? '' : `<label class="small mut"><input type="checkbox" id="old" ${S.old ? 'checked' : ''}> 폐기본도 보기</label>`}${EDIT() && PCW() ? '<button class="btn p" data-go="up" style="margin-left:auto">＋ PDF 올리기</button>' : ''}</div>` + body
+    + `<div class="pcnote">${OFF() ? '원본 PDF는 처음 열 때 한 번 받고 이 기기에 보관합니다.' : '선박에서는 번호·제목·요약을 검색합니다. 원본 PDF는 사무실에서 엽니다.'}</div>`;
+  bindHome(); }
+function hl(t, ws) { let s = esc(t); ws.forEach(w => { if (w.length < 2) return; s = s.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark class="hit">${m}</mark>`); }); return s; }
+function search(q, k) { const ws = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  Object.values(DOCS).filter(d => d.status === 'cur' && d.code !== 'DEL' && (S.qa || d.cat === k)).forEach(d => (SECS[d.id] || []).forEach(s => { const h1 = `${s.no} ${s.ko} ${s.en}`.toLowerCase(), h2 = `${s.sm} ${s.b || ''}`.toLowerCase(); let sc = 0;
+      for (const w of ws) { if (h1.includes(w)) sc += (s.no === w || s.no.startsWith(w + '.') ? 6 : 3); else if (h2.includes(w)) sc += 1; else { sc = 0; break; } } if (sc) out.push({ d, s, sc }); }));
+  return out.sort((a, b) => b.sc - a.sc || a.d.code.localeCompare(b.d.code) || LP.cmpNo(a.s.no, b.s.no)).slice(0, 200); }
+function searchHTML(q, k) { const R = search(q, k), ws = q.toLowerCase().split(/\s+/);
+  if (!R.length) return `<div class="card empty">"${esc(q)}" — 찾은 조항이 없습니다.${S.qa ? '' : ' <button class="lnk" id="qa2">모든 칸에서 찾기 ›</button>'}</div>`;
+  return `<div class="card"><div class="small mut" style="margin-bottom:6px">${R.length >= 200 ? '200개 이상 — 낱말을 더 넣어 보세요' : R.length + '개 조항'}</div><ul class="rs">${R.map(({ d, s }) => `<li data-sec="${esc(d.id)}|${s.s}"><div class="r1"><span class="code">${esc(d.code)}</span><b>${hl(s.no, ws)}</b> <span>${hl(s.ko || s.en, ws)}${s.ko && s.en ? ` <span class="mut small">${hl(s.en, ws)}</span>` : ''}</span></div><div class="r2">${S.qa ? CATN[d.cat][1] + ' ' : ''}${esc(d.title)}${s.p ? ` · p.${s.p}` : ''} — ${hl((s.sm || '').slice(0, 140), ws)}</div></li>`).join('')}</ul></div>`; }
+function bindHome() {
+  $$('[data-cat]').forEach(b => b.onclick = () => { S.cat = b.dataset.cat; sessionStorage.setItem('sejul_lib_cat', S.cat); render(); });
+  const q = $('#q'); if (q) q.oninput = () => { S.q = q.value; clearTimeout(bindHome.t); bindHome.t = setTimeout(() => { render(); const f = $('#q'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 220); };
+  const qa = $('#qa'); if (qa) qa.onchange = () => { S.qa = qa.checked; render(); }; const qa2 = $('#qa2'); if (qa2) qa2.onclick = () => { S.qa = true; render(); };
+  const od = $('#old'); if (od) od.onchange = () => { S.old = od.checked; render(); };
+  $$('[data-go="up"]').forEach(b => b.onclick = () => location.hash = '#/up');
+  $$('tr[data-doc]').forEach(tr => tr.onclick = e => { if (e.target.closest('button')) return; location.hash = '#/d/' + tr.dataset.doc; });
+  $$('[data-pdf]').forEach(b => b.onclick = e => { e.stopPropagation(); openPdf(b.dataset.pdf, +b.dataset.pg); });
+  $$('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); docMenu(DOCS[b.dataset.act]); });
+  $$('[data-sec]').forEach(li => li.onclick = () => { const [id, s] = li.dataset.sec.split('|'); S.open = { [id + '|' + s]: 1 }; location.hash = '#/d/' + id + '/' + s; }); }
+async function docMenu(d) { if (!d) return; const cur = d.status === 'cur', a = prompt(`${d.code} ${d.title} (${d.rev || '-'})\n\n1 = ${cur ? '폐기본으로 돌리기' : '현행으로 되살리기 (같은 번호의 현행본은 폐기본)'}\n2 = 삭제 (서버에서 지움 · 되돌릴 수 없음)\n\n번호를 입력하세요`, '');
+  if (a === '1') await setSt(d, cur ? 'old' : 'cur'); else if (a === '2') { if (confirm(`${d.code} 를 서버에서 삭제할까요? 되돌릴 수 없습니다.`)) await setSt(d, 'del'); } }
+async function setSt(d, st) { try { await rpc('sj_lib_doc_set', { p_id: d.id, p_st: st }); toast(st === 'del' ? '삭제했습니다' : st === 'old' ? '폐기본으로 바꿨습니다' : '현행으로 바꿨습니다'); await sync(false); render(); } catch (e) { toast('실패 — ' + (e.message || e), 5000); } }
+function viewDoc(d) { const L = SECS[d.id] || [], r = route(), want = r[2] ? +r[2] : 0, f = (S.df || '').toLowerCase();
+  const LL = f ? L.filter(s => `${s.no} ${s.ko} ${s.en} ${s.sm}`.toLowerCase().includes(f)) : L;
+  $('#app').innerHTML = `<div class="card"><h2><button class="btn s" id="bk">‹ 목록</button> <span class="code">${esc(d.code)}</span> ${esc(d.title)} <span class="lbadge ${d.status}">${d.status === 'cur' ? '현행' : '폐기본'} ${esc(d.rev || '')}</span><span class="sp"></span>${OFF() && d.file ? `<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${d.p_from || 1}">📄 원본 PDF</button>` : ''}</h2>
+    <p class="sub">${CATN[d.cat][1]} ${CATN[d.cat][2]} · 조항 ${L.length.toLocaleString()}개${d.p_from ? ` · 원본 ${d.p_from}–${d.p_to}쪽` : ''} · ${dot(d.up)} ${esc(d.by || '')}${d.meta && d.meta.ed ? ' · ' + esc(d.meta.ed) : ''}</p>
+    <input class="fi" id="df" placeholder="이 문서 안에서 찾기" value="${esc(S.df || '')}" style="margin-bottom:8px">
+    <ul class="sl">${LL.map(s => { const k = d.id + '|' + s.s, op = S.open[k] || want === s.s; return `<li id="s${s.s}"><a data-tg="${s.s}"><span class="no">${esc(s.no)}</span><span class="tt">${esc(s.ko || s.en)}${s.ko && s.en ? `<small>${esc(s.en)}</small>` : ''}</span><span class="pg">${s.p ? 'p.' + s.p : ''}</span></a>${op ? `<div class="bd">${esc(s.b || s.sm || '(본문 없음)')}${OFF() && d.file && s.p ? `\n\n<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${s.p}">📄 원본 p.${s.p} 열기</button>` : ''}</div>` : ''}</li>`; }).join('') || '<li class="empty">조항이 없습니다</li>'}</ul></div>`;
+  $('#bk').onclick = () => { location.hash = ''; };
+  $$('[data-tg]').forEach(a => a.onclick = () => { const k = d.id + '|' + a.dataset.tg; if (S.open[k]) delete S.open[k]; else S.open[k] = 1; if (route()[2]) history.replaceState(null, '', '#/d/' + d.id); viewDoc(d); });
+  $$('[data-pdf]').forEach(b => b.onclick = () => openPdf(b.dataset.pdf, +b.dataset.pg));
+  const df = $('#df'); df.oninput = () => { S.df = df.value; clearTimeout(viewDoc.t); viewDoc.t = setTimeout(() => { viewDoc(d); const x = $('#df'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 200); };
+  if (want) setTimeout(() => { const el = $('#s' + want); if (el) el.scrollIntoView({ block: 'center' }); }, 50); }
+
+/* ---------- 올리기 (PC · 사무실) ---------- */
+const U0 = () => ({ step: 1, cat: S.cat, file: null, pages: null, mode: '', docs: null, meta: { code: '', title: '', rev: '', ed: '' }, keep: true, prog: 0, msg: '' });
+let UP = U0();
+function viewUp() { const u = UP, h = [];
+  h.push(`<div class="card"><h2><button class="btn s" id="bk">‹ 목록</button> ＋ PDF 올리기 <span class="en">Upload</span></h2><p class="sub">PDF를 읽어 문서·조항을 자동으로 나눕니다 — 확인하고 고친 뒤 저장합니다. 글자를 선택할 수 있는 PDF여야 합니다 (스캔본은 안 됨).</p>`);
+  if (u.step === 1) {
+    h.push(`<label class="f">칸 <span class="en">Category</span></label><div class="chips" id="uc">${CATS.map(([k, ic, ko]) => `<button data-uc="${k}" class="${u.cat === k ? 'on' : ''}">${ic} ${ko}</button>`).join('')}</div>`);
+    if (u.cat === 'pub') h.push(`<div class="g3" style="margin-top:10px"><div><label class="f">간행물 약칭 (번호처럼 씀)</label><input class="fi" id="mc" placeholder="예: ISGOTT 6 / SIRE2 QL P1" value="${esc(u.meta.code)}"></div><div><label class="f">정식 이름</label><input class="fi" id="mt" placeholder="예: International Safety Guide for Oil Tankers and Terminals" value="${esc(u.meta.title)}"></div><div><label class="f">판 · 버전</label><input class="fi" id="mr" placeholder="예: 6th Ed. 2020 / Ver 1.0 (2022)" value="${esc(u.meta.rev)}"></div></div>`);
+    h.push(`<div class="drop" id="dz" style="margin-top:12px">📄 PDF를 여기에 끌어다 놓거나 눌러서 고르세요<br><small>${u.cat === 'pub' ? '간행물은 파일 하나 = 문서 하나' : '여러 문서가 묶인 매뉴얼 한 파일도 됩니다 — 쪽 머리의 문서번호로 나눕니다'}</small></div><input type="file" id="fp" accept="application/pdf" hidden>`); }
+  if (u.step === 2) h.push(`<div class="note i">${esc(u.file.name)} · ${mb(u.file.size)} — ${esc(u.msg)}</div><div class="lbar"><i style="width:${u.prog}%"></i></div>`);
+  if (u.step === 3) h.push(reviewHTML());
+  if (u.step === 4) h.push(`<div class="note i">${esc(u.msg)}</div><div class="lbar"><i style="width:${u.prog}%"></i></div>`);
+  if (u.step === 5) h.push(`<div class="note">✅ ${esc(u.msg)}</div><div class="row" style="display:flex;gap:8px;margin-top:10px"><button class="btn p" id="dn">목록으로</button><button class="btn" id="ag">다른 파일 올리기</button></div>`);
+  h.push('</div>'); $('#app').innerHTML = h.join(''); bindUp(); }
+function reviewHTML() { const u = UP, ex = d => Object.values(DOCS).find(x => x.cat === u.cat && x.code === d.code && x.status === 'cur'), n = u.docs.filter(d => d.on).length, ns = u.docs.filter(d => d.on).reduce((a, d) => a + d.secs.length, 0);
+  const warn = u.docs.flatMap(d => (d.warn || []).map(w => `${d.code} — ${w.p}쪽 머리에 "${w.found}"로 적혀 있음 (같은 문서로 처리)`));
+  return `<div class="note i">${esc(u.file.name)} · ${u.pages.length}쪽 · ${mb(u.file.size)} — 문서 ${u.docs.length}개 찾음. 체크한 ${n}개 · 조항 ${ns.toLocaleString()}개를 저장합니다.${u.docs[0] && u.docs[0].ocr ? ' (OCR 깨진 글자 자동 고침)' : ''}</div>
+    ${warn.length ? `<div class="warn">⚠ 원본 쪽 머리 문서번호 확인 필요 (다음 개정 때 고치세요)<br>${warn.slice(0, 8).map(esc).join('<br>')}${warn.length > 8 ? `<br>… 외 ${warn.length - 8}건` : ''}</div>` : ''}
+    <table class="dl rv"><tr><th></th><th>문서번호</th><th>제목</th><th>개정</th><th>쪽</th><th>조항</th><th>서버</th><th></th></tr>${u.docs.map((d, i) => { const e = ex(d); return `<tr><td><input type="checkbox" data-on="${i}" ${d.on ? 'checked' : ''}></td><td><input data-e="${i}|code" value="${esc(d.code)}" style="font-weight:800;color:var(--navy)"></td><td><input data-e="${i}|title" value="${esc(d.title)}"></td><td style="width:90px"><input data-e="${i}|rev" value="${esc(d.rev)}"></td><td class="small mut">${d.p_from}–${d.p_to}</td><td>${d.secs.length}${d.weak ? ' <span class="lbadge" title="목차로 보임">목차?</span>' : ''}</td><td class="small">${e ? (e.rev === d.rev ? `<span class="lbadge">같은 판 → 덮어씀</span>` : `<span class="lbadge cur">${esc(e.rev || '현행')} → 폐기본</span>`) : '<span class="lbadge cur">새 문서</span>'}</td><td><button class="btn s" data-sv="${i}">조항 ▾</button></td></tr>${d.sv ? `<tr><td colspan="8"><div style="max-height:360px;overflow:auto;border:1px solid var(--grid);border-radius:10px"><table class="dl rv">${d.secs.map((s, j) => `<tr><td style="width:90px"><input data-se="${i}|${j}|no" value="${esc(s.no)}"></td><td><input data-se="${i}|${j}|ko" value="${esc(s.ko)}"></td><td><input data-se="${i}|${j}|en" value="${esc(s.en)}"></td><td class="small mut" style="width:56px">p.${s.p || ''}</td><td style="width:40px"><button class="btn s" data-sx="${i}|${j}" title="이 줄 빼기">✕</button></td></tr>`).join('')}</table></div></td></tr>` : ''}`; }).join('')}</table>
+    <label class="small" style="display:block;margin-top:10px"><input type="checkbox" id="kp" ${u.keep ? 'checked' : ''}> 원본 PDF도 서버에 올리기 (${mb(u.file.size)} · 사무실에서 원본 열기용)${u.file.size > 40 * 1048576 ? ' — <b style="color:var(--err)">파일이 큽니다. 줄인 PDF를 쓰는 것을 권합니다</b>' : ''}</label>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="cx">처음부터</button><span style="flex:1"></span><button class="btn p" id="sv" ${n ? '' : 'disabled'}>저장 — 서버에 올리기 (${n}개 문서)</button></div>`; }
+function bindUp() { const u = UP; const bk = $('#bk'); if (bk) bk.onclick = () => { if (u.step === 4) return; UP = U0(); location.hash = ''; };
+  $$('[data-uc]').forEach(b => b.onclick = () => { u.cat = b.dataset.uc; viewUp(); });
+  ['mc', 'mt', 'mr'].forEach(k => { const el = $('#' + k); if (el) el.oninput = () => { u.meta[{ mc: 'code', mt: 'title', mr: 'rev' }[k]] = el.value; }; });
+  const dz = $('#dz'), fp = $('#fp');
+  if (dz) { dz.onclick = () => fp.click(); dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on'); dz.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); const f = e.dataTransfer.files[0]; if (f) pick(f); }; fp.onchange = () => fp.files[0] && pick(fp.files[0]); }
+  $$('[data-on]').forEach(c => c.onchange = () => { u.docs[+c.dataset.on].on = c.checked; viewUp(); });
+  $$('[data-e]').forEach(el => el.oninput = () => { const [i, k] = el.dataset.e.split('|'); u.docs[+i][k] = el.value.trim(); });
+  $$('[data-se]').forEach(el => el.oninput = () => { const [i, j, k] = el.dataset.se.split('|'); u.docs[+i].secs[+j][k] = el.value.trim(); });
+  $$('[data-sx]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.sx.split('|').map(Number); u.docs[i].secs.splice(j, 1); viewUp(); });
+  $$('[data-sv]').forEach(b => b.onclick = () => { const d = u.docs[+b.dataset.sv]; d.sv = !d.sv; viewUp(); });
+  const kp = $('#kp'); if (kp) kp.onchange = () => { u.keep = kp.checked; };
+  const cx = $('#cx'); if (cx) cx.onclick = () => { UP = U0(); UP.cat = u.cat; viewUp(); };
+  const sv = $('#sv'); if (sv) sv.onclick = () => save();
+  const dn = $('#dn'); if (dn) dn.onclick = () => { S.cat = u.cat; UP = U0(); location.hash = ''; };
+  const ag = $('#ag'); if (ag) ag.onclick = () => { const c = u.cat; UP = U0(); UP.cat = c; viewUp(); }; }
+let PDFJS = null;
+function pdfjs() { if (PDFJS) return PDFJS; PDFJS = new Promise((ok, no) => { if (window.pdfjsLib) return ok(window.pdfjsLib); const s = document.createElement('script'); s.src = '../lib/pdf.min.js'; s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = '../lib/pdf.worker.min.js'; ok(pdfjsLib); }; s.onerror = () => no(new Error('PDF 모듈을 불러오지 못했습니다')); document.head.appendChild(s); }); return PDFJS; }
+async function pick(f) { const u = UP; if (!/pdf$/i.test(f.name) && f.type !== 'application/pdf') return toast('PDF 파일만 올릴 수 있습니다');
+  if (u.cat === 'pub' && !u.meta.code.trim()) return toast('간행물 약칭을 먼저 적어 주세요 (예: ISGOTT 6)');
+  u.file = f; u.step = 2; u.msg = 'PDF 여는 중…'; u.prog = 0; viewUp();
+  try { const lib = await pdfjs(), buf = await f.arrayBuffer(), pdf = await lib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false }).promise, P = [];
+    let txt = 0;
+    for (let i = 1; i <= pdf.numPages; i++) { const pg = await pdf.getPage(i), tc = await pg.getTextContent(); const lines = LP.lines(tc.items); txt += lines.join('').length; P.push({ n: i, lines }); pg.cleanup && pg.cleanup();
+      if (i % 10 === 0 || i === pdf.numPages) { u.prog = Math.round(i / pdf.numPages * 100); u.msg = `글자 읽는 중… ${i} / ${pdf.numPages}쪽`; const b = $('.lbar i'); if (b) b.style.width = u.prog + '%'; const n = $('.note'); if (n) n.textContent = `${f.name} · ${mb(f.size)} — ${u.msg}`; await new Promise(r => setTimeout(r)); } }
+    try { pdf.destroy(); } catch (e) { }
+    if (txt < pdf.numPages * 40) { u.step = 1; viewUp(); return toast('이 PDF에는 글자가 거의 없습니다 (스캔본) — 글자를 선택할 수 있는 PDF로 올려 주세요', 6000); }
+    u.pages = P; u.mode = LP.guess(P, u.cat); u.msg = '문서·조항 나누는 중…'; viewUp(); await new Promise(r => setTimeout(r, 30));
+    u.docs = LP.run(P, u.mode, u.meta); u.docs.forEach(d => { if (u.cat !== 'pub' && !d.rev && u.docs.length > 1) d.weak = true; d.on = !d.weak && (d.secs.length > 0 || u.cat === 'pub'); });   /* 개정번호 없는 표지·목차 부분은 기본으로 뺌 */
+    if (!u.docs.length) { u.step = 1; viewUp(); return toast(u.cat === 'pub' ? '조항을 찾지 못했습니다' : '쪽 머리에서 문서번호(예: SMM-06, SMS-SBM-03P)를 찾지 못했습니다', 6000); }
+    u.step = 3; viewUp(); }
+  catch (e) { console.error(e); u.step = 1; viewUp(); toast('PDF를 읽지 못했습니다 — ' + (e.message || e), 6000); } }
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+async function sha(buf) { const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+async function save() { const u = UP, ds = u.docs.filter(d => d.on); if (!ds.length) return; const bad = ds.find(d => !d.code.trim()); if (bad) return toast('문서번호가 빈 문서가 있습니다');
+  u.step = 4; u.prog = 0; u.msg = '준비 중…'; viewUp(); const set = (p, m) => { u.prog = p; u.msg = m; const b = $('.lbar i'); if (b) b.style.width = p + '%'; const n = $('.note'); if (n) n.textContent = m; };
+  try { let fid = null;
+    if (u.keep) { const buf = new Uint8Array(await u.file.arrayBuffer()), CH = 2 * 1048576, parts = Math.ceil(buf.length / CH), h = await sha(buf); fid = uid('F');
+      const r = await rpc('sj_lib_file_begin', { p_id: fid, p_name: u.file.name, p_size: buf.length, p_pages: u.pages.length, p_sha: h, p_cat: u.cat, p_parts: parts });
+      fid = r.id; if (!r.dup) { for (let n = 0; n < parts; n++) { set(Math.round(n / parts * 60), `원본 PDF 올리는 중… ${n + 1} / ${parts}`); await rpc('sj_lib_file_part', { p_id: fid, p_n: n, p_b64: b64(buf.subarray(n * CH, (n + 1) * CH)) }, 180e3); } await rpc('sj_lib_file_end', { p_id: fid }); }
+      try { await DB.put('files', fid, u.file.slice(0, u.file.size, 'application/pdf')); } catch (e) { } }
+    for (let i = 0; i < ds.length; i++) { const d = ds[i], same = Object.values(DOCS).find(x => x.cat === u.cat && x.code === d.code.trim() && x.status === 'cur' && x.rev === d.rev);
+      set(60 + Math.round(i / ds.length * 40), `조항 저장 중… ${d.code} (${i + 1} / ${ds.length})`);
+      const doc = { id: same ? same.id : uid('L'), cat: u.cat, code: d.code.trim(), title: d.title.trim(), rev: d.rev.trim(), file: fid, p_from: d.p_from, p_to: d.p_to, meta: { src: u.file.name, mode: u.mode, ...(d.warn && d.warn.length ? { warn: d.warn } : {}) } };
+      await rpc('sj_lib_doc_put', { p_doc: doc, p_secs: d.secs.map((s, k) => ({ s: k + 1, no: s.no, ko: s.ko, en: s.en, sm: s.sm, b: s.b, p: s.p })) }, 180e3); }
+    await sync(false); u.step = 5; u.msg = `문서 ${ds.length}개 · 조항 ${ds.reduce((a, d) => a + d.secs.length, 0).toLocaleString()}개를 저장했습니다.${u.keep ? ' 원본 PDF도 올렸습니다.' : ''}`; viewUp(); }
+  catch (e) { console.error(e); u.step = 3; viewUp(); toast('저장 실패 — ' + (e.message || e) + ' · 다시 누르면 이어서 올립니다', 7000); } }
+
+/* ---------- 시작 ---------- */
+(async function boot() {
+  try { if (UI && UI.css) { const st = document.createElement('style'); st.textContent = UI.css; document.head.appendChild(st); const w = document.createElement('div');
+      if (UI.rail) { w.innerHTML = UI.rail('lib', '../'); document.body.classList.add('rail', 'sjm-on'); }
+      [...w.children].forEach(x => document.body.appendChild(x)); UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
+  try { if (UI && UI.ic && UI.IC_LIB) $('#sjtId i').innerHTML = UI.ic(UI.IC_LIB, 17); } catch (e) { }
+  if (UI && UI.toolOn && !UI.toolOn('lib')) { $('#app').innerHTML = '<div class="card empty">절차·간행물은 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
+  $('#bRe').onclick = () => sync(true); $('#bUp').onclick = () => location.hash = '#/up';
+  try { await loadLocal(); } catch (e) { console.warn('lib idb', e); }
+  render(); sync(false);
+})();
+</script>
+</body></html>
