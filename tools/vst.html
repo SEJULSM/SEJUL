@@ -989,7 +989,7 @@ function viewNcFlow(x) { const off = isOffice() && !CEO(), shp = SHIP(), dpa = o
       <button class="btn p w" id="ncRep" style="margin-top:12px">📤 회사로 보고</button>`
     : ro('직접 원인', x.s.ic) + ro('근본 원인', NCRC.filter(([k]) => rc[k]).map(a => a[1]).join('\n') + (x.s.rco ? '\n' + x.s.rco : '')) + ro('시정조치', x.s.ca) + ro('예방조치', x.s.pa) + ro('조치 완료일', dot(x.s.done || i.done)) + ro('본선 담당', x.s.pic) + ((x.s.ph || []).length ? photoBox(x, false) : '') + sig(x.s.sig) + (tn === 2 ? '<p class="muted">🚢 본선 입력 대기</p>' : '');
   const c3 = tn === 3 && dpa ? `<div class="ncg"><div><label class="f">D.P 확인자</label><input class="i" data-nc="v.dp" value="${e(x.v.dp || myName())}"></div><div><label class="f">확인일</label><input class="i" type="date" id="ncCd" value="${ymd()}"></div></div>
-      <div class="row" style="margin-top:12px;gap:8px"><button class="btn" id="ncBack">↩ 보완 요청</button><span class="sp"></span><button class="btn p" id="ncCf">✅ 확인</button></div>`
+      <div class="row" style="margin-top:12px;gap:8px"><span class="sp"></span><button class="btn p" id="ncCf">✅ 확인</button></div>`
     : ro('D.P 확인자', x.v.dp) + ro('확인일', dot(x.v.cdate)) + (tn === 3 ? `<p class="muted">🏢 ${dpa ? '' : 'D.P.A·관리자 '}확인 대기</p>` : '');
   const c4 = tn === 4 && dpa ? `<div class="ncg"><div><label class="f">검증 목표일</label><input class="i" type="date" data-nc="v.vt" value="${e(x.v.vt)}"></div><div><label class="f">검증자</label><input class="i" data-nc="v.by" value="${e(x.v.by || myName())}"></div></div>
       <label class="f">유효성 검증 내용</label><textarea class="i" data-nc="v.vc">${e(x.v.vc)}</textarea>
@@ -1011,7 +1011,6 @@ function viewNcFlow(x) { const off = isOffice() && !CEO(), shp = SHIP(), dpa = o
   if (q('ncSg')) q('ncSg').onclick = () => signPad('선장 서명 Master', (x.s.sig || {}).name || '', async g => { const y = NC[x.id]; y.s = Object.assign({}, y.s, { sig: g, u: now() }); await saveN(y); q('ncSig').innerHTML = sig(g); });
   if (q('ncRep')) q('ncRep').onclick = () => { const y = NC[x.id], ca = ($('[data-nc="s.ca"]') || {}).value || ''; if (!ca.trim()) return toast('시정조치 내용을 적어 주세요'); if (!(y.s.sig && y.s.sig.img)) return toast('선장 서명을 해 주세요');
     upd(z => { z.s = Object.assign({}, z.s, { rep: ymd(), done: z.s.done || ymd(), u: now() }); z.v = Object.assign({}, z.v, { back: '', u: now() }); }, '회사로 보고했습니다 — D.P 확인을 기다립니다'); };
-  if (q('ncBack')) q('ncBack').onclick = async () => { const m = await window.SJUI.askText('보완 요청 내용 (본선에 전달)', { title: '보완 요청', ok: '보완 요청', ph: '무엇을 고쳐야 하는지 적어 주세요' }); if (m == null) return; upd(z => { z.s = Object.assign({}, z.s, { rep: '', u: now() }); z.v = Object.assign({}, z.v, { back: m.trim() || '보완 요청', u: now() }); }, '본선에 보완 요청했습니다'); };
   if (q('ncCf')) q('ncCf').onclick = () => { const dt = ($('[id="ncCd"]') || {}).value || ymd(); upd(z => { z.v = Object.assign({}, z.v, { cdate: dt, dp: z.v.dp || myName(), u: now() }); }, 'D.P 확인 — 종결했습니다 (유효성 검증 필요)'); };
   if (q('ncCl')) q('ncCl').onclick = () => ask('유효성 검증 완료로 표시할까요?', () => upd(z => { z.v = Object.assign({}, z.v, { vdate: ymd(), res: z.v.res || 'ok', by: z.v.by || myName(), u: now() }); }, '유효성 검증 완료'), '검증 완료');
   paintSync(); }
