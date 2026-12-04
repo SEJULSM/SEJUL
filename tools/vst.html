@@ -799,7 +799,7 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
       ${L('부적합 제목', 'Title', 1)}<input class="i" data-nc="h.desc" placeholder="예: 펌프룸 출입 전 밀폐구역 출입허가서 미작성">
       <label class="f">사진 <span class="en">Photo — 필요할 때만</span></label><div class="ncphr"><button type="button" class="btn s" data-ncph="cam">📷 촬영</button><button type="button" class="btn s" data-ncph="alb">🖼 앨범</button></div><div class="th" id="ncphb"></div>
       <p class="muted" style="font-size:12.5px;margin:12px 0 0">자세한 내용·관련 기준·원인·담당자·기한은 PC에서 넣습니다.</p>
-      <div class="nnft"><span class="muted" id="nnNo"></span><span class="sp"></span><a class="btn" href="../tools/reg.html?t=nc">취소</a><button class="btn p" id="nnOk">등록</button></div></div></main>`;
+      <div class="nnft"><span class="muted" id="nnNo"></span><span class="sp"></span><a class="btn" href="../tools/reg.html?t=nc" id="nnCx">취소</a><button class="btn p" id="nnOk">등록</button></div></div></main>`;
   else $('#app').innerHTML = header('📌 NC 등록', '부적합 시정조치 보고서 — 서식 그대로 적고 [등록]', '../tools/reg.html?t=nc') + `<main id="pm" class="ncv ncdv ncnew">${ncPaper(draft, 'new')}
     <div class="ncbar"><span class="muted" id="nnNo"></span><span class="sp"></span><span class="muted" style="font-size:12.5px">* 필수 · 2쪽(조치 결과·유효성 검증)은 등록 뒤</span><a class="btn s" href="../tools/reg.html?t=nc">취소</a><button class="btn s p" id="nnOk">등록 — 번호 자동 생성</button></div></main>`;
   const pk = id => { const b = $(`[data-pick="${id}"] button.on`); return b ? b.dataset.v : ''; }, sv = k => { const g = $(`[data-ncseg="${k}"] button.on`); return g ? g.dataset.v : ''; };
@@ -808,6 +808,7 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
   $('#pm').addEventListener('click', ev => { const b = ev.target.closest('[data-pick] button, [data-ncseg] button'); if (!b || b.disabled) return; b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); shw(); if (b.closest('[data-pick="nnS"]')) setTimeout(libRepaint, 50); });
   $('#pm').addEventListener('change', shw); shw();
   ncPhBind(draft, null, mem);
+  { const c = $('#nnCx'); if (c && window.top !== window) c.onclick = ev => { ev.preventDefault(); ncGone(); }; }
   if (!PHN0) { const sh = () => pk('nnS'), ds = () => ($('[data-nc="h.desc"]') || {}).value || ''; libRef($('[data-nc="h.refs"]'), 'proc', sh, ds); libRef($('[data-nc="h.refs2"]'), 'pub', sh, ds); let t; $('[data-nc="h.desc"]').addEventListener('input', () => { clearTimeout(t); t = setTimeout(libRepaint, 500); }); }
   $('#nnOk').onclick = async () => { const ship = pk('nnS'), s = src(), d = dval(), desc = (($('[data-nc="h.desc"]') || {}).value || '').trim(); if (!ship) return toast('부서/선박을 고르세요'); if (!s) return toast('발견 경위를 고르세요'); if (!desc) return toast(PHN0 ? '부적합 제목을 적어 주세요' : '부적합 내용을 적어 주세요'); const t = now();
     const V = {}; $$('[data-nc]').forEach(el => { if (!el.disabled) V[el.dataset.nc] = el.value.trim(); }); const g = k => V[k] || '';
@@ -816,7 +817,7 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
     const x = normN({ id: id0, kind: 'nc', ct: t, cdev: DEV, nt: t, ...(isOffice() ? {} : { cby: 'ship' }), no: ncNext(ship, d.slice(0, 4), s === 'int' ? 'IA' : 'NC'),
       h: { ship, ...(ship === 'OFFICE' ? { team: PHN0 ? (pk('nnM') || 'SQOT') : (sv('h.team') || 'SQOT') } : {}), date: d, rdate: g('h.rdate') || d, src: s, by: g('h.by'), desc, refs: g('h.refs'), refs2: g('h.refs2'), agreed: g('h.agreed'), due: g('h.due'), ...(mem.length ? { ph: mem.map(o => o.id) } : {}), u: t },
       s: (g('s.ic') || g('s.pic') || g('s.rco') || Object.keys(rc).length) ? { ic: g('s.ic'), rc, rco: g('s.rco'), pic: g('s.pic'), u: t } : {}, lu: t });
-    await saveN(x); try { ncRegPut(); } catch (e) { } toast('등록했습니다 — ' + x.no, 3000); viewNc.open = null; if (PHN0) { setTimeout(() => { location.href = '../tools/reg.html?t=nc'; }, 900); return; } go('#/n/' + x.id); }; }
+    await saveN(x); try { ncRegPut(); } catch (e) { } toast('등록했습니다 — ' + x.no, 3000); viewNc.open = null; if (PHN0) { setTimeout(() => { if (window.top !== window) ncGone(); else location.href = '../tools/reg.html?t=nc'; }, 900); return; } go('#/n/' + x.id); }; }
 /* v97.17: ＋ NCP 등록 — 진행 중인 NC를 골라 시정조치 계획서(기한 연장)를 붙임 (PC 관리대장) */
 function newNcpView() { if (CEO()) { toast('보기 전용 계정입니다', 3000); return go('#/'); }
   const q = new URLSearchParams((location.hash.split('?')[1]) || ''), sh = q.get('ship') || '', mine = isOffice() ? '' : myShip(), t0 = ymd();
@@ -875,18 +876,20 @@ function viewDf(x) { if (SHIP() && phoneNow()) return viewSimple(x);
   const d = $('#ncdel'); if (d) d.onclick = () => ask(`${x.no || ''} 결함을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, async () => { x.del = { v: true, u: now(), why: '삭제' }; x.dno = x.no || ''; await saveN(x); toast('결함을 삭제했습니다'); ncGone(); }, '삭제', true);
   paintSync(); }
 /* 스마트폰 선박: 시정조치 내용 · 사진 · 완료일만 (NC·결함 공통) */
-function viewSimple(x) { const live0 = ncLive(x), i = ncInfo(x), st = ncState(x), df = isDf(x), can = live0 && !x.v.vdate, e = v => esc(v || '');
+function viewSimple(x) { const live0 = ncLive(x), i = ncInfo(x), st = ncState(x), df = isDf(x), can = live0 && !x.v.vdate && (df || !x.v.cdate) && !CEO(), e = v => esc(v || ''), hp = x.h.ph || [];
   $('#app').innerHTML = header(`${df ? '🛠' : '📌'} ${e(x.no)}`, `${df ? '결함' : '부적합(NC)'} · <span class="ncst ${st[0]}">${st[1]}</span>`, '../tools/reg.html?t=' + (df ? 'def' : 'nc')) + `<main id="pm" class="ncv">
     <div class="card"><div class="ncbox">${i.title ? '<b>' + e(i.title) + '</b><br>' : ''}${e(i.desc).replace(/\n/g, '<br>')}</div>
-      <div class="muted" style="font-size:13px;margin-top:6px">${e(x.h.ship)} · ${dot(x.h.date)}${i.due ? ' · 기한 ' + dot(i.due) : ''}${x.h.eq ? ' · ' + e(x.h.eq) : ''}</div></div>
+      <div class="muted" style="font-size:13px;margin-top:6px">${e(x.h.ship)} · ${dot(x.h.date)}${i.due ? ' · 기한 ' + dot(i.due) : ''}${x.h.eq ? ' · ' + e(x.h.eq) : ''}</div>${hp.length ? `<div class="th" id="ncphb" style="margin-top:8px">${hp.map(id => thumb(id, false)).join('')}</div>` : ''}${!df && x.s.rep ? `<div class="muted" style="font-size:13px;margin-top:6px">📤 회사로 보고 ${dot(x.s.rep)}${x.v.cdate ? ' · ✅ D.P 종결 ' + dot(x.v.cdate) : ' · D.P 확인 대기'}</div>` : ''}</div>
     <div class="card"><h3 class="nch">시정조치 <span class="en">Corrective action</span></h3>
       <label class="f">조치 내용</label><textarea class="i" data-nc="s.ca" ${can ? '' : 'disabled'} placeholder="무엇을 했는지 짧게">${e(x.s.ca)}</textarea>
       <label class="f">조치 사진</label>${photoBox(x, can)}
       <label class="f">조치 완료일</label><input class="i" type="date" data-nc="s.done" value="${e(x.s.done || i.done)}" ${can ? '' : 'disabled'}>
-      ${can ? `<button class="btn p w" id="smDone" style="margin-top:12px">✅ 조치 완료</button>` : ''}</div>
+      ${can && (df || !x.s.rep) ? `<button class="btn p w" id="smDone" style="margin-top:12px">✅ 조치 완료${df ? '' : ' — 회사로 보고'}</button>` : ''}${df ? '' : '<p class="muted" style="font-size:12.5px;margin:10px 0 0">원인·예방조치·D.P 종결은 PC에서 합니다.</p>'}</div>
     <div class="ncbar"><span id="ncsv" class="muted">${can ? '고치면 자동 저장됩니다' : ''}</span><span class="sp"></span></div></main>`;
-  autoSaveN(x); photoBind(x, can);
-  const b = $('#smDone'); if (b) b.onclick = () => { const dd = $('[data-nc="s.done"]'); if (!dd.value) dd.value = ymd(); dd.dispatchEvent(new Event('change', { bubbles: true })); toast('조치 완료로 저장했습니다 — 사무실 확인을 기다립니다', 3000); };
+  autoSaveN(x); photoBind(x, can); { const hb = $('#ncphb'); if (hb) { fillThumbs(hb); hb.onclick = ev => { const im = ev.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph); }; } }
+  const b = $('#smDone'); if (b) b.onclick = async () => { const ca = ($('[data-nc="s.ca"]') || {}).value || ''; if (!df && !ca.trim()) return toast('조치 내용을 적어 주세요'); const dd = $('[data-nc="s.done"]'); if (!dd.value) dd.value = ymd(); dd.dispatchEvent(new Event('change', { bubbles: true }));
+    if (!df) { await new Promise(r => setTimeout(r, 800)); const y = NC[x.id]; y.s = Object.assign({}, y.s, { ca: ca.trim(), done: dd.value, rep: y.s.rep || ymd(), u: now() }); await saveN(y); try { ncRegPut(); } catch (e) { } toast('회사로 보고했습니다 — D.P 확인을 기다립니다', 3000); return viewSimple(y); }
+    toast('조치 완료로 저장했습니다 — 사무실 확인을 기다립니다', 3000); };
   paintSync(); }
 function newDfView() { if (CEO()) { toast('대표이사 계정은 보기만 합니다', 3000); return go('#/'); }
   const q = new URLSearchParams((location.hash.split('?')[1]) || ''), shp = SHIP(), ships = shp ? [myShip()] : VES();
@@ -1188,7 +1191,7 @@ function spdpBadges() { try { const ms = SHIP() ? myShip() : '', t0 = ymd(); let
   } catch (e) { console.warn('spdp badge', e); } }
 function render() { setTimeout(spdpBadges, 0); countPub(); vstSumPut(); const r = route(); if (!['p', 'x', 'y'].includes(r.v)) document.title = '감독 방선 보고서 SMM-3C-01F | Sejul Ship Management'; $('#print').style.display = 'none'; $('#app').style.display = ''; $('#app').onclick = null;
   if (r.v === 'fix') return viewFix();
-  if (r.v === 'n') { if (String(r.id).startsWith('newp')) return newNcpView(); if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x) || (phoneNow() && x.ref && x.ref.rid && R[x.ref.rid])) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); }   /* v97.15: 휴대폰 — 외항선 방선 NC도 지적에서 조치 */ catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (phoneNow()) return viewNcFlow(x); return viewNc(x); } }
+  if (r.v === 'n') { if (String(r.id).startsWith('newp')) return newNcpView(); if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x) || (phoneNow() && x.ref && x.ref.rid && R[x.ref.rid])) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); }   /* v97.15: 휴대폰 — 외항선 방선 NC도 지적에서 조치 */ catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (phoneNow()) return viewSimple(x); return viewNc(x);   /* v100.10: 휴대폰 = 간단 시정조치 (원인·예방조치·D.P는 PC) */ } }
   if (r.v === 'r' && rep(r.id)) return viewRep(rep(r.id), r.tab);
   if (r.v === 'p' && rep(r.id)) return viewPrint(rep(r.id));
   if (r.v === 's' && xrec(r.id)) return CEO() ? viewPrint(xrec(r.id), 'x') : viewSp(xrec(r.id));
