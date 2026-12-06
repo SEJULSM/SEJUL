@@ -346,9 +346,9 @@ function loadEJ() { return window.ExcelJS ? Promise.resolve() : new Promise((res
 const NCX = [   /* [국문, 영문, 폭, 값, 가운데] */
   ['No.', 'No.', 15, r => r.no || '', 1], ['선박', 'Vessel', 13, r => r.ship || '', 1], ['발생/접수일자', 'Date', 12, r => r.date || '', 1],
   ['식별분류', 'Identified by', 13, r => NCSRC[r.src] || r.src || '', 1], ['제목/내용', 'Description', 44, r => r.d || r.t || ''],
-  ['조치내용', 'Action Taken', 44, r => r.ca || ''], ['재발방지대책', 'Preventive Measure', 36, r => r.pa || ''],
-  ['효과성검토', 'Effectiveness', 36, r => [r.vc, r.vver ? `검증 ${r.vver} · ${r.vres === 'ng' ? '무효 — 재조치' : '유효 Effective'}` : ''].filter(Boolean).join('\n')],
-  ['해당부서', 'Dept.', 11, r => r.dept || '', 1], ['조치기한', 'Due Date', 11, r => r.due || '', 1],
+  ['조치내용', 'Action Taken', 44, r => r.ca || (r.rep && r.done ? `시정조치 완료 ${r.done}${r.ph ? ` · 조치 사진 ${r.ph}장` : ''}\nCorrected on board${r.ph ? ' (photo attached)' : ''}` : '')], ['재발방지대책', 'Preventive Measure', 36, r => r.pa || (r.rep ? '해당 없음 — 방선 지적 (즉시 시정)\nN/A – immediate correction of visit finding' : '')],
+  ['효과성검토', 'Effectiveness', 36, r => [r.vc, r.vver ? `검증 ${r.vver} · ${r.vres === 'ng' ? '무효 — 재조치' : '유효 Effective'}` : ''].filter(Boolean).join('\n') || (r.rep ? (r.st === 'ok' ? `감독 현장 확인으로 종결 ${r.vdate || ''}\nVerified on board by superintendent` : '감독 확인 전\nPending superintendent verification') : '')],
+  ['해당부서', 'Dept.', 11, r => r.dept || (r.rep && r.ship !== 'OFFICE' ? 'Master' : ''), 1], ['조치기한', 'Due Date', 11, r => r.due || '', 1],
   ['종결일자', 'Completion', 11, r => r.st === 'ok' ? (r.vdate || r.cdate || '') : r.st === 'x' ? '취소' : '미종결', 1],
   ['비고', 'Remarks', 20, r => [r.st !== 'ok' && r.st !== 'x' ? r.stt : '', r.ncp ? (r.ncp === 'ok' ? 'NCP 기한 연장' : 'NCP 확인 대기') : '', r.st === 'ok' && r.vp ? '유효성 검증 대기' : '', r.back ? '반려 ↩' : ''].filter(Boolean).join('\n'), 1]];
 async function exportXL() { try { await loadEJ(); } catch (e) { toast(e.message); return; }
@@ -369,7 +369,7 @@ async function exportXL() { try { await loadEJ(); } catch (e) { toast(e.message)
     const h = ws.getRow(3); h.height = 30; C.forEach((c, i) => { const x = h.getCell(i + 1); x.value = c[1] && c[1] !== c[0] ? `${c[0]}\n${c[1]}` : c[0]; Object.assign(x, { font: F({ bold: true }), fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: HD } }, alignment: { horizontal: 'center', vertical: 'middle', wrapText: true }, border: BD }); });
     R.forEach(r => { const row = ws.addRow(C.map(c => c[3](r))); row.eachCell({ includeEmpty: true }, (x, ci) => { const c = C[ci - 1]; x.font = F(); x.border = BD; x.alignment = { vertical: 'middle', horizontal: c[4] ? 'center' : 'left', wrapText: true }; });
       if (k === 'nc') { const z = row.getCell(11); if (r.st === 'ok') { z.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFC6E0B4' } }; z.font = F({ bold: true }); } else if (r.st !== 'x') { z.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: r.st === 'r' ? 'FFF8CBAD' : 'FFFCE4D6' } }; z.font = F({ bold: true, color: { argb: r.st === 'r' ? 'FFC00000' : 'FF833C0B' } }); } }
-      const L = Math.max(1, ...C.map((c, i) => String(row.getCell(i + 1).value || '').split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length * (/[가-힣]/.test(l) ? 1.8 : 1) / (c[2] * 1.05))), 0))); row.height = Math.min(400, 6 + L * 12.5); });
+      /* 줄 높이는 정하지 않음 → 엑셀이 열 때 글 길이에 맞춰 자동으로 늘림 (줄바꿈 켜짐) */ });
     if (R.length) ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + R.length, column: n } };
     if (!R.length) { const e = ws.addRow(['기록 없음']); ws.mergeCells(e.number, 1, e.number, n); e.getCell(1).alignment = { horizontal: 'center' }; e.getCell(1).font = F({ color: { argb: 'FF8A94A6' } }); }
   });
