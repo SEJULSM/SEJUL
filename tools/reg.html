@@ -346,7 +346,7 @@ function loadEJ() { return window.ExcelJS ? Promise.resolve() : new Promise((res
 const NCX = [   /* [국문, 영문, 폭, 값, 가운데] */
   ['No.', 'No.', 15, r => r.no || '', 1], ['선박', 'Vessel', 13, r => r.ship || '', 1], ['발생/접수일자', 'Date', 12, r => r.date || '', 1],
   ['식별분류', 'Identified by', 13, r => NCSRC[r.src] || r.src || '', 1], ['제목/내용', 'Description', 44, r => r.d || r.t || ''],
-  ['조치내용', 'Action Taken', 44, r => r.ca || (r.rep && r.done ? `시정조치 완료 ${r.done}${r.ph ? ` · 조치 사진 ${r.ph}장` : ''}\nCorrected on board${r.ph ? ' (photo attached)' : ''}` : '')], ['재발방지대책', 'Preventive Measure', 36, r => r.pa || (r.rep ? '해당 없음 — 방선 지적 (즉시 시정)\nN/A – immediate correction of visit finding' : '')],
+  ['조치내용', 'Action Taken', 44, r => r.ca || (r.rep && r.done ? `시정조치 완료 ${r.done}${r.ph ? ` · 조치 사진 ${r.ph}장` : ''}\nCorrected on board${r.ph ? ' (photo attached)' : ''}` : '')], ['재발방지대책', 'Preventive Measure', 36, r => r.pa || (r.rep ? '해당 없음 — 방선 지적 (시정 가능한 날에 즉시 시정)\nN/A – visit finding corrected as soon as practicable' : '')],
   ['효과성검토', 'Effectiveness', 36, r => [r.vc, r.vver ? `검증 ${r.vver} · ${r.vres === 'ng' ? '무효 — 재조치' : '유효 Effective'}` : ''].filter(Boolean).join('\n') || (r.rep ? (r.st === 'ok' ? `감독 현장 확인으로 종결 ${r.vdate || ''}\nVerified on board by superintendent` : '감독 확인 전\nPending superintendent verification') : '')],
   ['해당부서', 'Dept.', 11, r => r.dept || (r.rep && r.ship !== 'OFFICE' ? 'Master' : ''), 1], ['조치기한', 'Due Date', 11, r => r.due || '', 1],
   ['종결일자', 'Completion', 11, r => r.st === 'ok' ? (r.vdate || r.cdate || '') : r.st === 'x' ? '취소' : '미종결', 1],
