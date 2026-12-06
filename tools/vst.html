@@ -86,6 +86,7 @@ textarea.i{min-height:84px;resize:vertical}
 .tag{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--mut)}
 .tag.ph{border-color:#F0C46A;color:#8A6400;background:var(--warnBg)}
 .tag.miss{border-color:#F3C4C4;color:var(--err);background:var(--errBg)}
+.tag.nphs{border-color:#F0D98A;color:#8A5A00;background:#FFF6D6}.memo.nph{background:#FFF6D6;border-color:#F0D98A;color:#6B4E00}.btn.nphb{color:#8A5A00}.memo .lnk{border:0;background:none;color:#1F64B8;text-decoration:underline;cursor:pointer;font-size:13px;padding:0 4px}
 .yn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .yn button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:17px;color:var(--mut)}
 .yn button.y.on{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -543,15 +544,18 @@ const RNO = (r, id, f) => { try { const x = NC['NC_' + r.id + '_' + id]; if (x &
 const findings = r => Object.entries(r.fnd || {}).filter(([, f]) => f && !f.del).map(([id, f]) => Object.assign({ id }, f, { rno: RNO(r, id, f) })).sort((a, b) => (a.at || 0) - (b.at || 0));
 function photoIds(r) { const s = new Set(); if (r.kind === 'dp') { Object.values(r.a || {}).forEach(v => (v && v.ph || []).forEach(i => s.add(i))); findings(r).forEach(f => [...(f.ph || []), ...(f.cph || [])].forEach(i => s.add(i))); return s; } if (r.kind === 'sp') { spItems(r).forEach(x => [...(x.ph || []), ...(x.cph || [])].forEach(i => s.add(i))); return s; } Object.values(r.parts || {}).forEach(P => P && [...Object.values(P.items || {}), ...Object.values(P.ar || {})].forEach(x => (x && x.ph || []).forEach(i => s.add(i))));   /* 외항선(S·T 두 파트)도 · 파트가 빠진 보고서도 안전하게 */ findings(r).forEach(f => [...(f.ph || []), ...(f.cph || [])].forEach(i => s.add(i))); return s; }
 /* v100.34: 사진 필수 항목은 사진이 없으면 '미판정'으로 셈 (진행률·미판정만·다음 미판정 모두) */
-const itOpen = (r, it, x) => { x = x || {}; return !x.r || !!(it.ph && x.r !== 'NA' && !itemPhotos(r, it.no).length); };
-const arOpen = (a, x) => { x = x || {}; return !x.r || !!(a.ph && x.r !== 'N' && !(x.ph || []).length); };
+/* v100.35: 사진 생략(사유 필수) x.nph — 사진 못 찍은 경우 사진 대신 인정 */
+const itOpen = (r, it, x) => { x = x || {}; return !x.r || !!(it.ph && x.r !== 'NA' && !itemPhotos(r, it.no).length && !x.nph); };
+const arOpen = (a, x) => { x = x || {}; return !x.r || !!(a.ph && x.r !== 'N' && !(x.ph || []).length && !x.nph); };
+const nphAsk = (v0, cb) => window.SJUI.askText('사진을 못 찍은 사유를 적어 주세요.\n사유는 보고서와 출력물에 그대로 남습니다.', { title: '🚫 사진 생략', ok: '사진 생략', ph: '예: 방폭구역 촬영 금지 / 작업 중 접근 불가 / 카메라 고장', v: v0 || '' }).then(t0 => { if (t0 == null) return; const t = String(t0).trim(); if (t) cb(t); else toast('사유를 적어야 생략할 수 있습니다'); });
+const nphHTML = (x, locked, at) => x.nph ? `<div class="memo nph">🚫 <b>사진 생략</b> — ${esc(x.nph)}${locked ? '' : ` <button class="lnk" ${at}="nphx">취소</button>`}</div>` : '';
 function partStat(r, k) { const its = itemsOf(r, k), P = r.parts[k] || (r.parts[k] = { items: {} }), ar = areasOf(r, k), done = its.filter(it => !itOpen(r, it, P.items[it.no])).length + ar.filter(a => !arOpen(a, (P.ar || {})[a.n])).length; return { n: its.length + ar.length, done, signed: sig(P.sign), name: P.sign && P.sign.name }; }
 /* 같은 항목의 지적사항 사진 = 항목 증빙사진 (한 번만 촬영) */
 const itemPhotos = (r, no) => { const it0 = IT(r, no), x = ((it0 && (r.parts[it0.part] || {}).items) || {})[no] || {}; const s = new Set(x.ph || []); findings(r).filter(f => f.item === no).forEach(f => (f.ph || []).forEach(i => s.add(i))); return [...s]; };
 function partIssues(r, k) { const P = r.parts[k], out = [], F = findings(r);
-  itemsOf(r, k).forEach(it => { const x = P.items[it.no] || {}; if (!x.r) out.push(`${it.no} — 판정(Y/N/NA)이 없습니다`); else if (it.ph && x.r !== 'NA' && !itemPhotos(r, it.no).length) out.push(`${it.no} — 증빙사진이 필요합니다`);
+  itemsOf(r, k).forEach(it => { const x = P.items[it.no] || {}; if (!x.r) out.push(`${it.no} — 판정(Y/N/NA)이 없습니다`); else if (it.ph && x.r !== 'NA' && !itemPhotos(r, it.no).length && !x.nph) out.push(`${it.no} — 증빙사진이 필요합니다 (못 찍었으면 [🚫 사진 생략]에 사유)`);
     if (x.r === 'N' && !F.some(f => f.item === it.no)) out.push(`${it.no} — N(부적합)인데 지적사항이 없습니다`); });
-  areasOf(r, k).forEach(a => { const x = (P.ar || {})[a.n] || {}; if (!x.r) out.push(`구역 ${a.n} ${a.t} — 상태(양호·보통·불량·해당없음)가 없습니다`); else if (x.r === 'N') { } else if (a.ph && !(x.ph || []).length) out.push(`구역 ${a.n} ${a.t} — 사진이 필요합니다`); else if (x.r !== 'G' && !(x.m || '').trim()) out.push(`구역 ${a.n} ${a.t} — 보통·불량이면 비고(지적 No.)를 적어 주세요`); });
+  areasOf(r, k).forEach(a => { const x = (P.ar || {})[a.n] || {}; if (!x.r) out.push(`구역 ${a.n} ${a.t} — 상태(양호·보통·불량·해당없음)가 없습니다`); else if (x.r === 'N') { } else if (a.ph && !(x.ph || []).length && !x.nph) out.push(`구역 ${a.n} ${a.t} — 사진이 필요합니다 (못 찍었으면 [🚫 사진 생략]에 사유)`); else if (x.r !== 'G' && !(x.m || '').trim()) out.push(`구역 ${a.n} ${a.t} — 보통·불량이면 비고(지적 No.)를 적어 주세요`); });
   if (isF(r) && !revText(r, k).trim()) out.push('총평 — 점검 결과를 입력하거나 총평을 적어 주세요');
   if (!pv(r, k)) out.unshift('방선 일자·항구 — 우리 팀이 방선한 날짜를 적어 주세요 (맨 위)');
   return out; }
@@ -1345,13 +1349,13 @@ const dpProxy = x => x.h.ty === 'P';
 const dpIsPx = x => dpProxy(x) && !!x.h.px && x.h.px === MYUID();
 const dpCanEdit = x => !SHIP() && !CEO() && (CAN('dpa') || dpIsPx(x));
 const noSignD = x => !Object.values(x.sg || {}).some(sig) && !sig((x.ext || {}).a) && !sig((x.ext || {}).c);
-function dpState(x) { const A = DPI.filter(it => (x.a[it[0]] || {}).r).length, phNeed = DPI.filter(it => it[4] && (x.a[it[0]] || {}).r && x.a[it[0]].r !== 'NA'), phOk = phNeed.filter(it => ((x.a[it[0]] || {}).ph || []).length).length;
+function dpState(x) { const A = DPI.filter(it => (x.a[it[0]] || {}).r).length, phNeed = DPI.filter(it => it[4] && (x.a[it[0]] || {}).r && x.a[it[0]].r !== 'NA'), phOk = phNeed.filter(it => ((x.a[it[0]] || {}).ph || []).length || (x.a[it[0]] || {}).nph).length;
   const F = findings(x), open = F.filter(f => !f.done).length, needDpa = dpProxy(x), g = k => sig(x.sg[k]);
   const ns = 2 + (needDpa ? 1 : 0) + 1, n = ['vis', 'mas', 'ceo'].filter(g).length + (needDpa && g('dpa') ? 1 : 0);
   return { A, An: DPI.length, phOk, phN: DPI.filter(it => it[4]).length, F: F.length, open, vis: g('vis'), mas: g('mas'), dpa: g('dpa'), ceo: g('ceo'), needDpa, n, ns, ok: n === ns }; }
 function dpIssues(x) { const out = [], h = x.h;
   if (!h.date) out.push('방선 일자가 없습니다'); if (dpProxy(x) && !h.px) out.push('위임 방선 — 위임받은 감독을 정해 주세요');
-  DPI.forEach(it => { const v = x.a[it[0]] || {}; if (!v.r) out.push(`${it[0]} — 판정(Y/N/NA)이 없습니다`); else if (it[4] && v.r !== 'NA' && !(v.ph || []).length) out.push(`${it[0]} — 사진이 필요합니다 (별지 1)`);
+  DPI.forEach(it => { const v = x.a[it[0]] || {}; if (!v.r) out.push(`${it[0]} — 판정(Y/N/NA)이 없습니다`); else if (it[4] && v.r !== 'NA' && !(v.ph || []).length && !v.nph) out.push(`${it[0]} — 사진이 필요합니다 (별지 1 · 못 찍었으면 [🚫 사진 생략]에 사유)`);
     if (v.r === 'N' && !findings(x).some(f => f.item === it[0])) out.push(`${it[0]} — N(부적합)인데 D란 부적합 사항이 없습니다`); });
   if (!(x.b.n > 0)) out.push('B — 면담 인원을 적어 주세요');
   findings(x).forEach((f, i) => { if (!f.due) out.push(`부적합 No.${i + 1} — 조치기한이 없습니다`); });
@@ -1466,14 +1470,14 @@ const dpLocked = x => !dpCanEdit(x) || sig(x.sg.vis);
 const dpKeep = (x, tab) => { const y = window.scrollY; viewDp(x, tab); window.scrollTo(0, y); };
 const dpLockNote = x => SHIP() ? '' : !dpCanEdit(x) ? `<div class="lock" style="background:#F1F4F9;border-color:var(--line)">🔒 보기 전용 — 작성은 ${dpProxy(x) ? `위임받은 감독(${esc(x.h.pxn || '')})과 D.P.A` : 'D.P.A'}가 합니다.</div>` : sig(x.sg.vis) ? `<div class="lock">✅ <b>${esc(x.sg.vis.name)}</b> 방선자 서명 완료 — 고치려면 「확인·출력」에서 방선자 서명을 취소하세요 (뒤 서명이 없을 때만).</div>` : '';
 function dpA(x) { const m = $('#pm'), lk = dpLocked(x), h = x.h, ed = dpCanEdit(x) && !sig(x.sg.vis), dis = ed ? '' : 'disabled';
-  const row = it => { const v = x.a[it[0]] || {}, ph = v.ph || [], need = it[4] && v.r && v.r !== 'NA' && !ph.length, sub = it[0].includes('-');
+  const row = it => { const v = x.a[it[0]] || {}, ph = v.ph || [], need = it[4] && v.r && v.r !== 'NA' && !ph.length && !v.nph, sub = it[0].includes('-');
     const yb = (k, c, ko) => `<button class="${c} ${v.r === k ? 'on' : ''}" data-r="${k}" ${lk ? 'disabled' : ''}>${k}<small>${ko}</small></button>`;
     return `<div class="it ${v.r === 'Y' ? 'done' : v.r === 'N' ? 'bad' : v.r === 'NA' ? 'na' : ''}" data-no="${it[0]}" ${sub ? 'style="margin-left:14px"' : ''}>
-      <div class="nh"><span class="no">${it[0]}</span><div class="tx"><b>${esc(it[1])}</b><div class="pt">${esc(it[2])}</div><div class="pe">${esc(it[3])}</div>${it[4] ? `<div class="tags"><span class="tag ${need ? 'miss' : 'ph'}">● 사진 필수 (별지 1: ${esc(it[5])})${need ? ' — 미첨부' : ''}</span></div>` : ''}</div></div>
+      <div class="nh"><span class="no">${it[0]}</span><div class="tx"><b>${esc(it[1])}</b><div class="pt">${esc(it[2])}</div><div class="pe">${esc(it[3])}</div>${it[4] ? `<div class="tags"><span class="tag ${need ? 'miss' : v.nph && !ph.length ? 'nphs' : 'ph'}">● 사진 필수 (별지 1: ${esc(it[5])})${need ? ' — 미첨부' : v.nph && !ph.length ? ' — 생략' : ''}</span></div>` : ''}</div></div>
       <div class="yn">${yb('Y', 'y', '적합')}${yb('N', 'n', '부적합')}${yb('NA', 'x', '해당없음')}</div>
-      ${v.m ? `<div class="memo">📝 비고: ${esc(v.m)}</div>` : ''}
+      ${v.m ? `<div class="memo">📝 비고: ${esc(v.m)}</div>` : ''}${ph.length ? '' : nphHTML(v, lk, 'data-a')}
       ${ph.length ? `<div class="th">${ph.map(id => thumb(id, !lk)).join('')}</div>` : ''}
-      ${lk ? '' : `<div class="act">${it[4] ? '<button class="btn s" data-a="cam">📷 촬영</button><button class="btn s" data-a="alb">🖼 앨범</button>' : ''}<button class="btn s" data-a="memo">📝 비고</button>${v.r === 'N' ? '<button class="btn s r" data-a="fnd">＋ 부적합 (D)</button>' : ''}</div>`}</div>`; };
+      ${lk ? '' : `<div class="act">${it[4] ? '<button class="btn s" data-a="cam">📷 촬영</button><button class="btn s" data-a="alb">🖼 앨범</button>' + (ph.length || v.nph ? '' : '<button class="btn s nphb" data-a="nph">🚫 사진 생략</button>') : ''}<button class="btn s" data-a="memo">📝 비고</button>${v.r === 'N' ? '<button class="btn s r" data-a="fnd">＋ 부적합 (D)</button>' : ''}</div>`}</div>`; };
   m.innerHTML = `${dpLockNote(x)}
     <div class="card"><h3 style="margin-top:0">방선 정보 <span class="en">Visit</span></h3>
       <div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">방선일자 <span class="en">Date</span></label><input class="i" type="date" id="hD" value="${esc(h.date || '')}" ${dis}></div><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">방선지 <span class="en">Location</span></label><input class="i" id="hP" value="${esc(h.port || '')}" ${dis}></div></div>
@@ -1491,6 +1495,8 @@ function dpA(x) { const m = $('#pm'), lk = dpLocked(x), h = x.h, ed = dpCanEdit(
   $$('.it', m).forEach(el => { const no = el.dataset.no;
     el.addEventListener('click', async e => { const rb = e.target.closest('[data-r]'); if (rb && !rb.disabled) { const v = rb.dataset.r; await upd(no, o => o.r = o.r === v ? '' : v); if (v === 'N' && x.a[no].r === 'N' && !findings(x).some(f => f.item === no)) { dpKeep(x, 'A'); return dpFindEdit(x, null, no); } return dpKeep(x, 'A'); }
       const b = e.target.closest('[data-a]'); if (b) { const a = b.dataset.a;
+        if (a === 'nph') return nphAsk('', async t => { await upd(no, o => o.nph = t); toast('사진 생략 — 사유를 남겼습니다'); dpKeep(x, 'A'); });
+        if (a === 'nphx') { await upd(no, o => delete o.nph); toast('사진 생략을 취소했습니다'); return dpKeep(x, 'A'); }
         if (a === 'memo') return memoEdit((x.a[no] || {}).m || '', async t => { await upd(no, o => o.m = t); dpKeep(x, 'A'); });
         if (a === 'fnd') return dpFindEdit(x, null, no);
         if (a === 'cam' || a === 'alb') { const shots = await pickPhotos(a === 'cam'); if (!shots.length) return; const ids = []; for (const d of shots) { const pid = uid('P'); await photoPut(pid, d, x.id, true); ids.push(pid); } await upd(no, o => o.ph = [...(o.ph || []), ...ids]); toast(`사진 ${ids.length}장 첨부`); return dpKeep(x, 'A'); } return; }
@@ -1670,7 +1676,7 @@ async function docD(x) { const ph = {}; await phPre([...photoIds(x)]); for (cons
     <tr><td class="lb c">일자<small>Date</small></td>${cols.map(([, , s]) => `<td class="c">${sig(s) ? dot(ymd(s.at)) : ''}</td>`).join('')}</tr></table>
     <div class="g" style="font-size:9pt;margin-top:2px">* 방선자: D.P.A 직접 방선 시 D.P.A, 위임 방선 시 위임받은 감독. D.P.A 검토란은 위임 방선일 때만 서명합니다.</div>`));
   /* 별지 1: A6 · A7 · A8 (위아래로 한 칸씩, 사진 여러 장이면 한 칸에 함께) */
-  const g1 = DPI.filter(it => it[4]).map(it => ({ cap: `${it[0]} ${it[5]} ${it[6]}`, srcs: ((x.a[it[0]] || {}).ph || []).filter(id => ph[id]).map(id => ph[id]), solo: true }));
+  const g1 = DPI.filter(it => it[4]).map(it => { const v = x.a[it[0]] || {}, ss = (v.ph || []).filter(id => ph[id]).map(id => ph[id]); return { cap: `${it[0]} ${it[5]} ${it[6]}${!ss.length && v.nph ? ` — 🚫 사진 생략: ${v.nph}` : ''}`, srcs: ss, solo: true }; });
   (await photoAnnex('별지 1 – 점검항목 증빙사진 <span class="e">Annex 1 – Photo evidence for check items</span>', g1, { hMax: 64, hMin: 40 })).forEach(c => pages.push(pg(c)));
   /* 별지 2: 부적합 조치 전·후 사진 (지적 1건 = 한 칸) */
   const g2 = []; F.forEach((f, i) => { const a = (f.ph || []).filter(id => ph[id]).map(id => ph[id]), b = (f.cph || []).filter(id => ph[id]).map(id => ph[id]);
@@ -1945,15 +1951,15 @@ function viewRep(r, tab) { const VP0 = visParts(), VP = VP0.concat(SHIP() ? [] :
   if ('STM'.includes(tab)) partView(r, tab); else if (tab === 'F') findView(r); else confView(r);
   paintSync(); }
 
-function itemCard(r, it, locked) { const P = r.parts[it.part], x = P.items[it.no] || {}, all = itemPhotos(r, it.no), n = all.length, need = it.ph && x.r && x.r !== 'NA' && !n;
+function itemCard(r, it, locked) { const P = r.parts[it.part], x = P.items[it.no] || {}, all = itemPhotos(r, it.no), n = all.length, need = it.ph && x.r && x.r !== 'NA' && !n && !x.nph;
   const yb = (v, c, ko) => `<button class="${c} ${x.r === v ? 'on' : ''}" data-r="${v}" ${locked ? 'disabled' : ''}>${v}<small>${ko}</small></button>`;
   return `<div class="it ${x.r === 'Y' ? 'done' : x.r === 'N' ? 'bad' : x.r === 'NA' ? 'na' : ''}" data-no="${it.no}">
     <div class="nh"><span class="no">${it.no}</span><div class="tx">${it.p ? `<b>${esc(it.t)}</b> <span class="en">${esc(it.te)}</span><div class="pt">· ${esc(it.p)}</div><div class="pe">${esc(it.pe)}</div>` : `<b style="font-weight:600">${esc(it.t)}</b><div class="pe">${esc(it.te)}</div>`}
-      <div class="tags"><span class="tag">${isF(r) ? '' : '근거 '}${esc(it.b)}</span>${it.ph ? `<span class="tag ${need ? 'miss' : 'ph'}">● 사진 필수${need ? ' — 미첨부' : ''}</span>` : ''}</div></div></div>
+      <div class="tags"><span class="tag">${isF(r) ? '' : '근거 '}${esc(it.b)}</span>${it.ph ? `<span class="tag ${need ? 'miss' : x.nph && !n ? 'nphs' : 'ph'}">● 사진 필수${need ? ' — 미첨부' : x.nph && !n ? ' — 생략' : ''}</span>` : ''}</div></div></div>
     <div class="yn">${yb('Y', 'y', '적합')}${yb('N', 'n', '부적합')}${yb('NA', 'x', '해당없음')}</div>
-    ${x.m ? `<div class="memo">📝 ${esc(x.m)}</div>` : ''}
+    ${x.m ? `<div class="memo">📝 ${esc(x.m)}</div>` : ''}${n ? '' : nphHTML(x, locked, 'data-a')}
     ${n ? `<div class="th">${all.map(id => thumb(id, !locked)).join('')}</div>${x.r === 'N' && findings(r).some(f => f.item === it.no) ? '<div class="muted" style="font-size:12.5px;margin-top:4px">📎 이 항목 사진은 지적사항 사진으로도 함께 쓰입니다</div>' : ''}` : ''}
-    ${locked || (!it.ph && x.r !== 'N') ? '' : `<div class="act">${it.ph ? '<button class="btn s" data-a="cam">📷 촬영</button><button class="btn s" data-a="alb">🖼 앨범</button><button class="btn s" data-a="memo">📝 메모</button>' : ''}${x.r === 'N' ? '<button class="btn s r" data-a="fnd">＋ 지적사항</button>' : ''}</div>`}</div>`; }
+    ${locked || (!it.ph && x.r !== 'N') ? '' : `<div class="act">${it.ph ? '<button class="btn s" data-a="cam">📷 촬영</button><button class="btn s" data-a="alb">🖼 앨범</button><button class="btn s" data-a="memo">📝 메모</button>' + (n || x.nph ? '' : '<button class="btn s nphb" data-a="nph">🚫 사진 생략</button>') : ''}${x.r === 'N' ? '<button class="btn s r" data-a="fnd">＋ 지적사항</button>' : ''}</div>`}</div>`; }
 
 const GIF = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 const thumb = (id, del) => `<span class="tw"><img data-ph="${id}" alt="사진" src="${GIF}">${del ? `<button class="dx" data-dx="${id}" aria-label="사진 삭제" title="사진 삭제">✕</button>` : ''}</span>`;
@@ -1964,14 +1970,14 @@ function areaBlock(r, k, locked) { const A = areasOf(r, k), P = r.parts[k], AR =
   const bt = (x, v, c, ko, en) => `<button class="${c} ${x.r === v ? 'on' : ''}" data-ar="${v}" ${locked ? 'disabled' : ''}>${ko}<small>${en}</small></button>`;
   return `<div class="qh">구역 순회 확인<small>Area round – condition of all operational and accessible areas</small></div>
     <div class="muted" style="font-size:13px;margin:-2px 2px 8px">우리 팀 담당 구역을 직접 돌아보고 상태를 고릅니다. 보통·불량은 비고에 지적 No.를 적습니다.</div>
-    ${A.map(a => { const x = AR[a.n] || {}, n = (x.ph || []).length, need = a.ph && x.r && !n;
+    ${A.map(a => { const x = AR[a.n] || {}, n = (x.ph || []).length, need = a.ph && x.r && x.r !== 'N' && !n && !x.nph;
       return `<div class="it ar ${x.r === 'G' ? 'done' : x.r === 'P' ? 'bad' : x.r === 'F' || x.r === 'N' ? 'na' : ''}" data-an="${a.n}">
         <div class="nh"><span class="no">구역 ${a.n}</span><div class="tx"><b style="font-weight:600">${esc(a.t)}</b><div class="pe">${esc(a.te)}</div>
-          <div class="tags">${a.ph ? `<span class="tag ${need ? 'miss' : 'ph'}">● 사진 필수${need ? ' — 미첨부' : ''}</span>` : ''}</div></div></div>
+          <div class="tags">${a.ph ? `<span class="tag ${need ? 'miss' : x.nph && !n ? 'nphs' : 'ph'}">● 사진 필수${need ? ' — 미첨부' : x.nph && !n ? ' — 생략' : ''}</span>` : ''}</div></div></div>
         <div class="yn" style="grid-template-columns:repeat(4,1fr)">${bt(x, 'G', 'y', '양호', 'Good')}${bt(x, 'F', 'x', '보통', 'Fair')}${bt(x, 'P', 'n', '불량', 'Poor')}${bt(x, 'N', 'z', '해당없음', 'N/A')}</div>
-        ${x.m ? `<div class="memo">📝 ${esc(x.m)}</div>` : ''}
+        ${x.m ? `<div class="memo">📝 ${esc(x.m)}</div>` : ''}${n ? '' : nphHTML(x, locked, 'data-aa')}
         ${n ? `<div class="th">${x.ph.map(id => thumb(id, !locked)).join('')}</div>` : ''}
-        ${locked ? '' : `<div class="act"><button class="btn s" data-aa="cam">📷 촬영</button><button class="btn s" data-aa="alb">🖼 앨범</button><button class="btn s" data-aa="memo">📝 비고</button>${x.r === 'P' || x.r === 'F' ? '<button class="btn s r" data-aa="fnd">＋ 지적사항</button>' : ''}</div>`}</div>`; }).join('')}`; }
+        ${locked ? '' : `<div class="act"><button class="btn s" data-aa="cam">📷 촬영</button><button class="btn s" data-aa="alb">🖼 앨범</button><button class="btn s" data-aa="memo">📝 비고</button>${a.ph && !n && !x.nph ? '<button class="btn s nphb" data-aa="nph">🚫 사진 생략</button>' : ''}${x.r === 'P' || x.r === 'F' ? '<button class="btn s r" data-aa="fnd">＋ 지적사항</button>' : ''}</div>`}</div>`; }).join('')}`; }
 /* ===== 외항선 총평 자동 작성 (v77) — 점검 항목(적합/부적합)·구역 순회(양호/보통/불량)로 주제별 양호·보완·미흡 판정 → 문장 조합
    판정: 점검한 것 없음 = 총평에서 뺌 · 모두 적합·양호 = 양호 · 부적합+불량 3건 이상 또는 점검한 것의 1/3 이상 = 미흡 · 그 밖(부적합·보통·불량 있음) = 보완
    전반: 미흡 주제 2개 이상 = 미흡 · 보완·미흡 하나라도 = 보완 · 모두 양호 = 양호 */
@@ -2028,6 +2034,8 @@ function areaWire(r, k, m, locked) { const P = r.parts[k]; const rt = $('#revT',
     $$('[data-ar]', el).forEach(b => b.onclick = async () => { await put(n, x => x.r = x.r === b.dataset.ar ? '' : b.dataset.ar); keep(); });
     $$('[data-aa]', el).forEach(b => b.onclick = async () => { const t = b.dataset.aa;
       if (t === 'cam' || t === 'alb') { const shots = await pickPhotos(t === 'cam'); if (!shots.length) return; const ids = []; for (const d of shots) { const id = uid('P'); await photoPut(id, d, r.id, true); ids.push(id); } await put(n, x => x.ph = [...(x.ph || []), ...ids]); toast(`사진 ${ids.length}장 첨부`); return keep(); }
+      if (t === 'nph') return nphAsk('', async v => { await put(n, x => x.nph = v); toast('사진 생략 — 사유를 남겼습니다'); keep(); });
+      if (t === 'nphx') { await put(n, x => delete x.nph); toast('사진 생략을 취소했습니다'); return keep(); }
       if (t === 'memo') return memoEdit(((P.ar || {})[n] || {}).m || '', async v => { await put(n, x => x.m = v); keep(); });
       if (t === 'fnd') return findEdit(r, null, '', { area: a }); });
     el.addEventListener('click', e => { const rm = async id => { await put(n, x => x.ph = (x.ph || []).filter(i => i !== id)); toast('사진을 삭제했습니다'); keep(); };
@@ -2065,6 +2073,8 @@ function partView(r, k) { const p = PT(r, k), P = r.parts[k], FX = isF(r), locke
         const ids = []; for (const s of shots) { const id = uid('P'); await photoPut(id, s, r.id, true); x.ph.push(id); ids.push(id); } x.u = now(); P.items[no] = x;
         if (x.r === 'N') { const f = findings(r).find(f => f.item === no); if (f) { const o = Object.assign({}, r.fnd[f.id]); o.ph = [...new Set([...(o.ph || []), ...ids])]; o.u = now(); r.fnd[f.id] = o; } }
         await save(r); refreshItem(r, it, el); toast(`사진 ${shots.length}장 첨부`); }
+      if (a === 'nph' || a === 'nphx') { const setN = async v => { const x = Object.assign({}, P.items[no] || {}); if (v) x.nph = v; else delete x.nph; x.u = now(); P.items[no] = x; await save(r); refreshItem(r, it, el); toast(v ? '사진 생략 — 사유를 남겼습니다' : '사진 생략을 취소했습니다'); };
+        return a === 'nph' ? nphAsk('', setN) : setN(''); }
       if (a === 'memo') memoEdit(P.items[no] && P.items[no].m || '', async v => { const x = Object.assign({}, P.items[no] || {}); x.m = v; x.u = now(); P.items[no] = x; await save(r); refreshItem(r, it, el); });
       if (a === 'fnd') findEdit(r, null, no); });
     const delPh = async id => { const x = Object.assign({}, P.items[no] || {}); x.ph = (x.ph || []).filter(i => i !== id); x.u = now(); P.items[no] = x;
@@ -2352,8 +2362,9 @@ async function docF(r) { const ph = {}; await phPre([...photoIds(r)]); for (cons
       ${last ? `<div class="g" style="margin-top:3px">※ 절차 부적합은 부적합 보고서(NCR), 설비 결함은 결함 보고서(DR)로 처리하고 번호를 적는다. 조치 완료 후 감독이 현장 확인한다. Procedural NCs go to the NC report and defects to the defect report; record the number. Superintendent verifies after completion.</div>${lastRows <= 7 ? conf : ''}` : ''}`));
     if (last && lastRows > 7) pages.push(pg(conf)); }
   /* 별지 1: ● 항목 + 사진 있는 항목·구역 */
-  const g1 = []; PARTSF.forEach(p => p.items.forEach(it => { const ids = itemPhotos(r, it.no).filter(i => ph[i]); if (!it.ph && !ids.length) return; g1.push({ cap: `${it.no} ${it.sh}`, srcs: ids.map(i => ph[i]) }); }));
-  AREAF.forEach(a => { const ax = ((r.parts[a.k].ar || {})[a.n]) || {}, ids = (ax.ph || []).filter(i => ph[i]); if ((!a.ph || ax.r === 'N') && !ids.length) return; g1.push({ cap: `구역 ${a.n} ${a.t}`, srcs: ids.map(i => ph[i]) }); });
+  const nx = (no) => { const i0 = IT(r, no), x = ((i0 && (r.parts[i0.part] || {}).items) || {})[no] || {}; return x.nph ? ` — 🚫 사진 생략: ${x.nph}` : ''; };
+  const g1 = []; PARTSF.forEach(p => p.items.forEach(it => { const ids = itemPhotos(r, it.no).filter(i => ph[i]); if (!it.ph && !ids.length) return; g1.push({ cap: `${it.no} ${it.sh}${ids.length ? '' : nx(it.no)}`, srcs: ids.map(i => ph[i]) }); }));
+  AREAF.forEach(a => { const ax = ((r.parts[a.k].ar || {})[a.n]) || {}, ids = (ax.ph || []).filter(i => ph[i]); if ((!a.ph || ax.r === 'N') && !ids.length) return; g1.push({ cap: `구역 ${a.n} ${a.t}${!ids.length && ax.nph ? ` — 🚫 사진 생략: ${ax.nph}` : ''}`, srcs: ids.map(i => ph[i]) }); });
   (await photoAnnex('별지 1 – 점검항목 증빙사진 (● 항목) <span class="e">Annex 1 – Photo evidence for check items marked ●</span>', g1, { hMax: 56, hMin: 38 })).forEach(c => pages.push(pg(c)));
   /* 별지 2: 조치 전·후 */
   const g2 = []; F.forEach((f, i) => { const a = (f.ph || []).filter(id => ph[id]).map(id => ph[id]), b = (f.cph || []).filter(id => ph[id]).map(id => ph[id]);
@@ -2399,7 +2410,7 @@ async function docHTML(r) { if (isF(r)) return docF(r); const ph = {}; await phP
     <tr>${FINAL.map(([k]) => { const s = r.fin[k]; return `<td style="font-size:10pt">성명: ${sig(s) ? esc(s.name) : ''}</td>`; }).join('')}</tr></table>`));
   /* 별지 1 — 항목마다 한 칸 (사진 여러 장이면 한 칸에 함께) */
   const g1 = []; PARTS.forEach(p => p.items.forEach(it => { const x = ((r.parts[p.k] || {}).items || {})[it.no] || {}, own = (x.ph || []).filter(i => ph[i]), ids = own.length ? own : itemPhotos(r, it.no).filter(i => ph[i]).slice(0, 1);
-    if (!it.ph && !ids.length) return; if (it.q && !r.h.q && !ids.length) return; g1.push({ cap: `${it.no} ${it.sh || it.t.replace('[현장] ', '')}`, srcs: ids.map(i => ph[i]) }); }));
+    if (!it.ph && !ids.length) return; if (it.q && !r.h.q && !ids.length) return; g1.push({ cap: `${it.no} ${it.sh || it.t.replace('[현장] ', '')}${ids.length ? '' : ((x0 => x0.nph ? ` — 🚫 사진 생략: ${x0.nph}` : '')(((r.parts[it.part] || {}).items || {})[it.no] || {}))}`, srcs: ids.map(i => ph[i]) }); }));
   (await photoAnnex('별지 1 – 점검항목 증빙사진 <span class="e">Annex 1 – Photo evidence for check items</span>', g1, { hMax: 56, hMin: 38 })).forEach(c => pages.push(pg(c)));
   /* 별지 2 — 지적사항 조치 전·후 사진: 지적 1건 = 한 칸 (왼쪽 지적 사진 · 오른쪽 시정조치 사진) */
   const g2 = []; F.forEach((f, i) => { const a = (f.ph || []).filter(id => ph[id]).map(id => ph[id]), b = (f.cph || []).filter(id => ph[id]).map(id => ph[id]);
