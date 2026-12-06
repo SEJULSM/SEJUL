@@ -547,7 +547,7 @@ function photoIds(r) { const s = new Set(); if (r.kind === 'dp') { Object.values
 /* v100.35: 사진 생략(사유 필수) x.nph — 사진 못 찍은 경우 사진 대신 인정 */
 const itOpen = (r, it, x) => { x = x || {}; return !x.r || !!(it.ph && x.r !== 'NA' && !itemPhotos(r, it.no).length && !x.nph); };
 const arOpen = (a, x) => { x = x || {}; return !x.r || !!(a.ph && x.r !== 'N' && !(x.ph || []).length && !x.nph); };
-const nphAsk = (v0, cb) => window.SJUI.askText('사진을 못 찍은 사유를 적어 주세요.\n사유는 보고서와 출력물에 그대로 남습니다.', { title: '🚫 사진 생략', ok: '사진 생략', ph: '예: 방폭구역 촬영 금지 / 작업 중 접근 불가 / 카메라 고장', v: v0 || '' }).then(t0 => { if (t0 == null) return; const t = String(t0).trim(); if (t) cb(t); else toast('사유를 적어야 생략할 수 있습니다'); });
+const nphAsk = (v0, cb) => window.SJUI.askText('사진을 못 찍은 사유입니다. 기본 사유 그대로 두거나 고쳐 쓰세요.\n사유는 보고서와 출력물에 그대로 남습니다.', { title: '🚫 사진 생략', ok: '사진 생략', ph: '예: 방폭구역 촬영 금지 / 카메라 고장', v: v0 || '작업 중 촬영 불가' }).then(t0 => { if (t0 == null) return; const t = String(t0).trim(); if (t) cb(t); else toast('사유를 적어야 생략할 수 있습니다'); });
 const nphHTML = (x, locked, at) => x.nph ? `<div class="memo nph">🚫 <b>사진 생략</b> — ${esc(x.nph)}${locked ? '' : ` <button class="lnk" ${at}="nphx">취소</button>`}</div>` : '';
 function partStat(r, k) { const its = itemsOf(r, k), P = r.parts[k] || (r.parts[k] = { items: {} }), ar = areasOf(r, k), done = its.filter(it => !itOpen(r, it, P.items[it.no])).length + ar.filter(a => !arOpen(a, (P.ar || {})[a.n])).length; return { n: its.length + ar.length, done, signed: sig(P.sign), name: P.sign && P.sign.name }; }
 /* 같은 항목의 지적사항 사진 = 항목 증빙사진 (한 번만 촬영) */
