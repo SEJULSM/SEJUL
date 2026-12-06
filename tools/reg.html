@@ -341,11 +341,40 @@ async function saveFile(blob, name) {
   if (window.showSaveFilePicker) { try { const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'Excel', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); toast('저장했습니다'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast('다운로드 폴더에 저장했습니다'); }
-async function exportXL() { try { await loadXLSX(); } catch (e) { toast(e.message); return; }
-  const wb = XLSX.utils.book_new(), cond = `${S.ship || (OFF() ? '선대 전체' : myShip())} · ${{ open: '미결', closed: '종결', all: '전체' }[S.st]} · ${{ all: '전체 기간', y: '올해', 12: '최근 12개월' }[S.per]}`;
-  [S.tab, ...TABS.filter(k => k !== S.tab)].forEach(k => { const D = REG[k], R = rows(k), ws = XLSX.utils.aoa_to_sheet([[`세줄선박관리 ${D.ko}`], ['조건', cond, '', '만든 날', ymd()], [], D.xlh, ...R.map(D.xl)]); ws['!cols'] = D.xlh.map((h, i) => ({ wch: /내용|Description|Defect|Change/.test(h) ? 50 : i === 0 ? 22 : 14 })); XLSX.utils.book_append_sheet(wb, ws, D.ko); });
-  const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-  await saveFile(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `관리대장_${S.ship ? S.ship.replace(/\s+/g, '') + '_' : ''}${ymd().replace(/-/g, '')}.xlsx`); }
+/* v100.36: 엑셀 = 회사 「통합 관리대장 INTEGRATED MANAGEMENT LIST」 양식 (ExcelJS · 필요할 때만 불러옴 — 앱 업데이트 때 미리 받지 않음) */
+function loadEJ() { return window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../lib/exceljs.min.js'; s.onload = res; s.onerror = () => rej(new Error('엑셀 모듈을 불러오지 못했습니다 (인터넷 연결 확인)')); document.head.appendChild(s); }); }
+const NCX = [   /* [국문, 영문, 폭, 값, 가운데] */
+  ['No.', 'No.', 15, r => r.no || '', 1], ['선박', 'Vessel', 13, r => r.ship || '', 1], ['발생/접수일자', 'Date', 12, r => r.date || '', 1],
+  ['식별분류', 'Identified by', 13, r => NCSRC[r.src] || r.src || '', 1], ['제목/내용', 'Description', 44, r => r.d || r.t || ''],
+  ['조치내용', 'Action Taken', 44, r => r.ca || ''], ['재발방지대책', 'Preventive Measure', 36, r => r.pa || ''],
+  ['효과성검토', 'Effectiveness', 36, r => [r.vc, r.vver ? `검증 ${r.vver} · ${r.vres === 'ng' ? '무효 — 재조치' : '유효 Effective'}` : ''].filter(Boolean).join('\n')],
+  ['해당부서', 'Dept.', 11, r => r.dept || '', 1], ['조치기한', 'Due Date', 11, r => r.due || '', 1],
+  ['종결일자', 'Completion', 11, r => r.st === 'ok' ? (r.vdate || r.cdate || '') : r.st === 'x' ? '취소' : '미종결', 1],
+  ['비고', 'Remarks', 20, r => [r.st !== 'ok' && r.st !== 'x' ? r.stt : '', r.ncp ? (r.ncp === 'ok' ? 'NCP 기한 연장' : 'NCP 확인 대기') : '', r.st === 'ok' && r.vp ? '유효성 검증 대기' : '', r.back ? '반려 ↩' : ''].filter(Boolean).join('\n'), 1]];
+async function exportXL() { try { await loadEJ(); } catch (e) { toast(e.message); return; }
+  const cond = `${S.ship || (OFF() ? '선대 전체' : myShip())} · ${{ open: '미결', closed: '종결', all: '전체' }[S.st]} · ${{ all: '전체 기간', y: '올해', 12: '최근 12개월' }[S.per]}`, wb = new ExcelJS.Workbook();
+  wb.creator = 'SEJUL'; wb.created = new Date();
+  const NAVY = 'FF1F3864', HD = 'FFD9E1F2', LN = { style: 'thin', color: { argb: 'FFB4BCCB' } }, BD = { top: LN, left: LN, bottom: LN, right: LN }, F = (o) => Object.assign({ name: '맑은 고딕', size: 9 }, o || {});
+  [S.tab, ...TABS.filter(k => k !== S.tab)].forEach((k, ti) => { const D = REG[k], R = rows(k).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.no || '').localeCompare(String(b.no || '')));
+    const C = k === 'nc' ? NCX : D.xlh.map((h, i) => { const m = h.match(/^(.*?)\s([A-Za-z].*)$/); return [m ? m[1] : h, m ? m[2] : '', /내용|Description|Defect|Change/.test(h) ? 44 : i === 0 ? 16 : 13, r => { const v = D.xl(r)[i]; return v == null ? '' : String(v); }, /내용|Description|Defect|Change/.test(h) ? 0 : 1]; });
+    const ty = { nc: '①부적합사항 (NC)', def: '③결함 (DEFECT)', moc: '변화관리 (MoC)' }[k] || D.ko;
+    const ws = wb.addWorksheet(D.ko.replace(/[\\/?*[\]:]/g, ''), { views: [{ state: 'frozen', ySplit: 3 }], properties: { defaultRowHeight: 18 },
+      pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }, printTitlesRow: '1:3' },
+      headerFooter: { oddFooter: '&L세줄선박관리㈜ SEJUL SHIP MANAGEMENT CO., LTD.&R&P / &N' } });
+    ws.columns = C.map(c => ({ width: c[2] }));
+    const n = C.length, t = ws.getRow(1); t.getCell(1).value = '통합 관리대장  INTEGRATED MANAGEMENT LIST  │  세줄선박관리㈜ SEJUL SHIP MANAGEMENT CO., LTD.'; ws.mergeCells(1, 1, 1, n); t.height = 26;
+    Object.assign(t.getCell(1), { font: F({ size: 12, bold: true, color: { argb: 'FFFFFFFF' } }), fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } }, alignment: { horizontal: 'center', vertical: 'middle' } });
+    const s2 = ws.getRow(2); s2.getCell(1).value = `유형 Type ▶ ${ty}    │    조건 ${cond}    │    ${R.length}건    │    만든 날 ${ymd()}`; ws.mergeCells(2, 1, 2, n); s2.height = 20;
+    Object.assign(s2.getCell(1), { font: F({ bold: true, color: { argb: NAVY } }), fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF2F8' } }, alignment: { vertical: 'middle', indent: 1 } });
+    const h = ws.getRow(3); h.height = 30; C.forEach((c, i) => { const x = h.getCell(i + 1); x.value = c[1] && c[1] !== c[0] ? `${c[0]}\n${c[1]}` : c[0]; Object.assign(x, { font: F({ bold: true }), fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: HD } }, alignment: { horizontal: 'center', vertical: 'middle', wrapText: true }, border: BD }); });
+    R.forEach(r => { const row = ws.addRow(C.map(c => c[3](r))); row.eachCell({ includeEmpty: true }, (x, ci) => { const c = C[ci - 1]; x.font = F(); x.border = BD; x.alignment = { vertical: 'middle', horizontal: c[4] ? 'center' : 'left', wrapText: true }; });
+      if (k === 'nc') { const z = row.getCell(11); if (r.st === 'ok') { z.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFC6E0B4' } }; z.font = F({ bold: true }); } else if (r.st !== 'x') { z.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: r.st === 'r' ? 'FFF8CBAD' : 'FFFCE4D6' } }; z.font = F({ bold: true, color: { argb: r.st === 'r' ? 'FFC00000' : 'FF833C0B' } }); } }
+      const L = Math.max(1, ...C.map((c, i) => String(row.getCell(i + 1).value || '').split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length * (/[가-힣]/.test(l) ? 1.8 : 1) / (c[2] * 1.05))), 0))); row.height = Math.min(400, 6 + L * 12.5); });
+    if (R.length) ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + R.length, column: n } };
+    if (!R.length) { const e = ws.addRow(['기록 없음']); ws.mergeCells(e.number, 1, e.number, n); e.getCell(1).alignment = { horizontal: 'center' }; e.getCell(1).font = F({ color: { argb: 'FF8A94A6' } }); }
+  });
+  const out = await wb.xlsx.writeBuffer();
+  await saveFile(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `통합관리대장_${S.ship ? S.ship.replace(/\s+/g, '_') + '_' : ''}${ymd().replace(/-/g, '')}.xlsx`); }
 function toast(m) { if (UI && UI.toast) return UI.toast(m, 2600); alert(m); }
 
 /* ---------- 시작 ---------- */
