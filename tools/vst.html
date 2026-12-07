@@ -756,7 +756,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = 
   $('#app').innerHTML = header(`📌 ${e(x.no)}`, `부적합(NC) · ${e(ncDept(x))}`, '../tools/reg.html?t=nc') + `<main id="pm" class="ncv ncdv">
     ${!live0 ? `<div class="issues">이 NC는 취소되었습니다 — ${e((x.del || {}).why || '')}</div>` : ''}
     ${STP}${ncPaper(x)}${showP ? ncPlanPaper(x) : ''}${x.e.on ? ncEduPaper(x) : ''}
-    <div class="ncbar"><span id="ncsv" class="muted">${live0 ? '고치면 자동 저장됩니다 · 노란 줄 = 지금 차례' : ''}</span><span class="sp"></span>${off && !srcO && live0 ? '<button class="btn s r" id="ncdel">🗑 삭제</button>' : ''}${!showP && live0 && (off || shp) ? '<button class="btn s" id="ncpAdd">＋ 계획서(NCP) 작성</button>' : ''}${!x.e.on && live0 && (off || shp) ? `<button class="btn s${EDU_SRC.includes(x.h.src) ? ' p' : ''}" id="ncEAdd" title="이 부적합의 시정조치 교육을 「교육훈련 기록서」로 함께 작성합니다">＋ 교육훈련 기록서</button>` : ''}<button class="btn s" id="ncPr">🖨 보고서 출력</button>${showP ? '<button class="btn s" id="ncpPr">🖨 계획서 출력</button>' : ''}${x.e.on ? '<button class="btn s" id="ncEPr">🖨 교육기록 출력</button>' : ''}${live0 && (off || shp) && AIC() ? '<button class="btn s p" id="ncAiD" title="비어 있는 칸만 채웁니다: 부적합 내용 번역 · 관련 기준 · 합의된 시정조치 · 직접/근본 원인 · 예방조치 · 담당자 · 기한 (한영)">✨ 보고서 초안 (한영)</button>' : ''}<a class="btn s" href="../tools/reg.html?t=nc">📒 NC 관리대장</a></div></main>`;
+    <div class="ncbar"><span id="ncsv" class="muted">${live0 ? '고치면 자동 저장됩니다 · 노란 줄 = 지금 차례' : ''}</span><span class="sp"></span>${off && !srcO && live0 ? '<button class="btn s r" id="ncdel">🗑 삭제</button>' : ''}${!showP && live0 && (off || shp) ? '<button class="btn s" id="ncpAdd">＋ 계획서(NCP) 작성</button>' : ''}${!x.e.on && live0 && (off || shp) ? `<button class="btn s${EDU_SRC.includes(x.h.src) ? ' p' : ''}" id="ncEAdd" title="이 부적합의 시정조치 교육을 「교육훈련 기록서」로 함께 작성합니다">＋ 교육훈련 기록서</button>` : ''}<button class="btn s" id="ncPr">🖨 보고서 출력</button>${showP ? '<button class="btn s" id="ncpPr">🖨 계획서 출력</button>' : ''}${x.e.on ? '<button class="btn s" id="ncEPr">🖨 교육기록 출력</button>' : ''}${live0 && (off || shp) && AIC() ? '<button class="btn s p" id="ncAiD" title="비어 있는 칸만 채웁니다: 부적합 내용 번역 · 관련 기준 · 합의된 시정조치 · 직접/근본 원인 · 시정조치 내용 · 예방조치 · 담당자 · 기한 (한영)">✨ 보고서 초안 (한영)</button>' : ''}<a class="btn s" href="../tools/reg.html?t=nc">📒 NC 관리대장</a></div></main>`;
   { const ea = $('#ncEAdd'); if (ea) ea.onclick = async () => { clearTimeout(NCT); const y = NC[x.id]; normN(y); y.e = Object.assign(eduDef(y), y.e, { on: 1, u: now() }); await saveN(y); try { ncRegPut(); } catch (er) { } viewNc(y); setTimeout(() => { const c = $('#ncEdu'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 60); };
     const ep = $('#ncEPr'); if (ep) ep.onclick = () => viewNcPrint(NC[x.id], 'e');
     const ad = $('#ncAiD'); if (ad) ad.onclick = async () => { clearTimeout(NCT); ad.disabled = true; const b0 = ad.textContent; ad.textContent = '✨ 초안 작성 중… (20~40초)'; try { const n = await ncAiDraft(x.id); toast(n ? `✨ ${n}개 칸을 채웠습니다 — 꼭 읽고 고쳐 주세요` : '채울 빈칸이 없습니다 (적어 둔 칸은 그대로 둡니다)', 4500); viewNc(NC[x.id]); } catch (e) { toast('✨ ' + (e.message || e), 5000); ad.disabled = false; ad.textContent = b0; } };
@@ -1198,8 +1198,8 @@ async function libAi(kind, ship, desc, add, box) { const C = AIC(); if (!C) retu
     box.innerHTML = a.length ? `<div class="lrl2">${a.map((z, j) => `<button type="button" class="lrc" data-j="${j}" title="눌러서 칸에 더하기"><b>✨ ${esc(cand[z.k].d.code)} ${esc(cand[z.k].s.no)}</b><span>${esc(cand[z.k].s.ko || cand[z.k].s.en)}</span><small>${esc(z.why || cand[z.k].d.title)}</small><i>＋</i></button>`).join('')}</div>` : '<div class="muted" style="font-size:12.5px;padding:6px 2px">✨ 맞는 조항을 찾지 못했습니다 — 🔍 찾기로 직접 찾아 주세요</div>';
     $$('.lrc', box).forEach(b => b.onclick = () => { const z = a[+b.dataset.j]; add(SJLIB.label(cand[z.k].d, cand[z.k].s)); b.classList.add('on'); }); }
   catch (e) { box.innerHTML = ''; toast('✨ ' + (e.message || e), 4000); } }
-/* v100.41: ✨ NC 보고서 초안 (한영) — 부적합 내용 번역 · 관련 기준 · 합의된 시정조치 · 직접 원인 · 근본 원인 · 예방조치 · 담당자 · 기한
-   비어 있는 칸만 채움 (적어 둔 것은 건드리지 않음) · 시정조치 '내용'(실제로 한 일)은 조치 뒤 본선이 씀 */
+/* v100.41: ✨ NC 보고서 초안 (한영) — 부적합 내용 번역 · 관련 기준 · 합의된 시정조치 · 직접 원인 · 근본 원인 · 시정조치 내용(v100.44, 과거형 초안) · 예방조치 · 담당자 · 기한
+   비어 있는 칸만 채움 (적어 둔 것은 건드리지 않음) · 완료일·서명은 넣지 않음 */
 const RCK = { safety: 'Safety criticality of the task', custom: 'Custom & practice in procedure use', proc: 'Procedures accessible & accurate', team: 'Team dynamics & communication', stress: 'Stress, workload, fatigue', morale: 'Morale, motivation, nervousness', ergo: 'Workplace ergonomics', hmi: 'Human-machine interface', learn: 'Opportunity to learn or practice' };
 const addDays = (d, n) => { const t = new Date((d || ymd()) + 'T00:00:00'); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };
 async function ncAiDraft(id) { const C = AIC(); if (!C) throw new Error('AI를 쓸 수 없습니다'); const x = NC[id]; if (!x) throw new Error('NC가 없습니다'); normN(x); const i = ncInfo(x), desc = String(i.desc || i.title || '').trim(); if (!desc) throw new Error('부적합 내용이 없습니다');
@@ -1213,12 +1213,13 @@ Rules:
 - "agreed": the agreed corrective action, KEPT BRIEF — 1 or 2 items, each one short sentence (Korean about 40 characters or less, English about 15 words or less), ${OFF0 ? 'by the responsible office team' : 'by the Master'}. No background, no explanations.
 - "ic": direct (immediate) cause, 1-2 items.
 - "rc": 1-2 root-cause keys from: ${Object.keys(RCK).join(', ')}.
+- "ca": corrective action content as it will be reported once done — past tense (Korean …함, English "The Master trained / revised / replaced …"), consistent with "agreed", 1-3 short items. No dates that are not in the finding.
 - "pa": preventive action, written in the future tense ("will ..."), 1-3 short items.
 - "ic" items are short too (one sentence each).
 - "desc_tr": translation of the finding into the other language (Korean if it is English, English if it is Korean).
 - "due_days": suggested days to complete (7-90; 30 if unsure).
 - Korean: concise official style (…함 / …할 것). English: plain ship-report English ("The Master will ...").
-Return ONLY JSON: {"desc_tr":"","proc":[numbers],"pub":[numbers],"agreed":[{"ko":"","en":""}],"ic":[{"ko":"","en":""}],"rc":[keys],"rco":"","pa":[{"ko":"","en":""}],"due_days":30}`;
+Return ONLY JSON: {"desc_tr":"","proc":[numbers],"pub":[numbers],"agreed":[{"ko":"","en":""}],"ic":[{"ko":"","en":""}],"rc":[keys],"rco":"","ca":[{"ko":"","en":""}],"pa":[{"ko":"","en":""}],"due_days":30}`;
   const user = `Vessel / Dept.: ${ncDept(x)}\nIdentified by: ${(NCSRC[x.h.src] || ['', x.h.src || ''])[1]} ${x.h.by ? '(' + x.h.by + ')' : ''}\nDate: ${x.h.date || ''}\nFinding:\n${desc}${x.h.agreed ? '\nAction already stated in the report: ' + x.h.agreed : ''}\n\nCompany procedure candidates:\n${lst(cp, 'P')}\n\nPublication / regulation candidates:\n${lst(cb, 'B')}`;
   const r = await C.ai({ model: 'smart', max_tokens: 3000, system: sys, prompt: user }), o = aiJson(r.text); if (!o) throw new Error('AI 답을 읽지 못했습니다');
   /* v100.43: 한 문장 한글 → 바로 아래 같은 문장 영문 (번호는 한글 줄에만) */
@@ -1228,7 +1229,7 @@ Return ONLY JSON: {"desc_tr":"","proc":[numbers],"pub":[numbers],"agreed":[{"ko"
   const y = NC[id]; normN(y); const t = now(), h = Object.assign({}, y.h), s = Object.assign({}, y.s); let n = 0; const put = (o2, k, v) => { if (v && !String(o2[k] || '').trim()) { o2[k] = v; n++; } };
   if (o.desc_tr && !/[가-힣]/.test(h.desc || '') !== !/[가-힣]/.test(o.desc_tr) && !String(h.desc || '').includes(o.desc_tr.slice(0, 20))) { h.desc = String(h.desc || '').trim() + '\n\n' + String(o.desc_tr).trim(); n++; }
   put(h, 'refs', pick(cp, o.proc)); put(h, 'refs2', pick(cb, o.pub)); put(h, 'agreed', bi(o.agreed, 1)); put(h, 'due', addDays(h.date, Math.max(7, Math.min(90, +o.due_days || 30))));
-  put(s, 'ic', bi(o.ic)); put(s, 'pa', bi(o.pa, 1)); if (!OFF0) put(s, 'pic', 'Master');
+  put(s, 'ic', bi(o.ic)); put(s, 'ca', bi(o.ca, 1)); put(s, 'pa', bi(o.pa, 1)); if (!OFF0) put(s, 'pic', 'Master');
   const rk = (Array.isArray(o.rc) ? o.rc : []).filter(k => RCK[k]); if (rk.length && !Object.keys(s.rc || {}).length) { s.rc = Object.fromEntries(rk.map(k => [k, 1])); n++; } if (o.rco && !s.rco && !rk.length) put(s, 'rco', String(o.rco));
   if (!n) return 0; h.u = t; s.u = t; y.h = h; y.s = s; await saveN(y); try { ncRegPut(); } catch (e) { } return n; }
 function viewNcPrint(x, kind) { const back = '#/n/' + x.id, P_ = kind === 'p', E_ = kind === 'e'; document.title = `${x.h.ship}_${E_ ? 'EDU' : P_ ? 'NCP' : 'NC'}_${x.no}_${(E_ ? (x.e || {}).dt : P_ ? x.p.sub : x.h.date) || ''}`.replace(/\s+/g, '_');
