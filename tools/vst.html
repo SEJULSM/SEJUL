@@ -497,12 +497,12 @@ function mrg(a, b) { if (a == null) return b; if (b == null) return a;
   if (typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) || Array.isArray(b)) return b;
   if ('u' in a || 'u' in b) return (b.u || 0) > (a.u || 0) ? b : a;
   const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => o[k] = mrg(a[k], b[k])); return o; }
-/* v94.1: 지적 합칠 때 조치완료일·현장확인일·사진은 어느 쪽에 있든 지키기 (오래된 기기가 덮어써도 사라지지 않게) */
+/* v94.1: 지적 합칠 때 조치완료일·확인일·사진은 어느 쪽에 있든 지키기 (오래된 기기가 덮어써도 사라지지 않게) */
 /* v96.15: 완료일·확인일을 지우면 표시(ndone·nver) — 합칠 때 다른 기기의 옛 날짜가 되살아나지 않게 */
 function clrMark(o, p) { ['done', 'ver'].forEach(k => { if (!o[k] && p && p[k]) o['n' + k] = o.u || now(); });
   if (p) ['ph', 'cph'].forEach(k => { const gone = (p[k] || []).filter(i => !(o[k] || []).includes(i)), X = [...new Set([...(p[k + 'x'] || []), ...(o[k + 'x'] || []), ...gone])]; if (X.length) o[k + 'x'] = X; });   /* v97.5: 지운 사진 표시 */
   return o; }
-/* v96.15: 조치완료일·현장확인일 칸 옆 [✕ 지우기] — 날짜 칸은 폰·PC에서 비우기가 어려움 */
+/* v96.15: 조치완료일·확인일 칸 옆 [✕ 지우기] — 날짜 칸은 폰·PC에서 비우기가 어려움 */
 const DCSEL = 'input[type=date]#fdone,input[type=date]#fver,input[type=date][data-k="done"],input[type=date][data-k="ver"],input[type=date][data-nc="s.done"],input[type=date][data-nc="v.vt"],input[type=date][data-nc="v.dp"]';
 function dclrDeco() { document.querySelectorAll(DCSEL).forEach(i => { if (i.dataset.dc || i.classList.contains('dpk-n')) return; i.dataset.dc = '1';   /* NC 날짜 칸(dpk)은 자체 ✕ */
   const lb = i.previousElementSibling, onLbl = lb && lb.matches && lb.matches('label.f');   /* v98.9: ✕ 는 칸 위 제목줄 오른쪽 — 날짜 칸은 폭 전체를 씀 */
@@ -1000,10 +1000,10 @@ function newDfView() { if (CEO()) { toast('대표이사 계정은 보기만 합�
     const x = normN({ id: uid(shp ? 'DFS' : 'DFM'), kind: 'nc', ty: 'df', cby: shp ? 'ship' : 'office', ct: t, cdev: DEV, nt: t, no: dfNext(ship, d.slice(0, 4)), h: { ship, date: d, src: $('#nnC').value, by: $('#nnB').value.trim(), eq: $('#nnE').value.trim(), sev: $('#nnV').value, desc, due: $('#nnU').value, u: t }, lu: t });
     await saveN(x); toast('등록했습니다 — ' + x.no, 3000); go('#/n/' + x.id); }; }
 
-/* ===================== v94.1 지적 완료 복구 — 서버에 남은 모든 기기의 사본을 다시 읽어, 지적의 조치완료일·현장확인일·조치 사진을 되살림 ===================== */
+/* ===================== v94.1 지적 완료 복구 — 서버에 남은 모든 기기의 사본을 다시 읽어, 지적의 조치완료일·확인일·조치 사진을 되살림 ===================== */
 async function viewFix() { if (!isOffice() || !CAN('admin')) { toast('관리자 계정만 할 수 있습니다', 3000); return go('#/'); }
   const C = window.SJCLOUD; $('#app').innerHTML = header('🛟 지적 완료 복구', '서버의 모든 기기 사본에서 되살림', '#/') + `<main class="ncv"><div class="card">
-    <p style="margin-top:0">각 기기(선박 PC·폰, 감독 폰·PC)가 서버에 올려 둔 방선 보고서 사본을 모두 읽어서, <b>어느 사본에든 남아 있는 조치완료일·현장확인일·조치 사진</b>을 이 기기의 보고서에 다시 넣습니다. 지운 지적은 되살리지 않습니다.</p>
+    <p style="margin-top:0">각 기기(선박 PC·폰, 감독 폰·PC)가 서버에 올려 둔 방선 보고서 사본을 모두 읽어서, <b>어느 사본에든 남아 있는 조치완료일·확인일·조치 사진</b>을 이 기기의 보고서에 다시 넣습니다. 지운 지적은 되살리지 않습니다.</p>
     <label class="f">선박</label><select class="i" id="fxS"><option value="">전체 선박</option>${VES().map(v => `<option>${esc(v)}</option>`).join('')}</select>
     <button class="btn p w" id="fxGo" style="margin-top:12px">🛟 복구 시작</button><div id="fxOut" style="margin-top:12px"></div></div></main>`;
   $('#fxGo').onclick = async () => { const out = $('#fxOut'), ship = $('#fxS').value, b = $('#fxGo'); if (!C || !C.rpc || !navigator.onLine) return toast('서버에 연결되지 않았습니다', 3000); b.disabled = true;
@@ -1013,7 +1013,7 @@ async function viewFix() { if (!isOffice() || !CAN('admin')) { toast('관리자 
         let o = null; try { const b64 = await C.rpc('sj_get', { p_tool: 'vst', p_name: f.name }); if (b64) o = JSON.parse(await C.ungz(b64)); } catch (e) { console.warn('fix', f.name, e); } if (!o || !o.rep || !R[o.rep.id]) continue;
         const r = R[o.rep.id], z = res[r.id] = res[r.id] || { r, n: 0, files: 0, items: [] }; z.files++;
         Object.entries(o.rep.fnd || {}).forEach(([fid, g]) => { const a = r.fnd[fid]; if (!a || a.del || !g || g.del) return; const n = Object.assign({}, a); let ch = [];
-          if (!n.done && g.done && !((n.ndone || 0) >= (g.u || 0))) { n.done = g.done; ch.push('조치완료일 ' + g.done); } if (!n.ver && g.ver && !((n.nver || 0) >= (g.u || 0))) { n.ver = g.ver; ch.push('현장확인일 ' + g.ver); }
+          if (!n.done && g.done && !((n.ndone || 0) >= (g.u || 0))) { n.done = g.done; ch.push('조치완료일 ' + g.done); } if (!n.ver && g.ver && !((n.nver || 0) >= (g.u || 0))) { n.ver = g.ver; ch.push('확인일 ' + g.ver); }
           const cph = [...new Set([...(n.cph || []), ...(g.cph || [])])].filter(i => !(n.cphx || []).includes(i) && !(g.cphx || []).includes(i)); if (cph.length > (n.cph || []).length) { ch.push('조치 사진 ' + (cph.length - (n.cph || []).length) + '장'); n.cph = cph; }
           if (ch.length) { n.u = Math.max(now(), (a.u || 0) + 1); r.fnd[fid] = n; z.n++; z.items.push(`지적 — ${String(a.desc || a.title || '').slice(0, 40)}: ${ch.join(', ')}`); } }); }
       const rows = Object.values(res); for (const z of rows) if (z.n) await save(z.r, true);
@@ -1912,7 +1912,7 @@ function dpC(x) { const m = $('#pm'), lk = dpLocked(x);
     <div class="card"><textarea class="i" id="cT" rows="10" ${lk ? 'disabled' : ''} placeholder="예: 비상연락망 게시 위치를 식당에도 추가 권고">${esc(x.c.t || '')}</textarea></div>`;
   if (!lk) $('#cT', m).onchange = async () => { x.c = { t: $('#cT', m).value.trim(), u: now() }; await save(x); }; }
 /* D. 부적합 사항 및 시정조치 + 연장 + 선박소유자 시정 요구 */
-function dpD(x) { const verOk = !SHIP() && !CEO(),   /* 현장확인일: 모든 감독 입력 (다른 감독 것은 현장확인일만 받아들임) */ F = findings(x), m = $('#pm'), t0 = ymd(), lk = dpLocked(x), res = SHIP() || dpCanEdit(x), open = F.filter(f => !f.done), done = F.filter(f => f.done), no = id => F.findIndex(z => z.id === id) + 1;
+function dpD(x) { const verOk = !SHIP() && !CEO(),   /* 확인일: 모든 감독 입력 (다른 감독 것은 확인일만 받아들임) */ F = findings(x), m = $('#pm'), t0 = ymd(), lk = dpLocked(x), res = SHIP() || dpCanEdit(x), open = F.filter(f => !f.done), done = F.filter(f => f.done), no = id => F.findIndex(z => z.id === id) + 1;
   const card = f => `<div class="card spc" data-fc="${f.id}" style="border-left:5px solid ${f.done ? 'var(--ok)' : 'var(--err)'}">
     <div class="hn"><span class="no" style="background:${f.done ? 'var(--ok)' : 'var(--err)'}">No.${no(f.id)}</span>${f.item ? `<span class="chip">${esc(f.item)}</span>` : ''}${f.ver ? '<span class="chip ok">현장 확인</span>' : ''}<span class="sp"></span>${lk ? '' : '<button class="btn s" data-a="edit">✏ 수정</button>'}</div>
     <div style="margin-top:8px;white-space:pre-wrap;font-weight:600">${esc(f.desc || '(내용 없음)')}</div>
@@ -1920,7 +1920,7 @@ function dpD(x) { const verOk = !SHIP() && !CEO(),   /* 현장확인일: 모든 
     <div class="spg"><div class="spb"><div class="sph">지적 사진<small>별지 2 · 조치 전</small></div><div class="th">${(f.ph || []).map(id => thumb(id, false)).join('') || '<span class="muted" style="font-size:13px">사진 없음</span>'}</div></div>
       <div class="spb r"><div class="sph">시정조치 결과<small>별지 2 · 조치 후 입력</small></div><div class="th">${(f.cph || []).map(id => thumb(id, res && !f.done)).join('') || '<span class="muted" style="font-size:13px">조치 완료 사진</span>'}</div>${f.done && (f.cph || []).length ? '<div class="muted" style="font-size:12px;margin-top:4px">🔒 조치완료일을 지우면 사진을 삭제할 수 있습니다</div>' : ''}
         ${res ? '<div class="act"><button class="btn s" data-a="cam">📷 촬영</button><button class="btn s" data-a="alb">🖼 앨범</button></div>' : ''}
-        <label class="f" style="font-size:13px">조치완료일 Done</label><input class="i" type="date" data-k="done" value="${esc(f.done || '')}" ${res ? '' : 'disabled'}><label class="f" style="font-size:13px">현장확인일 Verified <span class="muted" style="font-weight:400">— 감독이 현장에서 확인</span></label>${!verOk ? `<div style="font-weight:700;padding:4px 2px">${f.ver ? dot(f.ver) : f.done ? '— 감독 확인 전' : '— 조치 완료 후 감독이 확인'}</div>` : `<input class="i" type="date" data-k="ver" value="${esc(f.ver || '')}" ${f.done || f.ver ? '' : 'disabled title="본선이 조치완료일을 넣은 뒤 입력합니다"'}>${f.done || f.ver ? '' : '<div class="muted" style="font-size:12px;margin-top:3px">본선 조치완료일 입력 후 입력할 수 있습니다</div>'}`}</div></div></div>`;
+        <label class="f" style="font-size:13px">조치완료일 Done</label><input class="i" type="date" data-k="done" value="${esc(f.done || '')}" ${res ? '' : 'disabled'}><label class="f" style="font-size:13px">확인일 Verified <span class="muted" style="font-weight:400">— 감독이 현장에서 확인</span></label>${!verOk ? `<div style="font-weight:700;padding:4px 2px">${f.ver ? dot(f.ver) : f.done ? '— 감독 확인 전' : '— 조치 완료 후 감독이 확인'}</div>` : `<input class="i" type="date" data-k="ver" value="${esc(f.ver || '')}" ${f.done || f.ver ? '' : 'disabled title="본선이 조치완료일을 넣은 뒤 입력합니다"'}>${f.done || f.ver ? '' : '<div class="muted" style="font-size:12px;margin-top:3px">본선 조치완료일 입력 후 입력할 수 있습니다</div>'}`}</div></div></div>`;
   const E = x.ext || {}, er = E.r || {}, O = x.own || {}, dpa = CAN('dpa') && !SHIP() && !CEO(), hasExt = !!(EXTR.some(([k]) => er[k]) || (er.other || '').trim()) && !!er.to, canR = SHIP() || dpCanEdit(x);
   m.innerHTML = `${dpLockNote(x)}<h2>D. ${L('부적합 사항 및 시정조치', 'Non-Conformity & Corrective Action')}${hp('지적 사진(조치 전)과 조치 완료 사진(조치 후)은 별지 2에 나란히 출력됩니다. 본선은 조치 사진과 조치완료일을 입력합니다.')}</h2>
     ${F.length ? open.map(card).join('') + done.map(card).join('') : '<div class="empty">부적합 사항이 없습니다.</div>'}
@@ -1937,7 +1937,7 @@ function dpD(x) { const verOk = !SHIP() && !CEO(),   /* 현장확인일: 모든 
   const upd = async (id, fn) => { const o = Object.assign({}, x.fnd[id]); fn(o); o.u = now(); clrMark(o, x.fnd[id]); x.fnd[id] = o; await save(x); };
   $$('[data-fc]', m).forEach(el => { const id = el.dataset.fc, di = $('[data-k="done"]', el), vi = $('[data-k="ver"]', el);
     if (di && !di.disabled) di.onchange = async () => { await upd(id, o => o.done = di.value); toast(di.value ? '조치 완료로 저장했습니다' : '조치 대기로 옮겼습니다'); dpKeep(x, 'D'); };
-    if (vi) vi.onchange = async () => { await upd(id, o => o.ver = vi.value); toast(vi.value ? '현장확인일을 저장했습니다' : '현장확인일을 지웠습니다'); dpKeep(x, 'D'); };
+    if (vi) vi.onchange = async () => { await upd(id, o => o.ver = vi.value); toast(vi.value ? '확인일을 저장했습니다' : '확인일을 지웠습니다'); dpKeep(x, 'D'); };
     el.addEventListener('click', async e => { const b = e.target.closest('[data-a]');
       if (b) { const a = b.dataset.a; if (a === 'edit') return dpFindEdit(x, id);
         if (a === 'cam' || a === 'alb') { const shots = await pickPhotos(a === 'cam'); if (!shots.length) return; const ids = []; for (const d of shots) { const pid = uid('P'); await photoPut(pid, d, x.id, true); ids.push(pid); } await upd(id, o => o.cph = [...(o.cph || []), ...ids]); toast(`조치 사진 ${ids.length}장 첨부`); return dpKeep(x, 'D'); } return; }
@@ -1957,7 +1957,7 @@ function dpFindEdit(x, fid, item0) { if (!dpCanEdit(x) || sig(x.sg.vis)) return 
     <label class="f">부적합 내용 Description</label><textarea class="i" id="fdsc" placeholder="무엇이, 어디서, 어떻게">${esc(f.desc)}</textarea>
     <label class="f">조치기한 Due date</label><input class="i" type="date" id="fdue" value="${esc(f.due)}">
     <label class="f">지적 사진 Photo <span class="muted">(별지 2 · 조치 전)</span></label><div class="row"><button class="btn s" id="fcam">📷 촬영</button><button class="btn s" id="falb">🖼 앨범</button></div><div class="th" id="fth"></div>
-    <label class="f">현장확인일 Verified</label><input class="i" type="date" id="fver" value="${esc(f.ver)}">
+    <label class="f">확인일 Verified</label><input class="i" type="date" id="fver" value="${esc(f.ver)}">
     <div class="row" style="margin-top:14px">${fid ? '<button class="btn r" id="fdel">삭제</button>' : ''}<span class="sp"></span><button class="btn" data-x>취소</button><button class="btn p" id="fok">저장</button></div>`, (m, close) => {
     const th = () => { $('#fth', m).innerHTML = ph.map(id => thumb(id, true)).join(''); fillThumbs($('#fth', m)); }; th();
     $('#fth', m).onclick = e => { const d = e.target.closest('[data-dx]'); if (d) { e.stopPropagation(); return ask('이 사진을 삭제할까요?', () => { ph = ph.filter(i => i !== d.dataset.dx); th(); }, '삭제', true); } const im = e.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph, () => { ph = ph.filter(i => i !== im.dataset.ph); th(); }); };
@@ -2051,7 +2051,7 @@ async function docD(x) { const ph = {}; await phPre([...photoIds(x)]); for (cons
   const vis = x.sg.vis, cols = [['방선자', 'Visited by', vis], ['D.P.A 검토', 'D.P.A review (by proxy only)', dpProxy(x) ? x.sg.dpa : null], ['선장', 'Master', x.sg.mas], ['대표이사', 'C.E.O', x.sg.ceo]];
   pages.push(pg(`<div class="sh">D. 부적합 사항 및 시정조치 <span class="e">Non-Conformity &amp; Corrective Action</span></div>
     <table><colgroup><col style="width:7%"><col style="width:45%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup>
-    <tr><th>No.</th><th>지적 내용<small>Description</small></th><th>조치기한<small>Due date</small></th><th>조치완료일<small>Done</small></th><th>현장확인일<small>Verified</small></th><th>사진<small>Photo</small></th></tr>${fr.join('')}
+    <tr><th>No.</th><th>지적 내용<small>Description</small></th><th>조치기한<small>Due date</small></th><th>조치완료일<small>Done</small></th><th>확인일<small>Verified</small></th><th>사진<small>Photo</small></th></tr>${fr.join('')}
     <tr><td colspan="6">조치기한 연장 사유 Reason for extension:<br>${EXTR.map(([k, a, b]) => `${box(er[k])} ${a} ${b}`).join('  ')}${er.other ? ` (${esc(er.other)})` : ''}</td></tr>
     <tr><td colspan="6">연장기한 Extended to: ${er.to ? dot(er.to) : ''}<br><span class="sg">D.P 승인 Approved: ${sgImg((x.ext || {}).a) || '(sign)'}</span><br><span class="sg">D.P 종결확인 Closed: ${sgImg((x.ext || {}).c) || '(sign)'}</span></td></tr>
     <tr><td colspan="6">선박소유자 시정 요구: ${box(O.v !== 'REQ')} 해당 없음 N/A &nbsp;&nbsp; ${box(O.v === 'REQ')} 요구함 Requested</td></tr>
@@ -2077,7 +2077,7 @@ function fromShipD(a, b) { if (!a || !b) return null; const o = cp(a); o.sg = o.
 function fromOfficeD(a, b, perm, uid2) { const o = cp(b); o.sg = o.sg || {}; o.ext = o.ext || {};
   if (perm === 'ceo') { const z = cp(a); z.sg.ceo = mrg(a.sg.ceo, b.sg && b.sg.ceo); return z; }
   o.sg.ceo = a.sg.ceo; o.sg.mas = mrg(a.sg.mas, o.sg.mas);
-  if (perm === 'user') { o.sg.dpa = a.sg.dpa; o.ext.a = a.ext && a.ext.a; o.ext.c = a.ext && a.ext.c; o.own = a.own; if (!(a.h && a.h.px && a.h.px === uid2)) { const z = cp(a); Object.keys(z.fnd || {}).forEach(id => { const af = z.fnd[id], bf = (b.fnd || {})[id]; if (af && bf && !af.del && !bf.del && (bf.u || 0) > (af.u || 0) && (bf.ver || '') !== (af.ver || '')) z.fnd[id] = Object.assign({}, af, { ver: bf.ver || '', u: bf.u }); }); return z; }   /* 다른 감독: 현장확인일만 받음 */ o.h = Object.assign({}, b.h, { ty: a.h.ty, px: a.h.px, pxn: a.h.pxn, pxt: a.h.pxt }); }
+  if (perm === 'user') { o.sg.dpa = a.sg.dpa; o.ext.a = a.ext && a.ext.a; o.ext.c = a.ext && a.ext.c; o.own = a.own; if (!(a.h && a.h.px && a.h.px === uid2)) { const z = cp(a); Object.keys(z.fnd || {}).forEach(id => { const af = z.fnd[id], bf = (b.fnd || {})[id]; if (af && bf && !af.del && !bf.del && (bf.u || 0) > (af.u || 0) && (bf.ver || '') !== (af.ver || '')) z.fnd[id] = Object.assign({}, af, { ver: bf.ver || '', u: bf.u }); }); return z; }   /* 다른 감독: 확인일만 받음 */ o.h = Object.assign({}, b.h, { ty: a.h.ty, px: a.h.px, pxn: a.h.pxn, pxt: a.h.pxt }); }
   if (!(uid2 && a.cuid === uid2 && noSignD(a) && o.del && o.del.cancel) && perm !== 'admin') o.del = a.del;
   return o; }
 
@@ -2586,7 +2586,7 @@ function findView(r) { const verOk = !SHIP() && !CEO(), F = findings(r), m = $('
     <div class="spg"><div class="spb"><div class="sph">지적 사진<small>Photo of finding</small></div><div class="th">${(f.ph || []).map(id => thumb(id, false)).join('') || '<span class="muted" style="font-size:13px">사진 없음</span>'}</div></div>
       <div class="spb r"><div class="sph">시정조치 결과<small>조치 후 입력 · Result</small></div><div class="th">${(f.cph || []).map(id => thumb(id, !CEO() && !f.done)).join('') || '<span class="muted" style="font-size:13px">조치 완료 사진</span>'}</div>${f.done && (f.cph || []).length ? '<div class="muted" style="font-size:12px;margin-top:4px">🔒 조치완료일을 지우면 사진을 삭제할 수 있습니다</div>' : ''}
         ${CEO() ? '' : '<div class="act"><button class="btn s" data-a="cam">📷 촬영</button><button class="btn s" data-a="alb">🖼 앨범</button></div>'}
-        <label class="f" style="font-size:13px">조치완료일 Done</label><input class="i" type="date" data-k="done" value="${esc(f.done || '')}" ${CEO() ? 'disabled' : ''}><label class="f" style="font-size:13px">현장확인일 Verified <span class="muted" style="font-weight:400">— 감독이 현장에서 확인</span></label>${!verOk ? `<div style="font-weight:700;padding:4px 2px">${f.ver ? dot(f.ver) : f.done ? '— 감독 확인 전' : '— 조치 완료 후 감독이 확인'}</div>` : `<input class="i" type="date" data-k="ver" value="${esc(f.ver || '')}" ${f.done || f.ver ? '' : 'disabled title="본선이 조치완료일을 넣은 뒤 입력합니다"'}>${f.done || f.ver ? '' : '<div class="muted" style="font-size:12px;margin-top:3px">본선 조치완료일 입력 후 입력할 수 있습니다</div>'}`}</div></div></div>`;
+        <label class="f" style="font-size:13px">조치완료일 Done</label><input class="i" type="date" data-k="done" value="${esc(f.done || '')}" ${CEO() ? 'disabled' : ''}><label class="f" style="font-size:13px">확인일 Verified <span class="muted" style="font-weight:400">— 감독이 현장에서 확인</span></label>${!verOk ? `<div style="font-weight:700;padding:4px 2px">${f.ver ? dot(f.ver) : f.done ? '— 감독 확인 전' : '— 조치 완료 후 감독이 확인'}</div>` : `<input class="i" type="date" data-k="ver" value="${esc(f.ver || '')}" ${f.done || f.ver ? '' : 'disabled title="본선이 조치완료일을 넣은 뒤 입력합니다"'}>${f.done || f.ver ? '' : '<div class="muted" style="font-size:12px;margin-top:3px">본선 조치완료일 입력 후 입력할 수 있습니다</div>'}`}</div></div></div>`;
   const sec = (t, n, cls) => `<div class="row" style="margin:16px 0 8px;gap:8px"><h3 style="margin:0">${t}</h3><span class="chip ${cls}">${n}</span></div>`;
   m.innerHTML = `<h2>${isF(r) ? 5 : 4}. ${L(isF(r) ? '지적사항 및 시정조치' : '지적사항 (공통)', isF(r) ? 'Findings & corrective actions' : 'Findings (all parts)')}${hp(SHIP() ? '조치한 뒤 조치 완료 사진을 찍고 조치완료일을 넣으면 [조치 완료]로 옮겨집니다.' : '안품·공무·해무 감독이 같은 목록에 적습니다. 번호는 적은 순서대로 자동으로 매겨집니다. 지적사항은 부적합 보고서 작성 대상입니다. 조치 사진·조치완료일을 넣으면 [조치 완료]로 옮겨집니다.')}</h2>
     ${F.length ? sec('조치 대기', open.length, open.length ? 'err' : '') + (open.length ? open.map(card).join('') : '<div class="muted" style="padding:4px 2px">조치 대기 중인 지적이 없습니다.</div>') + sec('조치 완료', done.length, done.length ? 'ok' : '') + (done.length ? done.map(card).join('') : '<div class="muted" style="padding:4px 2px">아직 조치 완료된 지적이 없습니다.</div>') : '<div class="empty">지적사항이 없습니다.</div>'}
@@ -2596,7 +2596,7 @@ function findView(r) { const verOk = !SHIP() && !CEO(), F = findings(r), m = $('
   const upd = async (id, fn) => { const o = Object.assign({}, r.fnd[id]); fn(o); o.u = now(); clrMark(o, r.fnd[id]); r.fnd[id] = o; await save(r); };
   $$('[data-fc]', m).forEach(el => { const id = el.dataset.fc;
     const di = $('[data-k="done"]', el); di.onchange = async () => { await upd(id, o => o.done = di.value); toast(di.value ? '조치 완료로 옮겼습니다' : '조치 대기로 옮겼습니다'); keep(); };
-    const vi = $('[data-k="ver"]', el); if (vi) vi.onchange = async () => { await upd(id, o => o.ver = vi.value); toast(vi.value ? '현장확인일을 저장했습니다' : '현장확인일을 지웠습니다'); keep(); };
+    const vi = $('[data-k="ver"]', el); if (vi) vi.onchange = async () => { await upd(id, o => o.ver = vi.value); toast(vi.value ? '확인일을 저장했습니다' : '확인일을 지웠습니다'); keep(); };
     el.addEventListener('click', async e => { const b = e.target.closest('[data-a]');
       if (b) { const a = b.dataset.a; if (a === 'edit') return findEdit(r, id);
         if (a === 'cam' || a === 'alb') { const shots = await pickPhotos(a === 'cam'); if (!shots.length) return; const ids = []; for (const d of shots) { const pid = uid('P'); await photoPut(pid, d, r.id, true); ids.push(pid); }
@@ -2621,7 +2621,7 @@ function findEdit(r, fid, item0, o0) { if (CEO()) return; if (SHIP() && !fid) re
     <details style="margin-top:12px"${ro || f.done || f.ver || (f.cph || []).length ? ' open' : ''}><summary style="font-weight:700">시정조치 결과 (조치 후 입력) <span class="en">Corrective action</span></summary>
       <label class="f">시정조치 완료 사진 <span class="muted">(별지 2 조치 후)</span></label><div class="row"><button class="btn s" id="ccam">📷 촬영</button><button class="btn s" id="calb">🖼 앨범</button></div><div class="th" id="cth"></div>
       <label class="f">조치완료일 Done</label><input class="i" type="date" id="fdone" value="${esc(f.done)}">
-      <label class="f">현장확인일 Verified</label><input class="i" type="date" id="fver" value="${esc(f.ver)}" ${dis}></details>
+      <label class="f">확인일 Verified</label><input class="i" type="date" id="fver" value="${esc(f.ver)}" ${dis}></details>
     <div class="row" style="margin-top:14px">${fid && !ro ? '<button class="btn r" id="fdel">삭제</button>' : ''}<span class="sp"></span><button class="btn" data-x>취소</button><button class="btn p" id="fok">저장</button></div>`, (m, close) => {
     $$('#fty button', m).forEach(b => b.onclick = () => { if (ro) return; const on = !b.classList.contains('on'); $$('#fty button', m).forEach(x => x.classList.remove('on')); b.classList.toggle('on', on); });
     const th = async () => { for (const [el, L] of [['#fth', ph], ['#cth', cph]]) { $(el, m).innerHTML = L.map(id => thumb(id, !(ro && el === '#fth'))).join(''); fillThumbs($(el, m)); } }; th();
@@ -2788,7 +2788,7 @@ async function docHTML(r) { if (isF(r)) return docF(r); const ph = {}; await phP
   const er = (r.ext && r.ext.r) || {};
   pages.push(pg(`<div class="sh">4. 지적사항 (공통) <span class="e">Findings (all parts)</span></div>
     <table><colgroup><col style="width:7%"><col style="width:45%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup>
-    <tr><th>No.</th><th>지적 내용<small>Description</small></th><th>조치기한<small>Due date</small></th><th>조치완료일<small>Done</small></th><th>현장확인일<small>Verified</small></th><th>사진<small>Photo</small></th></tr>${fr.join('')}
+    <tr><th>No.</th><th>지적 내용<small>Description</small></th><th>조치기한<small>Due date</small></th><th>조치완료일<small>Done</small></th><th>확인일<small>Verified</small></th><th>사진<small>Photo</small></th></tr>${fr.join('')}
     <tr><td colspan="6">조치기한 연장 사유 Reason for extension:<br>${EXTR.map(([k, a, b]) => `${box(er[k])} ${a} ${b}`).join('  ')}${er.other ? ` (${esc(er.other)})` : ''}</td></tr>
     <tr><td colspan="6"><table style="border:0"><tr><td style="border:0;width:34%">연장기한 Extended to: ${er.to ? dot(er.to) : ''}</td><td style="border:0;width:33%" class="sg">D.P 승인 Approved: ${sgImg(r.ext.a) || '(sign)'}</td><td style="border:0;width:33%" class="sg">D.P 종결확인 Closed: ${sgImg(r.ext.c) || '(sign)'}</td></tr></table></td></tr></table>
     <div class="sh" style="margin-top:10px">5. 본선 및 회사 확인 <span class="e">Confirmation by ship & office</span></div>
