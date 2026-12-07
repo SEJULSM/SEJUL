@@ -643,11 +643,13 @@ async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY =
     }
     for (const x of Object.values(NC)) { if (!x.ref.rid || want[x.id] || !ncLive(x) || isDf(x)) continue; x.del = { v: true, auto: 1, u: t, why: '지적 삭제 또는 구분 변경' }; await saveN(x); n++; }
     /* v94.7: 취소된 NC 중 조치가 하나도 없던 것은 번호를 풀어 다시 씀 (시험으로 만들었다 지운 지적 등) */
-    { const work = x => !!(x.s.ca || x.s.ic || x.s.pa || x.s.done || x.s.rep || (x.s.ph || []).length || x.v.cdate || x.v.vdate || x.v.dp || (() => { try { return ncInfo(x).done; } catch (e) { return ''; } })());
-      for (const x of Object.values(NC)) { if (!x.no || ncLive(x) || work(x)) continue; x.rel = x.no; x.no = ''; x.rn = now(); await saveN(x); n++; }
-      /* v94.10: 빈 번호가 생기면 아직 아무 조치도 없는 NC를 앞 번호로 당김 (선박·연도마다, 번호 순서대로) — 예: 007~012가 비면 013·014 → 007·008 */
+    {
+      /* v100.47: 지운 NC는 조치가 있어도 번호를 풀어 줌 (옛 번호는 rel에 남김) — 번호가 이어지도록 */
+      const lock = x => !!(x.v.cdate || x.v.vdate || x.v.dp || x.s.rep || x.s.done || (() => { try { return ncInfo(x).done; } catch (e) { return ''; } })());
+      for (const x of Object.values(NC)) { if (!x.no || ncLive(x)) continue; x.rel = x.no; x.no = ''; x.rn = now(); await saveN(x); n++; }
+      /* v94.10 (v100.47: 조치 보고·종결 전이면 초안이 있어도): 빈 번호가 생기면 NC를 앞 번호로 당김 (선박·연도마다, 번호 순서대로) — 예: 007~012가 비면 013·014 → 007·008 */
       const RX = /^(.*) (NC|DF)-(\d{4})-(\d+)$/, held = {}; Object.values(NC).forEach(x => { const m = RX.exec(x.no || ''); if (m) (held[m[1] + '|' + m[2] + '|' + m[3]] = held[m[1] + '|' + m[2] + '|' + m[3]] || new Set()).add(+m[4]); });
-      const C2 = Object.values(NC).filter(x => x.no && ncLive(x) && !work(x)).map(x => [x, RX.exec(x.no)]).filter(a => a[1]).sort((a, b) => (+a[1][4]) - (+b[1][4]) || String(a[0].id).localeCompare(String(b[0].id)));
+      const C2 = Object.values(NC).filter(x => x.no && ncLive(x) && !lock(x)).map(x => [x, RX.exec(x.no)]).filter(a => a[1]).sort((a, b) => (+a[1][4]) - (+b[1][4]) || String(a[0].id).localeCompare(String(b[0].id)));
       for (const [x, m] of C2) { const H = held[m[1] + '|' + m[2] + '|' + m[3]]; let f = 1; while (H.has(f)) f++; if (f < +m[4]) { H.delete(+m[4]); H.add(f); x.no = `${m[1]} ${m[2]}-${m[3]}-${String(f).padStart(3, '0')}`; x.rn = now(); await saveN(x); n++; } } }
     /* 같은 번호가 두 개 (두 기기가 동시에 등록) → 늦게 매긴 쪽에 새 번호 */
     const by = {}; Object.values(NC).forEach(x => { if (x.no) (by[x.no] = by[x.no] || []).push(x); });
