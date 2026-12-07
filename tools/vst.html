@@ -759,6 +759,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = 
   { const ea = $('#ncEAdd'); if (ea) ea.onclick = async () => { clearTimeout(NCT); const y = NC[x.id]; normN(y); y.e = Object.assign(eduDef(y), y.e, { on: 1, u: now() }); await saveN(y); try { ncRegPut(); } catch (er) { } viewNc(y); setTimeout(() => { const c = $('#ncEdu'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 60); };
     const ep = $('#ncEPr'); if (ep) ep.onclick = () => viewNcPrint(NC[x.id], 'e');
     const ex = $('#ncEOff'); if (ex) ex.onclick = () => ask('교육훈련 기록서를 이 부적합에서 뺄까요?\n적어 둔 내용은 지워지지 않고, 다시 [＋ 교육훈련 기록서]를 누르면 그대로 나옵니다.', async () => { clearTimeout(NCT); const y = NC[x.id]; normN(y); y.e = Object.assign({}, y.e, { on: 0, u: now() }); await saveN(y); try { ncRegPut(); } catch (er) { } viewNc(y); }, '빼기', true);
+    const er2 = $('#ncERef'); if (er2) er2.onclick = async () => { const t = $('[data-nc="e.ct"]'), y = NC[x.id]; if (!t) return; const add = await eduRefText(y); if (!add) return toast('가져올 조항이 없습니다 — NC의 관련 기준 칸을 먼저 채우거나 📚 절차·간행물 자료를 받아 주세요', 4000); t.value = t.value.trim() ? t.value.trim() + '\n\n' + add : add; t.dispatchEvent(new Event('input', { bubbles: true })); toast('관련 절차서·간행물 내용을 넣었습니다 — 교육에 맞게 줄여 주세요', 3500); };
     const ec = $('#ncECa'); if (ec) ec.onclick = () => { const t = $('[data-nc="e.ct"]'), y = NC[x.id]; if (!t) return; const add = [y.s.ca, y.s.pa].filter(Boolean).join('\n\n'); if (!add) return toast('시정조치·예방조치 내용이 아직 없습니다'); t.value = t.value.trim() ? t.value.trim() + '\n\n' + add : add; t.dispatchEvent(new Event('input', { bubbles: true })); toast('시정조치·예방조치 내용을 넣었습니다'); }; }
   { const pb = $('#ncPr'); if (pb) pb.onclick = () => viewNcPrint(NC[x.id]); const pp = $('#ncpPr'); if (pp) pp.onclick = () => viewNcPrint(NC[x.id], 'p'); const pa = $('#ncpAdd'); if (pa) pa.onclick = () => { viewNc.p = x.id; viewNc(NC[x.id]); setTimeout(() => { const c = $('#ncpCard'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 50); }; }
   if (showP && viewNc.p !== x.id) { viewNc.p = x.id; setTimeout(() => { const c = $('#ncpCard'); if (c && !ncpOn(x)) c.scrollIntoView(); }, 80); }
@@ -1058,7 +1059,7 @@ function ncEduPaper(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live
       <tr>${TH('교육 대상', 'Trainees')}<td colspan="3">${inp('tg')}</td></tr>
       <tr>${TH('교육명', 'Name of Education')}<td colspan="3">${inp('nm')}</td></tr>
       <tr>${TH('교육 교재', 'Education Material')}<td colspan="3">${inp('mt', '절차서·간행물·회람 등')}</td></tr>
-      <tr>${TH('교육 내용', 'Content of Education')}<td colspan="3">${ta('ct', 150, '교육한 내용을 적습니다 (영문 보고서면 영문으로)')}${can ? '<div class="ncphr"><button type="button" class="btn s" id="ncECa">⤵ 시정조치·예방조치 내용 가져오기</button></div>' : ''}</td></tr>
+      <tr>${TH('교육 내용', 'Content of Education')}<td colspan="3">${ta('ct', 150, '교육한 내용을 적습니다 (영문 보고서면 영문으로)')}${can ? '<div class="ncphr"><button type="button" class="btn s" id="ncECa">⤵ 시정조치·예방조치 내용 가져오기</button><button type="button" class="btn s" id="ncERef" title="관련 기준 칸에 적힌 절차서·간행물 조항의 본문을 📚 절차·간행물에서 가져옵니다">📚 관련 절차서·간행물 내용 가져오기</button><span class="muted">AI 도입 후에는 교육 내용 초안을 자동으로 만들 예정</span></div>' : ''}</td></tr>
       <tr>${TH('교육 평가', 'Evaluation (Question / Homework)')}<td colspan="3">${ta('ev', 60, '주관식 질문 / 과제물')}</td></tr>
     </table>
     <div class="ncpg" style="margin-top:14px">교육·훈련 참석자 <i>Attended Persons</i><span>평가 A 충분 Excellent · B 보통 Good · C 미숙 Need education again</span></div>
@@ -1069,6 +1070,13 @@ function ncEduPaper(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live
     </table>
     <div class="ncnt">※ 강사 및 피교육자는 직책·성명을 기재하고 서명한다. <i>Instructor and trainees shall write their rank and name and sign.</i><br>참석자 서명은 앱에서 받거나(✍), 출력해서 직접 받아도 됩니다.${can ? ' <button type="button" class="btn s r" id="ncEOff" style="float:right">기록서 빼기</button>' : ''}</div></section>
     <style>.eatw{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:1000px){.eatw{grid-template-columns:1fr}}table.eat th,table.eat td{padding:4px 6px;vertical-align:middle}table.eat th{text-align:center}table.eat td .i{padding:6px 8px;min-height:0}table.eat .esg{display:flex;align-items:center;gap:4px;min-height:32px}table.eat .esg img{height:26px;max-width:46px;object-fit:contain}table.eat .esg .btn{padding:4px 8px}</style>`; }
+/* 교육 내용 ← 관련 기준(h.refs 절차서 · h.refs2 간행물)에 적힌 조항 본문 (📚 절차·간행물 기기 자료) · 칸이 비면 부적합 내용으로 추천 2개 */
+async function eduRefText(x) { if (!window.SJLIB) return ''; try { await SJLIB.ready(); } catch (e) { return ''; } const M = SJLIB.mem() || { docs: {}, secs: {} }, docs = Object.values(M.docs).filter(d => d.status === 'cur' && d.code !== 'DEL');
+  const found = [], seen = new Set(), push = (d, sc) => { const k = d.id + '|' + sc.no; if (seen.has(k)) return; seen.add(k); found.push([d, sc]); };
+  [x.h.refs, x.h.refs2].filter(Boolean).join(' / ').split(/\s*\/\s*/).map(v => v.trim()).filter(Boolean).forEach(lb => { const d = docs.filter(d => lb.startsWith(d.code + ' ') || lb === d.code).sort((a, b) => b.code.length - a.code.length)[0]; if (!d) return;
+    const rest = lb.slice(d.code.length).trim(), no = (rest.match(/^([0-9][0-9.]*[0-9]|[0-9]+)/) || [])[1], L = M.secs[d.id] || [], sc = no ? L.find(z => z.no === no) : null; if (sc) push(d, sc); });
+  if (!found.length) { const i = ncInfo(x); SJLIB.suggest(`${i.title || ''} ${i.desc || ''}`, libCats('proc', x.h.ship).concat(['pub']), 2).filter(r => r.sc >= 6).forEach(r => push(r.d, r.s)); }
+  return found.map(([d, sc]) => { const body = String(sc.b || sc.sm || '').replace(/\n{3,}/g, '\n\n').trim(); return `■ ${SJLIB.label(d, sc)}${sc.en && sc.ko ? ` (${sc.en})` : ''}\n${body.length > 1500 ? body.slice(0, 1500) + ' …' : body}`; }).join('\n\n'); }
 /* 출력 — 회사 양식 그대로 (A4 세로 2쪽 · 한영 병기 · 하단 2026.12.07 / 회사명) */
 function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
   const TH = (ko, en, a) => `<th${a || ''}>${ko}<i>${en}</i></th>`, ft = `<div class="ncfoot edf"><span>2026.12.07</span><b>SEJUL SHIP MANAGEMENT CO., LTD.</b></div>`;
