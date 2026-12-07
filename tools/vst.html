@@ -1619,7 +1619,7 @@ function viewListSp() { const ms = myShip(); let list = Object.values(XS).filter
   const cur = ymd().slice(0, 7), mon = S.mon && S.mon <= cur ? S.mon : cur, ships = ms ? [ms] : VES();
   const mAdd = (m, k) => { const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + k, 1); return d.getFullYear() + '-' + d2(d.getMonth() + 1); };
   const prog = list.filter(x => !spState(x).ok), done = list.filter(x => spState(x).ok && (x.h.date || '').startsWith(mon));
-  const cell = v => { if (isForeign(v)) return `<button class="vs no" data-foreign="${esc(v)}" style="opacity:.6"><b>${esc(v)}</b><small>🌐 외항선 · 서식 준비 중</small></button>`; const x = list.find(o => o.h.ship === v && (o.h.date || '').startsWith(mon)); let cls = 'no', t = mon === cur ? '미작성' : '없음';
+  const cell = v => { /* v100.60: 외항선도 내항선과 같은 서식 */ const x = list.find(o => o.h.ship === v && (o.h.date || '').startsWith(mon)); let cls = 'no', t = mon === cur ? '미작성' : '없음';
     if (x) { const st = spState(x); if (st.ok) { cls = 'ok'; t = '완료'; } else if (st.sg1) { cls = 'warn'; t = st.done < st.n ? `조치 대기 ${st.n - st.done}` : !st.sg2 ? '기관장 확인 대기' : 'D.P.A 검토 대기'; } else { cls = 'warn'; t = `작성 중 · ${st.n}건`; } }
     return `<button class="vs ${cls}" ${x ? `data-sopen="${x.id}"` : mon === cur && !RO() && !spGuest() ? `data-snew="${esc(v)}"` : 'disabled'}><b>${esc(v)}</b><small>${x ? dot(x.h.date).slice(5) + ' ' : ''}${x ? (cls === 'ok' ? '✓ ' : '◐ ') : mon === cur && !RO() && !spGuest() ? '＋ ' : ''}${t}</small></button>`; };
   const ym = m => `${m.slice(0, 4) !== cur.slice(0, 4) ? m.slice(0, 4) + '년 ' : ''}${+m.slice(5)}월`;
@@ -1628,7 +1628,7 @@ function viewListSp() { const ms = myShip(); let list = Object.values(XS).filter
     ${homeSeg()}
     ${todoHTML()}
     <div class="row" style="margin-bottom:12px">${CEO() ? '<span class="sp muted" style="font-size:13px">🔒 대표이사: 보기 · 🖨 출력</span>' : SHIP() ? '<span class="sp muted" style="font-size:13px">🔒 선박 기기: 보기 · 기관장 확인 서명 · 시정조치 결과 입력</span>' : spGuest() ? `<span class="sp muted" style="font-size:13px">👀 ${esc(TEAMKO(teamCode()))} 감독: 보기 + 지적 칸 추가 (특별점검을 열고 ＋ 지적 칸 추가) — 새 특별점검 작성·서명은 공무팀</span>` : '<button class="btn p sp" id="snB">＋ 새 특별점검 <span class="en" style="color:#C9D6EE">New</span></button>'}</div>
-    <div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px;gap:6px"><button class="btn s" id="mPrev" aria-label="이전 달" style="min-height:32px;padding:2px 10px">‹</button><h3 style="margin:0">${ym(mon)} 특별점검 현황</h3><button class="btn s" id="mNext" aria-label="다음 달" style="min-height:32px;padding:2px 10px" ${mon >= cur ? 'disabled' : ''}>›</button>${mon !== cur ? '<button class="btn s" id="mNow" style="min-height:32px;padding:2px 10px">이번 달</button>' : ''}<span class="sp"></span><span class="muted" style="font-size:12px">${ships.filter(v => !isForeign(v) && list.some(o => o.h.ship === v && (o.h.date || '').startsWith(mon))).length}/${ships.filter(v => !isForeign(v)).length}척</span></div><div class="vg">${ships.map(cell).join('')}</div></div>
+    <div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px;gap:6px"><button class="btn s" id="mPrev" aria-label="이전 달" style="min-height:32px;padding:2px 10px">‹</button><h3 style="margin:0">${ym(mon)} 특별점검 현황</h3><button class="btn s" id="mNext" aria-label="다음 달" style="min-height:32px;padding:2px 10px" ${mon >= cur ? 'disabled' : ''}>›</button>${mon !== cur ? '<button class="btn s" id="mNow" style="min-height:32px;padding:2px 10px">이번 달</button>' : ''}<span class="sp"></span><span class="muted" style="font-size:12px">${ships.filter(v => list.some(o => o.h.ship === v && (o.h.date || '').startsWith(mon))).length}/${ships.length}척</span></div><div class="vg">${ships.map(cell).join('')}</div></div>
     <div class="sec"><h3>진행 중</h3><span class="chip warn">${prog.length}</span>${hp('서명 또는 시정조치가 남은 특별점검입니다. 지난달 것도 끝날 때까지 여기에 남습니다.')}</div>
     ${prog.length ? prog.map(spCard).join('') : '<div class="muted" style="padding:6px 2px 4px">진행 중인 특별점검이 없습니다.</div>'}
     <div class="sec"><h3>완료 · ${ym(mon)}</h3><span class="chip ok">${done.length}</span>${hp('완료 기준: 공무 감독·기관장·D.P.A 서명 + 모든 지적 조치 완료')}<span class="sp" style="flex:1"></span>${dHead(done.length)}</div>
@@ -1665,9 +1665,8 @@ function spMenu(x) { if (!x) return; modal(`<h3>🔧 ${esc(x.h.ship)} · ${dot(x
 function cancelX(x) { if (!canCancel(x)) return toast('작성 취소는 만든 사람이 서명 전까지만 할 수 있습니다', 3500);
   ask(`${x.h.ship} ${dot(x.h.date)} 공무 특별점검 작성을 취소할까요?\n지적 칸과 사진이 모두 지워지고, 다른 기기에서도 사라집니다.`, async () => { x.del = { v: true, u: now(), by: myName(), cancel: true }; await save(x); pushNow(); toast('작성을 취소했습니다'); go('#/'); render(); }, '작성 취소', true); }
 function newSp(v0) { if (RO()) return toast(SHIPMSG, 3000); if (spGuest()) return toast('🔒 새 특별점검은 공무팀이 작성합니다', 3000); const ms = myShip(), t = ymd();
-  if (isForeign(v0) || (ms && isForeign(ms))) return toast(FMSG, 3500);
   modal(`<h3>🔧 새 공무팀 특별점검 <button class="x" data-x>✕</button></h3>
-    <label class="f">선명 Ship's name</label><select class="i" id="nv">${(ms ? [ms] : VES()).filter(v => !isForeign(v)).map(v => `<option ${v === v0 ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+    <label class="f">선명 Ship's name</label><select class="i" id="nv">${(ms ? [ms] : VES()).map(v => `<option ${v === v0 ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
     <label class="f">방선 일자 Date</label><input class="i" type="date" id="nd" value="${t}">
     <label class="f">항구 Port</label><input class="i" id="np" placeholder="예: 울산, 여수">
     <p class="muted" style="margin:8px 0 0">감독 방선 보고서와 따로 저장됩니다. 선박당 한 달에 1건.</p><div id="dup"></div>
@@ -2084,7 +2083,7 @@ function myTodo() { const out = [], t0 = ymd(), mp = myPart(), ms = myShip(), md
       if (!st.sg1 && !CEO()) out.push(['📋', `${lbl} · 공무 감독 서명 전`, `지적 ${st.n}건 작성 중`, '#/s/' + x.id]);
       if (CAN('dpa') && st.sg1 && st.sg2 && !st.sg3) out.push(['✍', `${lbl} · D.P.A 검토 서명`, '', '#/s/' + x.id]);
       if (st.over) out.push(['⚠', `${lbl} · 조치기한 지남 ${st.over}건`, '', '#/s/' + x.id, 'err']); }
-    if (!SHIP() && ['TST', 'ALL'].includes(teamCode())) { const cm = ymd().slice(0, 7), miss = VES().filter(v => !isForeign(v) && !Object.values(XS).some(x => live(x) && x.h.ship === v && (x.h.date || '').startsWith(cm)));
+    if (!SHIP() && ['TST', 'ALL'].includes(teamCode())) { const cm = ymd().slice(0, 7), miss = VES().filter(v => !Object.values(XS).some(x => live(x) && x.h.ship === v && (x.h.date || '').startsWith(cm)));
       if (miss.length && +ymd().slice(8) >= 20) out.push(['🗓', `이달 공무 특별점검 미작성 ${miss.length}척`, miss.join(' · '), 'sp']); } }
   return out; }
 function todoHTML() { return todoHTML0(); }   /* v96.4: 지적 완료 복구는 목록 맨 아래 작은 링크로 (관리자) */
