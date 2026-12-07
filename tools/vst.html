@@ -1210,10 +1210,11 @@ async function ncAiDraft(id) { const C = AIC(); if (!C) throw new Error('AI를 �
 Rules:
 - Base everything on the finding text. Do not invent facts, dates, names, figures or regulations. Cite procedure / publication sections only from the candidate lists, by their number.
 - Every text field is a LIST of items; each item is ONE sentence in Korean ("ko") and the SAME sentence in English ("en"). Do not number them yourself.
-- "agreed": the corrective action to be taken (plan, ${OFF0 ? 'by the responsible office team' : 'by the Master / ship'}), 1-3 items.
+- "agreed": the agreed corrective action, KEPT BRIEF — 1 or 2 items, each one short sentence (Korean about 40 characters or less, English about 15 words or less), ${OFF0 ? 'by the responsible office team' : 'by the Master'}. No background, no explanations.
 - "ic": direct (immediate) cause, 1-2 items.
 - "rc": 1-2 root-cause keys from: ${Object.keys(RCK).join(', ')}.
-- "pa": preventive action, written in the future tense ("will ..."), 1-3 items.
+- "pa": preventive action, written in the future tense ("will ..."), 1-3 short items.
+- "ic" items are short too (one sentence each).
 - "desc_tr": translation of the finding into the other language (Korean if it is English, English if it is Korean).
 - "due_days": suggested days to complete (7-90; 30 if unsure).
 - Korean: concise official style (…함 / …할 것). English: plain ship-report English ("The Master will ...").
