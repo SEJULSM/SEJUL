@@ -1032,7 +1032,7 @@ function ncDocCss() { return `<style>
 .ncdoc .nct>tbody>tr>th,.ncdoc .nct>tbody>tr>td,.ncdoc .nct>tr>th,.ncdoc .nct>tr>td{border:.5pt solid #000;padding:.6mm 1.6mm;vertical-align:middle;text-align:left;font-size:11pt;font-weight:400;word-break:keep-all;overflow-wrap:anywhere;background:none}
 .ncdoc .nct th{background:#EFEFEF!important}.ncdoc .nct th b{display:block;font-weight:700}.ncdoc .nct th i{display:block;font-style:italic;font-weight:400}
 .ncdoc .nct tr.sec{display:table-row;margin:0}.ncdoc .nct tr.sec>th{display:table-cell;background:#D9D9D9!important;font-weight:700;padding:.4mm 1.6mm}
-.ncdoc .nct td.t{vertical-align:top}
+
 .ncdoc .ni{width:100%;border-collapse:collapse}.ncdoc .ni td{border:0!important;padding:.2mm .5mm;vertical-align:top;font-size:11pt;background:none}
 .ncdoc .ni .k{padding-left:4.2mm}.ncdoc .ni i,.ncdoc .ni .k{font-style:italic}
 .ncdoc .bx{font-family:'Malgun Gothic','맑은 고딕',sans-serif}
@@ -1163,7 +1163,7 @@ What the training is about: the practical subject behind the NC — the correct 
 Content source: take the facts from the procedure / publication excerpts given; turn them into clear instructions for the crew. Do not invent figures, limits or section numbers. Put a source only in a section heading where the whole section comes from one document, e.g. "(OCIMF MEG4)", "(SMM-06 6.35)". No other citations.
 Structure (follow exactly):
 - "name": training title — ko: "… 교육", en: "Training on …"
-- "material": training material — publication / procedure names (and "회사 PMS - …" if relevant); ko and en.
+- "material": training material — a list of the publication / procedure names in ENGLISH ONLY, one document per entry (e.g. "SMS-SBM-09P 6.18.2 Maintenance of Mooring Equipment", "Company PMS - Mooring Equipment Maintenance").
 - "title": one-line subject of the content (ko, en).
 - SELECT, DO NOT SUMMARIZE: from the excerpts take ONLY the key points that matter for this NC's subject and root cause — what the crew must do, check or know on board. Leave out everything else (background, definitions, office duties, unrelated paragraphs), however long or short the excerpt is. Do not shorten everything evenly; keep the key points complete and drop the rest. Length: normally about 1,200 Korean characters plus the English (one A4 page of content), at most about 2,000 Korean characters plus the English (two A4 pages).
 - "sections": 3 sections (4 only if really needed); each section 2-4 items; bullets only when a list is clearer, max 4. The first sections cover the procedure / practice. The LAST section must address the ROOT CAUSE given below on the human side — e.g. for "Custom & practice in procedure use" (procedure not followed): safety awareness — why the procedure and permit exist, the danger of shortcuts and "it is only a drill", treating drills like real operations, stopping work and asking when unsure, reporting; for "Safety criticality of the task": hazard and consequence awareness; for "Team dynamics & communication": briefing, closed-loop communication, speaking up; for "Stress, workload, fatigue": rest hours, workload planning, fitness for duty; for "Opportunity to learn or practice": hands-on familiarisation; for "Procedures accessible & accurate": the clarified / revised procedure points and where to find them. Keep it concrete for the crew, no invented accident figures. Heading like "안전의식 및 절차 준수 Safety Awareness and Procedure Compliance".
@@ -1172,14 +1172,14 @@ Structure (follow exactly):
 - "result": one sentence each — ko "참석자 전원이 …을 이해하고 현장에서 … 할 수 있음을 확인함.", en "All attendees understand … and were able to … on site."
 - "hours": e.g. "1.0 HRS".
 Return ONLY JSON:
-{"name":{"ko":"","en":""},"material":{"ko":"","en":""},"title":{"ko":"","en":""},"sections":[{"ko":"","en":"","items":[{"ko":"","en":"","bullets":[{"ko":"","en":""}]}]}],"method":{"ko":"","en":""},"result":{"ko":"","en":""},"hours":"1.0 HRS"}`;
+{"name":{"ko":"","en":""},"material":[""],"title":{"ko":"","en":""},"sections":[{"ko":"","en":"","items":[{"ko":"","en":"","bullets":[{"ko":"","en":""}]}]}],"method":{"ko":"","en":""},"result":{"ko":"","en":""},"hours":"1.0 HRS"}`;
       const user = `Vessel / Dept.: ${ncDept(y)}\nNC (for context only — do not narrate it): ${i.title || ''} ${i.desc || ''}\nAgreed corrective action (context): ${y.h.agreed || ''}\nRoot cause(s) selected: ${(() => { const rc = ncRc(y), L = NCRC.filter(([k]) => rc[k]).map(([, t]) => t); if (y.s.rco) L.push('Others: ' + y.s.rco); return L.join('; ') || '(not selected — use the immediate cause: ' + (y.s.ic || '') + ')'; })()}\nReferences: ${[y.h.refs, y.h.refs2].filter(Boolean).join(' / ') || '(none)'}\n\nReference excerpts (main source of the content):\n${refs || '(no excerpt available — use general good practice only, without figures)'}`;
       const r = await C.ai({ model: 'smart', max_tokens: 6000, system, prompt: user }, 170e3), o = aiJson(r.text); if (!o || !Array.isArray(o.sections) || !o.sections.length) throw new Error((r.usage && r.usage.output_tokens >= 5950) ? '교육 내용이 너무 길어 AI 답이 잘렸습니다 — 다시 해 주세요' : 'AI 답을 읽지 못했습니다 — 다시 해 주세요');   /* v100.52: 답 6000토큰 안 (교육 내용 최대 A4 2쪽 · 1번 최대 약 85원) — 원문에서 이 부적합과 관련된 핵심만 골라 씀 */
       const P = v => [v && v.ko, v && v.en].map(t => String(t || '').trim()).filter(Boolean), L = v => P(v).join('\n'), H = v => P(v).join(' ');
       const ct = [L(o.title), ...o.sections.map((s, k) => [`${k + 1}. ${H(s)}`, ...(s.items || []).map((it, j) => { const bl = (it.bullets || []).map(b => P(b).map((t, z) => z ? t : '• ' + t).join('\n')); const head = P(it); return [head.length ? `${j + 1}) ${head[0]}` + (head[1] ? '\n' + head[1] : '') : '', ...bl].filter(Boolean).join('\n'); })].join('\n'))].filter(Boolean).join('\n');
       const ev = [L(o.method), P(o.result).length ? '평가 결과 (Evaluation Result):\n' + L(o.result) : ''].filter(Boolean).join('\n\n');
       const set = (k, v, ok) => { const el = F(k); if (el && v && ok(el.value.trim())) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
-      set('ct', ct, () => true); set('ev', ev, v => !v); set('nm', L(o.name), v => !v || /^부적합 시정조치 교육/.test(v)); set('mt', L(o.material), v => !v || v === [y.h.refs, y.h.refs2].filter(Boolean).join(' / ')); set('hr', String(o.hours || '').trim(), v => !v);
+      set('ct', ct, () => true); set('ev', ev, v => !v); set('nm', L(o.name), v => !v || /^부적합 시정조치 교육/.test(v)); set('mt', Array.isArray(o.material) ? o.material.map(t => String(t || '').trim()).filter(Boolean).join('\n') : (o.material && o.material.en) || L(o.material), v => !v || /[가-힣]/.test(v) || v === [y.h.refs, y.h.refs2].filter(Boolean).join(' / ')); set('hr', String(o.hours || '').trim(), v => !v);
       toast('✨ 교육 초안을 넣었습니다 (교육명·교재·내용·평가) — 꼭 읽고 고쳐 주세요', 4500); }
     catch (e) { toast('✨ ' + (e.message || e), 5000); } finally { btn.disabled = false; btn.textContent = b0; } };
   if (tCt.value.trim()) return ask('교육 내용 칸에 이미 글이 있습니다.\nAI 초안으로 바꿀까요? (교육 평가는 비어 있을 때만, 교육명·교재는 처음 값일 때만 바꿉니다)', go, '바꾸기'); go(); }
@@ -1187,13 +1187,16 @@ Return ONLY JSON:
 function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
   const TH = (ko, en) => `<th><b>${ko}</b><i>${en}</i></th>`, EN = t => `<span class="en">${t}</span>`;
   /* v100.50: 교육 내용 정렬 — 대제목(1.) 굵게 · 앞 한 줄 띄움 · 1) 항목 한 칸 들여쓰기(영문 줄은 한글 글자 시작에 맞춤) · • 항목은 한 단계 더 */
+  /* v100.53: 영문 줄(한글 없는 줄)은 이탤릭 — 한글 줄과 구분 · 교육 교재는 영문만 한 줄에 하나씩 */
+  const HG = z => /[가-힣]/.test(z), EI = z => `<span class="en">${e(z)}</span>`, biL = t => String(t || '').split('\n').map(l => { const z = l.trim(); return z ? (HG(z) ? e(z) : EI(z)) : ''; }).join('<br>');
+  const mtL = t => { const L = String(t || '').split('\n').map(l => l.trim()).filter(Boolean), en = L.filter(l => !HG(l)), use = en.length ? en : L; return use.flatMap(l => l.split(/,\s+(?![^()]*\))/)).map(z => z.trim()).filter(Boolean).map(e).join('<br>'); };
   const ctH = t => { let c = 0; const I = 5, N = 1.6, B = 1, H = 1.4, row = (ml, w, m, z, st) => `<div style="display:flex;margin-left:${ml};${st || ''}"><span style="flex:none;width:${w}em">${m}</span><span style="flex:1;min-width:0">${e(z)}</span></div>`;
     return String(t || '').split('\n').map((l, k) => { const z = l.trim(); let m;
       if ((m = /^(\d+\.)\s+(.*)$/.exec(z))) { c = 1; return row('0', H, m[1], m[2], (k ? 'margin-top:1.25em;' : '') + 'font-weight:700'); }
       if ((m = /^(\d+\))\s+(.*)$/.exec(z))) { c = 2; return row(I + 'mm', N, m[1], m[2]); }
       if ((m = /^([•·\-])\s+(.*)$/.exec(z))) { c = 3; return row(`calc(${I}mm + ${N}em)`, B, '•', m[2]); }
       if (!z) return '<div>&nbsp;</div>';
-      const ml = c === 2 ? `calc(${I}mm + ${N}em)` : c === 3 ? `calc(${I}mm + ${N + B}em)` : c === 1 ? H + 'em' : '0'; return `<div style="margin-left:${ml}">${e(z)}</div>`; }).join(''); };
+      const ml = c === 2 ? `calc(${I}mm + ${N}em)` : c === 3 ? `calc(${I}mm + ${N + B}em)` : c === 1 ? H + 'em' : '0'; return `<div style="margin-left:${ml}">${HG(z) ? e(z) : EI(z)}</div>`; }).join(''); };
   const dt = [dEn(E.dt), E.tm].filter(Boolean).join(' '), C4 = '<colgroup><col style="width:19.6%"><col style="width:30.4%"><col style="width:19.6%"><col style="width:30.4%"></colgroup>';
   const ac = k => `<td class="c">${e(E['r' + k])}</td><td class="c">${e(E['n' + k])}</td><td class="c">${e(E['g' + k])}</td><td class="c">${sgi(E['s' + k])}</td>`;
   const body = `<div class="wt"><h1>교육훈련 기록서</h1><div>EDUCATION AND TRAINING RECORD</div></div>
@@ -1202,10 +1205,10 @@ function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v
     <tr style="height:13.5mm">${TH('교육 장소', 'Place')}<td>${e(E.pl)}</td>${TH('총 교육 시간', 'Total Hours')}<td>${e(E.hr)}</td></tr>
     <tr style="height:13.5mm">${TH('교육 구분', 'Type')}<td colspan="3"><span class="bx">□</span> 정기 교육${EN(' Regular')}&nbsp;&nbsp;&nbsp; <span class="bx">□</span> 기타${EN(' Others')}<br><span class="bx">■</span> 부적합 시정조치${EN(' Corrective action')}&nbsp;&nbsp;&nbsp; NC No.: <u>&nbsp;${e(x.no)}&nbsp;</u></td></tr>
     <tr style="height:13.5mm">${TH('교육 대상', 'Trainees')}<td colspan="3">${e(E.tg)}</td></tr>
-    <tr style="height:13.5mm">${TH('교육명', 'Name of Education')}<td colspan="3">${nl(E.nm)}</td></tr>
-    <tr style="height:13.5mm">${TH('교육 교재', 'Education Material')}<td colspan="3">${nl(E.mt)}</td></tr>
+    <tr style="height:13.5mm">${TH('교육명', 'Name of Education')}<td colspan="3">${biL(E.nm)}</td></tr>
+    <tr style="height:13.5mm">${TH('교육 교재', 'Education Material')}<td colspan="3">${mtL(E.mt)}</td></tr>
     <tr class="brk"><td colspan="4" class="t" style="height:116.5mm"><b>교육 내용</b> / ${EN('Content of Education')}<div style="margin-top:1mm">${ctH(E.ct)}</div></td></tr>
-    <tr class="brk"><td colspan="4" class="t" style="height:25.3mm"><b>교육 평가 (주관식 질문 / 과제물)</b> / ${EN('Evaluation of Education (Subjective Question / Homework)')}<div style="margin-top:1mm">${nl(E.ev)}</div></td></tr></table>
+    <tr class="brk"><td colspan="4" class="t" style="height:25.3mm"><b>교육 평가 (주관식 질문 / 과제물)</b> / ${EN('Evaluation of Education (Subjective Question / Homework)')}<div style="margin-top:1mm">${biL(E.ev)}</div></td></tr></table>
     <table class="nct" style="break-before:page"><colgroup>${'<col style="width:10.8%"><col style="width:16.2%"><col style="width:8.8%"><col style="width:14.2%">'.repeat(2)}</colgroup>
     <tbody class="keep"><tr class="sec" style="height:7.1mm"><th colspan="8"><b>교육·훈련 참석자</b> / <i>Attended Persons</i></th></tr>
     <tr>${[0, 1].map(() => TH('직책', 'Rank') + TH('성명', 'Name') + TH('평가', 'E.R') + TH('서명', 'Sign')).join('')}</tr>
