@@ -571,6 +571,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     else if (k === 'vst' && U.perm && U.perm() === 'ceo') { const n = ((U.sum('vst') || {}).CS || []).filter(x => x[0] === v).length; add(n, 'y', T('C.E.O 서명 차례', 'C.E.O signature')); }   /* v96.5: 대표이사 = 서명할 것만 */
     else if (k === 'vst') { if (!q) return null; add(q.over, 'r', T('기한 지난 지적', 'Findings overdue')); add((q.open || 0) - (q.over || 0), 'r', T('미결 지적', 'Open findings'));
       if (off && q.due) { const t0 = U.today(), d = (Date.parse(q.due) - Date.parse(t0)) / 864e5, lim = q.f ? 30 : 7; if (d < 0) add(1, 'r', T('방선 기한 지남', 'Visit overdue'), 1); else if (d <= lim) add(1, 'y', T('방선 기한 임박', 'Visit due soon'), 1); } }
+    else if (k === 'vsp' || k === 'vdp') { if (U.perm && U.perm() === 'ceo') return null; const o = sv && sv[k === 'vsp' ? 'sp' : 'dp'] && sv[k === 'vsp' ? 'sp' : 'dp'][v]; if (!o) return null; const nm = k === 'vsp' ? T('특별점검', 'Special insp.') : 'D.P.A'; add(o.o, 'r', nm + ' ' + T('기한 지난 지적', 'findings overdue')); add(o.n - o.o, 'r', nm + ' ' + T('미결 지적', 'open findings')); }   /* v100.65 */
     return U.cellOf(P); };
   /* 보이는 숫자 = 가장 급한 색의 건수 (빨강이 있으면 빨강만 셈) — 나머지는 말풍선에 */
   U.cellOf = P => { const c = P.some(x => x[1] === 'r') ? 'r' : P.length ? 'y' : '', cnt = f => P.filter(x => !x[3] && f(x)).reduce((a, x) => a + x[0], 0), n = cnt(x => x[1] === c) || cnt(() => true), fl = P.some(x => x[3]); return { n, all: cnt(() => true), P, c, show: n ? String(n) : fl ? '!' : '' }; };
@@ -593,6 +594,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   U.badgePaint = function () { try { const off = U.role() === 'office', v = C.get('vessel') || '', B = U.toolBadges(off, v), act = U.curTool() || 'home';
       const put = (el, html) => { if (!el) return; el.querySelectorAll(':scope > .sj-bd:not([data-sjpend]):not([data-sjinbn])').forEach(x => x.remove()); if (html) el.insertAdjacentHTML('beforeend', html); };
       document.querySelectorAll('[data-sjk]').forEach(a => put(a, B[a.dataset.sjk] || ''));
+      { const S = U.badgeShips(off, v), MK = { rep: 'vst', sp: 'vsp', dp: 'vdp' }; document.querySelectorAll('.sjr [data-vsthome], .sjb [data-vsthome]').forEach(a => { const k = MK[a.dataset.vsthome]; if (k) put(a, U.bdg(U.cellSum(S, [k]), S.length)); }); }   /* v100.65: 방선 메뉴 [방선 보고서] [공무 특별점검] [D.P.A]에도 빨간 숫자 */
       document.querySelectorAll('.sjr .sj-vs[data-sjves]').forEach(a => { const n = a.dataset.sjves, d = a.querySelector('.sj-dt'); if (d) d.className = 'sj-dt ' + U.shipDot(n); put(a, U.bdg(U.shipCell(n, act), 1)); });
       U.tabBadges(); } catch (e) { console.warn('badgePaint', e); } };
   addEventListener('storage', e => { if (/^sejul_sum_/.test(e.key || '')) { clearTimeout(U._bpT); U._bpT = setTimeout(U.badgePaint, 300); } });
