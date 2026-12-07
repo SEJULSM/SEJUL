@@ -113,7 +113,7 @@
   C.ai = async (o, timeout = 120e3) => { if (!navigator.onLine) throw new Error('인터넷 연결이 없습니다'); const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout);
     try { const r = await fetch(C.url + '/functions/v1/sj-ai', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ p_key: C.devKey() }, o || {})), signal: ac.signal }); const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { j = { error: t }; }
       if (r.ok && j && typeof j.text === 'string') return j;
-      const M = { NOT_APPROVED: '승인된 기기에서만 AI를 쓸 수 있습니다', NO_KEY: 'AI 연결 준비 중입니다 (서버에 API 키가 아직 없습니다)', NO_CREDIT: '이번 달 AI 사용량을 다 썼습니다', DAY_LIMIT: '오늘 AI 사용 횟수를 다 썼습니다', AI_ERROR: 'AI 응답 오류' };
+      const M = { NOT_APPROVED: '승인된 기기에서만 AI를 쓸 수 있습니다', OFFICE_ONLY: 'AI는 사무실 계정에서만 씁니다', NO_KEY: 'AI 연결 준비 중입니다 (서버에 API 키가 아직 없습니다)', NO_CREDIT: '이번 달 AI 사용량을 다 썼습니다', DAY_LIMIT: '오늘 AI 사용 횟수를 다 썼습니다', AI_ERROR: 'AI 응답 오류' };
       throw new Error(r.status === 404 ? 'AI 서버 기능(sj-ai)이 아직 없습니다' : (M[j && j.error] || ('AI 오류 ' + r.status)) + (j && j.detail && j.detail.msg ? ' — ' + j.detail.msg : '')); }
     catch (e) { if (e.name === 'AbortError') throw new Error('AI 응답이 늦습니다 — 잠시 뒤 다시 해 주세요'); throw e; } finally { clearTimeout(tm); } };
   C.FN = ['sj-push', 'sg-push', 'rapid-api'];

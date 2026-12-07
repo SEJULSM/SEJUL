@@ -1063,7 +1063,7 @@ function ncEduPaper(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live
       <tr>${TH('교육 대상', 'Trainees')}<td colspan="3">${inp('tg')}</td></tr>
       <tr>${TH('교육명', 'Name of Education')}<td colspan="3">${inp('nm')}</td></tr>
       <tr>${TH('교육 교재', 'Education Material')}<td colspan="3">${inp('mt', '절차서·간행물·회람 등')}</td></tr>
-      <tr>${TH('교육 내용', 'Content of Education')}<td colspan="3">${ta('ct', 150, '교육한 내용을 적습니다 (영문 보고서면 영문으로)')}${can ? '<div class="ncphr"><button type="button" class="btn s" id="ncECa">⤵ 시정조치·예방조치 내용 가져오기</button><button type="button" class="btn s" id="ncERef" title="관련 기준 칸에 적힌 절차서·간행물 조항의 본문을 📚 절차·간행물에서 가져옵니다">📚 관련 절차서·간행물 내용 가져오기</button><button type="button" class="btn s p" id="ncEAi" title="부적합 내용·시정조치·관련 절차서 조항으로 교육 내용과 평가 질문 초안을 만듭니다 (Claude)">✨ AI 초안 만들기</button></div>' : ''}</td></tr>
+      <tr>${TH('교육 내용', 'Content of Education')}<td colspan="3">${ta('ct', 150, '교육한 내용을 적습니다 (영문 보고서면 영문으로)')}${can ? '<div class="ncphr"><button type="button" class="btn s" id="ncECa">⤵ 시정조치·예방조치 내용 가져오기</button><button type="button" class="btn s" id="ncERef" title="관련 기준 칸에 적힌 절차서·간행물 조항의 본문을 📚 절차·간행물에서 가져옵니다">📚 관련 절차서·간행물 내용 가져오기</button>' + (AIC() ? '<button type="button" class="btn s p" id="ncEAi" title="부적합 내용·시정조치·관련 절차서 조항으로 교육 내용과 평가 질문 초안을 만듭니다 (Claude)">✨ AI 초안 만들기</button>' : '') + '</div>' : ''}</td></tr>
       <tr>${TH('교육 평가', 'Evaluation (Question / Homework)')}<td colspan="3">${ta('ev', 60, '주관식 질문 / 과제물')}</td></tr>
     </table>
     <div class="ncpg" style="margin-top:14px">교육·훈련 참석자 <i>Attended Persons</i><span>평가 A 충분 Excellent · B 보통 Good · C 미숙 Need education again</span></div>
@@ -1082,7 +1082,7 @@ async function eduRefText(x) { if (!window.SJLIB) return ''; try { await SJLIB.r
   if (!found.length) { const i = ncInfo(x); SJLIB.suggest(`${i.title || ''} ${i.desc || ''}`, libCats('proc', x.h.ship).concat(['pub']), 2).filter(r => r.sc >= 6).forEach(r => push(r.d, r.s)); }
   return found.map(([d, sc]) => { const body = String(sc.b || sc.sm || '').replace(/\n{3,}/g, '\n\n').trim(); return `■ ${SJLIB.label(d, sc)}${sc.en && sc.ko ? ` (${sc.en})` : ''}\n${body.length > 1500 ? body.slice(0, 1500) + ' …' : body}`; }).join('\n\n'); }
 /* v100.39: ✨ AI 초안 — 교육 내용 + 평가 질문 (Claude · 서버 중계 sj-ai) */
-async function eduAi(id, btn) { const C = window.SJCLOUD; if (!C || !C.ai) return toast('AI를 쓸 수 없습니다'); const y = NC[id]; if (!y) return; normN(y); const i = ncInfo(y);
+async function eduAi(id, btn) { const C = AIC(); if (!C) return toast('AI는 사무실 계정에서만 씁니다'); const y = NC[id]; if (!y) return; normN(y); const i = ncInfo(y);
   const tCt = $('[data-nc="e.ct"]'), tEv = $('[data-nc="e.ev"]'); if (!tCt) return;
   const go = async () => { const b0 = btn.textContent; btn.disabled = true; btn.textContent = '✨ 만드는 중… (10~30초)';
     try { const refs = await eduRefText(y), txt = `${i.title || ''} ${i.desc || ''} ${y.s.ca || ''}`, en = (txt.match(/[A-Za-z]/g) || []).length > (txt.match(/[가-힣]/g) || []).length * 2, lang = en ? 'English' : 'Korean (한국어)';
@@ -1125,7 +1125,7 @@ function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v
     <table class="nct">${C4}<tr style="height:19mm">${TH('교육 강사', 'Instructor')}<td class="v">직책 <i class="en1">Rank</i>: ${e(E.ir)}<br>성명 <i class="en1">Name</i>: ${e(E.in)}<br>서명 <i class="en1">Sign</i>: ${sgi(E.is)}</td>${TH('선장', 'Master')}<td class="v">성명 <i class="en1">Name</i>: ${e(E.mn)}<br>서명 <i class="en1">Sign</i>: ${sgi(E.ms)}</td></tr></table>${ft}</div>`;
   return `<div class="doc ncdoc">${p1}${p2}</div>${ncDocCss()}<style>.ncdoc .edh{text-align:center;margin-bottom:8px}.ncdoc .edh h1 small{font-weight:700}.ncdoc .nct th{text-align:center}.ncdoc .nct td.c{text-align:center;vertical-align:middle}.ncdoc .en1,.ncdoc .en2{font:italic 400 10pt Arial,sans-serif}.ncdoc .cbx{font-family:'Malgun Gothic','맑은 고딕',sans-serif}.ncdoc .edc{margin-top:4px;line-height:1.45}.ncdoc .ea th{padding:3px 2px}.ncdoc .ea td .ncsgi{margin:0;max-height:8mm;max-width:24mm}.ncdoc .ednote{font-size:10.5pt;margin:5px 0 8mm}.ncdoc .ncfoot.edf{display:flex;justify-content:space-between;font:italic 700 10pt Arial,sans-serif}.ncdoc .ncfoot.edf b{flex:1;text-align:center;margin-right:20mm}</style>`; }
 /* ===================== v100.40 AI 기능 3가지 — ① 검사 보고서(PDF·사진)에서 NC 일괄 등록 ② 한↔영 번역 ③ 관련 기준 AI 추천 ===================== */
-const AIC = () => window.SJCLOUD && window.SJCLOUD.ai ? window.SJCLOUD : null;
+const AIC = () => isOffice() && !SHIP() && !CEO() && window.SJCLOUD && window.SJCLOUD.ai ? window.SJCLOUD : null;   /* v100.42: AI = 사무실 계정만 (선박·대표이사 X) */
 const aiJson = t => { const m = String(t || '').match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
 let PDFJS0 = null;
 function pdfjs0() { if (PDFJS0) return PDFJS0; PDFJS0 = new Promise((ok, no) => { if (window.pdfjsLib) return ok(window.pdfjsLib); const s = document.createElement('script'); s.src = '../lib/pdf.min.js'; s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = '../lib/pdf.worker.min.js'; ok(pdfjsLib); }; s.onerror = () => { PDFJS0 = null; no(new Error('PDF 모듈을 불러오지 못했습니다')); }; document.head.appendChild(s); }); return PDFJS0; }
