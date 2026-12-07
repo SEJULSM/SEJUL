@@ -256,7 +256,7 @@ function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = t
     </div>`;
   /* v100.32: ＋ 등록 = 다른 도구처럼 파란 긴 막대 (맨 위 · PC·휴대폰 같은 자리) */
   const NB = (id, ko, en, x) => `<div class="nbar noprint"><button class="btn p" id="${id}">＋ ${ko} <span class="en">${en}</span></button>${x || ''}</div>`;
-  const nbar = k === 'nc' && !CEOX() ? NB('bNcNew', 'NC 등록', 'New NC', '<button class="btn hide-s" id="bNcpNew" title="기한 내 완료가 어려운 NC에 시정조치 계획서(기한 연장)를 붙입니다">＋ NCP 등록</button>') : k === 'moc' && OFF() && !CEOX() && !PH() ? NB('bMocNew', 'MoC 등록', 'New MoC') : k === 'def' && !(UI && UI.perm && UI.perm() === 'ceo') ? NB('bDefNew', '결함 등록', 'New defect') : '';
+  const nbar = k === 'nc' && !CEOX() ? NB('bNcNew', 'NC 등록', 'New NC', (OFF() ? '<button class="btn hide-s" id="bNcImp" title="SIRE·CDI·터미널·PSC·심사 보고서(PDF·스캔·사진)에서 ✨ AI가 지적사항을 뽑아 NC로 한꺼번에 등록합니다">📄 보고서에서 가져오기</button>' : '') + '<button class="btn hide-s" id="bNcpNew" title="기한 내 완료가 어려운 NC에 시정조치 계획서(기한 연장)를 붙입니다">＋ NCP 등록</button>') : k === 'moc' && OFF() && !CEOX() && !PH() ? NB('bMocNew', 'MoC 등록', 'New MoC') : k === 'def' && !(UI && UI.perm && UI.perm() === 'ceo') ? NB('bDefNew', '결함 등록', 'New defect') : '';
   const kpi = `<div class="kpi k4">${K.map(([l, e, v, c]) => `<div class="kp ${c && v ? c : ''}"><div class="l">${l} <span class="en">${e}</span></div><div class="v">${v}<small>건</small></div></div>`).join('')}</div>`;
   const fresh = `<div class="fresh noprint">${TABS.map(x => { const a = data(x).at; return `<span>${REG[x].ic} ${REG[x].ko}: <b>${a ? hm(a) : '자료 없음'}</b></span>`; }).join('')}</div>`;
   const prh = `<div class="pr-h"><div><b>${D.ko} <span style="font-size:11pt;font-weight:400">${D.en === 'MoC' ? 'Management of Change Register' : D.en + ' Register'}</span></b><div class="small">${S.ship || (OFF() ? '선대 전체 All vessels' : myShip())} · ${{ open: '미결', closed: '종결', all: '전체' }[S.st]} · ${{ all: '전체 기간', y: '올해', 12: '최근 12개월' }[S.per]}</div></div><div class="small">세줄선박관리㈜ · ${dot(ymd())} 출력 · ${R.length}건</div></div>`;
@@ -296,6 +296,7 @@ function bind() {
   const bd = $('#bDefNew'); if (bd) bd.onclick = () => defNew();
   const bp = $('#bNcpNew'); if (bp) bp.onclick = () => openPane('vst.html?embed=1#/n/newp' + (S.ship ? '?ship=' + encodeURIComponent(S.ship) : ''), '＋ NCP 등록 — 시정조치 계획서', S.ship ? shipL(S.ship) : '진행 중인 NC 고르기');
   const bm = $('#bMocNew'); if (bm) bm.onclick = () => { const v = S.ship || 'OFFICE'; try { sessionStorage.setItem('sejul_moc_new', v); } catch (e) { } openPane(toolU('rsk', { attrs: { a: 'newMoC' } }), '＋ MoC 등록', shipL(v) + (S.ship ? '' : ' — 선박 MoC는 위에서 선박을 고른 뒤 등록')); };
+  { const bi = $('#bNcImp'); if (bi) bi.onclick = () => openPane('vst.html?embed=1#/n/imp' + (S.ship ? '?ship=' + encodeURIComponent(S.ship) : ''), '📄 보고서에서 NC 가져오기', 'SIRE·CDI·터미널·PSC·심사 보고서 → ✨ AI'); }
   const bn = $('#bNcNew'); if (bn) bn.onclick = () => openPane('vst.html?embed=1#/n/new' + (S.ship ? '?ship=' + encodeURIComponent(S.ship) : ''), '＋ NC 등록', S.ship || '방선 밖에서 나온 NC (심사·PSC·SIRE 등)');
   $$('[data-refresh]').forEach(b => b.onclick = () => refresh(true)); }
 

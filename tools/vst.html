@@ -32,6 +32,7 @@ button{cursor:pointer}
 .tabs button small{display:block;font-size:11px;font-weight:400}
 .tabs button.on{color:var(--navy);border-bottom-color:var(--gold)}
 .tabs .ck{color:var(--ok)}
+.trb{margin-top:4px;padding:3px 10px!important;min-height:0!important;font-size:12.5px!important}.lrx:empty{display:none}.ipl td{vertical-align:top}
 .tabs button.pxl{color:#8A94A6}.tabs button.pxl small{color:#1F64B8;font-weight:700}.pxb{margin-top:12px;padding:10px 12px;border-radius:10px;background:#FFF6D6;border:1px solid #F0D98A;color:#6B4E00;font-size:14px;line-height:1.5}
 main{max-width:860px;margin:0 auto;padding:14px 12px 120px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -781,6 +782,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = 
   if (showP && !ncpOn(x)) put();
   try { if (sessionStorage.getItem('sejul_ncdel') === x.id) { sessionStorage.removeItem('sejul_ncdel'); setTimeout(() => { const b = $('#ncdel'); if (b) b.click(); }, 150); } } catch (e) { }
   const d = $('#ncdel'); if (d) d.onclick = () => ask(`${x.no || ''} 부적합을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, async () => { x.del = { v: true, u: now(), why: '삭제' }; x.dno = x.no || ''; await saveN(x); toast('부적합을 삭제했습니다'); ncGone(); }, '삭제', true);
+  try { trBind($('#pm')); } catch (er) { }
   paintSync(); }
 /* NC 부적합 사진 (h.ph) — 등록 때는 메모리(L0: {id,data})에 두었다가 [등록]할 때 저장 */
 function ncPhBind(x, upd, mem) { const box = $('#ncphb'); if (!box) return; const can = !!document.querySelector('[data-ncph]'), L = () => mem ? mem.map(o => o.id) : ((NC[x.id] || x).h.ph || []);
@@ -795,7 +797,7 @@ const SHP_OR = x => SHIP() && x.h.ship !== 'OFFICE';
 /* v99: NC 관련 기준 칸 ← 📚 절차·간행물 (검색 + 부적합 내용으로 추천) · 내항선 = 내항선·공통 / 외항선 = 외항선·공통 / OFFICE = 모든 절차서 · 간행물 칸은 간행물 */
 const libCats = (kind, ship) => kind === 'pub' ? ['pub'] : ship === 'OFFICE' || !ship ? ['dom', 'frn', 'com'] : isForeign(ship) ? ['frn', 'com'] : ['dom', 'com'];
 function libRef(inp, kind, shipOf, descOf) { if (!inp || inp.disabled || inp.dataset.lr || !window.SJLIB || CEO()) return;   /* v100.19: 선박 PC도 관련 기준 추천 */ inp.dataset.lr = '1';
-  const bar = document.createElement('div'); bar.className = 'lrf'; inp.insertAdjacentElement('afterend', bar);
+  const bar = document.createElement('div'); bar.className = 'lrf'; inp.insertAdjacentElement('afterend', bar); const ax = document.createElement('div'); ax.className = 'lrf lrx'; bar.insertAdjacentElement('afterend', ax);
   const add = t => { inp.dataset.lrUser = '1'; const v = inp.value.trim(); if (v.split(/\s*\/\s*/).includes(t)) return; inp.value = v ? v + ' / ' + t : t; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); paint(); };
   /* v100.12: 부적합 제목·내용에 가장 맞는 1개를 칸에 자동으로 넣고, 아래에 추천 3개 (직접 고치면 그 뒤로는 자동으로 바꾸지 않음) */
   inp.addEventListener('input', () => { if (!inp.dataset.lrSet) inp.dataset.lrUser = '1'; });
@@ -805,9 +807,9 @@ function libRef(inp, kind, shipOf, descOf) { if (!inp || inp.disabled || inp.dat
     else if (autoOK && !(all.length && all[0].sc >= 6) && v0 && v0 === inp.dataset.lrAuto) { inp.dataset.lrSet = '1'; inp.value = ''; inp.dataset.lrAuto = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); delete inp.dataset.lrSet; }
     const sg = all.filter(r => !inp.value.includes(SJLIB.label(r.d, r.s))).slice(0, 3);
     const isAuto = inp.dataset.lrAuto && inp.value.trim() === inp.dataset.lrAuto;   /* v100.13: 추천 = 깔끔한 목록 (번호 · 제목 · 문서) */
-    bar.innerHTML = `<div class="lrh">${isAuto ? '<span class="lra" title="부적합 내용으로 자동으로 넣었습니다 — 고치거나 지워도 됩니다">✨ 자동 입력됨</span>' : ''}${sg.length ? `<span class="lrs">다른 추천</span>` : ''}<span class="sp"></span><button type="button" class="lrb">🔍 ${kind === 'pub' ? '간행물에서 찾기' : '절차서에서 찾기'}</button></div>${sg.length ? `<div class="lrl2">${sg.map((r, k) => `<button type="button" class="lrc" data-k="${k}" title="눌러서 칸에 더하기 — ${esc(r.d.title)}"><b>${esc(r.d.code)} ${esc(r.s.no)}</b><span>${esc(r.s.ko || r.s.en)}</span><small>${esc(r.d.title)}</small><i>＋</i></button>`).join('')}</div>` : ''}`;
+    bar.innerHTML = `<div class="lrh">${isAuto ? '<span class="lra" title="부적합 내용으로 자동으로 넣었습니다 — 고치거나 지워도 됩니다">✨ 자동 입력됨</span>' : ''}${sg.length ? `<span class="lrs">다른 추천</span>` : ''}<span class="sp"></span>${AIC() ? '<button type="button" class="lrb lrai" title="부적합 내용에 가장 맞는 조항을 AI가 골라 줍니다">✨ AI 추천</button>' : ''}<button type="button" class="lrb lrfind">🔍 ${kind === 'pub' ? '간행물에서 찾기' : '절차서에서 찾기'}</button></div>${sg.length ? `<div class="lrl2">${sg.map((r, k) => `<button type="button" class="lrc" data-k="${k}" title="눌러서 칸에 더하기 — ${esc(r.d.title)}"><b>${esc(r.d.code)} ${esc(r.s.no)}</b><span>${esc(r.s.ko || r.s.en)}</span><small>${esc(r.d.title)}</small><i>＋</i></button>`).join('')}</div>` : ''}`;
     $$('.lrc', bar).forEach(b => b.onclick = () => add(SJLIB.label(sg[+b.dataset.k].d, sg[+b.dataset.k].s)));
-    $('.lrb', bar).onclick = () => libPick(kind, shipOf(), descOf(), add); };
+    $('.lrfind', bar).onclick = () => libPick(kind, shipOf(), descOf(), add); { const ab = $('.lrai', bar); if (ab) ab.onclick = () => libAi(kind, shipOf(), descOf(), add, ax); } };
   SJLIB.ready().then(paint); libRef.paints = (libRef.paints || []).filter(f => f.el && document.body.contains(f.el)).concat([{ el: inp, f: paint }]); return paint; }
 const libRepaint = () => (libRef.paints || []).forEach(o => { try { o.f(); } catch (e) { } });
 function libPick(kind, ship, desc, add) { const cats = libCats(kind, ship), CN = { dom: '📘 내항선', frn: '📗 외항선', com: '📒 공통', pub: '📙 간행물' };
@@ -1121,6 +1123,75 @@ function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v
     <div class="ednote">※ 강사 및 피교육자는 직책·성명을 기재하고 서명한다.<br><i class="en1">Instructor and trainees shall write their rank and name and sign.</i></div>
     <table class="nct">${C4}<tr style="height:19mm">${TH('교육 강사', 'Instructor')}<td class="v">직책 <i class="en1">Rank</i>: ${e(E.ir)}<br>성명 <i class="en1">Name</i>: ${e(E.in)}<br>서명 <i class="en1">Sign</i>: ${sgi(E.is)}</td>${TH('선장', 'Master')}<td class="v">성명 <i class="en1">Name</i>: ${e(E.mn)}<br>서명 <i class="en1">Sign</i>: ${sgi(E.ms)}</td></tr></table>${ft}</div>`;
   return `<div class="doc ncdoc">${p1}${p2}</div>${ncDocCss()}<style>.ncdoc .edh{text-align:center;margin-bottom:8px}.ncdoc .edh h1 small{font-weight:700}.ncdoc .nct th{text-align:center}.ncdoc .nct td.c{text-align:center;vertical-align:middle}.ncdoc .en1,.ncdoc .en2{font:italic 400 10pt Arial,sans-serif}.ncdoc .cbx{font-family:'Malgun Gothic','맑은 고딕',sans-serif}.ncdoc .edc{margin-top:4px;line-height:1.45}.ncdoc .ea th{padding:3px 2px}.ncdoc .ea td .ncsgi{margin:0;max-height:8mm;max-width:24mm}.ncdoc .ednote{font-size:10.5pt;margin:5px 0 8mm}.ncdoc .ncfoot.edf{display:flex;justify-content:space-between;font:italic 700 10pt Arial,sans-serif}.ncdoc .ncfoot.edf b{flex:1;text-align:center;margin-right:20mm}</style>`; }
+/* ===================== v100.40 AI 기능 3가지 — ① 검사 보고서(PDF·사진)에서 NC 일괄 등록 ② 한↔영 번역 ③ 관련 기준 AI 추천 ===================== */
+const AIC = () => window.SJCLOUD && window.SJCLOUD.ai ? window.SJCLOUD : null;
+const aiJson = t => { const m = String(t || '').match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
+let PDFJS0 = null;
+function pdfjs0() { if (PDFJS0) return PDFJS0; PDFJS0 = new Promise((ok, no) => { if (window.pdfjsLib) return ok(window.pdfjsLib); const s = document.createElement('script'); s.src = '../lib/pdf.min.js'; s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = '../lib/pdf.worker.min.js'; ok(pdfjsLib); }; s.onerror = () => { PDFJS0 = null; no(new Error('PDF 모듈을 불러오지 못했습니다')); }; document.head.appendChild(s); }); return PDFJS0; }
+/* 파일 → JPEG 쪽 그림들 (긴 변 1600px · 최대 20쪽) — 스캔 PDF도 그림으로 보내서 AI가 읽음 */
+async function fileToPages(f, onp) { const cv = document.createElement('canvas'), cx = cv.getContext('2d'), out = [], jpg = () => cv.toDataURL('image/jpeg', 0.72).split(',')[1];
+  if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) { const L = await pdfjs0(), doc = await L.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, n = Math.min(doc.numPages, 20);
+    for (let i = 1; i <= n; i++) { onp && onp(i, n); const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), k = Math.min(2.2, 1600 / Math.max(v0.width, v0.height)), v = pg.getViewport({ scale: k }); cv.width = v.width; cv.height = v.height; cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); await pg.render({ canvasContext: cx, viewport: v }).promise; out.push(jpg()); }
+    return { pages: out, total: doc.numPages }; }
+  const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('그림을 열지 못했습니다')); im.src = URL.createObjectURL(f); }), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  cv.width = img.width * k; cv.height = img.height * k; cx.drawImage(img, 0, 0, cv.width, cv.height); return { pages: [jpg()], total: 1 }; }
+/* ① #/n/imp — 검사 보고서에서 NC 가져오기 (PC · 사무실) */
+function ncImportView() { if (CEO() || !isOffice()) { toast('사무실 계정 PC에서 씁니다', 3000); return go('#/'); }
+  const ships = [...VES(), 'OFFICE'], q = new URLSearchParams((location.hash.split('?')[1]) || ''), ship0 = q.get('ship') || '';
+  $('#app').innerHTML = header('📄 검사 보고서에서 NC 가져오기', 'SIRE · CDI · 터미널 · PSC · 심사 보고서 (PDF·스캔·사진) → ✨ AI가 지적사항을 뽑음', '../tools/reg.html?t=nc') + `<main id="pm" class="ncv ncdv"><section class="ncpap">
+    <div class="ncpg">1. 보고서 파일 <i>Report file</i><span>PDF(스캔 포함) 또는 사진 · 앞 20쪽까지 읽습니다</span></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><input type="file" id="ipF" accept="application/pdf,image/*" style="display:none"><button class="btn p" id="ipPick">📄 파일 고르기</button><span id="ipN" class="muted"></span><span class="sp"></span><button class="btn p" id="ipGo" disabled>✨ 지적사항 뽑기</button></div>
+    <div id="ipSt" class="muted" style="margin-top:8px;font-size:13px"></div><div id="ipOut"></div></section></main>`;
+  let F = null, R = null; const st = t => { $('#ipSt').innerHTML = t; };
+  $('#ipPick').onclick = () => $('#ipF').click();
+  $('#ipF').onchange = e => { F = e.target.files[0] || null; $('#ipN').textContent = F ? `${F.name} (${Math.round(F.size / 1024)} KB)` : ''; $('#ipGo').disabled = !F; };
+  $('#ipGo').onclick = async () => { const C = AIC(); if (!C) return toast('AI를 쓸 수 없습니다'); if (!F) return; const b = $('#ipGo'); b.disabled = true;
+    try { st('보고서를 그림으로 바꾸는 중…'); const P = await fileToPages(F, (i, n) => st(`보고서를 그림으로 바꾸는 중… ${i} / ${n}쪽`));
+      st(`✨ AI가 ${P.pages.length}쪽을 읽는 중… (20~60초)${P.total > 20 ? ` — ${P.total}쪽 중 앞 20쪽만 읽습니다` : ''}`);
+      const sys = `You read ship inspection / audit reports for SEJUL Ship Management (tanker fleet: ${VES().join(', ')}). Reports may be scanned, in English or Korean (SIRE 2.0, CDI, oil terminal inspections such as S-OIL / Hanwha TotalEnergies / GS Caltex, PSC, FSC, class or flag audits, internal audits, maritime safety inspector).
+Extract ONLY the findings / observations / deficiencies / non-conformities the inspector raised. Ignore checklists answered satisfactorily, certificates, ship particulars and blank rows.
+Return ONLY JSON:
+{"ship":"vessel name exactly as written","date":"YYYY-MM-DD inspection date","port":"","org":"inspecting company / terminal / authority","inspector":"","type":"sire|cdi|term|psc|fsc|ext|int|mso|oth","items":[{"no":"finding no. as written","ref":"question / item / checklist no. if any","text":"the finding, verbatim (fix only obvious OCR typos)","action":"corrective action already stated in the report, if any","sev":"major|minor|"}]}
+Do not invent findings. If there are none, return "items":[].`;
+      const content = P.pages.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } })).concat([{ type: 'text', text: `File: ${F.name}. Extract the findings as JSON.` }]);
+      const r = await C.ai({ model: 'smart', max_tokens: 6000, system: sys, messages: [{ role: 'user', content }] }, 180e3), o = aiJson(r.text);
+      if (!o || !Array.isArray(o.items)) throw new Error('AI 답을 읽지 못했습니다 — 다시 해 주세요'); R = o; draw(); st(`✨ 지적사항 ${o.items.length}건을 찾았습니다 — 확인하고 고친 뒤 등록하세요`); }
+    catch (e) { st('⚠ ' + esc(e.message || e)); } finally { b.disabled = false; } };
+  const guessShip = s => { const t = String(s || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); return ships.find(v => v !== 'OFFICE' && t.includes(v)) || ships.find(v => v !== 'OFFICE' && v.replace(/\s/g, '') === t.replace(/\s/g, '')) || ship0 || ''; };
+  const draw = () => { const o = R, sh = guessShip(o.ship), ty = NCSRC_NEW.includes(o.type) ? o.type : 'oth', by = [o.org, o.inspector].filter(Boolean).join(' / ');
+    $('#ipOut').innerHTML = `<div class="ncpg" style="margin-top:16px">2. 확인 <i>Review</i><span>보고서: ${esc(o.ship || '?')} · ${esc(o.date || '?')}${o.port ? ' · ' + esc(o.port) : ''}${o.org ? ' · ' + esc(o.org) : ''}</span></div>
+      <table class="ncft"><colgroup><col style="width:19%"><col style="width:31%"><col style="width:19%"><col style="width:31%"></colgroup>
+        <tr><th>부서/선박<i>Dept. / Ship</i></th><td><select class="i" id="ipS"><option value="">— 고르세요 —</option>${ships.map(v => `<option ${v === sh ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></td><th>발견 경위<i>Identified by</i></th><td><select class="i" id="ipT">${NCSRC_NEW.map(k => `<option value="${k}" ${k === ty ? 'selected' : ''}>${esc(NCSRC[k][0])}</option>`).join('')}</select></td></tr>
+        <tr><th>발견일<i>Date</i></th><td><input class="i" id="ipD" value="${esc(/^\d{4}-\d\d-\d\d$/.test(o.date || '') ? o.date : ymd())}" placeholder="YYYY-MM-DD"></td><th>발견자<i>Identified by (name)</i></th><td><input class="i" id="ipB" value="${esc(by)}"></td></tr></table>
+      <table class="ncft ipl" style="margin-top:10px"><colgroup><col style="width:44px"><col style="width:110px"><col><col style="width:26%"></colgroup><tr><th></th><th>번호 · 항목<i>No. / Item</i></th><th>부적합 내용<i>Description (고칠 수 있음)</i></th><th>보고서의 조치<i>Action in report</i></th></tr>
+        ${o.items.map((it, k) => `<tr><td style="text-align:center"><input type="checkbox" data-ik="${k}" checked style="width:20px;height:20px"></td><td>${esc(it.no || k + 1)}${it.ref ? `<div class="muted" style="font-size:12px">${esc(it.ref)}</div>` : ''}${it.sev ? `<div class="muted" style="font-size:12px">${esc(it.sev)}</div>` : ''}</td><td><textarea class="i" data-it="${k}" style="min-height:64px">${esc(it.text || '')}</textarea></td><td class="ro" style="font-size:13px">${esc(it.action || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="ro">찾은 지적사항이 없습니다</td></tr>'}</table>
+      <div class="ncbar" style="margin-top:12px"><span class="muted">체크한 건마다 NC가 하나씩 생깁니다 (번호 자동). 원인·시정조치·기한은 NC마다 PC에서 이어서 씁니다. 원본 보고서 파일은 따로 보관하세요.</span><span class="sp"></span><button class="btn p" id="ipOk">＋ 선택한 건 NC 등록</button></div>`;
+    $('#ipOk').onclick = async () => { const ship = $('#ipS').value, s = $('#ipT').value, d = $('#ipD').value.trim(), by2 = $('#ipB').value.trim(); if (!ship) return toast('부서/선박을 고르세요'); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return toast('발견일을 YYYY-MM-DD로 적어 주세요');
+      const pick = $$('[data-ik]').filter(c => c.checked).map(c => +c.dataset.ik).map(k => ({ it: R.items[k], t: ($(`[data-it="${k}"]`).value || '').trim() })).filter(z => z.t); if (!pick.length) return toast('등록할 건을 고르세요');
+      ask(`${ship} — ${pick.length}건을 NC로 등록할까요?\n발견 경위: ${NCSRC[s][0]} · 발견일 ${d}`, async () => { const made = [];
+        for (const z of pick) { const t = now(), ref = [z.it.no ? 'No.' + z.it.no : '', z.it.ref ? 'Item ' + z.it.ref : ''].filter(Boolean).join(' / ');
+          const x = normN({ id: uid('NCM'), kind: 'nc', ct: t, cdev: DEV, nt: t, no: ncNext(ship, d.slice(0, 4), s === 'int' ? 'IA' : 'NC'), h: { ship, ...(ship === 'OFFICE' ? { team: 'SQOT' } : {}), date: d, rdate: ymd(), src: s, by: by2, desc: (ref ? `[${ref}] ` : '') + z.t, ...(z.it.action ? { agreed: z.it.action } : {}), u: t }, s: {}, lu: t });
+          await saveN(x); made.push(x.no); }
+        try { ncRegPut(); } catch (e) { } toast(`NC ${made.length}건을 등록했습니다 — ${made[0]}${made.length > 1 ? ' ~ ' + made[made.length - 1] : ''}`, 4000); setTimeout(() => ncGone(), 900); }, '등록'); }; }; }
+/* ② 한↔영 번역 — NC 서식의 긴 글 칸 옆 🌐 (원문 아래에 번역을 덧붙임 = 한영 병기) */
+const TRK = ['h.desc', 'h.agreed', 's.ic', 's.ca', 's.pa', 'v.vc', 'p.why', 'p.plan', 'e.ct', 'e.ev'];
+function trBind(root) { const C = AIC(); if (!C || CEO()) return; $$('textarea[data-nc]', root).forEach(ta => { if (ta.disabled || ta.dataset.tr || !TRK.includes(ta.dataset.nc)) return; ta.dataset.tr = '1';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn s trb'; b.textContent = '🌐 한↔영'; b.title = '이 칸의 글을 번역해서 아래에 덧붙입니다 (한글 → 영문, 영문 → 한글)'; ta.insertAdjacentElement('afterend', b);
+  b.onclick = async () => { const src = ta.value.trim(); if (!src) return toast('번역할 글이 없습니다'); const ko = (src.match(/[가-힣]/g) || []).length > (src.match(/[A-Za-z]/g) || []).length / 3, to = ko ? 'English' : 'Korean'; b.disabled = true; const b0 = b.textContent; b.textContent = '🌐 번역 중…';
+    try { const r = await C.ai({ model: 'smart', max_tokens: 3000, system: `You translate ship management (ISM / SMS, tanker operations) report text between Korean and English for SEJUL Ship Management. Translate into ${to}. Keep numbering, line breaks, dates, vessel names, procedure codes and section numbers exactly. Use standard maritime terms (e.g. 선장 = Master, 일항사 = Chief Officer, 기관장 = Chief Engineer, 부적합 = non-conformity, 시정조치 = corrective action, 예방조치 = preventive action). In English, write corrective actions in the past tense and preventive actions with "will". Output only the translation.`, prompt: src });
+      const t = String(r.text || '').trim(); if (!t) throw new Error('빈 번역'); ta.value = src + '\n\n' + t; ta.dispatchEvent(new Event('input', { bubbles: true })); toast(`🌐 ${ko ? '영문' : '한글'} 번역을 아래에 붙였습니다 — 확인해 주세요`, 3000); }
+    catch (e) { toast('🌐 ' + (e.message || e), 4000); } finally { b.disabled = false; b.textContent = b0; } }; }); }
+/* ③ 관련 기준 ✨ AI 추천 — 낱말 맞추기 후보 40개 중에서 AI가 가장 맞는 3개를 고름 */
+async function libAi(kind, ship, desc, add, box) { const C = AIC(); if (!C) return toast('AI를 쓸 수 없습니다'); const d0 = String(desc || '').trim(); if (d0.length < 6) return toast('부적합 내용을 먼저 적어 주세요');
+  await SJLIB.ready(); const cats = libCats(kind, ship); let cand = SJLIB.suggest(d0, cats, 40); if (cand.length < 8) { const seen = new Set(cand.map(r => r.d.id + r.s.no)); d0.split(/\s+/).filter(w => w.length >= 3).slice(0, 6).forEach(w => SJLIB.search(w, cats, 10).forEach(r => { if (!seen.has(r.d.id + r.s.no) && cand.length < 40) { seen.add(r.d.id + r.s.no); cand.push(r); } })); }
+  if (!cand.length) return toast('후보 조항이 없습니다 — 🔍 찾기로 직접 찾아 주세요');
+  box.innerHTML = '<div class="muted" style="font-size:12.5px;padding:6px 2px">✨ AI가 조항을 고르는 중…</div>';
+  try { const list = cand.map((r, k) => `${k}. ${SJLIB.label(r.d, r.s)}${r.s.en && r.s.ko ? ' (' + r.s.en + ')' : ''} — ${String(r.s.sm || r.s.b || '').replace(/\s+/g, ' ').slice(0, 160)}`).join('\n');
+    const r = await C.ai({ model: 'smart', max_tokens: 600, system: `Pick the ${kind === 'pub' ? 'publication / regulation' : 'company procedure'} sections that the non-conformity below most directly breaches. Choose from the numbered candidate list only. Return ONLY JSON: [{"k": number, "why": "short reason in Korean"}], best first, at most 3. Return [] if none fits.`, prompt: `Non-conformity:\n${d0}\n\nCandidates:\n${list}` });
+    const a = (aiJson(r.text) || []).filter(z => z && Number.isInteger(z.k) && cand[z.k]).slice(0, 3);
+    box.innerHTML = a.length ? `<div class="lrl2">${a.map((z, j) => `<button type="button" class="lrc" data-j="${j}" title="눌러서 칸에 더하기"><b>✨ ${esc(cand[z.k].d.code)} ${esc(cand[z.k].s.no)}</b><span>${esc(cand[z.k].s.ko || cand[z.k].s.en)}</span><small>${esc(z.why || cand[z.k].d.title)}</small><i>＋</i></button>`).join('')}</div>` : '<div class="muted" style="font-size:12.5px;padding:6px 2px">✨ 맞는 조항을 찾지 못했습니다 — 🔍 찾기로 직접 찾아 주세요</div>';
+    $$('.lrc', box).forEach(b => b.onclick = () => { const z = a[+b.dataset.j]; add(SJLIB.label(cand[z.k].d, cand[z.k].s)); b.classList.add('on'); }); }
+  catch (e) { box.innerHTML = ''; toast('✨ ' + (e.message || e), 4000); } }
 function viewNcPrint(x, kind) { const back = '#/n/' + x.id, P_ = kind === 'p', E_ = kind === 'e'; document.title = `${x.h.ship}_${E_ ? 'EDU' : P_ ? 'NCP' : 'NC'}_${x.no}_${(E_ ? (x.e || {}).dt : P_ ? x.p.sub : x.h.date) || ''}`.replace(/\s+/g, '_');
   const P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}" id="npBk">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button></div><div id="pvw">${E_ ? docNE(x) : P_ ? docNCP(x) : docNC(x)}</div>`;
     $('#app').style.display = 'none'; P.style.display = 'block'; window.scrollTo(0, 0);
@@ -1314,7 +1385,7 @@ function spdpBadges() { try { const ms = SHIP() ? myShip() : '', t0 = ymd(); let
   } catch (e) { console.warn('spdp badge', e); } }
 function render() { setTimeout(spdpBadges, 0); countPub(); vstSumPut(); const r = route(); if (!['p', 'x', 'y'].includes(r.v)) document.title = '감독 방선 보고서 SMM-3C-01F | Sejul Ship Management'; $('#print').style.display = 'none'; $('#app').style.display = ''; $('#app').onclick = null;
   if (r.v === 'fix') return viewFix();
-  if (r.v === 'n') { if (String(r.id).startsWith('newp')) return newNcpView(); if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x) || (phoneNow() && x.ref && x.ref.rid && R[x.ref.rid])) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); }   /* v97.15: 휴대폰 — 외항선 방선 NC도 지적에서 조치 */ catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (phoneNow()) return viewSimple(x); return viewNc(x);   /* v100.10: 휴대폰 = 간단 시정조치 (원인·예방조치·D.P는 PC) */ } }
+  if (r.v === 'n') { if (String(r.id).startsWith('imp')) return ncImportView(); if (String(r.id).startsWith('newp')) return newNcpView(); if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x) || (phoneNow() && x.ref && x.ref.rid && R[x.ref.rid])) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); }   /* v97.15: 휴대폰 — 외항선 방선 NC도 지적에서 조치 */ catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (phoneNow()) return viewSimple(x); return viewNc(x);   /* v100.10: 휴대폰 = 간단 시정조치 (원인·예방조치·D.P는 PC) */ } }
   if (r.v === 'r' && rep(r.id)) return viewRep(rep(r.id), r.tab);
   if (r.v === 'p' && rep(r.id)) return viewPrint(rep(r.id));
   if (r.v === 's' && xrec(r.id)) return CEO() ? viewPrint(xrec(r.id), 'x') : viewSp(xrec(r.id));
