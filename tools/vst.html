@@ -996,71 +996,102 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
   const q = e.target.closest && e.target.closest('[data-dq]'); if (q) { const w = q.closest('.dqw'), n = w && w.querySelector('.dpk-n'); if (!n || n.disabled) return; const bE = document.querySelector('#nnR') || document.querySelector('[data-nc="h.rdate"]'), b = new Date(((bE && bE.value) || ymd()) + 'T00:00:00'); const k = +q.dataset.dq; if (k === 90) b.setMonth(b.getMonth() + 3); else b.setDate(b.getDate() + k); dpkSet(n, ymd(b)); } }, true);
 document.addEventListener('change', e => { const n = e.target.closest && e.target.closest('.dpk-n'); if (!n) return; const t = n.parentNode.querySelector('.dpk-t'); if (t) t.value = dEn(n.value); }, true);
 /* v97.17: 2026-12 통일 최종본 — 부적합 시정조치 보고서(2쪽) · 시정조치 계획서(1쪽), 한영 병기, 바닥글 회사명만 */
-const NCDOC_SRC = [['vis', '감독·D.P 방선', 'Supervisor / D.P visit'], ['int', '내부심사', 'Internal audit'], ['ext', '외부심사 (선급·기국)', 'External (Class / Flag)'], ['sire', 'SIRE', ''], ['cdi', 'CDI', ''], ['term', 'Terminal', ''], ['psc', 'PSC', ''], ['fsc', 'FSC', ''], ['mso', '해사안전감독관', 'Maritime safety inspector'], ['oth', '기타', 'Others']];
-const ncDocSrc = s => ['vst', 'vstF', 'dpa'].includes(s) ? 'vis' : s === 'self' ? 'oth' : s;
-function ncDocCss() { return `<style>.ncdoc{font-family:'Malgun Gothic','맑은 고딕','Pretendard',Arial,sans-serif;font-size:11pt;line-height:1.3}.ncdoc .pg{display:flex;flex-direction:column}.ncdoc .nchd{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:6px}.ncdoc h1{font-size:16pt;margin:0;line-height:1.25}.ncdoc h1 small{display:block;font:italic 600 11pt Arial,sans-serif;letter-spacing:.2px}.ncdoc .ncno{font-size:11pt;white-space:nowrap;padding-bottom:2px}.ncdoc .ncno b{display:inline-block;min-width:44mm;border-bottom:1px solid #000;text-align:center}
-  .nct{width:100%;border-collapse:collapse;table-layout:fixed}.nct th,.nct td{border:1px solid #000;padding:4px 7px;vertical-align:top;text-align:left;font-size:11pt}.nct th{background:#F2F2F2;font-weight:700;vertical-align:middle}.nct th i,.nct .en{display:block;font:italic 400 9.5pt Arial,sans-serif;color:#222}.nct td.v{vertical-align:middle}.nct tr.sec{display:table-row;margin:0;gap:0}.doc tr.brk{break-inside:auto}.ncdoc .pg{-webkit-box-decoration-break:clone;box-decoration-break:clone}.nct tr.sec>th{display:table-cell}
-.nct .sec th{background:#D9E2F3;text-align:center;font-size:11.5pt}.nct .sec th i{display:inline;margin-left:6px}
-  .nct .cbg{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px}.nct .cbg.c3{grid-template-columns:1fr 1fr 1fr}.nct .cb{display:flex;gap:5px;align-items:flex-start;line-height:1.25;padding:1px 0}.nct .cb .bx{font-family:'Malgun Gothic','맑은 고딕',sans-serif;flex:none}.nct .cb .en{display:inline;font-size:9pt}.nct .rl{margin:1px 0}.nct .rl b{font-weight:600}.nct .rl i{font:italic 9.5pt Arial,sans-serif}
-  .ncdoc .ncnote{margin-top:8px;border:1px solid #000;padding:6px 8px;font-size:10.5pt;line-height:1.4}.ncdoc .ncnote i{font:italic 9.5pt Arial,sans-serif}.ncdoc .ncfoot{position:absolute;left:12mm;right:12mm;bottom:9mm;text-align:center;font:600 10pt Arial,sans-serif;border-top:1px solid #000;padding-top:4px;letter-spacing:.3px}.ncsgi{max-height:11mm;max-width:38mm;vertical-align:middle;margin-left:6px}.ncdoc .pgn{position:absolute;right:12mm;bottom:9mm;font-size:9pt}</style>`; }
+/* v100.49: 부적합 보고서·계획서·교육훈련 기록서 출력 = 회사 워드 양식(2026.12) 그대로 — 표 하나로 이어서 쪽 넘김(워드처럼), 바닥글 = 날짜 왼쪽 · 회사명 오른쪽 (매 쪽) */
+const NCDOC_SRC = [['vis', '감독·D.P 방선', 'S.M / D.P visit'], ['int', '내부심사', 'Internal audit'], ['ext', '외부심사 (선급·기국)', 'Class / Flag audit'], ['vet', 'SIRE / CDI / Terminal', 'Vetting / Terminal inspection'], ['psc', 'PSC / FSC / 해사안전감독관', 'Port / Flag State control'], ['oth', '기타 (@)', 'Others']];
+const ncDocSrc = s => ['vst', 'vstF', 'dpa'].includes(s) ? 'vis' : ['sire', 'cdi', 'term'].includes(s) ? 'vet' : ['psc', 'fsc', 'mso'].includes(s) ? 'psc' : s === 'self' ? 'oth' : s;
+const NCFOOT_DT = { nc: '2026.12.04', edu: '2026.12.07' }, NCFOOT = (k, c) => `<div class="ncfoot${c ? ' ' + c : ''}"><span>${NCFOOT_DT[k] || NCFOOT_DT.nc}</span><b>SEJUL SHIP MANAGEMENT CO., LTD.</b></div>`;
+function ncDocCss() { return `<style>
+.ncdoc{font-family:Arial,'Malgun Gothic','맑은 고딕',sans-serif;font-size:11pt;line-height:1.22;color:#000}
+.ncdoc .pg{display:block;padding:15.9mm 17.6mm 15.9mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ncdoc.edu .pg{padding:15mm 15mm 15.9mm}
+.ncdoc .wt{text-align:center;margin:0 0 1mm}.ncdoc .wt h1{font-size:16pt;font-weight:700;margin:0;line-height:1.3}.ncdoc .wt div{font:italic 700 12pt Arial,sans-serif}
+.ncdoc.edu .wt h1{font-size:18pt}.ncdoc.edu .wt{margin-bottom:3mm}
+.ncdoc .wno{text-align:right;font-weight:700;margin:1mm 0 2.5mm}.ncdoc .wno u{display:inline-block;min-width:58mm;text-decoration:none;border-bottom:.75pt solid #000;text-align:center;font-weight:700}
+.ncdoc table{width:100%;border-collapse:collapse;table-layout:fixed}
+.ncdoc .nct>tbody>tr>th,.ncdoc .nct>tbody>tr>td,.ncdoc .nct>tr>th,.ncdoc .nct>tr>td{border:.5pt solid #000;padding:.6mm 1.6mm;vertical-align:middle;text-align:left;font-size:11pt;font-weight:400;word-break:keep-all;overflow-wrap:anywhere;background:none}
+.ncdoc .nct th{background:#EFEFEF!important}.ncdoc .nct th b{display:block;font-weight:700}.ncdoc .nct th i{display:block;font-style:italic;font-weight:400}
+.ncdoc .nct tr.sec{display:table-row;margin:0}.ncdoc .nct tr.sec>th{display:table-cell;background:#D9D9D9!important;font-weight:700;padding:.4mm 1.6mm}
+.ncdoc .nct td.t{vertical-align:top}
+.ncdoc .ni{width:100%;border-collapse:collapse}.ncdoc .ni td{border:0!important;padding:.2mm .5mm;vertical-align:top;font-size:11pt;background:none}
+.ncdoc .ni .k{padding-left:4.2mm}.ncdoc .ni i,.ncdoc .ni .k{font-style:italic}
+.ncdoc .bx{font-family:'Malgun Gothic','맑은 고딕',sans-serif}
+.ncdoc .ncsgi{max-height:9mm;max-width:34mm;vertical-align:middle;margin-left:4px}
+.ncdoc tr{break-inside:avoid}.ncdoc tr.brk{break-inside:auto}
+.ncdoc .ncfoot{position:absolute;left:17.6mm;right:17.6mm;bottom:7mm;display:flex;justify-content:space-between;align-items:baseline;font:italic 700 12pt Arial,'Malgun Gothic',sans-serif;border-top:.75pt solid #000;padding-top:1mm}
+.ncdoc.edu .ncfoot{left:15mm;right:15mm}
+.ncdoc .edfx{display:none}
+/* 교육 기록서 */
+.ncdoc.edu,.ncdoc.edu .nct td,.ncdoc.edu .nct th{font-family:'Malgun Gothic','맑은 고딕',Arial,sans-serif}
+.ncdoc.edu .nct th{background:#F2F2F2!important;text-align:center}.ncdoc.edu .nct th i,.ncdoc span.en{font-family:Arial,sans-serif;font-style:italic;font-weight:400;font-size:11pt;color:#000;margin:0}.ncdoc tbody.keep{break-inside:avoid}
+.ncdoc.edu .nct tr.sec>th{background:#F2F2F2!important;text-align:center;font-weight:400}.ncdoc.edu .nct tr.sec>th b{display:inline}.ncdoc.edu .nct tr.sec>th i{display:inline}
+.ncdoc.edu td.c{text-align:center}.ncdoc.edu td.t{vertical-align:top}
+.ncdoc .ednote{margin:1.5mm 0 0;line-height:1.35}
+@media print{.ncdoc .pg>.ncfoot{display:none!important}.ncdoc>.ncfoot.edfx{display:flex;position:fixed}.ncdoc>.pg:nth-last-child(2){break-after:auto}}
+</style>`; }
 function docNC(x) { normN(x); const i = ncInfo(x), e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = dEn;
-  const cb = (on, ko, en) => `<div class="cb"><span class="bx">${on ? '■' : '□'}</span><span>${ko}${en ? ` <span class="en">${en}</span>` : ''}</span></div>`;
-  const rc = ncRc(x), ds = ncDocSrc(x.h.src), sg = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
-  const TH = (ko, en, rs) => `<th${rs ? ` rowspan="${rs}"` : ''}>${ko}<i>${en}</i></th>`, R = (ko, en, v, h) => `<tr>${TH(ko, en)}<td colspan="3" style="${h ? 'height:' + h + 'mm' : ''}">${v}</td></tr>`;
+  const bx = on => `<span class="bx">${on ? '■' : '□'}</span> `, rc = ncRc(x), ds = ncDocSrc(x.h.src), sg = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
+  const TH = (ko, en, en2) => `<th><b>${ko}</b><i>${en}</i>${en2 ? `<i>${en2}</i>` : ''}</th>`, R = (ko, en, v, h, top) => `<tr${h && h > 20 ? ' class="brk"' : ''}>${TH(ko, en)}<td colspan="3"${top ? ' class="t"' : ''} style="${h ? 'height:' + h + 'mm' : ''}">${v}</td></tr>`;
   const RC = [['safety', '작업 위험성 인식 부족', 'Safety criticality of the task'], ['custom', '절차 미준수', 'Custom & practice in procedure use'], ['proc', '절차서 미비·부정확', 'Procedures accessible & accurate'], ['team', '팀워크·의사소통 미흡', 'Team dynamics & communication'], ['stress', '스트레스·업무 과중·피로', 'Stress, workload, fatigue'], ['morale', '사기 저하·동기 부족·긴장', 'Morale, motivation, nervousness'], ['ergo', '작업환경 불량 (표지·공구등)', 'Workplace ergonomics'], ['hmi', '장비 조작·설계 문제', 'Human-machine interface'], ['learn', '교육·훈련 기회 부족', 'Opportunity to learn or practice']];
   const dept = x.h.ship === 'OFFICE' ? (x.h.team && NCTEAM[x.h.team] ? `${NCTEAM[x.h.team][0]} (${x.h.team})` : 'OFFICE') : x.h.ship;
-  const hd = `<div class="nchd"><h1>부적합 시정조치 보고서<small>NON-CONFORMITY CORRECTIVE ACTION REPORT</small></h1><div class="ncno">NC No. <b>${e(x.no)}</b></div></div>`, ft = n => `<div class="ncfoot">SEJUL SHIP MANAGEMENT CO., LTD.</div><div class="pgn">${n} / 2</div>`;
-  const cg = '<colgroup><col style="width:23%"><col style="width:27%"><col style="width:23%"><col style="width:27%"></colgroup>';
-  const p1 = `<div class="pg">${hd}<table class="nct">${cg}
-      <tr>${TH('부서/선박', 'Dept. / Ship')}<td class="v">${e(dept)}</td>${TH('보고일', 'Report date')}<td class="v">${d2(x.h.rdate || x.h.date)}</td></tr>
-      <tr>${TH('발견자', 'Identified by')}<td class="v">${e(x.h.by)}</td>${TH('발견일', 'Identified date')}<td class="v">${d2(x.h.date)}</td></tr>
-      ${R('발견 경위', 'Circumstances of identification', `<div class="cbg">${NCDOC_SRC.map(([k, ko, en]) => cb(ds === k, ko, en)).join('')}</div>`)}
-      ${R('부적합 내용', 'Non-conformity', (i.title ? '<b>' + e(i.title) + '</b><br>' : '') + nl(i.desc), 46)}
-      ${R('관련 기준', 'Relevant references', `<div class="rl"><b>회사 절차서</b> <i>Company Procedure:</i> ${e(x.h.refs)}</div><div class="rl"><b>규정·간행물 (VIQ 등)</b> <i>Regulations / Publications:</i> ${e(x.h.refs2)}</div>`, 18)}
-      ${R('합의된 시정조치', 'Agreed corrective action', nl(x.h.agreed), 26)}
-      ${R('직접 원인', 'Immediate cause', nl(x.s.ic), 26)}
-      ${R('근본 원인', 'Root cause', `<div class="cbg" style="grid-template-columns:1fr">${RC.map(([k, ko, en]) => cb(rc[k], ko, en)).join('')}${cb(!!x.s.rco, '기타: ' + e(x.s.rco), 'Others (specify)')}</div>`)}
-      <tr>${TH('담당자 지정', 'Assigned P.I.C (Rank / Name)')}<td class="v">${e(x.s.pic || (x.h.ship !== 'OFFICE' ? 'Master' : ''))}</td>${TH('시정조치 기한', 'Target date')}<td class="v">${d2(i.due0)}${i.ext ? `<br><small>→ ${d2(i.due)} (계획서 Plan)</small>` : ''}</td></tr>
-    </table>${ft(1)}</div>`;
+  const SRCW = { sire: 'SIRE', cdi: 'CDI', term: 'Terminal', psc: 'PSC', fsc: 'FSC', mso: '해사안전감독관' }, srcTxt = (k, ko) => k === ds && SRCW[x.h.src] ? ko.replace(SRCW[x.h.src], `<b><u>${SRCW[x.h.src]}</u></b>`) : ko;
+  const SC = NCDOC_SRC.map(([k, ko, en]) => `<td>${bx(ds === k)}${srcTxt(k, ko).replace('@', k === ds && x.h.src === 'self' ? '자체 발견' : '&nbsp;'.repeat(20))}<div class="k">${en}</div></td>`);
+  const src = `<table class="ni"><tr>${SC[0]}${SC[1]}</tr><tr>${SC[2]}${SC[3]}</tr><tr>${SC[4]}${SC[5]}</tr></table>`;
+  const rct = `<table class="ni"><colgroup><col style="width:45.6%"><col></colgroup>${RC.map(([k, ko, en]) => `<tr><td>${bx(rc[k])}${ko}</td><td><i>${en}</i></td></tr>`).join('')}<tr><td>${bx(!!x.s.rco)}기타: ${e(x.s.rco)}</td><td><i>Others (specify)</i></td></tr></table>`;
   const res = x.v.res || (x.v.vdate ? 'ok' : '');
-  const p2 = `<div class="pg">${hd}<table class="nct">${cg}
-      <tr class="sec"><th colspan="4">시정조치 결과<i>Corrective action result</i></th></tr>
-      ${R('시정조치 내용', 'Corrective action', nl(x.s.ca), 42)}
-      ${R('예방조치 내용', 'Preventive action', nl(x.s.pa), 42)}
-      <tr>${TH('조치 완료자', 'Completed by (Rank / Name / Sign)')}<td class="v">${e((c => c && c !== 'Master' ? c : (x.s.sig && x.s.sig.name ? 'Master / ' + x.s.sig.name : c))(x.s.cby || (x.h.ship !== 'OFFICE' ? 'Master' : '')))} ${sg(x.s.sig)}</td>${TH('시정조치 완료일', 'Completion date')}<td class="v">${d2(x.s.done || i.done)}</td></tr>
-      <tr>${TH('D.P 확인', 'D.P (Name / Sign)')}<td class="v">${e(x.v.dp)} ${sg(x.v.dsig)}</td>${TH('종결일', 'Closed date')}<td class="v">${d2(x.v.cdate)}</td></tr>
-      <tr class="sec"><th colspan="4">유효성 검증<i>Effectiveness verification</i></th></tr>
-      ${R('검증 예정일', 'Planned verification period', `${d2(x.s.done || i.done)} ~ ${d2(x.v.vt || vt3(x.s.done || i.done))}`)}
-      ${R('검증 내용', 'Verification', nl(x.v.vc), 40)}
-      ${R('검증 결과', 'Result', `<div class="cbg">${cb(res === 'ok', '유효', 'Effective')}${cb(res === 'ng', '무효 — 재조치', 'Not effective — re-action')}</div>`)}
-      <tr>${TH('검증일', 'Verification date')}<td class="v">${d2(x.v.vdate)}</td>${TH('검증자', 'Verified by (Name / Sign)')}<td class="v">${e(x.v.by)} ${sg(x.v.vsig)}</td></tr>
+  const cg = '<colgroup><col style="width:25.2%"><col style="width:24.8%"><col style="width:25.2%"><col style="width:24.8%"></colgroup>';
+  const body = `<div class="wt"><h1>부적합 시정조치 보고서</h1><div>NON-CONFORMITY CORRECTIVE ACTION REPORT</div></div><div class="wno">NC No. <u>${e(x.no)}</u></div>
+    <table class="nct">${cg}
+      <tr style="height:9.9mm">${TH('부서 / 선박', 'Team / Ship')}<td>${e(dept)}</td>${TH('보고일', 'Reported Date')}<td>${d2(x.h.rdate || x.h.date)}</td></tr>
+      <tr style="height:9.9mm">${TH('발견자', 'NC Identified By')}<td>${e(x.h.by)}</td>${TH('발견일', 'NC Identified Date')}<td>${d2(x.h.date)}</td></tr>
+      ${R('발견 경위', 'Circumstances of Identification', src)}
+      ${R('부적합 내용', 'Non-conformity Contents', (i.title ? '<b>' + e(i.title) + '</b><br>' : '') + nl(i.desc), 40.6, 1)}
+      ${R('관련 기준', 'Relevant References', `<div>회사 절차서 <i>Company Procedure:</i> ${e(x.h.refs)}</div><div>규정·간행물 (VIQ 등) <i>Regulations / Publications:</i> ${e(x.h.refs2)}</div>`)}
+      ${R('합의된 시정조치', 'Agreed Corrective Action', nl(x.h.agreed), 22.9, 1)}
+      ${R('직접 원인', 'Immediate Cause', nl(x.s.ic), 36.1, 1)}
+      ${R('근본 원인', 'Root Cause', rct)}
+      <tr style="height:10.9mm">${TH('담당자 지정', 'Assigned P.I.C', '(Rank / Name)')}<td>${e(x.s.pic || (x.h.ship !== 'OFFICE' ? 'Master' : ''))}</td>${TH('시정조치 기한', 'Target Date for Corrective Action')}<td>${d2(i.due0)}${i.ext ? `<br>→ ${d2(i.due)} (계획서 <i>Plan</i>)` : ''}</td></tr>
+      <tr class="sec"><th colspan="4">시정조치 결과 / Result of Corrective Action</th></tr>
+      ${R('시정조치 내용', 'Contents of Corrective Action', nl(x.s.ca), 44.1, 1)}
+      ${R('예방조치 내용', 'Contents of Preventive Action', nl(x.s.pa), 44.1, 1)}
+      <tr style="height:10.6mm">${TH('조치 완료자', 'Completed by', '(Rank / Name / Sign)')}<td>${e((c => c && c !== 'Master' ? c : (x.s.sig && x.s.sig.name ? 'Master / ' + x.s.sig.name : c))(x.s.cby || (x.h.ship !== 'OFFICE' ? 'Master' : '')))} ${sg(x.s.sig)}</td>${TH('시정조치 완료일', 'Actual Completion Date')}<td>${d2(x.s.done || i.done)}</td></tr>
+      <tr style="height:10.6mm">${TH('D.P 확인', 'Designated Person (Name / Sign)')}<td>${e(x.v.dp)} ${sg(x.v.dsig)}</td>${TH('종결일', 'Completion Date')}<td>${d2(x.v.cdate)}</td></tr>
+      <tr class="sec"><th colspan="4">유효성 검증 / Effectiveness Verification</th></tr>
+      ${R('검증 예정일', 'Target Date for Verification', `<div style="text-align:center">${d2(x.s.done || i.done)} &nbsp;~&nbsp; ${d2(x.v.vt || vt3(x.s.done || i.done))}</div>`)}
+      ${R('검증 내용', 'Effectiveness Verification Contents', nl(x.v.vc), 37, 1)}
+      ${R('검증 결과', 'Result', `<table class="ni"><tr><td>${bx(res === 'ok')}유효<div class="k">Effective</div></td><td>${bx(res === 'ng')}무효 — 재조치<div class="k">Not effective, re-action</div></td></tr></table>`)}
+      <tr style="height:10.6mm">${TH('검증일', 'Verification Date')}<td>${d2(x.v.vdate)}</td>${TH('검증자', 'Verified By', '(Name / Sign)')}<td>${e(x.v.by)} ${sg(x.v.vsig)}</td></tr>
     </table>
-    <div class="ncnote"><b>안내</b> <i>Notes</i> — 기한 연장: 기한 내 완료가 어려우면 선장·부서장은 기한 1주일 전까지 「시정조치 계획서」를 D.P에게 제출한다.<br><i>Extension: if the corrective action cannot be completed by the target date, the Master / Head of department shall submit a Corrective Action Plan to the D.P at least one week before the target date.</i></div>
-    ${ft(2)}</div>`;
+    <table class="nct" style="margin-top:5mm;break-inside:avoid"><colgroup><col style="width:25.2%"><col></colgroup>
+      <tr class="sec"><th colspan="2">안내 / Notes</th></tr>
+      <tr>${TH('기한 연장', 'Delay')}<td>기한 내 완료가 어려우면 선장·부서장은 기한 1주일 전까지 「시정조치 계획서」를 D.P에게 제출한다.<br><i>If not completed in time, the Master / Team Leader submits a Corrective Action Plan to the D.P one week before the target date.</i></td></tr>
+    </table>`;
+  const p12 = `<div class="pg">${body}${NCFOOT('nc')}</div>`, hd = `<div class="wt"><h1>부적합 시정조치 보고서</h1><div>NON-CONFORMITY CORRECTIVE ACTION REPORT</div></div><div class="wno">NC No. <u>${e(x.no)}</u></div>`;
   /* v100.27: 별지 — 사진 (유효성 검증 뒤) · 전·후 둘 다 → 2열 짝지어 · 한쪽만 → 그것만 · 없으면 별지 없음 */
   const PB = x.h.ph || [], PA = x.s.ph || [], both = PB.length && PA.length, cell = id => id ? `<div class="ncpc"><img data-ph="${id}" alt=""></div>` : '<div class="ncpc e"></div>';
   const rows = both ? Array.from({ length: Math.max(PB.length, PA.length) }, (_, k) => [PB[k], PA[k]]) : (() => { const L = PB.length ? PB : PA, R = []; for (let k = 0; k < L.length; k += 2) R.push([L[k], L[k + 1]]); return R; })();
   const hdr = both ? `<div class="ncpx h"><b>시정조치 전<i>Before</i></b><b>시정조치 후<i>After</i></b></div>` : `<div class="ncpx h"><b style="grid-column:1/-1">${PB.length ? '시정조치 전<i>Before (at the time of report)</i>' : '시정조치 후<i>After corrective action</i>'}</b></div>`;
   const pages = []; for (let k = 0; k < rows.length; k += 3) pages.push(rows.slice(k, k + 3));
   const AT = (x.h.att || []).flatMap(a => (a.pg || []).map((id, k) => ({ id, nm: a.name || '첨부', k, n: (a.pg || []).length })));   /* v100.45: 별지 — 첨부 문서 (PDF·그림 → 쪽 그림) */
-  const np = 2 + pages.length + AT.length, p3 = pages.map((R, pi) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 사진${pages.length > 1 ? ` (${pi + 1}/${pages.length})` : ''}<i>Annex — Photos</i></th></tr></table>${hdr}<div class="ncpx">${R.map(([l, r]) => cell(l) + cell(r)).join('')}</div><div class="ncfoot">SEJUL SHIP MANAGEMENT CO., LTD.</div><div class="pgn">${3 + pi} / ${np}</div></div>`).join('') + (pages.length ? '<style>.ncpx{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:3mm}.ncpx.h b{display:block;text-align:center;font-size:11pt;border-bottom:1px solid #333;padding-bottom:1.5mm}.ncpx.h b i{display:block;font-weight:400;font-size:9pt}.ncpc{height:72mm;border:1px solid #999;background:#fafafa;display:flex;align-items:center;justify-content:center}.ncpc img{max-width:100%;max-height:100%;object-fit:contain}.ncpc.e{border-style:dashed;background:#fff}</style>' : '');
-  const p4 = AT.map((a, j) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 첨부 문서<i>Annex — Attachment</i> <span style="font-weight:400;font-size:10pt">${e(a.nm)}${a.n > 1 ? ` (${a.k + 1}/${a.n})` : ''}</span></th></tr></table><div class="ncatp"><img data-ph="${a.id}" alt=""></div><div class="ncfoot">SEJUL SHIP MANAGEMENT CO., LTD.</div><div class="pgn">${3 + pages.length + j} / ${np}</div></div>`).join('') + (AT.length ? '<style>.ncatp{height:232mm;margin-top:3mm;display:flex;align-items:flex-start;justify-content:center}.ncatp img{max-width:100%;max-height:100%;object-fit:contain;border:1px solid #bbb}</style>' : '');
-  return `<div class="doc ncdoc">${(p1 + p2).replace(/ \/ 2<\/div>/g, ' / ' + np + '</div>')}${p3}${p4}</div>${ncDocCss()}`; }
-function docNCP(x) { normN(x); const i = ncInfo(x), p = x.p || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = dEn;
-  const TH = (ko, en) => `<th>${ko}<i>${en}</i></th>`, R = (ko, en, v, h) => `<tr>${TH(ko, en)}<td colspan="3" style="${h ? 'height:' + h + 'mm' : ''}">${v}</td></tr>`, O = x.h.ship === 'OFFICE';
-  const dept = O ? (x.h.team && NCTEAM[x.h.team] ? `${NCTEAM[x.h.team][0]} (${x.h.team})` : 'OFFICE') : x.h.ship;
-  return `<div class="doc ncdoc"><div class="pg"><div class="nchd"><h1>부적합 시정조치 계획서<small>NON-CONFORMITY CORRECTIVE ACTION PLAN</small></h1><div class="ncno">NC No. <b>${e(x.no)}</b></div></div>
-    <table class="nct"><colgroup><col style="width:23%"><col style="width:27%"><col style="width:23%"><col style="width:27%"></colgroup>
-      <tr>${TH('부서/선박', 'Dept. / Ship')}<td class="v">${e(dept)}</td>${TH('제출일', 'Submission date')}<td class="v">${d2(p.sub)}</td></tr>
-      <tr>${TH('부적합 보고일', 'NC report date')}<td class="v">${d2(x.h.rdate || x.h.date)}</td>${TH('당초 시정조치 기한', 'Original target date')}<td class="v">${d2(i.due0)}</td></tr>
-      ${R('부적합 내용', 'Non-conformity', (i.title ? '<b>' + e(i.title) + '</b><br>' : '') + nl(i.desc), 40)}
-      ${R('지연 사유', 'Reason for delay', nl(p.why), 45)}
-      ${R('시정조치 계획', 'Corrective action plan', nl(p.plan), 70)}
-      ${R('변경 완료 예정일', 'Revised completion date', d2(p.to))}
-      <tr>${TH(O ? '부서장' : '선장', O ? 'Head of dept. (Name / Sign)' : 'Master (Name / Sign)')}<td class="v" style="height:16mm">${e(p.ms)} ${p.msig && p.msig.img ? `<img class="ncsgi" src="${p.msig.img}" alt="">` : ''}</td>${TH('D.P 확인', 'D.P (Name / Sign)')}<td class="v">${e(p.dp)} ${p.dsig && p.dsig.img ? `<img class="ncsgi" src="${p.dsig.img}" alt="">` : ''}${p.dpd ? `<br><small>${d2(p.dpd)}</small>` : ''}</td></tr>
+  const p3 = pages.map((R, pi) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 사진${pages.length > 1 ? ` (${pi + 1}/${pages.length})` : ''} / Annex — Photos</th></tr></table>${hdr}<div class="ncpx">${R.map(([l, r]) => cell(l) + cell(r)).join('')}</div>${NCFOOT('nc')}</div>`).join('') + (pages.length ? '<style>.ncpx{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:3mm}.ncpx.h b{display:block;text-align:center;font-size:11pt;border-bottom:1px solid #333;padding-bottom:1.5mm}.ncpx.h b i{display:block;font-weight:400;font-size:9pt}.ncpc{height:70mm;border:1px solid #999;background:#fafafa;display:flex;align-items:center;justify-content:center}.ncpc img{max-width:100%;max-height:100%;object-fit:contain}.ncpc.e{border-style:dashed;background:#fff}</style>' : '');
+  const p4 = AT.map((a, j) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 첨부 문서 / Annex — Attachment <span style="font-weight:400;font-size:10pt">${e(a.nm)}${a.n > 1 ? ` (${a.k + 1}/${a.n})` : ''}</span></th></tr></table><div class="ncatp"><img data-ph="${a.id}" alt=""></div>${NCFOOT('nc')}</div>`).join('') + (AT.length ? '<style>.ncatp{height:220mm;margin-top:3mm;display:flex;align-items:flex-start;justify-content:center}.ncatp img{max-width:100%;max-height:100%;object-fit:contain;border:1px solid #bbb}</style>' : '');
+  return `<div class="doc ncdoc">${p12}${p3}${p4}${NCFOOT('nc', 'edfx')}</div>${ncDocCss()}`; }
+function docNCP(x) { normN(x); const i = ncInfo(x), p = x.p || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = dEn, O = x.h.ship === 'OFFICE';
+  const TH = (ko, en) => `<th><b>${ko}</b><i>${en}</i></th>`, R = (ko, en, v, h, top) => `<tr${h && h > 20 ? ' class="brk"' : ''}>${TH(ko, en)}<td colspan="3"${top ? ' class="t"' : ''} style="${h ? 'height:' + h + 'mm' : ''}">${v}</td></tr>`;
+  const dept = O ? (x.h.team && NCTEAM[x.h.team] ? `${NCTEAM[x.h.team][0]} (${x.h.team})` : 'OFFICE') : x.h.ship, sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
+  return `<div class="doc ncdoc"><div class="pg"><div class="wt"><h1>부적합 시정조치 계획서</h1><div>NON-CONFORMITY CORRECTIVE ACTION PLAN</div></div><div class="wno">NC No. <u>${e(x.no)}</u></div>
+    <table class="nct"><colgroup><col style="width:25.2%"><col style="width:24.8%"><col style="width:25.2%"><col style="width:24.8%"></colgroup>
+      <tr style="height:9.9mm">${TH('부서 / 선박', 'Team / Ship')}<td>${e(dept)}</td>${TH('제출일', 'Submitted Date')}<td>${d2(p.sub)}</td></tr>
+      <tr style="height:9.9mm">${TH('부적합 보고일', 'NC Reported Date')}<td>${d2(x.h.rdate || x.h.date)}</td>${TH('당초 시정조치 기한', 'Original Target Date')}<td>${d2(i.due0)}</td></tr>
+      ${R('부적합 내용', 'Non-conformity Contents', (i.title ? '<b>' + e(i.title) + '</b><br>' : '') + nl(i.desc), 22.9, 1)}
+      ${R('지연 사유', 'Cause of Delay', nl(p.why), 37, 1)}
+      ${R('시정조치 계획', 'Corrective Action Plan', nl(p.plan), 51.2, 1)}
+      ${R('변경 완료 예정일', 'Revised Target Date', d2(p.to), 10.9)}
+      <tr style="height:10.9mm">${TH('선장 / 부서장', 'Master / Team Leader (Name / Sign)')}<td>${e(p.ms)} ${sgi(p.msig)}</td>${TH('D.P 확인', 'D.P (Name / Sign)')}<td>${e(p.dp)} ${sgi(p.dsig)}${p.dpd ? `<br>${d2(p.dpd)}` : ''}</td></tr>
     </table>
-    <div class="ncnote"><b>제출 기한</b> <i>Submission</i> — 시정조치 기한 1주일 전까지 D.P에게 제출한다.<br><i>To be submitted to the D.P at least one week before the target date.</i></div>
-    <div class="ncfoot">SEJUL SHIP MANAGEMENT CO., LTD.</div></div></div>${ncDocCss()}`; }
+    <table class="nct" style="margin-top:5mm"><colgroup><col style="width:25.2%"><col></colgroup>
+      <tr>${TH('제출 기한', 'Submission')}<td>기한 내 완료가 어려우면 선장·부서장은 기한 1주일 전까지 이 계획서를 D.P에게 제출한다.<br><i>If not completed in time, the Master / Team Leader submits this plan to the D.P one week before the target date.</i></td></tr>
+    </table>
+    ${NCFOOT('nc')}</div>${NCFOOT('nc', 'edfx')}</div>${ncDocCss()}`; }
 /* ===================== v100.38 교육훈련 기록서 (EDUCATION AND TRAINING RECORD) — 부적합과 연계 · 내항·외항 통합 양식 (2026.12.07) ===================== */
 const EDU_SRC = ['sire', 'cdi', 'term', 'ext', 'int', 'psc', 'fsc', 'mso'];   /* 이 발견 경위면 [＋ 교육훈련 기록서] 버튼을 파랗게 (권장) */
 const EDU_N = 10;   /* 참석자 10줄 × 2열 = 20명 */
@@ -1131,27 +1162,29 @@ Return ONLY JSON:
   if (tCt.value.trim()) return ask('교육 내용 칸에 이미 글이 있습니다.\nAI 초안으로 바꿀까요? (교육 평가는 비어 있을 때만, 교육명·교재는 처음 값일 때만 바꿉니다)', go, '바꾸기'); go(); }
 /* 출력 — 회사 양식 그대로 (A4 세로 2쪽 · 한영 병기 · 하단 2026.12.07 / 회사명) */
 function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
-  const TH = (ko, en, a) => `<th${a || ''}>${ko}<i>${en}</i></th>`, ft = `<div class="ncfoot edf"><span>2026.12.07</span><b>SEJUL SHIP MANAGEMENT CO., LTD.</b></div>`;
-  const dt = [dEn(E.dt), E.tm].filter(Boolean).join(' '), C4 = '<colgroup><col style="width:19%"><col style="width:31%"><col style="width:19%"><col style="width:31%"></colgroup>';
-  const p1 = `<div class="pg"><div class="edh"><h1>교육훈련 기록서<small>EDUCATION AND TRAINING RECORD</small></h1></div><table class="nct">${C4}
-    <tr>${TH('부서/선박', 'Dept./Vessel')}<td class="v">${e(ncDept(x))}</td>${TH('교육 일시', 'Date & Time')}<td class="v">${e(dt)}</td></tr>
-    <tr>${TH('교육 장소', 'Place')}<td class="v">${e(E.pl)}</td>${TH('총 교육 시간', 'Total Hours')}<td class="v">${e(E.hr)}</td></tr>
-    <tr>${TH('교육 구분', 'Type')}<td colspan="3" class="v"><span class="cbx">□</span> 정기 교육 <span class="en2">Regular</span>&nbsp;&nbsp; <span class="cbx">□</span> 기타 <span class="en2">Others</span><br><span class="cbx">■</span> 부적합 시정조치 <span class="en2">Corrective action</span>&nbsp;&nbsp; NC No.: <u>&nbsp;${e(x.no)}&nbsp;</u></td></tr>
-    <tr>${TH('교육 대상', 'Trainees')}<td colspan="3" class="v">${e(E.tg)}</td></tr>
-    <tr>${TH('교육명', 'Name of Education')}<td colspan="3" class="v">${nl(E.nm)}</td></tr>
-    <tr>${TH('교육 교재', 'Education Material')}<td colspan="3" class="v">${nl(E.mt)}</td></tr>
-    <tr class="brk"><td colspan="4" style="height:68mm"><b>교육 내용</b> / <i class="en1">Content of Education</i><div class="edc">${nl(E.ct)}</div></td></tr>
-    <tr><td colspan="4" style="height:23mm"><b>교육 평가 (주관식 질문 / 과제물)</b> / <i class="en1">Evaluation of Education (Subjective Question / Homework)</i><div class="edc">${nl(E.ev)}</div></td></tr></table>${ft}</div>`;
+  const TH = (ko, en) => `<th><b>${ko}</b><i>${en}</i></th>`, EN = t => `<span class="en">${t}</span>`;
+  const dt = [dEn(E.dt), E.tm].filter(Boolean).join(' '), C4 = '<colgroup><col style="width:19.6%"><col style="width:30.4%"><col style="width:19.6%"><col style="width:30.4%"></colgroup>';
   const ac = k => `<td class="c">${e(E['r' + k])}</td><td class="c">${e(E['n' + k])}</td><td class="c">${e(E['g' + k])}</td><td class="c">${sgi(E['s' + k])}</td>`;
-  const p2 = `<div class="pg"><table class="nct ea"><colgroup>${'<col style="width:10.8%"><col style="width:16.2%"><col style="width:8.8%"><col style="width:14.2%">'.repeat(2)}</colgroup>
-    <tr class="sec"><th colspan="8">교육·훈련 참석자<i>Attended Persons</i></th></tr>
+  const body = `<div class="wt"><h1>교육훈련 기록서</h1><div>EDUCATION AND TRAINING RECORD</div></div>
+    <table class="nct">${C4}
+    <tr style="height:13.5mm">${TH('부서/선박', 'Dept./Vessel')}<td>${e(ncDept(x))}</td>${TH('교육 일시', 'Date & Time')}<td>${e(dt)}</td></tr>
+    <tr style="height:13.5mm">${TH('교육 장소', 'Place')}<td>${e(E.pl)}</td>${TH('총 교육 시간', 'Total Hours')}<td>${e(E.hr)}</td></tr>
+    <tr style="height:13.5mm">${TH('교육 구분', 'Type')}<td colspan="3"><span class="bx">□</span> 정기 교육${EN(' Regular')}&nbsp;&nbsp;&nbsp; <span class="bx">□</span> 기타${EN(' Others')}<br><span class="bx">■</span> 부적합 시정조치${EN(' Corrective action')}&nbsp;&nbsp;&nbsp; NC No.: <u>&nbsp;${e(x.no)}&nbsp;</u></td></tr>
+    <tr style="height:13.5mm">${TH('교육 대상', 'Trainees')}<td colspan="3">${e(E.tg)}</td></tr>
+    <tr style="height:13.5mm">${TH('교육명', 'Name of Education')}<td colspan="3">${nl(E.nm)}</td></tr>
+    <tr style="height:13.5mm">${TH('교육 교재', 'Education Material')}<td colspan="3">${nl(E.mt)}</td></tr>
+    <tr class="brk"><td colspan="4" class="t" style="height:116.5mm"><b>교육 내용</b> / ${EN('Content of Education')}<div style="margin-top:1mm">${nl(E.ct)}</div></td></tr>
+    <tr class="brk"><td colspan="4" class="t" style="height:25.3mm"><b>교육 평가 (주관식 질문 / 과제물)</b> / ${EN('Evaluation of Education (Subjective Question / Homework)')}<div style="margin-top:1mm">${nl(E.ev)}</div></td></tr></table>
+    <table class="nct" style="break-before:page"><colgroup>${'<col style="width:10.8%"><col style="width:16.2%"><col style="width:8.8%"><col style="width:14.2%">'.repeat(2)}</colgroup>
+    <tbody class="keep"><tr class="sec" style="height:7.1mm"><th colspan="8"><b>교육·훈련 참석자</b> / <i>Attended Persons</i></th></tr>
     <tr>${[0, 1].map(() => TH('직책', 'Rank') + TH('성명', 'Name') + TH('평가', 'E.R') + TH('서명', 'Sign')).join('')}</tr>
-    ${Array.from({ length: EDU_N }, (_, k) => `<tr style="height:10mm">${ac(k)}${ac(k + EDU_N)}</tr>`).join('')}
-    <tr><td colspan="8"><b>평가 결과</b> / <i class="en1">Evaluation Result</i><br>A&nbsp; 충분 — 타인에게 교육시킬 수 있는 정도 <i class="en1">Excellent</i><br>B&nbsp; 보통 — 독자적으로 수행 가능 <i class="en1">Good</i><br>C&nbsp; 미숙 — 재교육 요망 <i class="en1">Need education again</i></td></tr>
-    <tr><td colspan="8" style="height:17mm"><b>첨부 및 기타사항</b> / <i class="en1">Attachments and Others</i><div class="edc">${nl(E.at)}</div></td></tr></table>
-    <div class="ednote">※ 강사 및 피교육자는 직책·성명을 기재하고 서명한다.<br><i class="en1">Instructor and trainees shall write their rank and name and sign.</i></div>
-    <table class="nct">${C4}<tr style="height:19mm">${TH('교육 강사', 'Instructor')}<td class="v">직책 <i class="en1">Rank</i>: ${e(E.ir)}<br>성명 <i class="en1">Name</i>: ${e(E.in)}<br>서명 <i class="en1">Sign</i>: ${sgi(E.is)}</td>${TH('선장', 'Master')}<td class="v">성명 <i class="en1">Name</i>: ${e(E.mn)}<br>서명 <i class="en1">Sign</i>: ${sgi(E.ms)}</td></tr></table>${ft}</div>`;
-  return `<div class="doc ncdoc">${p1}${p2}</div>${ncDocCss()}<style>.ncdoc .edh{text-align:center;margin-bottom:8px}.ncdoc .edh h1 small{font-weight:700}.ncdoc .nct th{text-align:center}.ncdoc .nct td.c{text-align:center;vertical-align:middle}.ncdoc .en1,.ncdoc .en2{font:italic 400 10pt Arial,sans-serif}.ncdoc .cbx{font-family:'Malgun Gothic','맑은 고딕',sans-serif}.ncdoc .edc{margin-top:4px;line-height:1.45}.ncdoc .ea th{padding:3px 2px}.ncdoc .ea td .ncsgi{margin:0;max-height:8mm;max-width:24mm}.ncdoc .ednote{font-size:10.5pt;margin:5px 0 8mm}.ncdoc .ncfoot.edf{display:flex;justify-content:space-between;font:italic 700 10pt Arial,sans-serif}.ncdoc .ncfoot.edf b{flex:1;text-align:center;margin-right:20mm}</style>`; }
+    ${[0, 1].map(k => `<tr style="height:12.6mm">${ac(k)}${ac(k + EDU_N)}</tr>`).join('')}</tbody><tbody>
+    ${Array.from({ length: EDU_N - 2 }, (_, k) => `<tr style="height:12.6mm">${ac(k + 2)}${ac(k + 2 + EDU_N)}</tr>`).join('')}
+    <tr><td colspan="8" class="t" style="height:29mm"><b>평가 결과</b> / ${EN('Evaluation Result')}<br>A&nbsp; 충분 — 타인에게 교육시킬 수 있는 정도${EN('&nbsp; Excellent')}<br>B&nbsp; 보통 — 독자적으로 수행 가능${EN('&nbsp; Good')}<br>C&nbsp; 미숙 — 재교육 요망${EN('&nbsp; Need education again')}</td></tr>
+    <tr><td colspan="8" class="t" style="height:29mm"><b>첨부 및 기타사항</b> / ${EN('Attachments and Others')}<div>${nl(E.at)}</div></td></tr></tbody></table>
+    <div class="ednote">※ 강사 및 피교육자는 직책·성명을 기재하고 서명한다.<br>${EN('Instructor and trainees shall write their rank and name and sign.')}</div>
+    <table class="nct" style="break-inside:avoid">${C4}<tr style="height:22.5mm">${TH('교육 강사', 'Instructor')}<td>직책 ${EN('Rank')}: ${e(E.ir)}<br>성명 ${EN('Name')}: ${e(E.in)}<br>서명 ${EN('Sign')}: ${sgi(E.is)}</td>${TH('선장', 'Master')}<td>성명 ${EN('Name')}: ${e(E.mn)}<br>서명 ${EN('Sign')}: ${sgi(E.ms)}</td></tr></table>`;
+  return `<div class="doc ncdoc edu"><div class="pg">${body}${NCFOOT('edu')}</div>${NCFOOT('edu', 'edfx')}</div>${ncDocCss()}`; }
 /* ===================== v100.40 AI 기능 3가지 — ① 검사 보고서(PDF·사진)에서 NC 일괄 등록 ② 한↔영 번역 ③ 관련 기준 AI 추천 ===================== */
 const AIC = () => isOffice() && !SHIP() && !CEO() && window.SJCLOUD && window.SJCLOUD.ai ? window.SJCLOUD : null;   /* v100.42: AI = 사무실 계정만 (선박·대표이사 X) */
 const aiJson = t => { const m = String(t || '').match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
