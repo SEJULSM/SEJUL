@@ -32,6 +32,7 @@ button{cursor:pointer}
 .tabs button small{display:block;font-size:11px;font-weight:400}
 .tabs button.on{color:var(--navy);border-bottom-color:var(--gold)}
 .tabs .ck{color:var(--ok)}
+.ncatl{margin:8px 0;padding:8px 10px;border:1px solid #D5DCE6;border-radius:8px;background:#FAFBFD}.ncatl .th{margin-top:6px}
 .trb{margin-top:4px;padding:3px 10px!important;min-height:0!important;font-size:12.5px!important}.lrx:empty{display:none}.ipl td{vertical-align:top}
 .tabs button.pxl{color:#8A94A6}.tabs button.pxl small{color:#1F64B8;font-weight:700}.pxb{margin-top:12px;padding:10px 12px;border-radius:10px;background:#FFF6D6;border:1px solid #F0D98A;color:#6B4E00;font-size:14px;line-height:1.5}
 main{max-width:860px;margin:0 auto;padding:14px 12px 120px}
@@ -732,7 +733,10 @@ function ncPaper(x, mode) { const NEW = mode === 'new', off = isOffice() && !CEO
     ${R2(4, TH('검증일', 'Verification date'), inp('v.vdate', x.v.vdate, dpa, 'date'), TH('검증자 (D.P)', 'Verified by (Name / Sign)'), SG('v.vsig', 'v.by', dpa, '유효성 검증 서명 (D.P)'))}
     </table><div class="ncnt"><b>안내</b> <i>Notes</i> — 기한 내 완료가 어려우면 선장·부서장은 기한 1주일 전까지 「시정조치 계획서」를 D.P에게 제출한다.</div></section>`;
   const p3 = `<section class="ncpap" id="ncP3"><div class="ncpg">별지 — 사진 <i>Annex — Photos</i> <span>출력하면 유효성 검증 뒤에 붙습니다 · 사진이 없으면 별지도 없습니다</span></div>
-    <div class="ncanx"><div><h4>시정조치 전 <i>Before</i></h4>${phH}</div><div><h4>시정조치 후 <i>After</i></h4>${photoBox(x, c2 && live0)}</div></div></section>`;
+    <div class="ncanx"><div><h4>시정조치 전 <i>Before</i></h4>${phH}</div><div><h4>시정조치 후 <i>After</i></h4>${photoBox(x, c2 && live0)}</div></div>
+    <div class="ncpg" style="margin-top:16px">별지 — 첨부 문서 <i>Annex — Attachments</i> <span>PDF(스캔 포함)·그림 · 출력하면 사진 별지 뒤에 한 쪽씩 붙습니다 · 파일당 20쪽까지</span></div>
+    <div class="ncphr">${(c1 || c2) && live0 && !NEW ? '<input type="file" id="ncAttF" accept="application/pdf,image/*" style="display:none"><button type="button" class="btn s" id="ncAtt">📎 PDF·그림 첨부</button><span class="muted" id="ncAttS"></span>' : ''}</div>
+    <div id="ncAttL">${(x.h.att || []).map((a, j) => `<div class="ncatl"><b>📄 ${e(a.name)}</b> <span class="muted">${(a.pg || []).length}쪽</span>${(c1 || c2) && live0 ? ` <button type="button" class="btn s r" data-attx="${j}">삭제</button>` : ''}<div class="th">${(a.pg || []).slice(0, 8).map(id => thumb(id, false)).join('')}${(a.pg || []).length > 8 ? `<span class="muted">… 외 ${(a.pg || []).length - 8}쪽</span>` : ''}</div></div>`).join('') || (NEW ? '' : '<span class="muted" style="font-size:12.5px">첨부 문서 없음</span>')}</div></section>`;
   return p1 + p2 + p3; }
 function ncPlanPaper(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = ncLive(x), i = ncInfo(x), dpa = off && CAN('dpa'), O = x.h.ship === 'OFFICE', e = v => esc(v || '');
   const dis = c => c && live0 ? '' : 'disabled', ta = (id, v, can, ph, h) => `<textarea class="i" data-nc="${id}" ${dis(can)} placeholder="${ph || ''}"${h ? ` style="min-height:${h}px"` : ''}>${e(v)}</textarea>`;
@@ -783,6 +787,12 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = 
   if (showP && !ncpOn(x)) put();
   try { if (sessionStorage.getItem('sejul_ncdel') === x.id) { sessionStorage.removeItem('sejul_ncdel'); setTimeout(() => { const b = $('#ncdel'); if (b) b.click(); }, 150); } } catch (e) { }
   const d = $('#ncdel'); if (d) d.onclick = () => ask(`${x.no || ''} 부적합을 삭제할까요?\n관리대장에서 사라지고, 다른 기기에서도 지워집니다. 번호는 다음 등록 때 다시 씁니다.`, async () => { x.del = { v: true, u: now(), why: '삭제' }; x.dno = x.no || ''; await saveN(x); toast('부적합을 삭제했습니다'); ncGone(); }, '삭제', true);
+  { const ab = $('#ncAtt'), af = $('#ncAttF'); if (ab && af) { ab.onclick = () => af.click(); af.onchange = async () => { const f = af.files[0]; af.value = ''; if (!f) return; const st = $('#ncAttS'); ab.disabled = true;
+      try { const P = await fileToPages(f, (i, n) => { st.textContent = `쪽 그림으로 바꾸는 중… ${i} / ${n}`; }); const ids = []; for (const d of P.pages) { const id = uid('P'); await photoPut(id, 'data:image/jpeg;base64,' + d, x.id, true); ids.push(id); }
+        clearTimeout(NCT); const y = NC[x.id]; normN(y); y.h = Object.assign({}, y.h, { att: [...(y.h.att || []), { id: uid('A'), name: f.name, pg: ids }], u: now() }); await saveN(y); try { ncRegPut(); } catch (er) { } toast(`📎 ${f.name} — ${ids.length}쪽을 별지로 첨부했습니다${P.total > 20 ? ` (${P.total}쪽 중 앞 20쪽)` : ''}`, 4000); viewNc(y); setTimeout(() => { const l = $('#ncAttL'); if (l) l.scrollIntoView({ block: 'center' }); }, 60); }
+      catch (er) { toast('📎 ' + (er.message || er), 4000); ab.disabled = false; st.textContent = ''; } }; }
+    $$('[data-attx]').forEach(b => b.onclick = () => { const j = +b.dataset.attx, y = NC[x.id], a0 = (y.h.att || [])[j]; if (!a0) return; ask(`첨부 문서 「${a0.name}」(${(a0.pg || []).length}쪽)를 별지에서 뺄까요?`, async () => { clearTimeout(NCT); normN(y); y.h = Object.assign({}, y.h, { att: (y.h.att || []).filter((_, k) => k !== j), u: now() }); await saveN(y); try { ncRegPut(); } catch (er) { } toast('첨부 문서를 뺐습니다'); viewNc(y); }, '삭제', true); });
+    const al = $('#ncAttL'); if (al) { fillThumbs(al); al.addEventListener('click', ev => { const im = ev.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph, null); }); } }
   try { trBind($('#pm')); } catch (er) { }
   paintSync(); }
 /* NC 부적합 사진 (h.ph) — 등록 때는 메모리(L0: {id,data})에 두었다가 [등록]할 때 저장 */
@@ -796,13 +806,16 @@ function ncPhBind(x, upd, mem) { const box = $('#ncphb'); if (!box) return; cons
 /* 본선이 입력하는 칸: 선박 계정은 자기 선박 NC만 (사무실 NC는 사무실이 모두 입력) */
 const SHP_OR = x => SHIP() && x.h.ship !== 'OFFICE';
 /* v99: NC 관련 기준 칸 ← 📚 절차·간행물 (검색 + 부적합 내용으로 추천) · 내항선 = 내항선·공통 / 외항선 = 외항선·공통 / OFFICE = 모든 절차서 · 간행물 칸은 간행물 */
+/* v100.45: 간행물 — 외항선 = SIRE·CDI만 · 내항선 = SIRE·CDI 빼고 · OFFICE = 전부 */
+const pubOK = (d, ship) => { if (!d || d.cat !== 'pub' || !ship || ship === 'OFFICE') return true; const sc = /^(SIRE|CDI)\b/i.test(d.code || ''); return isForeign(ship) ? sc : !sc; };
+const lfilt = (L, ship) => (L || []).filter(r => pubOK(r.d, ship));
 const libCats = (kind, ship) => kind === 'pub' ? ['pub'] : ship === 'OFFICE' || !ship ? ['dom', 'frn', 'com'] : isForeign(ship) ? ['frn', 'com'] : ['dom', 'com'];
 function libRef(inp, kind, shipOf, descOf) { if (!inp || inp.disabled || inp.dataset.lr || !window.SJLIB || CEO()) return;   /* v100.19: 선박 PC도 관련 기준 추천 */ inp.dataset.lr = '1';
   const bar = document.createElement('div'); bar.className = 'lrf'; inp.insertAdjacentElement('afterend', bar); const ax = document.createElement('div'); ax.className = 'lrf lrx'; bar.insertAdjacentElement('afterend', ax);
   const add = t => { inp.dataset.lrUser = '1'; const v = inp.value.trim(); if (v.split(/\s*\/\s*/).includes(t)) return; inp.value = v ? v + ' / ' + t : t; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); paint(); };
   /* v100.12: 부적합 제목·내용에 가장 맞는 1개를 칸에 자동으로 넣고, 아래에 추천 3개 (직접 고치면 그 뒤로는 자동으로 바꾸지 않음) */
   inp.addEventListener('input', () => { if (!inp.dataset.lrSet) inp.dataset.lrUser = '1'; });
-  const paint = () => { if (!SJLIB.has()) { bar.innerHTML = ''; return; } const cats = libCats(kind, shipOf()), all = SJLIB.suggest(descOf(), cats, 4);
+  const paint = () => { if (!SJLIB.has()) { bar.innerHTML = ''; return; } const cats = libCats(kind, shipOf()), all = lfilt(SJLIB.suggest(descOf(), cats, 16), shipOf()).slice(0, 4);
     const v0 = inp.value.trim(), autoOK = !inp.dataset.lrUser && (!v0 || v0 === inp.dataset.lrAuto) && String(descOf() || '').trim().length >= 6;
     if (autoOK && all.length && all[0].sc >= 6) { const t = SJLIB.label(all[0].d, all[0].s); if (t !== v0) { inp.dataset.lrSet = '1'; inp.value = t; inp.dataset.lrAuto = t; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); delete inp.dataset.lrSet; } }
     else if (autoOK && !(all.length && all[0].sc >= 6) && v0 && v0 === inp.dataset.lrAuto) { inp.dataset.lrSet = '1'; inp.value = ''; inp.dataset.lrAuto = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); delete inp.dataset.lrSet; }
@@ -817,7 +830,7 @@ function libPick(kind, ship, desc, add) { const cats = libCats(kind, ship), CN =
   modal(`<h3>📚 ${kind === 'pub' ? '간행물' : '절차서'}에서 찾기 <button class="x" data-x>✕</button></h3><div class="muted" style="font-size:12.5px;margin:-4px 0 8px">찾는 곳: ${cats.map(c => CN[c]).join(' · ')}${ship ? ' — ' + esc(ship === 'OFFICE' ? 'OFFICE' : ship) : ''}</div>
     <input class="i" id="lq" placeholder="번호·제목·내용 (예: 밀폐구역, 6.35, enclosed, 5.2.4)" autocomplete="off"><div id="lr" class="lrl"></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn" data-x>닫기</button></div>`, (m, close) => {
     const q = $('#lq', m), out = $('#lr', m);
-    const draw = () => { const t = q.value.trim(), R = t ? SJLIB.search(t, cats, 40) : SJLIB.suggest(desc, cats, 12);
+    const draw = () => { const t = q.value.trim(), R = lfilt(t ? SJLIB.search(t, cats, 80) : SJLIB.suggest(desc, cats, 30), ship).slice(0, t ? 40 : 12);
       out.innerHTML = (t ? '' : `<div class="muted" style="font-size:12.5px;margin:8px 0 4px">${R.length ? '부적합 내용으로 찾은 추천' : '낱말을 넣어 찾으세요'}</div>`) + (R.length ? R.map(({ d, s }, k) => `<button type="button" class="lri" data-k="${k}"><b>${esc(d.code)} ${esc(s.no)}</b> ${esc(s.ko || s.en)}${s.ko && s.en ? ` <span class="muted">${esc(s.en)}</span>` : ''}<small>${esc(d.title)}${s.sm ? ' — ' + esc(s.sm.slice(0, 90)) : ''}</small></button>`).join('') : (t ? '<div class="muted" style="padding:10px 2px">찾은 조항이 없습니다</div>' : ''));
       $$('.lri', out).forEach(b => b.onclick = () => { const r = R[+b.dataset.k]; add(SJLIB.label(r.d, r.s)); b.classList.add('on'); toast('넣었습니다 — ' + SJLIB.label(r.d, r.s), 1600); }); };
     let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(draw, 200); }; draw(); setTimeout(() => q.focus(), 50); }); }
@@ -1026,8 +1039,10 @@ function docNC(x) { normN(x); const i = ncInfo(x), e = v => esc(v || ''), nl = v
   const rows = both ? Array.from({ length: Math.max(PB.length, PA.length) }, (_, k) => [PB[k], PA[k]]) : (() => { const L = PB.length ? PB : PA, R = []; for (let k = 0; k < L.length; k += 2) R.push([L[k], L[k + 1]]); return R; })();
   const hdr = both ? `<div class="ncpx h"><b>시정조치 전<i>Before</i></b><b>시정조치 후<i>After</i></b></div>` : `<div class="ncpx h"><b style="grid-column:1/-1">${PB.length ? '시정조치 전<i>Before (at the time of report)</i>' : '시정조치 후<i>After corrective action</i>'}</b></div>`;
   const pages = []; for (let k = 0; k < rows.length; k += 3) pages.push(rows.slice(k, k + 3));
-  const np = 2 + pages.length, p3 = pages.map((R, pi) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 사진${pages.length > 1 ? ` (${pi + 1}/${pages.length})` : ''}<i>Annex — Photos</i></th></tr></table>${hdr}<div class="ncpx">${R.map(([l, r]) => cell(l) + cell(r)).join('')}</div><div class="ncfoot">SEJUL SHIP MANAGEMENT CO., LTD.</div><div class="pgn">${3 + pi} / ${np}</div></div>`).join('') + (pages.length ? '<style>.ncpx{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:3mm}.ncpx.h b{display:block;text-align:center;font-size:11pt;border-bottom:1px solid #333;padding-bottom:1.5mm}.ncpx.h b i{display:block;font-weight:400;font-size:9pt}.ncpc{height:72mm;border:1px solid #999;background:#fafafa;display:flex;align-items:center;justify-content:center}.ncpc img{max-width:100%;max-height:100%;object-fit:contain}.ncpc.e{border-style:dashed;background:#fff}</style>' : '');
-  return `<div class="doc ncdoc">${(p1 + p2).replace(/ \/ 2<\/div>/g, ' / ' + np + '</div>')}${p3}</div>${ncDocCss()}`; }
+  const AT = (x.h.att || []).flatMap(a => (a.pg || []).map((id, k) => ({ id, nm: a.name || '첨부', k, n: (a.pg || []).length })));   /* v100.45: 별지 — 첨부 문서 (PDF·그림 → 쪽 그림) */
+  const np = 2 + pages.length + AT.length, p3 = pages.map((R, pi) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 사진${pages.length > 1 ? ` (${pi + 1}/${pages.length})` : ''}<i>Annex — Photos</i></th></tr></table>${hdr}<div class="ncpx">${R.map(([l, r]) => cell(l) + cell(r)).join('')}</div><div class="ncfoot">SEJUL SHIP MANAGEMENT CO., LTD.</div><div class="pgn">${3 + pi} / ${np}</div></div>`).join('') + (pages.length ? '<style>.ncpx{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:3mm}.ncpx.h b{display:block;text-align:center;font-size:11pt;border-bottom:1px solid #333;padding-bottom:1.5mm}.ncpx.h b i{display:block;font-weight:400;font-size:9pt}.ncpc{height:72mm;border:1px solid #999;background:#fafafa;display:flex;align-items:center;justify-content:center}.ncpc img{max-width:100%;max-height:100%;object-fit:contain}.ncpc.e{border-style:dashed;background:#fff}</style>' : '');
+  const p4 = AT.map((a, j) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 첨부 문서<i>Annex — Attachment</i> <span style="font-weight:400;font-size:10pt">${e(a.nm)}${a.n > 1 ? ` (${a.k + 1}/${a.n})` : ''}</span></th></tr></table><div class="ncatp"><img data-ph="${a.id}" alt=""></div><div class="ncfoot">SEJUL SHIP MANAGEMENT CO., LTD.</div><div class="pgn">${3 + pages.length + j} / ${np}</div></div>`).join('') + (AT.length ? '<style>.ncatp{height:232mm;margin-top:3mm;display:flex;align-items:flex-start;justify-content:center}.ncatp img{max-width:100%;max-height:100%;object-fit:contain;border:1px solid #bbb}</style>' : '');
+  return `<div class="doc ncdoc">${(p1 + p2).replace(/ \/ 2<\/div>/g, ' / ' + np + '</div>')}${p3}${p4}</div>${ncDocCss()}`; }
 function docNCP(x) { normN(x); const i = ncInfo(x), p = x.p || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = dEn;
   const TH = (ko, en) => `<th>${ko}<i>${en}</i></th>`, R = (ko, en, v, h) => `<tr>${TH(ko, en)}<td colspan="3" style="${h ? 'height:' + h + 'mm' : ''}">${v}</td></tr>`, O = x.h.ship === 'OFFICE';
   const dept = O ? (x.h.team && NCTEAM[x.h.team] ? `${NCTEAM[x.h.team][0]} (${x.h.team})` : 'OFFICE') : x.h.ship;
@@ -1079,7 +1094,7 @@ async function eduRefText(x) { if (!window.SJLIB) return ''; try { await SJLIB.r
   const found = [], seen = new Set(), push = (d, sc) => { const k = d.id + '|' + sc.no; if (seen.has(k)) return; seen.add(k); found.push([d, sc]); };
   [x.h.refs, x.h.refs2].filter(Boolean).join(' / ').split(/\s*\/\s*/).map(v => v.trim()).filter(Boolean).forEach(lb => { const d = docs.filter(d => lb.startsWith(d.code + ' ') || lb === d.code).sort((a, b) => b.code.length - a.code.length)[0]; if (!d) return;
     const rest = lb.slice(d.code.length).trim(), no = (rest.match(/^([0-9][0-9.]*[0-9]|[0-9]+)/) || [])[1], L = M.secs[d.id] || [], sc = no ? L.find(z => z.no === no) : null; if (sc) push(d, sc); });
-  if (!found.length) { const i = ncInfo(x); SJLIB.suggest(`${i.title || ''} ${i.desc || ''}`, libCats('proc', x.h.ship).concat(['pub']), 2).filter(r => r.sc >= 6).forEach(r => push(r.d, r.s)); }
+  if (!found.length) { const i = ncInfo(x); lfilt(SJLIB.suggest(`${i.title || ''} ${i.desc || ''}`, libCats('proc', x.h.ship).concat(['pub']), 8), x.h.ship).slice(0, 2).filter(r => r.sc >= 6).forEach(r => push(r.d, r.s)); }
   return found.map(([d, sc]) => { const body = String(sc.b || sc.sm || '').replace(/\n{3,}/g, '\n\n').trim(); return `■ ${SJLIB.label(d, sc)}${sc.en && sc.ko ? ` (${sc.en})` : ''}\n${body.length > 1500 ? body.slice(0, 1500) + ' …' : body}`; }).join('\n\n'); }
 /* v100.39: ✨ AI 초안 — 교육 내용 + 평가 질문 (Claude · 서버 중계 sj-ai) */
 async function eduAi(id, btn) { const C = AIC(); if (!C) return toast('AI는 사무실 계정에서만 씁니다'); const y = NC[id]; if (!y) return; normN(y); const i = ncInfo(y);
@@ -1189,7 +1204,7 @@ function trBind(root) { const C = AIC(); if (!C || CEO()) return; $$('textarea[d
     catch (e) { toast('🌐 ' + (e.message || e), 4000); } finally { b.disabled = false; b.textContent = b0; } }; }); }
 /* ③ 관련 기준 ✨ AI 추천 — 낱말 맞추기 후보 40개 중에서 AI가 가장 맞는 3개를 고름 */
 async function libAi(kind, ship, desc, add, box) { const C = AIC(); if (!C) return toast('AI를 쓸 수 없습니다'); const d0 = String(desc || '').trim(); if (d0.length < 6) return toast('부적합 내용을 먼저 적어 주세요');
-  await SJLIB.ready(); const cats = libCats(kind, ship); let cand = SJLIB.suggest(d0, cats, 40); if (cand.length < 8) { const seen = new Set(cand.map(r => r.d.id + r.s.no)); d0.split(/\s+/).filter(w => w.length >= 3).slice(0, 6).forEach(w => SJLIB.search(w, cats, 10).forEach(r => { if (!seen.has(r.d.id + r.s.no) && cand.length < 40) { seen.add(r.d.id + r.s.no); cand.push(r); } })); }
+  await SJLIB.ready(); const cats = libCats(kind, ship); let cand = lfilt(SJLIB.suggest(d0, cats, 80), ship).slice(0, 40); if (cand.length < 8) { const seen = new Set(cand.map(r => r.d.id + r.s.no)); d0.split(/\s+/).filter(w => w.length >= 3).slice(0, 6).forEach(w => lfilt(SJLIB.search(w, cats, 20), ship).forEach(r => { if (!seen.has(r.d.id + r.s.no) && cand.length < 40) { seen.add(r.d.id + r.s.no); cand.push(r); } })); }
   if (!cand.length) return toast('후보 조항이 없습니다 — 🔍 찾기로 직접 찾아 주세요');
   box.innerHTML = '<div class="muted" style="font-size:12.5px;padding:6px 2px">✨ AI가 조항을 고르는 중…</div>';
   try { const list = cand.map((r, k) => `${k}. ${SJLIB.label(r.d, r.s)}${r.s.en && r.s.ko ? ' (' + r.s.en + ')' : ''} — ${String(r.s.sm || r.s.b || '').replace(/\s+/g, ' ').slice(0, 160)}`).join('\n');
@@ -1203,7 +1218,7 @@ async function libAi(kind, ship, desc, add, box) { const C = AIC(); if (!C) retu
 const RCK = { safety: 'Safety criticality of the task', custom: 'Custom & practice in procedure use', proc: 'Procedures accessible & accurate', team: 'Team dynamics & communication', stress: 'Stress, workload, fatigue', morale: 'Morale, motivation, nervousness', ergo: 'Workplace ergonomics', hmi: 'Human-machine interface', learn: 'Opportunity to learn or practice' };
 const addDays = (d, n) => { const t = new Date((d || ymd()) + 'T00:00:00'); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };
 async function ncAiDraft(id) { const C = AIC(); if (!C) throw new Error('AI를 쓸 수 없습니다'); const x = NC[id]; if (!x) throw new Error('NC가 없습니다'); normN(x); const i = ncInfo(x), desc = String(i.desc || i.title || '').trim(); if (!desc) throw new Error('부적합 내용이 없습니다');
-  let cp = [], cb = []; try { if (window.SJLIB) { await SJLIB.ready(); cp = SJLIB.suggest(desc, libCats('proc', x.h.ship), 15); cb = SJLIB.suggest(desc, ['pub'], 8); } } catch (e) { }
+  let cp = [], cb = []; try { if (window.SJLIB) { await SJLIB.ready(); cp = SJLIB.suggest(desc, libCats('proc', x.h.ship), 15); cb = lfilt(SJLIB.suggest(desc, ['pub'], 30), x.h.ship).slice(0, 8); } } catch (e) { }
   const lst = (L, p) => L.map((r, k) => `${p}${k}. ${SJLIB.label(r.d, r.s)}${r.s.en && r.s.ko ? ' (' + r.s.en + ')' : ''} — ${String(r.s.sm || r.s.b || '').replace(/\s+/g, ' ').slice(0, 140)}`).join('\n') || '(none)';
   const OFF0 = x.h.ship === 'OFFICE';
   const sys = `You are the DPA's assistant at SEJUL Ship Management Co., Ltd. (Korean tanker operator). Draft page 1 of the company "Non-conformity Corrective Action Report" for the finding below, in BOTH Korean and English.
@@ -1216,18 +1231,21 @@ Rules:
 - "ca": corrective action content as it will be reported once done — past tense (Korean …함, English "The Master trained / revised / replaced …"), consistent with "agreed", 1-3 short items. No dates that are not in the finding.
 - "pa": preventive action, written in the future tense ("will ..."), 1-3 short items.
 - "ic" items are short too (one sentence each).
-- "desc_tr": translation of the finding into the other language (Korean if it is English, English if it is Korean).
+- "desc": the finding split into sentences; for each sentence give Korean ("ko") and English ("en"). Keep the original wording in its own language (verbatim, fix only obvious typos) and translate it for the other one. Leave out any leading tag like "[No.1 / Item 5.14]".
 - "due_days": suggested days to complete (7-90; 30 if unsure).
 - Korean: concise official style (…함 / …할 것). English: plain ship-report English ("The Master will ...").
-Return ONLY JSON: {"desc_tr":"","proc":[numbers],"pub":[numbers],"agreed":[{"ko":"","en":""}],"ic":[{"ko":"","en":""}],"rc":[keys],"rco":"","ca":[{"ko":"","en":""}],"pa":[{"ko":"","en":""}],"due_days":30}`;
+Return ONLY JSON: {"desc":[{"ko":"","en":""}],"proc":[numbers],"pub":[numbers],"agreed":[{"ko":"","en":""}],"ic":[{"ko":"","en":""}],"rc":[keys],"rco":"","ca":[{"ko":"","en":""}],"pa":[{"ko":"","en":""}],"due_days":30}`;
   const user = `Vessel / Dept.: ${ncDept(x)}\nIdentified by: ${(NCSRC[x.h.src] || ['', x.h.src || ''])[1]} ${x.h.by ? '(' + x.h.by + ')' : ''}\nDate: ${x.h.date || ''}\nFinding:\n${desc}${x.h.agreed ? '\nAction already stated in the report: ' + x.h.agreed : ''}\n\nCompany procedure candidates:\n${lst(cp, 'P')}\n\nPublication / regulation candidates:\n${lst(cb, 'B')}`;
   const r = await C.ai({ model: 'smart', max_tokens: 3000, system: sys, prompt: user }), o = aiJson(r.text); if (!o) throw new Error('AI 답을 읽지 못했습니다');
   /* v100.43: 한 문장 한글 → 바로 아래 같은 문장 영문 (번호는 한글 줄에만) */
-  const bi = (v, num) => { const L = Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : v ? [{ ko: String(v) }] : []; const it = L.map(z => [String((z && z.ko) || '').trim(), String((z && z.en) || '').trim()]).filter(z => z[0] || z[1]);
+  const unN = t => String(t || '').replace(/^\s*(\d+\s*[).]|[-•·①-⑩])\s*/, '').trim(), spl = t => String(t || '').split(/\n+|(?<=[.。])\s+(?=\d+\s*[).]\s)/).map(unN).filter(Boolean);
+  const bi = (v, num) => { const L = Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : v ? [{ ko: String(v) }] : []; const it = [];   /* AI가 한 항목에 여러 줄을 넣어도 줄끼리 짝지어 한글 → 영문 한 줄씩 */
+    L.forEach(z => { const K = spl(z && z.ko), E = spl(z && z.en); if (K.length > 1 && K.length === E.length) K.forEach((k, j) => it.push([k, E[j]])); else { const k = K.join(' '), e = E.join(' '); if (k || e) it.push([k, e]); } });
     return it.map(([k, e], j) => num && it.length > 1 ? `${j + 1}) ${k}${e ? '\n' + e : ''}` : `${k}${e ? '\n' + e : ''}`).join('\n'); };
   const pick = (L, a) => (Array.isArray(a) ? a : []).map(k => L[+String(k).replace(/\D/g, '')]).filter(Boolean).map(r => SJLIB.label(r.d, r.s)).join(' / ');
   const y = NC[id]; normN(y); const t = now(), h = Object.assign({}, y.h), s = Object.assign({}, y.s); let n = 0; const put = (o2, k, v) => { if (v && !String(o2[k] || '').trim()) { o2[k] = v; n++; } };
-  if (o.desc_tr && !/[가-힣]/.test(h.desc || '') !== !/[가-힣]/.test(o.desc_tr) && !String(h.desc || '').includes(o.desc_tr.slice(0, 20))) { h.desc = String(h.desc || '').trim() + '\n\n' + String(o.desc_tr).trim(); n++; }
+  { const d0 = String(h.desc || '').trim(), both = /[가-힣]/.test(d0) && /[A-Za-z]{4,}/.test(d0.replace(/^\[[^\]]*\]/, '')) && d0.includes('\n'), dv = bi(o.desc);   /* v100.45: 부적합 내용도 한글 → 영문 한 문장씩 (보고서 번호 태그는 맨 앞 유지) */
+    if (dv && !both) { const tag = (d0.match(/^\[[^\]]*\]\s*/) || [''])[0]; h.desc = tag + dv; n++; } }
   put(h, 'refs', pick(cp, o.proc)); put(h, 'refs2', pick(cb, o.pub)); put(h, 'agreed', bi(o.agreed, 1)); put(h, 'due', addDays(h.date, Math.max(7, Math.min(90, +o.due_days || 30))));
   put(s, 'ic', bi(o.ic)); put(s, 'ca', bi(o.ca, 1)); put(s, 'pa', bi(o.pa, 1)); if (!OFF0) put(s, 'pic', 'Master');
   const rk = (Array.isArray(o.rc) ? o.rc : []).filter(k => RCK[k]); if (rk.length && !Object.keys(s.rc || {}).length) { s.rc = Object.fromEntries(rk.map(k => [k, 1])); n++; } if (o.rco && !s.rco && !rk.length) put(s, 'rco', String(o.rco));
@@ -2671,7 +2689,7 @@ window.SJ_VST = {
     for (const x of Object.values(NC)) { if ((x.lu || 0) < now() - 800 * 864e5 || !x.h.ship) continue; if (m && m.role === 'ship' && x.h.ship !== m.ship) continue;
       out.push({ name: `VSN_${x.id}_${DEV}.json`, ship: x.h.ship, core: x, obj: { kind: 'SEJUL-VSN', v: 1, role: role(), perm: PERM(), uid: MYUID(), nc: x } }); }
     /* 이 기기에서 찍은 사진: 한 장씩 따로 (한 번만 올라감) */
-    for (const id of [...pend]) { const nm = `VSTP_${id}.json`; if (pushed[nm]) { pend.delete(id); continue; } const d = PH.get(id); if (!d) continue; const r = Object.values(R).find(r => photoIds(r).has(id)) || Object.values(XS).find(x => photoIds(x).has(id)) || Object.values(DP).find(x => photoIds(x).has(id)) || Object.values(NC).find(x => (x.s.ph || []).includes(id) || ((x.h || {}).ph || []).includes(id));   /* v100.14: 등록 사진(h.ph)도 올림 */
+    for (const id of [...pend]) { const nm = `VSTP_${id}.json`; if (pushed[nm]) { pend.delete(id); continue; } const d = PH.get(id); if (!d) continue; const r = Object.values(R).find(r => photoIds(r).has(id)) || Object.values(XS).find(x => photoIds(x).has(id)) || Object.values(DP).find(x => photoIds(x).has(id)) || Object.values(NC).find(x => (x.s.ph || []).includes(id) || ((x.h || {}).ph || []).includes(id) || ((x.h || {}).att || []).some(a => (a.pg || []).includes(id)));   /* v100.14: 등록 사진(h.ph)도 올림 */
       if (!r) continue; if (m && m.role === 'ship' && r.h.ship !== m.ship) continue; out.push({ name: nm, ship: r.h.ship, core: id, obj: { kind: 'SEJUL-VSTP', id, rid: r.id, data: d } }); }
     PEND.set(pend); return out; },
   async apply(o) { if (!o) return 0;
