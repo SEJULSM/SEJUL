@@ -789,7 +789,7 @@ function viewNc(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live0 = 
   const pm = $('#pm'); pm.addEventListener('input', put); pm.addEventListener('change', put);
   /* v100.54: 저장 · 목록으로 — 확인창 → 바로 저장 → 목록 (관리대장 창 안이면 창 닫기) */
   { const toList = () => { if (window.parent !== window) { try { window.parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); return; } catch (e) { } } location.href = '../tools/reg.html?t=nc'; };
-    const leave = go => { if (!live0 || !(off || shp)) return go(); ask('저장하고 목록으로 갑니다.', async () => { put(); await new Promise(r => setTimeout(r, 1000)); try { ncRegPut(); } catch (e) { } try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(200); } catch (e) { } go(); }, '저장하고 목록으로'); };
+    const leave = go => { if (!live0 || !(off || shp) || !window.__sjDirty) return go(); ask('저장하고 목록으로 갑니다.', async () => { put(); await new Promise(r => setTimeout(r, 1000)); try { ncRegPut(); } catch (e) { } try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(200); } catch (e) { } go(); }, '저장하고 목록으로'); };
     window.sjLeave = cb => $('#ncbar0') ? leave(cb) : cb();
     const sv = $('#ncSave'); if (sv) sv.onclick = () => leave(toList);
     $$('header a.home, header [data-sjback]').forEach(a => a.addEventListener('click', ev => { if (!$('#ncbar0') || !live0 || !(off || shp)) return; ev.preventDefault(); ev.stopPropagation(); leave(() => { location.href = a.href; }); }));
@@ -977,7 +977,7 @@ function viewSimple(x) { const live0 = ncLive(x), i = ncInfo(x), st = ncState(x)
   autoSaveN(x); photoBind(x, can);
   eduPhoneBind(x); ncJump();
   { const toList = () => { if (window.parent !== window && /embed=1/.test(location.search)) { try { window.parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); return; } catch (e) { } } location.href = '../tools/reg.html?t=' + (df ? 'def' : 'nc'); };
-    const leave = go2 => ask('저장하고 목록으로 갑니다.', async () => { const a = document.activeElement; if (a && a.blur) a.blur(); const pm = $('#pm'); if (pm) pm.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 1000)); try { ncRegPut(); } catch (e) { } try { pushNow(); } catch (e) { } go2(); }, '저장하고 목록으로');   /* v100.54: 휴대폰 NC도 같은 아래 바 */
+    const leave = go2 => !window.__sjDirty ? go2() : ask('저장하고 목록으로 갑니다.', async () => { const a = document.activeElement; if (a && a.blur) a.blur(); const pm = $('#pm'); if (pm) pm.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 1000)); try { ncRegPut(); } catch (e) { } try { pushNow(); } catch (e) { } go2(); }, '저장하고 목록으로');   /* v100.54: 휴대폰 NC도 같은 아래 바 */
     const sb = $('#smSave'); window.sjLeave = cb => $('#ncbar0') && sb ? leave(cb) : cb(); if (sb) sb.onclick = () => leave(toList);
     $$('header a.home, header [data-sjback], a.sjm-bk').forEach(a => a.addEventListener('click', ev => { if (!$('#ncbar0') || !sb) return; ev.preventDefault(); ev.stopPropagation(); leave(() => { location.href = a.href; }); })); } { const hb = $('#ncphb'); if (hb) { fillThumbs(hb); hb.onclick = ev => { const im = ev.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph); }; } }
   { const sx = $('#smSgX'); if (sx) sx.onclick = () => ask('선장 서명을 지울까요?', async () => { clearTimeout(NCT); const y = NC[x.id]; y.s = Object.assign({}, y.s, { sig: null, u: now() }); await saveN(y); toast('서명을 지웠습니다'); viewSimple(y); }, '지우기', true); }
@@ -1053,6 +1053,11 @@ const dqBtns = () => `<div class="dq">${[[7, '+7일'], [14, '+14일'], [30, '+30
     e.preventDefault(); e.stopImmediatePropagation(); if (busy) return; busy = true; ask('이미 고른 것을 바꾸시겠습니까?', () => { busy = false; OK.add(g); b.click(); setTimeout(() => OK.delete(g), 50); }, '바꾸기'); watchClose(); }, true);
   document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('input[type=checkbox]'); if (!c || !zone(c) || OK.has(c) || c.checked) return; /* click 때는 이미 바뀐 상태 — 지금 해제됨 = 원래 체크 */ e.preventDefault(); e.stopImmediatePropagation(); if (busy) return; busy = true; ask('체크를 해제하시겠습니까?', () => { busy = false; OK.add(c); c.click(); setTimeout(() => OK.delete(c), 50); }, '해제'); watchClose(); }, true);
 })();
+/* v100.62: 바뀐 것이 있을 때만 「저장하고 목록으로 갑니다」 — 입력·선택·칸 고르기가 있으면 표시, 화면(주소)이 바뀌면 지움 */
+window.__sjDirty = false;
+['input', 'change'].forEach(k => document.addEventListener(k, e => { const t = e.target; if (e.isTrusted && t && t.closest && t.closest('#app main, .mb')) window.__sjDirty = true; }, true));
+document.addEventListener('click', e => { if (e.isTrusted && e.target.closest && e.target.closest('#app main .yn, #app main [data-ncseg], #app main [data-pick], .mb .yn, .mb [data-pick]')) window.__sjDirty = true; }, true);
+addEventListener('hashchange', e => { const k = u => { const m = (new URL(u).hash || '').match(/^#\/(\w+)\/([^/]+)/); return m ? m[1] + m[2] : ''; }; try { if (k(e.oldURL) !== k(e.newURL)) window.__sjDirty = false; } catch (x) { window.__sjDirty = false; } });   /* 같은 보고서 안 탭 이동은 유지 */
 function dpkSet(n, v) { n.value = v; const t = n.parentNode.querySelector('.dpk-t'); if (t) t.value = dEn(v); n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); }
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.dpk-t'); if (t && !t.disabled) { const n = t.parentNode.querySelector('.dpk-n'); try { n.showPicker(); } catch (er) { n.style.pointerEvents = 'auto'; n.focus(); n.click(); } return; }
   const x = e.target.closest && e.target.closest('.dpk-x'); if (x) { dpkSet(x.parentNode.querySelector('.dpk-n'), ''); return; }
@@ -2810,7 +2815,7 @@ document.addEventListener('click', async e => { const b = e.target.closest && e.
 function leaveBar() { const v = route().v; if (!['r', 's', 'd'].includes(v) || CEO()) return; const m = $('#app main'); if (!m) return;
   const hb = $('header a.home'), back = (hb && hb.getAttribute('href')) || '#/';
   const toList = () => { if (window.parent !== window && /embed=1/.test(location.search)) { try { window.parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); return; } catch (e) { } } if (back.startsWith('#')) go(back); else location.href = back; };
-  const leave = go2 => ask('저장하고 목록으로 갑니다.', async () => { const a = document.activeElement; if (a && a.blur) a.blur(); await new Promise(r => setTimeout(r, 900)); try { pushNow(); } catch (e) { } go2(); }, '저장하고 목록으로');
+  const leave = go2 => !window.__sjDirty ? go2() : ask('저장하고 목록으로 갑니다.', async () => { const a = document.activeElement; if (a && a.blur) a.blur(); await new Promise(r => setTimeout(r, 900)); try { pushNow(); } catch (e) { } go2(); }, '저장하고 목록으로');
   window.sjLeave = cb => $('#lvbar') ? leave(cb) : cb();
   if (!$('#lvbar', m)) { const id = route().id, o = v === 'r' ? rep(id) : v === 's' ? xrec(id) : dprec(id), pr = { r: '#/p/', s: '#/x/', d: '#/y/' }[v] + id, del = o && (v === 'r' ? (CAN('admin') ? () => delRep(o) : canCancel(o) ? () => cancelRep(o) : null) : v === 's' && canCancel(o) ? () => cancelX(o) : null);
     /* 관리대장 NC 화면과 같은 아래 바: 🗑 · 자동 저장 안내 | 🖨 출력 · 💾 저장 */
