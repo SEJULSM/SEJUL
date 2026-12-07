@@ -1180,10 +1180,12 @@ Do not invent findings. If there are none, return "items":[].`;
 /* ② 한↔영 번역 — NC 서식의 긴 글 칸 옆 🌐 (원문 아래에 번역을 덧붙임 = 한영 병기) */
 const TRK = ['h.desc', 'h.agreed', 's.ic', 's.ca', 's.pa', 'v.vc', 'p.why', 'p.plan', 'e.ct', 'e.ev'];
 function trBind(root) { const C = AIC(); if (!C || CEO()) return; $$('textarea[data-nc]', root).forEach(ta => { if (ta.disabled || ta.dataset.tr || !TRK.includes(ta.dataset.nc)) return; ta.dataset.tr = '1';
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn s trb'; b.textContent = '🌐 한↔영'; b.title = '이 칸의 글을 번역해서 아래에 덧붙입니다 (한글 → 영문, 영문 → 한글)'; ta.insertAdjacentElement('afterend', b);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn s trb'; b.textContent = '🌐 한↔영'; b.title = '줄마다 바로 아래에 번역을 넣습니다 (한글 → 영문, 영문 → 한글)'; ta.insertAdjacentElement('afterend', b);
   b.onclick = async () => { const src = ta.value.trim(); if (!src) return toast('번역할 글이 없습니다'); const ko = (src.match(/[가-힣]/g) || []).length > (src.match(/[A-Za-z]/g) || []).length / 3, to = ko ? 'English' : 'Korean'; b.disabled = true; const b0 = b.textContent; b.textContent = '🌐 번역 중…';
-    try { const r = await C.ai({ model: 'smart', max_tokens: 3000, system: `You translate ship management (ISM / SMS, tanker operations) report text between Korean and English for SEJUL Ship Management. Translate into ${to}. Keep numbering, line breaks, dates, vessel names, procedure codes and section numbers exactly. Use standard maritime terms (e.g. 선장 = Master, 일항사 = Chief Officer, 기관장 = Chief Engineer, 부적합 = non-conformity, 시정조치 = corrective action, 예방조치 = preventive action). In English, write corrective actions in the past tense and preventive actions with "will". Output only the translation.`, prompt: src });
-      const t = String(r.text || '').trim(); if (!t) throw new Error('빈 번역'); ta.value = src + '\n\n' + t; ta.dispatchEvent(new Event('input', { bubbles: true })); toast(`🌐 ${ko ? '영문' : '한글'} 번역을 아래에 붙였습니다 — 확인해 주세요`, 3000); }
+    try { const r = await C.ai({ model: 'smart', max_tokens: 3000, system: `You translate ship management (ISM / SMS, tanker operations) report text between Korean and English for SEJUL Ship Management. Translate into ${to}. Keep numbering, line breaks, dates, vessel names, procedure codes and section numbers exactly. Use standard maritime terms (e.g. 선장 = Master, 일항사 = Chief Officer, 기관장 = Chief Engineer, 부적합 = non-conformity, 시정조치 = corrective action, 예방조치 = preventive action). In English, write corrective actions in the past tense and preventive actions with "will". You receive a JSON array of lines. Return ONLY a JSON array of the translated lines, same count and order (translate an empty line as "").`, prompt: JSON.stringify(src.split('\n')) });
+      const L = src.split('\n'), T = aiJson(r.text); if (!Array.isArray(T) || !T.length) throw new Error('빈 번역');
+      /* v100.43: 한 줄 원문 → 바로 아래 번역 (번호 줄은 들여쓰기) */
+      const t = L.map((l, k) => { const tr = String(T[k] == null ? '' : T[k]).trim(); if (!l.trim() || !tr) return l; return l + '\n' + tr.replace(/^\s*(\d+[).]|[-•·])\s+/, ''); }).join('\n'); ta.value = t; ta.dispatchEvent(new Event('input', { bubbles: true })); toast(`🌐 줄마다 ${ko ? '영문' : '한글'} 번역을 넣었습니다 — 확인해 주세요`, 3000); }
     catch (e) { toast('🌐 ' + (e.message || e), 4000); } finally { b.disabled = false; b.textContent = b0; } }; }); }
 /* ③ 관련 기준 ✨ AI 추천 — 낱말 맞추기 후보 40개 중에서 AI가 가장 맞는 3개를 고름 */
 async function libAi(kind, ship, desc, add, box) { const C = AIC(); if (!C) return toast('AI를 쓸 수 없습니다'); const d0 = String(desc || '').trim(); if (d0.length < 6) return toast('부적합 내용을 먼저 적어 주세요');
@@ -1207,22 +1209,25 @@ async function ncAiDraft(id) { const C = AIC(); if (!C) throw new Error('AI를 �
   const sys = `You are the DPA's assistant at SEJUL Ship Management Co., Ltd. (Korean tanker operator). Draft page 1 of the company "Non-conformity Corrective Action Report" for the finding below, in BOTH Korean and English.
 Rules:
 - Base everything on the finding text. Do not invent facts, dates, names, figures or regulations. Cite procedure / publication sections only from the candidate lists, by their number.
-- "agreed": the corrective action to be taken (plan, ${OFF0 ? 'by the responsible office team' : 'by the Master / ship'}), 1-3 numbered short points.
-- "ic": direct (immediate) cause, 1-2 sentences.
+- Every text field is a LIST of items; each item is ONE sentence in Korean ("ko") and the SAME sentence in English ("en"). Do not number them yourself.
+- "agreed": the corrective action to be taken (plan, ${OFF0 ? 'by the responsible office team' : 'by the Master / ship'}), 1-3 items.
+- "ic": direct (immediate) cause, 1-2 items.
 - "rc": 1-2 root-cause keys from: ${Object.keys(RCK).join(', ')}.
-- "pa": preventive action, written in the future tense ("will ..."), 1-3 numbered short points.
+- "pa": preventive action, written in the future tense ("will ..."), 1-3 items.
 - "desc_tr": translation of the finding into the other language (Korean if it is English, English if it is Korean).
 - "due_days": suggested days to complete (7-90; 30 if unsure).
 - Korean: concise official style (…함 / …할 것). English: plain ship-report English ("The Master will ...").
-Return ONLY JSON: {"desc_tr":"","proc":[numbers],"pub":[numbers],"agreed":{"ko":"","en":""},"ic":{"ko":"","en":""},"rc":[keys],"rco":"","pa":{"ko":"","en":""},"due_days":30}`;
+Return ONLY JSON: {"desc_tr":"","proc":[numbers],"pub":[numbers],"agreed":[{"ko":"","en":""}],"ic":[{"ko":"","en":""}],"rc":[keys],"rco":"","pa":[{"ko":"","en":""}],"due_days":30}`;
   const user = `Vessel / Dept.: ${ncDept(x)}\nIdentified by: ${(NCSRC[x.h.src] || ['', x.h.src || ''])[1]} ${x.h.by ? '(' + x.h.by + ')' : ''}\nDate: ${x.h.date || ''}\nFinding:\n${desc}${x.h.agreed ? '\nAction already stated in the report: ' + x.h.agreed : ''}\n\nCompany procedure candidates:\n${lst(cp, 'P')}\n\nPublication / regulation candidates:\n${lst(cb, 'B')}`;
   const r = await C.ai({ model: 'smart', max_tokens: 3000, system: sys, prompt: user }), o = aiJson(r.text); if (!o) throw new Error('AI 답을 읽지 못했습니다');
-  const bi = v => v && typeof v === 'object' ? [v.ko, v.en].map(s => String(s || '').trim()).filter(Boolean).join('\n\n') : String(v || '').trim();
+  /* v100.43: 한 문장 한글 → 바로 아래 같은 문장 영문 (번호는 한글 줄에만) */
+  const bi = (v, num) => { const L = Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : v ? [{ ko: String(v) }] : []; const it = L.map(z => [String((z && z.ko) || '').trim(), String((z && z.en) || '').trim()]).filter(z => z[0] || z[1]);
+    return it.map(([k, e], j) => num && it.length > 1 ? `${j + 1}) ${k}${e ? '\n' + e : ''}` : `${k}${e ? '\n' + e : ''}`).join('\n'); };
   const pick = (L, a) => (Array.isArray(a) ? a : []).map(k => L[+String(k).replace(/\D/g, '')]).filter(Boolean).map(r => SJLIB.label(r.d, r.s)).join(' / ');
   const y = NC[id]; normN(y); const t = now(), h = Object.assign({}, y.h), s = Object.assign({}, y.s); let n = 0; const put = (o2, k, v) => { if (v && !String(o2[k] || '').trim()) { o2[k] = v; n++; } };
   if (o.desc_tr && !/[가-힣]/.test(h.desc || '') !== !/[가-힣]/.test(o.desc_tr) && !String(h.desc || '').includes(o.desc_tr.slice(0, 20))) { h.desc = String(h.desc || '').trim() + '\n\n' + String(o.desc_tr).trim(); n++; }
-  put(h, 'refs', pick(cp, o.proc)); put(h, 'refs2', pick(cb, o.pub)); put(h, 'agreed', bi(o.agreed)); put(h, 'due', addDays(h.date, Math.max(7, Math.min(90, +o.due_days || 30))));
-  put(s, 'ic', bi(o.ic)); put(s, 'pa', bi(o.pa)); if (!OFF0) put(s, 'pic', 'Master');
+  put(h, 'refs', pick(cp, o.proc)); put(h, 'refs2', pick(cb, o.pub)); put(h, 'agreed', bi(o.agreed, 1)); put(h, 'due', addDays(h.date, Math.max(7, Math.min(90, +o.due_days || 30))));
+  put(s, 'ic', bi(o.ic)); put(s, 'pa', bi(o.pa, 1)); if (!OFF0) put(s, 'pic', 'Master');
   const rk = (Array.isArray(o.rc) ? o.rc : []).filter(k => RCK[k]); if (rk.length && !Object.keys(s.rc || {}).length) { s.rc = Object.fromEntries(rk.map(k => [k, 1])); n++; } if (o.rco && !s.rco && !rk.length) put(s, 'rco', String(o.rco));
   if (!n) return 0; h.u = t; s.u = t; y.h = h; y.s = s; await saveN(y); try { ncRegPut(); } catch (e) { } return n; }
 function viewNcPrint(x, kind) { const back = '#/n/' + x.id, P_ = kind === 'p', E_ = kind === 'e'; document.title = `${x.h.ship}_${E_ ? 'EDU' : P_ ? 'NCP' : 'NC'}_${x.no}_${(E_ ? (x.e || {}).dt : P_ ? x.p.sub : x.h.date) || ''}`.replace(/\s+/g, '_');
