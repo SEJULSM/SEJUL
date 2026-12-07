@@ -1144,13 +1144,14 @@ Structure (follow exactly):
 - "name": training title — ko: "… 교육", en: "Training on …"
 - "material": training material — publication / procedure names (and "회사 PMS - …" if relevant); ko and en.
 - "title": one-line subject of the content (ko, en).
-- "sections": 3 sections (2-4 allowed). Each: heading (ko, en) and 2-4 "items". Each item is ONE instruction sentence (ko ends with "…한다." style, en imperative / plain). An item may have "bullets" (2-4 short ko/en pairs) instead of a long sentence.
+- "sections": 3-4 sections. The first sections cover the procedure / practice. The LAST section must address the ROOT CAUSE given below on the human side — e.g. for "Custom & practice in procedure use" (procedure not followed): safety awareness — why the procedure and permit exist, the danger of shortcuts and "it is only a drill", treating drills like real operations, stopping work and asking when unsure, reporting; for "Safety criticality of the task": hazard and consequence awareness; for "Team dynamics & communication": briefing, closed-loop communication, speaking up; for "Stress, workload, fatigue": rest hours, workload planning, fitness for duty; for "Opportunity to learn or practice": hands-on familiarisation; for "Procedures accessible & accurate": the clarified / revised procedure points and where to find them. Keep it concrete for the crew, no invented accident figures. Heading like "안전의식 및 절차 준수 Safety Awareness and Procedure Compliance".
+- Sections: Each: heading (ko, en) and 2-4 "items". Each item is ONE instruction sentence (ko ends with "…한다." style, en imperative / plain). An item may have "bullets" (2-4 short ko/en pairs) instead of a long sentence.
 - "method": how the training is evaluated — ko like "구두 질의응답 및 [장소] 현장 실습 (주제1, 주제2, 주제3)", en "Oral Q&A and on-site practice in/on the [place] (topic1, topic2, topic3)".
 - "result": one sentence each — ko "참석자 전원이 …을 이해하고 현장에서 … 할 수 있음을 확인함.", en "All attendees understand … and were able to … on site."
 - "hours": e.g. "1.0 HRS".
 Return ONLY JSON:
 {"name":{"ko":"","en":""},"material":{"ko":"","en":""},"title":{"ko":"","en":""},"sections":[{"ko":"","en":"","items":[{"ko":"","en":"","bullets":[{"ko":"","en":""}]}]}],"method":{"ko":"","en":""},"result":{"ko":"","en":""},"hours":"1.0 HRS"}`;
-      const user = `Vessel / Dept.: ${ncDept(y)}\nNC (for context only — do not narrate it): ${i.title || ''} ${i.desc || ''}\nAgreed corrective action (context): ${y.h.agreed || ''}\nReferences: ${[y.h.refs, y.h.refs2].filter(Boolean).join(' / ') || '(none)'}\n\nReference excerpts (main source of the content):\n${refs || '(no excerpt available — use general good practice only, without figures)'}`;
+      const user = `Vessel / Dept.: ${ncDept(y)}\nNC (for context only — do not narrate it): ${i.title || ''} ${i.desc || ''}\nAgreed corrective action (context): ${y.h.agreed || ''}\nRoot cause(s) selected: ${(() => { const rc = ncRc(y), L = NCRC.filter(([k]) => rc[k]).map(([, t]) => t); if (y.s.rco) L.push('Others: ' + y.s.rco); return L.join('; ') || '(not selected — use the immediate cause: ' + (y.s.ic || '') + ')'; })()}\nReferences: ${[y.h.refs, y.h.refs2].filter(Boolean).join(' / ') || '(none)'}\n\nReference excerpts (main source of the content):\n${refs || '(no excerpt available — use general good practice only, without figures)'}`;
       const r = await C.ai({ model: 'smart', max_tokens: 4000, system, prompt: user }), o = aiJson(r.text); if (!o || !Array.isArray(o.sections) || !o.sections.length) throw new Error('AI 답을 읽지 못했습니다 — 다시 해 주세요');
       const P = v => [v && v.ko, v && v.en].map(t => String(t || '').trim()).filter(Boolean), L = v => P(v).join('\n'), H = v => P(v).join(' ');
       const ct = [L(o.title), ...o.sections.map((s, k) => [`${k + 1}. ${H(s)}`, ...(s.items || []).map((it, j) => { const bl = (it.bullets || []).map(b => P(b).map((t, z) => z ? t : '• ' + t).join('\n')); const head = P(it); return [head.length ? `${j + 1}) ${head[0]}` + (head[1] ? '\n' + head[1] : '') : '', ...bl].filter(Boolean).join('\n'); })].join('\n'))].filter(Boolean).join('\n');
@@ -1163,6 +1164,14 @@ Return ONLY JSON:
 /* 출력 — 회사 양식 그대로 (A4 세로 2쪽 · 한영 병기 · 하단 2026.12.07 / 회사명) */
 function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
   const TH = (ko, en) => `<th><b>${ko}</b><i>${en}</i></th>`, EN = t => `<span class="en">${t}</span>`;
+  /* v100.50: 교육 내용 정렬 — 대제목(1.) 굵게 · 앞 한 줄 띄움 · 1) 항목 한 칸 들여쓰기(영문 줄은 한글 글자 시작에 맞춤) · • 항목은 한 단계 더 */
+  const ctH = t => { let c = 0; const I = 5, N = 1.6, B = 1, H = 1.4, row = (ml, w, m, z, st) => `<div style="display:flex;margin-left:${ml};${st || ''}"><span style="flex:none;width:${w}em">${m}</span><span style="flex:1;min-width:0">${e(z)}</span></div>`;
+    return String(t || '').split('\n').map((l, k) => { const z = l.trim(); let m;
+      if ((m = /^(\d+\.)\s+(.*)$/.exec(z))) { c = 1; return row('0', H, m[1], m[2], (k ? 'margin-top:1.25em;' : '') + 'font-weight:700'); }
+      if ((m = /^(\d+\))\s+(.*)$/.exec(z))) { c = 2; return row(I + 'mm', N, m[1], m[2]); }
+      if ((m = /^([•·\-])\s+(.*)$/.exec(z))) { c = 3; return row(`calc(${I}mm + ${N}em)`, B, '•', m[2]); }
+      if (!z) return '<div>&nbsp;</div>';
+      const ml = c === 2 ? `calc(${I}mm + ${N}em)` : c === 3 ? `calc(${I}mm + ${N + B}em)` : c === 1 ? H + 'em' : '0'; return `<div style="margin-left:${ml}">${e(z)}</div>`; }).join(''); };
   const dt = [dEn(E.dt), E.tm].filter(Boolean).join(' '), C4 = '<colgroup><col style="width:19.6%"><col style="width:30.4%"><col style="width:19.6%"><col style="width:30.4%"></colgroup>';
   const ac = k => `<td class="c">${e(E['r' + k])}</td><td class="c">${e(E['n' + k])}</td><td class="c">${e(E['g' + k])}</td><td class="c">${sgi(E['s' + k])}</td>`;
   const body = `<div class="wt"><h1>교육훈련 기록서</h1><div>EDUCATION AND TRAINING RECORD</div></div>
@@ -1173,7 +1182,7 @@ function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v
     <tr style="height:13.5mm">${TH('교육 대상', 'Trainees')}<td colspan="3">${e(E.tg)}</td></tr>
     <tr style="height:13.5mm">${TH('교육명', 'Name of Education')}<td colspan="3">${nl(E.nm)}</td></tr>
     <tr style="height:13.5mm">${TH('교육 교재', 'Education Material')}<td colspan="3">${nl(E.mt)}</td></tr>
-    <tr class="brk"><td colspan="4" class="t" style="height:116.5mm"><b>교육 내용</b> / ${EN('Content of Education')}<div style="margin-top:1mm">${nl(E.ct)}</div></td></tr>
+    <tr class="brk"><td colspan="4" class="t" style="height:116.5mm"><b>교육 내용</b> / ${EN('Content of Education')}<div style="margin-top:1mm">${ctH(E.ct)}</div></td></tr>
     <tr class="brk"><td colspan="4" class="t" style="height:25.3mm"><b>교육 평가 (주관식 질문 / 과제물)</b> / ${EN('Evaluation of Education (Subjective Question / Homework)')}<div style="margin-top:1mm">${nl(E.ev)}</div></td></tr></table>
     <table class="nct" style="break-before:page"><colgroup>${'<col style="width:10.8%"><col style="width:16.2%"><col style="width:8.8%"><col style="width:14.2%">'.repeat(2)}</colgroup>
     <tbody class="keep"><tr class="sec" style="height:7.1mm"><th colspan="8"><b>교육·훈련 참석자</b> / <i>Attended Persons</i></th></tr>
