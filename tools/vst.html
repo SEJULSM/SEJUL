@@ -533,16 +533,10 @@ const spOwner = () => SHIP() || !isOffice() || ['TST', 'ALL', ''].includes(teamC
 const spGuest = () => isOffice() && !CEO() && !spOwner();
 const canSp = () => true;
 const TEAMKO = t => ({ SQOT: '안품', TST: '공무', MAT: '해무', ALL: '전체' })[t] || t || '';
-/* ===================== v100.67 변경 이력 (마지막 수정자 · 🕘 이력) =====================
-   기록마다 lg = { 항목id: { u(시각), by(누가), dv(기기), f(칸 이름), p(경로), a(옛 값), b(새 값), s(서명 뒤 수정 1) } }
-   · 이 기기에서 고친 것만 남김 (save/saveN) — 다른 기기 것은 동기화로 합쳐짐 (mrg가 키별로 합침)
-   · 같은 사람이 같은 칸을 5분 안에 다시 고치면 한 줄로 묶음 · 기록마다 최근 100줄 */
-const LGSNAP = new Map(), LGMAX = 100, LGSKIP = new Set(['u', 'lu', 'at', 'ct', 'nt', 'rn', 'cdev', 'cuid', 'nver', 'ndone', 'phx', 'cphx', 'kind', 'id', 'lg', 'own', 'px', 'img', 'cleared', 'rel', 'esg', 'eduL', 'sgm', 'vtA', 'rno']);
+/* ===================== v100.67 변경 이력 → v100.68 공통 모듈(ui.js U.LG) 사용 — 여기는 방선·NC 칸 이름과 스냅숏만 =====================
+   · 이 기기에서 고친 것만 남김 (save/saveN) — 다른 기기 것은 동기화로 합쳐짐 · 같은 사람이 같은 칸을 5분 안에 고치면 한 줄 · 기록마다 최근 100줄 */
+const LGSNAP = new Map();
 { const p0 = IDB.put.bind(IDB); IDB.put = (s, v, ...a) => { try { if (s === 'r' && v && v.id) LGSNAP.set(v.id, JSON.stringify(v)); } catch (e) { } return p0(s, v, ...a); }; }
-const lgIsSig = v => v && typeof v === 'object' && !Array.isArray(v) && ('img' in v);
-function lgFlat(o, pre, out) { out = out || {}; if (o == null) return out; for (const k of Object.keys(o)) { if (LGSKIP.has(k)) continue; const v = o[k], p = pre ? pre + '.' + k : k;
-    if (lgIsSig(v)) out[p] = v.img && !v.cleared ? 'SIG:' + (v.name || '') : ''; else if (Array.isArray(v)) out[p] = v.every(x => x == null || typeof x !== 'object') ? v.join('|') : JSON.stringify(v).slice(0, 300); else if (v && typeof v === 'object') lgFlat(v, p, out); else if (v !== undefined && v !== null) out[p] = String(v); } return out; }
-const lgHasSig = o => { if (!o || typeof o !== 'object') return false; if (lgIsSig(o)) return !!(o.img && !o.cleared); return Object.keys(o).some(k => k !== 'lg' && lgHasSig(o[k])); };
 const LGSEC = { h: '', s: '', v: '', p: '계획서 ', e: '교육 기록서 ' };
 const LGF = { 'h.ship': '선박', 'h.date': '날짜', 'h.port': '항구', 'h.desc': '부적합 내용', 'h.src': '발견 경위', 'h.by': '발견자', 'h.rdate': '보고일', 'h.refs': '회사 절차서', 'h.refs2': '규정·간행물', 'h.agreed': '합의된 시정조치', 'h.due': '시정조치 기한', 'h.title': '제목', 'h.q': '분기 항목', 'h.type': '방선 구분',
   's.ic': '직접 원인', 's.rco': '근본 원인 (기타)', 's.pic': '담당자', 's.ca': '시정조치 내용', 's.pa': '예방조치', 's.done': '시정조치 완료일', 's.cby': '조치 완료자', 's.sig': '선장 서명', 's.rep': '본선 제출', 's.ph': '조치 사진',
@@ -559,36 +553,14 @@ function lgLabel(r, p) { if (LGF[p]) return LGF[p]; const s = p.split('.'), last
     if (s[0] === 'e' && s[1] === 'at') return `교육 참석자 ${(+s[2] || 0) + 1} ${({ r: '직책', n: '성명', e: '평가', sg: '서명' })[s[3]] || s[3] || ''}`;
     if (s[0] === 's' && s[1] === 'rc') return '근본 원인'; if (s[0] === 'ext') return '조치기한 연장 ' + s.slice(1).join('.'); } catch (e) { }
   return (LGSEC[s[0]] != null ? LGSEC[s[0]] : '') + (LGFF[last] || LGSG[last] || p); }
-const lgVal = (p, v) => { if (v == null || v === '') return ''; v = String(v); if (v.startsWith('SIG:')) return '서명 ' + v.slice(4); if (/(^|\.)(ph|cph)$/.test(p)) return (v ? v.split('|').length : 0) + '장'; if (/^\d{4}-\d\d-\d\d$/.test(v)) return v.replace(/-/g, '.'); if (v === 'true' || v === '1') return '✓'; if (v === 'false' || v === '0') return '—'; v = v.replace(/\s+/g, ' ').trim(); return v.length > 60 ? v.slice(0, 58) + '…' : v; };
-const lgWho = () => { let n = ''; try { n = myName(); } catch (e) { } if (SHIP()) { const s = (() => { try { return myShip(); } catch (e) { return ''; } })(); return `${s ? s + ' ' : ''}선박${n && n !== s ? ' · ' + n : ''}`; } const t = TEAMKO(teamCode()); return n + (t ? ` (${t})` : ''); };
-function lgRecord(r) { if (!r || !r.id) return; const s0 = LGSNAP.get(r.id), t = now(), who = lgWho(), dv = (() => { try { return PHN() ? '휴대폰' : 'PC'; } catch (e) { return 'PC'; } })(); r.lg = r.lg && typeof r.lg === 'object' && !Array.isArray(r.lg) ? r.lg : {};
-  const add = (p, f, a, b, sg) => { const L = Object.entries(r.lg).filter(([, e]) => e && e.p === p && e.by === who && t - (e.u || 0) < 5 * 60e3).sort((x, y) => (y[1].u || 0) - (x[1].u || 0))[0];
-    if (L) { const e = Object.assign({}, L[1], { u: t, b }); if ((e.a || '') === (b || '')) delete r.lg[L[0]]; else r.lg[L[0]] = e; return; } const id = DEV + '-' + t.toString(36) + '-' + Math.random().toString(36).slice(2, 5); r.lg[id] = { u: t, by: who, dv, f, p, a: a || '', b: b || '', s: sg ? 1 : 0 }; };
-  if (!s0) { add('*', r.kind === 'nc' ? 'NC 등록' : '작성', '', (r.no || r.h && r.h.ship || '') + '', 0); }
-  else { let o; try { o = JSON.parse(s0); } catch (e) { return; } const A = lgFlat(o), B = lgFlat(r), keys = new Set([...Object.keys(A), ...Object.keys(B)]); let n = 0;
-    for (const p of keys) { const a = A[p] || '', b = B[p] || ''; if (a === b) continue; if (++n > 40) break;
-      if (p === 'del.v') { add(p, b === 'true' ? (r.del && r.del.cancel ? '작성 취소' : '삭제') : '삭제 취소', '', '', 0); continue; } if (/^del\./.test(p)) continue;
-      const isSig = a.startsWith('SIG:') || b.startsWith('SIG:'); let sg = 0;
-      if (!isSig) { const seg = p.split('.'); for (const d of [2, 1]) { if (seg.length > d) { let x = o; for (const k of seg.slice(0, d)) x = x && x[k]; if (x && typeof x === 'object' && seg.slice(0, d).join('.') !== '' && !(d === 1 && ['fnd', 'sp', 'parts', 'e'].includes(seg[0])) && lgHasSig(x)) { sg = 1; break; } } } }
-      let f = lgLabel(r, p), av = lgVal(p, a), bv = lgVal(p, b); if (isSig) { f = f + (b ? '' : ' 지움'); av = ''; bv = b ? b.slice(4) : ''; }
-      if (/(^|\.)(ph|cph)$/.test(p)) { const na = a ? a.split('|').length : 0, nb = b ? b.split('|').length : 0; av = ''; bv = nb > na ? `사진 ${nb - na}장 추가` : `사진 ${na - nb}장 삭제`; }
-      add(p, f, av, bv, sg); } }
-  const E = Object.entries(r.lg); if (E.length > LGMAX) E.sort((x, y) => (x[1].u || 0) - (y[1].u || 0)).slice(0, E.length - LGMAX).forEach(([k]) => delete r.lg[k]); }
-const lgList = r => Object.values((r && r.lg) || {}).filter(e => e && e.u).sort((a, b) => b.u - a.u);
-const lgTime = u => { const d = new Date(u); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function lgRecord(r) { if (!r || !r.id || !window.SJUI || !SJUI.LG) return; const s0 = LGSNAP.get(r.id); let o = null; if (s0) { try { o = JSON.parse(s0); } catch (e) { return; } }
+  SJUI.LG.diff(r, o, { dev: DEV, label: (p, x) => lgLabel(x, p), created: r.kind === 'nc' ? 'NC 등록' : '작성', createdVal: (r.no || (r.h && r.h.ship) || '') + '', photo: p => /(^|\.)(ph|cph)$/.test(p), skip: p => /^del\./.test(p) && p !== 'del.v', signedAt: (p, old) => SJUI.LG.signedIn(p, old, ['fnd', 'sp', 'parts', 'e']) }); }
+const lgList = r => SJUI.LG.list(r);
 function lgCur() { try { const rt = route(), id = rt.id; if (!id) return null; if (rt.v === 'n') return NC[id] || null; if (rt.v === 'r') return R[id] || null; if (rt.v === 's') return XS[id] || null; if (rt.v === 'd') return DP[id] || null; } catch (e) { } return null; }
-function lgOpen(r) { const L = lgList(r), ttl = r.kind === 'nc' ? (r.no || 'NC') : `${r.h && r.h.ship || ''} ${dot(r.h && r.h.date || '')} ${r.kind === 'sp' ? '공무 특별점검' : r.kind === 'dp' ? 'D.P.A 방선' : '방선 보고서'}`;
-  modal(`<h3>🕘 변경 이력 — ${esc(ttl)} <button class="x" data-x>✕</button></h3><div class="muted" style="font-size:13px;margin:-4px 0 10px">최근 것이 위 · 같은 사람이 같은 칸을 5분 안에 고친 것은 한 줄 · 기록마다 최근 ${LGMAX}줄</div>
-    <div class="lgw">${L.length ? L.map(e => `<div class="lgr${e.s ? ' s' : ''}"><span class="lgt">${esc(lgTime(e.u).slice(5))}</span><span><b>${esc(e.by || '')}</b><small>${esc(e.dv || '')}</small></span><span><b>${esc(e.f || '')}</b>${e.s ? ' <i class="lgs">서명 뒤 수정</i>' : ''}<br><span class="lgc">${e.a && e.b ? `${esc(e.a)} → ${esc(e.b)}` : e.b ? esc(e.b) : e.a ? `${esc(e.a)} → (빈칸)` : '(빈칸)'}</span></span></div>`).join('') : '<div class="muted" style="padding:14px">아직 남은 이력이 없습니다 — 이 버전부터 고친 내용이 쌓입니다.</div>'}</div>
-    <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-x>닫기</button></div>`, () => { }); }
-function lgMount() { const r = lgCur(), m = $('#app main'); if (!m) return; const old = $('#lgln', m); if (!r) { if (old) old.remove(); return; }
-  const L = lgList(r), e = L[0], ns = L.filter(x => x.s).length, h = e ? `<span>🕘 마지막 수정 <b>${esc(lgTime(e.u))} · ${esc(e.by || '')}</b></span><span class="sp"></span>${ns ? `<span class="lgw2">⚠ 서명 뒤 수정 ${ns}건</span>` : ''}` : `<span>🕘 마지막 수정 <b>${esc(lgTime(r.lu || r.ct || now()))}</b> <span class="muted">· 고친 사람 기록은 이 버전부터</span></span>`;
-  if (old) { if (old.dataset.h !== h) { old.innerHTML = h; old.dataset.h = h; } } else { m.insertAdjacentHTML('afterbegin', `<div id="lgln" class="lgln">${h}</div>`); $('#lgln', m).dataset.h = h; }
-  let PCo = true; try { PCo = !PHN(); } catch (e) { } if (PCo) { const sv = $('#lvSave') || $('#ncSave') || $('#smSave'); if (sv && !$('#lgB')) { sv.insertAdjacentHTML('beforebegin', '<button class="btn s" id="lgB" type="button" title="누가 언제 무엇을 고쳤는지">🕘 이력</button>'); } const b = $('#lgB'); if (b) b.onclick = () => { const x = lgCur(); if (x) lgOpen(x); }; } }
+function lgOpen(r) { SJUI.LG.open(r, r.kind === 'nc' ? (r.no || 'NC') : `${r.h && r.h.ship || ''} ${dot(r.h && r.h.date || '')} ${r.kind === 'sp' ? '공무 특별점검' : r.kind === 'dp' ? 'D.P.A 방선' : '방선 보고서'}`); }
+function lgMount() { if (!window.SJUI || !SJUI.LG) return; const m = $('#app main'); if (!m) return; const r = lgCur(); SJUI.LG.mount(m, r, r && (r.lu || r.ct));
+  if (r && !PHN()) { const sv = $('#lvSave') || $('#ncSave') || $('#smSave'); if (sv && !$('#lgB')) sv.insertAdjacentHTML('beforebegin', '<button class="btn s" id="lgB" type="button" title="누가 언제 무엇을 고쳤는지">🕘 이력</button>'); const b = $('#lgB'); if (b) b.onclick = () => { const x = lgCur(); if (x) lgOpen(x); }; } }
 { let q = 0; try { new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; try { lgMount(); } catch (e) { } }); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true }); } catch (e) { } }
-document.head.insertAdjacentHTML('beforeend', `<style>.lgln{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut,#5B6578);background:var(--bg2,#F3F5F9);border:1px solid var(--line,#E1E6EE);border-radius:10px;padding:6px 12px;margin:0 0 12px}.lgln b{color:var(--ink,#1B2A4A)}.lgln .sp{flex:1}.lgw2{color:#C62828;font-weight:700}
-.lgw{border:1px solid var(--line,#E1E6EE);border-radius:10px;overflow:auto;max-height:60vh;font-size:14px}.lgr{display:grid;grid-template-columns:92px 150px minmax(0,1fr);gap:10px;padding:9px 12px;border-top:1px solid #EEF1F5}.lgr:first-child{border-top:0}.lgr:nth-child(even){background:#FAFBFC}.lgr.s{background:#FFF5F5}.lgr small{display:block;color:#7A8497;font-size:12px}.lgt{color:#5B6578;font-variant-numeric:tabular-nums}.lgc{color:#3A4558;overflow-wrap:anywhere}.lgs{font-style:normal;background:#FDECEC;color:#C62828;border-radius:99px;padding:0 7px;font-size:12px;font-weight:700}
-@media(max-width:600px){.lgr{grid-template-columns:minmax(0,1fr)}.lgln{font-size:12.5px}}</style>`);
 const spMine = x => !!x && (x.buid ? (x.buid === MYUID() || (!MYUID() && x.dev === DEV)) : (!!x.dev && x.dev === DEV));   /* v94.8: 로그인 정보가 아직 없을 때도 이 기기에서 만든 칸이면 내 칸 */
 function spIssues(r) { const out = []; spItems(r).forEach((x, i) => { const n = `지적 No.${i + 1}`; if (!x.title) out.push(`${n} — 제목이 없습니다`); if (!x.due) out.push(`${n} — 조치기한이 없습니다`); if (!(x.ph || []).length) out.push(`${n} — 지적 사진이 없습니다`); }); return out; }
 /* 팀별 방선 일자·항구 (팀마다 다른 날·다른 항구에 갈 수 있음) */
@@ -1094,29 +1066,21 @@ const dqBtns = () => `<div class="dq">${[[7, '+7일'], [14, '+14일'], [30, '+30
 (function () { const OK = new WeakSet(); let busy = false;
   const zone = el => el && el.closest && el.closest('#app main') && !el.closest('.mb, .ncnew, [data-noguard]') && !el.disabled && !el.readOnly && !/^(nn|ip|lq|fxS)/.test(el.id || '') && !el.matches('[data-vstship]');   /* 등록·가져오기 화면, 검색·필터는 제외 */
   const filled = el => el.type === 'checkbox' ? el.checked : String(el.value || '').trim() !== '';
-  const confirmEdit = (el, msg, after) => { if (busy) return; busy = true; ask(msg, () => { busy = false; OK.add(el); try { after && after(); } catch (e) { } }, '수정'); setTimeout(() => { if (!document.querySelector('.mb')) busy = false; }, 400); };
-  const watchClose = () => { const t = setInterval(() => { if (!document.querySelector('.mb')) { busy = false; clearInterval(t); } }, 300); };
-  /* 글 칸 (input text · textarea) */
-  document.addEventListener('beforeinput', e => { const el = e.target; if (!(el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && /^(text|number|email|tel|url|)$/.test(el.type)))) return; if (!zone(el) || OK.has(el)) return;
-    if (!filled(el)) { OK.add(el); return; } e.preventDefault(); confirmEdit(el, '이미 적힌 내용을 수정하시겠습니까?', () => { el.focus(); }); watchClose(); }, true);
-  /* 날짜 칸 (달력 · ✕ 지우기 · 기본 날짜 칸) · 선택 상자 */
+  /* v100.68: 이 도구의 확인 창(ask)을 공통 규칙(ui.js U.F.guard)에 연결 — 글·선택·날짜·체크·선택 버튼은 공통 규칙이 처리 */
+  const askP = (m, ok, danger) => new Promise(res => { let done = false; ask(m, () => { done = true; res(true); }, ok, danger); const t = setInterval(() => { if (!document.querySelector('.mb')) { clearInterval(t); if (!done) res(false); } }, 250); });
+  try { SJUI.F.guard({ zone, ask: askP, choice: '.yn button, [data-ncseg] button, [data-pick] button' }); SJUI.F.track({ zone: el => !!el.closest('#app main, .mb'), choice: '#app main .yn button, #app main [data-ncseg] button, #app main [data-pick] button, .mb .yn button, .mb [data-pick] button' }); } catch (e) { console.warn('guard', e); }
+  const confirmEdit = (el, msg, after) => { if (busy) return; busy = true; askP(msg, '수정').then(y => { busy = false; if (y) { OK.add(el); try { SJUI.F.guardOK(el); } catch (e) { } try { after && after(); } catch (e) { } } }); };
+  /* 이 도구만의 날짜 칸 (dpk: 영문 날짜 표시 + 숨은 달력) · ✕ 지우기 · +7일 */
   const openPick = n => { try { n.showPicker(); } catch (er) { n.focus(); } };
-  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.dpk-t, .dpk-x, input[type=date]:not(.dpk-n)'); if (!t) return;   /* v100.59: 선택 상자는 click으로 묻지 않음 (고른 뒤에도 click이 와서 빈 칸에 처음 고를 때 물었음) → mousedown에서만 */ const n = t.classList.contains('dpk-t') || t.classList.contains('dpk-x') ? t.parentNode.querySelector('.dpk-n') : t; if (!n) return; const v0 = n.tagName === 'SELECT' && n.__v0 != null ? n.__v0 : null; if (n.tagName === 'SELECT') n.__v0 = null; if (!zone(n) || OK.has(n) || !(v0 != null ? String(v0).trim() : filled(n))) return;   /* 선택 상자: 클릭 순간엔 이미 고른 값이 들어 있으므로, 누르기 전 값(__v0)으로 판단 — 빈 칸에 처음 고르는 건 묻지 않음 */
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.dpk-t, .dpk-x'); if (!t) return; const n = t.parentNode.querySelector('.dpk-n'); if (!n || !zone(n) || OK.has(n) || !filled(n)) return;
     e.preventDefault(); e.stopImmediatePropagation(); if (t.classList.contains('dpk-x')) { busy = false; return ask('이 날짜를 지울까요?', () => { OK.add(n); dpkSet(n, ''); }, '지우기', true); }
-    confirmEdit(n, '이미 적힌 날짜·선택을 수정하시겠습니까?', () => openPick(n)); watchClose(); }, true);
-  document.addEventListener('click', e => { const q = e.target.closest && e.target.closest('[data-dq]'); if (!q) return; const w = q.closest('.dqw'), n = w && w.querySelector('.dpk-n'); if (!n || !zone(n) || OK.has(n) || !filled(n)) return; e.preventDefault(); e.stopImmediatePropagation(); confirmEdit(n, '이미 적힌 날짜를 바꾸시겠습니까?', () => q.click()); watchClose(); }, true);   /* +7일 등 */
-  document.addEventListener('mousedown', e => { const t = e.target.closest && e.target.closest('select, input[type=date]:not(.dpk-n)'); if (!t || !zone(t) || OK.has(t) || !filled(t)) return; e.preventDefault(); if (t.tagName === 'SELECT') { e.stopImmediatePropagation(); confirmEdit(t, '이미 고른 것을 수정하시겠습니까?', () => openPick(t)); watchClose(); } }, true);   /* 이미 고른 선택 상자만 묻고, 빈 칸은 그냥 열림 */
-  document.addEventListener('keydown', e => { const t = e.target; if (!(t instanceof HTMLSelectElement || (t instanceof HTMLInputElement && t.type === 'date'))) return; if (e.key === 'Tab' || e.key === 'Escape') return; if (!zone(t) || OK.has(t) || !filled(t)) return; e.preventDefault(); confirmEdit(t, '이미 적힌 날짜·선택을 수정하시겠습니까?', () => t.focus()); watchClose(); }, true);
-  /* 선택 버튼 (Y/N/NA · 구분 버튼) — 이미 고른 것을 바꿀 때 · 체크 해제 */
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.yn button, [data-ncseg] button, [data-pick] button'); if (!b || !zone(b)) return; const g = b.parentNode; if (OK.has(g) || !g.querySelector('button.on')) return;
-    e.preventDefault(); e.stopImmediatePropagation(); if (busy) return; busy = true; ask('이미 고른 것을 바꾸시겠습니까?', () => { busy = false; OK.add(g); b.click(); setTimeout(() => OK.delete(g), 50); }, '바꾸기'); watchClose(); }, true);
-  document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('input[type=checkbox]'); if (!c || !zone(c) || OK.has(c) || c.checked) return; /* click 때는 이미 바뀐 상태 — 지금 해제됨 = 원래 체크 */ e.preventDefault(); e.stopImmediatePropagation(); if (busy) return; busy = true; ask('체크를 해제하시겠습니까?', () => { busy = false; OK.add(c); c.click(); setTimeout(() => OK.delete(c), 50); }, '해제'); watchClose(); }, true);
+    confirmEdit(n, '이미 적힌 날짜·선택을 수정하시겠습니까?', () => openPick(n)); }, true);
+  document.addEventListener('click', e => { const q = e.target.closest && e.target.closest('[data-dq]'); if (!q) return; const w = q.closest('.dqw'), n = w && w.querySelector('.dpk-n'); if (!n || !zone(n) || OK.has(n) || !filled(n)) return; e.preventDefault(); e.stopImmediatePropagation(); confirmEdit(n, '이미 적힌 날짜를 바꾸시겠습니까?', () => q.click()); }, true);   /* +7일 등 */
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('input[type=date]:not(.dpk-n)'); if (!t || !zone(t) || OK.has(t) || !filled(t)) return; e.preventDefault(); e.stopImmediatePropagation(); confirmEdit(t, '이미 적힌 날짜를 수정하시겠습니까?', () => openPick(t)); }, true);
 })();
-/* v100.62: 바뀐 것이 있을 때만 「저장하고 목록으로 갑니다」 — 입력·선택·칸 고르기가 있으면 표시, 화면(주소)이 바뀌면 지움 */
+/* v100.62 → v100.68: 바뀐 것 표시는 공통(SJUI.F.dirty — window.__sjDirty 도 같이 켬). 다른 기록으로 가면 지움 (같은 보고서 안 탭 이동은 유지) */
 window.__sjDirty = false;
-['input', 'change'].forEach(k => document.addEventListener(k, e => { const t = e.target; if (e.isTrusted && t && t.closest && t.closest('#app main, .mb')) window.__sjDirty = true; }, true));
-document.addEventListener('click', e => { if (e.isTrusted && e.target.closest && e.target.closest('#app main .yn, #app main [data-ncseg], #app main [data-pick], .mb .yn, .mb [data-pick]')) window.__sjDirty = true; }, true);
-addEventListener('hashchange', e => { const k = u => { const m = (new URL(u).hash || '').match(/^#\/(\w+)\/([^/]+)/); return m ? m[1] + m[2] : ''; }; try { if (k(e.oldURL) !== k(e.newURL)) window.__sjDirty = false; } catch (x) { window.__sjDirty = false; } });   /* 같은 보고서 안 탭 이동은 유지 */
+addEventListener('hashchange', e => { const k = u => { const m = (new URL(u).hash || '').match(/^#\/(\w+)\/([^/]+)/); return m ? m[1] + m[2] : ''; }; let ch = true; try { ch = k(e.oldURL) !== k(e.newURL); } catch (x) { } if (ch) { window.__sjDirty = false; try { SJUI.F.dirty.clear(); } catch (x) { } } });
 function dpkSet(n, v) { n.value = v; const t = n.parentNode.querySelector('.dpk-t'); if (t) t.value = dEn(v); n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); }
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.dpk-t'); if (t && !t.disabled) { const n = t.parentNode.querySelector('.dpk-n'); try { n.showPicker(); } catch (er) { n.style.pointerEvents = 'auto'; n.focus(); n.click(); } return; }
   const x = e.target.closest && e.target.closest('.dpk-x'); if (x) { dpkSet(x.parentNode.querySelector('.dpk-n'), ''); return; }
@@ -2969,7 +2933,9 @@ function statData() { const t0 = ymd();
     const fnd = findings(r).map(f => { const it = f.item ? IT(r, f.item) : null, a = f.area ? AREAF.find(x => String(x.n) === String(f.area)) : null, due = xto && (!f.due || xto > f.due) ? xto : (f.due || '');
       return { item: f.item || '', it: it ? (it.sh || it.t) : '', ite: it ? (it.te || '') : '', b: it ? (it.b || '') : '', part: it ? it.part : (a ? a.k : ''), area: f.area || '', at: a ? a.t : '', title: f.title || '', desc: f.desc || '', due, due0: f.due || '', done: f.done || '', ver: f.ver || '', ty: f.ty || '', rno: f.rno || '', at0: f.at || 0, over: !f.done && due && due < t0 }; });
     return { id: r.id, ship: r.h.ship || '', date: r.h.date || '', port: portsOf(r).join(' / '), f: isF(r), q: !!r.h.q, done: st.done, all: st.all, fin: st.fin, parts, fnd }; });
-  return { kind: 'SEJUL-STAT-VST', at: Date.now(), dev: DEV, reps }; }
+  /* v100.68: 관리대장 NC — 근본 원인(기타 + 이유 포함) 통계용 */
+  const ncs = Object.values(NC).filter(x => live(x) && x.h && x.h.ship).map(x => ({ id: x.id, no: x.no || '', ship: x.h.ship, date: x.h.date || x.h.rdate || '', src: x.h.src || '', rc: Object.keys((x.s && x.s.rc) || {}).filter(k => x.s.rc[k]), rco: String((x.s && x.s.rco) || '').trim(), closed: !!(x.v && x.v.cdate), desc: String(x.h.desc || '').slice(0, 120) }));
+  return { kind: 'SEJUL-STAT-VST', at: Date.now(), dev: DEV, reps, ncs, rcL: NCRC }; }
 function statPost() { try { parent.postMessage(statData(), location.origin); } catch (e) { console.warn('stat', e); } }
 
 /* ---------- 시작 ---------- */

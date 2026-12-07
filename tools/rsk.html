@@ -1034,4 +1034,40 @@ const b=atob(document.getElementById('pkData').textContent),u=new Uint8Array(b.l
 const t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();document.getElementById('pkData').remove();document.getElementById('pkLoad').remove();
 for(const p of t.split('\u0000')){const e=document.createElement('script');e.textContent=p.slice(1);document.body.appendChild(e);}
 if(document.readyState==='complete')window.dispatchEvent(new Event('pms-ready'));}catch(e){document.getElementById('pkLoad').innerHTML='⚠ '+e.message;}})();</script>
+<script>
+/* v100.68: 위험성 관리 — 공통 입력 규칙 (방선 보고서·관리대장과 같음)
+   · 이미 적힌 칸·날짜·선택을 고치려 하면 「수정하시겠습니까?」 · 바뀐 것이 있을 때만 목록으로 갈 때 「저장하고 목록으로 갑니다」
+   · 변경 이력: 맨 위 「마지막 수정」 줄 + 아래 바 [🕘 이력] · 아래 바 [💾 저장] = 저장하고 목록으로 */
+(function () { let tries = 0; const boot = () => { if (typeof DB === 'undefined' || typeof touch !== 'function' || typeof go !== 'function' || !window.SJUI || !SJUI.F) { if (++tries < 200) return setTimeout(boot, 100); return; } try { init(); } catch (e) { console.warn('rsk common', e); } }; boot();
+  function init() { const U = SJUI, COLLS = { ra: 'ras', ptw: 'ptws', moc: 'mocs', rir: 'rirs' }, LIST = { ra: 'raList', ptw: 'ptwList', moc: 'mocList', rir: 'rirList' }, NM = { ra: ['위험성 평가', 'Risk assessment'], ptw: ['작업 허가', 'Permit to work'], moc: ['변경 관리', 'MoC'], rir: ['위험 요인 보고', 'Hazard report'] };
+    const isDoc = () => !!COLLS[VIEW.name] && !!VIEW.id, cur = () => { try { return isDoc() ? curDoc() : null; } catch (e) { return null; } };
+    /* 스냅숏: 기록 id → { j: 마지막 모습, u: 그때 updatedAt } */
+    const SNAP = new Map(), snap = d => { try { SNAP.set(d.id, { j: JSON.stringify(d), u: d.updatedAt || 0 }); } catch (e) { } };
+    const all = () => Object.values(COLLS).flatMap(k => DB[k] || []); all().forEach(snap);
+    const LB = { title: '작업명 / 제목', location: '장소', dept: '부서', date: '날짜', workDate: '작업일', type: '구분', ptw: '작업 허가 종류', team: '작업 팀', prep: '준비 사항', refs: '참고 자료', triggers: '평가 계기', closed: '종결', scta: 'SCTA',
+      'tbm.date': 'TBM 일자', 'tbm.time': 'TBM 시각', 'tbm.members': 'TBM 참석자', 'tbm.done': 'TBM 완료', 'tbm.notes': 'TBM 메모', 'apv.author': '작성자', 'apv.authorDate': '작성일', 'apv.master': '선장', 'apv.masterDate': '선장 승인일', 'apv.dpaName': 'DPA', 'apv.dpaDate': 'DPA 승인일', 'apv.dpaRef': 'DPA 승인 번호', 'apv.dpaDecision': 'DPA 결정',
+      types: '작업 종류', desc: '작업 내용', resp: '작업 책임자', workers: '작업자', from: '시작 시각', to: '종료 시각', attendant: '감시자', issuedBy: '발행자', issuedAt: '발행', suspended: '작업 중지', notes: '메모', reportMin: '보고 간격', rescue: '구조 장비',
+      cat: '분류', cls: '등급', proposer: '제안자', proposerRank: '제안자 직책', need: '변경 필요성', content: '변경 내용', impact: '영향', dur: '기간 구분', start: '시작일', end: '종료일', 'apv.name': '승인자', 'apv.date': '승인일', 'apv.ref': '승인 번호', 'rev.name': '검토자', 'rev.date': '검토일',
+      finder: '발견자', cause: '원인', immediate: '즉시 조치', proposal: '개선 제안', iL: '가능성', iS: '심각도', master: '선장', masterComment: '선장 의견' };
+    const HZ = { step: '작업 단계', hazard: '위험 요인', cat: '분류', cons: '결과', existing: '기존 대책', iL: '초기 가능성', iS: '초기 심각도', rL: '잔여 가능성', rS: '잔여 심각도', alarp: 'ALARP', hf: '인적 요인', ok: '확인' };
+    const label = p => { if (LB[p]) return LB[p]; const s = p.split('.');
+      if (s[0] === 'hazards' && s[1] != null) { if (s[2] === 'controls') return `위험 요인 ${+s[1] + 1} 추가 대책 ${+(s[3] || 0) + 1}${s[4] === 'by' ? ' 담당' : ''}`; return `위험 요인 ${+s[1] + 1} ${HZ[s[2]] || s.slice(2).join('.')}`; }
+      if (s[0] === 'gas') return `가스 측정 ${+s[1] + 1} ${({ o2: 'O₂', hc: 'LEL', h2s: 'H₂S', co: 'CO', co2: 'CO₂', bz: '벤젠', at: '시각', by: '측정자' })[s[2]] || s[2] || ''}`;
+      if (s[0] === 'cl' || s[0] === 'clRem') return '점검 항목 ' + s.slice(1).join('.'); if (s[0] === 'close') return '작업 종료 확인 ' + s.slice(1).join('.'); if (s[0] === 'impl') return '시행 ' + s.slice(1).join('.'); if (s[0] === 'ext') return '기간 연장 ' + s.slice(1).join('.'); if (s[0] === 'emg') return '긴급 변경 ' + s.slice(1).join('.'); if (s[0] === 'sim') return 'SIMOPS ' + s.slice(1).join('.'); if (s[0] === 'locks') return '잠금(LOTO) ' + (+s[1] + 1); if (s[0] === 'entries') return '출입 기록 ' + (+s[1] + 1); if (s[0] === 'reports') return '보고 ' + (+s[1] + 1);
+      return p; };
+    const signedAt = (p, o) => { const k = VIEW.name; if (k === 'ra') return o.apv && o.apv.masterDate && !/^(apv|reports|closed|tbm)/.test(p) ? 1 : 0; if (k === 'ptw') return o.issuedAt && !/^(close|entries|gas|suspended|issued|notes)/.test(p) ? 1 : 0; if (k === 'moc') return o.apv && o.apv.date && !/^(apv|impl|close|ext|reports|emg)/.test(p) ? 1 : 0; return 0; };
+    /* 고칠 때마다 touch(d) → 바로 전 모습과 비교해 이력 남김 (동기화로 바뀐 기록이면 이번은 건너뛰고 새로 기준 잡음) */
+    const touch0 = touch; touch = function (d) { try { if (d && d.id && COLLS[VIEW.name] && d.id === VIEW.id) { const s0 = SNAP.get(d.id); if (!s0) U.LG.diff(d, null, { dev: 'rsk', created: U.T('작성', 'Created'), createdVal: (d.no || '') + ' ' + (d.title || d.desc || '') }); else if ((s0.u || 0) === (d.updatedAt || 0)) U.LG.diff(d, JSON.parse(s0.j), { dev: 'rsk', label, signedAt, skip: p => /^(createdAt|updatedAt|vessel)$/.test(p) }); } } catch (e) { console.warn('rsk lg', e); } const r = touch0.apply(this, arguments); try { if (d && d.id) snap(d); } catch (e) { } return r; };
+    /* 목록 등으로 나갈 때 — 바뀐 것이 있으면 「저장하고 목록으로 갑니다」 */
+    const go0 = go; go = function (v) { try { if (isDoc() && v && (v.name !== VIEW.name || v.id !== VIEW.id) && U.F.dirty.get()) { U.F.leave(() => { U.F.dirty.clear(); go0(v); }, async () => { try { save(); } catch (e) { } }); return; } } catch (e) { } if (!v || v.name !== VIEW.name || v.id !== VIEW.id) U.F.dirty.clear(); return go0(v); };
+    /* 입력 확인 · 바뀐 것 표시 — 기록 화면(#main) 안, 창(#modal)·검색 칸 제외 */
+    const zone = el => isDoc() && !!el.closest('#main') && !el.closest('#modal, .modal-bg') && !/^(lq|regq|libq|mregq)$/.test(el.id || '');
+    U.F.guard({ zone, choice: '#main .yn button' }); U.F.track({ zone, choice: '#main .yn button, #main .chips .chip' });
+    /* 화면에 붙이기: 맨 위 「마지막 수정」 · 아래 바 [🕘 이력] [💾 저장] */
+    const paint = () => { const m = document.getElementById('main'), d = cur(); try { U.LG.mount(m, d, d && (d.updatedAt || d.createdAt)); } catch (e) { } const f = document.querySelector('#foot .in'); if (!f || !d || U.phone()) return;
+      if (!f.querySelector('#rkLg')) { const last = f.lastElementChild; const h = `<button class="btn" id="rkLg" type="button" title="${U.T('누가 언제 무엇을 고쳤는지', 'Who changed what, when')}">🕘 ${U.T('이력', 'Log')}</button><button class="btn" id="rkSv" type="button" style="background:var(--sj-blu,#1F64B8);border-color:var(--sj-blu,#1F64B8);color:#fff;font-weight:800">💾 ${U.T('저장', 'Save')}</button>`; last ? last.insertAdjacentHTML('beforebegin', h) : f.insertAdjacentHTML('beforeend', h); }
+      f.querySelector('#rkLg').onclick = () => { const x = cur(); if (x) U.LG.open(x, `${x.no || ''} ${x.title || x.desc || ''}`.trim() || U.T(...NM[VIEW.name])); };
+      f.querySelector('#rkSv').onclick = () => go({ name: LIST[VIEW.name] }); };
+    let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; try { paint(); } catch (e) { } }); }).observe(document.body, { childList: true, subtree: true }); paint(); } })();
+</script>
 </body></html>
