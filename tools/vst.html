@@ -645,7 +645,10 @@ function ncNext(ship, yr, pre) { pre = pre || 'NC'; let mx = 0; const re = new R
 const isDf = x => !!x && x.ty === 'df';
 function dfNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' DF-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship || !ncLive(x)) return; const m = re.exec(x.no || '');   /* v97.14: 지운 번호는 다시 씀 */ if (m) mx = Math.max(mx, +m[1]); }); return `${ship} DF-${yr}-${String(mx + 1).padStart(3, '0')}`; }
 const nextNo = (ty, ship, yr) => ty === 'df' ? dfNext(ship, yr) : ncNext(ship, yr);
-function mergeN(a, b) { const o = mrg(a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); const A = (a.rn || 0) !== (b.rn || 0) ? ((a.rn || 0) > (b.rn || 0) ? a : b) : ((a.nt || Infinity) <= (b.nt || Infinity) ? a : b); o.no = A.rn && 'no' in A ? A.no : (A.no || a.no || b.no); o.nt = A.nt || a.nt || b.nt; o.rn = Math.max(a.rn || 0, b.rn || 0) || undefined; o.lu = Math.max(a.lu || 0, b.lu || 0); return normN(o); }
+/* v101.2: 교육 기록서(e) 합치기 — 더 나중 것을 기준으로, 서명·이름은 어느 쪽에 있든 지킴 (지운 서명 = null 은 그대로 둠) */
+function mergeE(a, b) { if (!a) return b; if (!b) return a; const W = (b.u || 0) > (a.u || 0) ? b : a, L = W === a ? b : a, o = Object.assign({}, W);
+  Object.keys(L).forEach(k => { if (!/^(s\d+|is|ms|n\d+|r\d+|in|ir|mn)$/.test(k)) return; if (o[k] === undefined || o[k] === '') { if (L[k] != null && L[k] !== '') o[k] = L[k]; } }); return o; }
+function mergeN(a, b) { const o = mrg(a, b); if (a.e || b.e) o.e = mergeE(a.e, b.e); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); const A = (a.rn || 0) !== (b.rn || 0) ? ((a.rn || 0) > (b.rn || 0) ? a : b) : ((a.nt || Infinity) <= (b.nt || Infinity) ? a : b); o.no = A.rn && 'no' in A ? A.no : (A.no || a.no || b.no); o.nt = A.nt || a.nt || b.nt; o.rn = Math.max(a.rn || 0, b.rn || 0) || undefined; o.lu = Math.max(a.lu || 0, b.lu || 0); return normN(o); }
 async function applyN(o) { const a = NC[o.id]; if (!a) { NC[o.id] = normN(o); await IDB.put('r', NC[o.id]); return 1; } const m = mergeN(a, normN(o)); if (JSON.stringify(a) !== JSON.stringify(m)) { NC[o.id] = m; await IDB.put('r', m); return 1; } return 0; }
 const NCSRC = { vst: ['방선 (내항선)', 'Supervisor visit'], vstF: ['방선 (외항선)', 'Supervisor visit'], dpa: ['D.P.A 방선', 'D.P.A visit'], int: ['내부 심사', 'Internal audit'], ext: ['외부 심사 (선급·기국)', 'External audit (Class / Flag)'], sire: ['SIRE', 'SIRE'], cdi: ['CDI', 'CDI'], term: ['터미널', 'Terminal'], psc: ['PSC', 'PSC'], fsc: ['FSC', 'FSC'], mso: ['해사안전감독관', 'Maritime safety inspector'], self: ['자체 발견', 'Self-identified'], oth: ['기타', 'Other'] };
 const NCSRC_NEW = ['int', 'ext', 'sire', 'cdi', 'term', 'psc', 'fsc', 'mso', 'oth'];   /* v97.17: 등록할 때 고르는 발견 경위 (최종 양식 순서) */
@@ -2881,6 +2884,7 @@ function fromShipR(a, b) { if (!a || !b) return null; const o = cp(a); o.fin = o
   Object.keys(o.fnd || {}).forEach(id => { o.fnd[id] = fixRes(a.fnd[id], (b.fnd || {})[id]); }); return o; }
 function fromShipX(a, b) { if (!a || !b) return null; const o = cp(a); const ce2 = mrg(a.sp.ce, b.sp && b.sp.ce); o.sp.ce = sig(a.sp.sign) || !sig(ce2) ? ce2 : a.sp.ce;
   Object.keys(o.sp.items || {}).forEach(id => { o.sp.items[id] = fixRes(a.sp.items[id], ((b.sp || {}).items || {})[id]); }); return o; }
+try { if (!localStorage.getItem('sejul_vsn_e1')) { const k = 'sejul_cloud_vst_seen', S = JSON.parse(localStorage.getItem(k) || '{}'); Object.keys(S).forEach(n => { if (/^VSN_/.test(n)) delete S[n]; }); localStorage.setItem(k, JSON.stringify(S)); localStorage.removeItem('sejul_cloud_vst_lcur'); localStorage.setItem('sejul_vsn_e1', '1'); } } catch (e) { }   /* v101.2: 휴대폰 교육 기록서 서명을 한 번 다시 받음 */
 window.SJ_VST = {
   tool: 'vst', lazy: /^VSTP_/,
   pc: () => APP.get('pcname') || ME.get().name || 'phone',
@@ -2899,7 +2903,7 @@ window.SJ_VST = {
     PEND.set(pend); return out; },
   async apply(o) { if (!o) return 0;
     if (o.kind === 'SEJUL-VSN') { if (!o.nc || !o.nc.id) return 0; let d = o.nc; const a = NC[d.id];   /* 선박 기기에서 온 NC: 원인·시정조치·예방조치(s)만 받아들임 */
-      if (o.role === 'ship') { const own = d.cby === 'ship' && ((d.ty === 'df' && String(d.id).startsWith('DFS')) || String(d.id).startsWith('NCS')); if (!a) { if (!own) return 0; d = Object.assign({}, d, { v: {} }); } else d = Object.assign(cp(a), { s: mrg(a.s, d.s || {}) }, own ? { h: mrg(a.h, d.h || {}), del: d.del && (!a.del || (d.del.u || 0) > (a.del.u || 0)) ? d.del : a.del } : {}); } else if (o.perm === 'ceo') return 0; return applyN(d); }
+      if (o.role === 'ship') { const own = d.cby === 'ship' && ((d.ty === 'df' && String(d.id).startsWith('DFS')) || String(d.id).startsWith('NCS')); if (!a) { if (!own) return 0; d = Object.assign({}, d, { v: {} }); } else d = Object.assign(cp(a), { s: mrg(a.s, d.s || {}), e: mergeE(a.e, d.e) }, own ? { h: mrg(a.h, d.h || {}), del: d.del && (!a.del || (d.del.u || 0) > (a.del.u || 0)) ? d.del : a.del } : {}); } else if (o.perm === 'ceo') return 0; return applyN(d); }
     if (o.kind === 'SEJUL-VSD') { if (!o.dp || !o.dp.id) return 0; let d = o.dp; const a = DP[d.id];
       if (a && o.role === 'ship' && !SHIP()) d = fromShipD(a, d); else if (a && o.role === 'office') d = fromOfficeD(a, d, o.perm, o.uid); else if (!a && o.role === 'ship') return 0;
       if (!d) return 0; const n = await applyD(d); if (n && DP[d.id]) try { SJCLOUD.dpNote && SJCLOUD.dpNote(DP[d.id]); } catch (e) { } return n; }
