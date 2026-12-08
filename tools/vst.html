@@ -1158,6 +1158,8 @@ function ncDocCss() { return `<style>
 @media print{.pall .ncdoc>.ncfoot.edfx{display:none!important}.pall .ncdoc{page:ncf}.pall .ncdoc.edu{page:edf}.pall .ncdoc .pg{padding-bottom:3.4mm}}
 /* v101.17: 빈 쪽 방지 — 쪽 높이(min-height 297mm)를 채우지 않고, 쪽 나눔은 「다음 쪽 앞」에서만 → 끝·중간에 빈 쪽이 생기지 않음 */
 @media print{.pv .ncdoc .pg{min-height:0!important;break-after:auto!important}.pv .ncdoc .pg~.pg{break-before:page}.pv>.ncdoc~.ncdoc{break-before:page}.pv>.doc{margin-bottom:0!important}}
+/* v101.18: 맨 끝 빈 용지 방지 — 문서 끝에 높이·여백·쪽 넘김이 남지 않게 */
+@media print{html,body{height:auto!important;min-height:0!important;margin:0!important;overflow:visible!important}#print,.pv{margin:0!important;padding:0!important;min-height:0!important}.pv>.ncdoc:last-of-type>.pg:last-of-type{break-after:avoid!important;margin-bottom:0!important}.pv>.ncdoc:last-of-type>.pg:last-of-type>:last-child{margin-bottom:0!important}}
 </style>`; }
 function docNC(x) { normN(x); const i = ncInfo(x), e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = dEn;
   const bx = on => `<span class="bx">${on ? '■' : '□'}</span> `, rc = ncRc(x), ds = ncDocSrc(x.h.src), sg = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
