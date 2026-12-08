@@ -766,7 +766,13 @@ function ncPaper(x, mode) { const NEW = mode === 'new', off = isOffice() && !CEO
     ${R(2, TH('근본 원인', 'Root cause'), `<div class="ncrc">${NCRC.map(([k, l]) => `<label><input type="checkbox" data-ncrc="${k}" ${rc[k] ? 'checked' : ''} ${dis(c2)}> <span>${l.split(' · ')[0]}<small>${l.split(' · ')[1] || ''}</small></span></label>`).join('')}<label class="oth">기타 <small>Others</small> ${inp('s.rco', x.s.rco, c2)}</label></div>`)}
     ${R2(2, TH('담당자 지정', 'Assigned P.I.C (Rank / Name)'), inp('s.pic', x.s.pic || (O || NEW && !x.h.ship ? '' : 'Master'), c2, '', O ? '예: 안품 홍길동' : 'Master / 이름'), TH('시정조치 기한', 'Target date'), due + (i.ext ? `<div class="muted" style="font-size:12.5px;margin-top:4px">📅 계획서로 연장 → <b>${dEn(i.due)}</b></div>` : ''))}
     </table></section>`;
-  if (NEW) return p1;
+  if (NEW) return p1 + `<section class="ncpap" id="ncP2"><div class="ncpg">2쪽 <i>Page 2</i> <span>③ 시정조치 결과 — 아는 만큼 미리 적어도 됩니다 (서명·D.P 종결·유효성 검증은 저장 뒤)</span></div>
+    <table class="ncft"><colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup>
+    <tr class="sec"><th colspan="4">시정조치 결과 <i>Corrective action result</i></th></tr>
+    ${R(3, TH('시정조치 내용', 'Corrective action'), ta('s.ca', x.s.ca, true, '이미 실시한 조치 — 예: 담당자는 선원들에게 ~ 교육을 실시했습니다', 90))}
+    ${R(3, TH('예방조치 내용', 'Preventive action'), ta('s.pa', x.s.pa, true, '앞으로 할 조치 — 예: The procedure will be revised ~', 90))}
+    ${R2(3, TH('조치 완료자', 'Completed by (Rank / Name)'), inp('s.cby', x.s.cby || '', true, '', 'Master / 이름'), TH('시정조치 완료일', 'Completion date'), inp('s.done', x.s.done || '', true, 'date'))}
+    </table></section>`;   /* v101.6: PC 새 NC도 2쪽 시정조치 결과까지 한 번에 적고 저장 */
   const p2 = `<section class="ncpap" id="ncP2"><div class="ncpg">2쪽 <i>Page 2</i> <span>③ 시정조치 결과·D.P 종결 · ④ 유효성 검증</span></div>
     <table class="ncft"><colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup>
     <tr class="sec"><th colspan="4">시정조치 결과 <i>Corrective action result</i></th></tr>
@@ -915,15 +921,15 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
       <label class="f">사진 <span class="en">Photo — 필요할 때만</span></label><div class="ncphr"><button type="button" class="btn s" data-ncph="cam">📷 촬영</button><button type="button" class="btn s" data-ncph="alb">🖼 앨범</button></div><div class="th" id="ncphb"></div>
       <p class="muted" style="font-size:12.5px;margin:12px 0 0">자세한 내용·관련 기준·원인·담당자·기한은 PC에서 넣습니다.</p>
       <div class="nnft"><span class="muted" id="nnNo"></span><span class="sp"></span><a class="btn" href="../tools/reg.html?t=nc" id="nnCx">취소</a><button class="btn p" id="nnOk">등록</button></div></div></main>`;
-  else $('#app').innerHTML = header('📌 NC 등록', '부적합 시정조치 보고서 — 서식 그대로 적고 [등록]', '../tools/reg.html?t=nc') + `<main id="pm" class="ncv ncdv ncnew">${ncPaper(draft, 'new')}
-    <div class="ncbar"><span class="muted" id="nnNo"></span><span class="sp"></span><span class="muted" style="font-size:12.5px">* 필수 · 2쪽(조치 결과·유효성 검증)은 등록 뒤</span><a class="btn s" href="../tools/reg.html?t=nc">취소</a><button class="btn s p" id="nnOk">등록 — 번호 자동 생성</button></div></main>`;
+  else $('#app').innerHTML = header('📌 NC 등록', '부적합 시정조치 보고서 — 서식 그대로 적고 [💾 저장]', '../tools/reg.html?t=nc') + `<main id="pm" class="ncv ncdv ncnew">${ncPaper(draft, 'new')}
+    <div class="ncbar" id="ncbar0"><a class="btn s" href="../tools/reg.html?t=nc" id="nnCx">취소</a><span class="muted" id="nnNo"></span><span class="sp"></span><span class="muted" style="font-size:12.5px">* 필수 · 💾 저장하면 번호가 매겨집니다</span><button class="btn s" disabled title="저장한 뒤 출력">🖨 출력 ▾</button><button class="btn s p" id="nnOk">💾 저장</button></div></main>`;
   const pk = id => { const b = $(`[data-pick="${id}"] button.on`); return b ? b.dataset.v : ''; }, sv = k => { const g = $(`[data-ncseg="${k}"] button.on`); return g ? g.dataset.v : ''; };
   const src = () => PHN0 ? (($('#nnCs') || {}).value || '') : sv('h.src'), dval = () => ($('[data-nc="h.date"]') || {}).value || ymd();
   const pre = () => src() === 'int' ? 'IA' : 'NC', shw = () => { const sh = pk('nnS'); const tm = $('#nnTm'); if (tm) tm.style.display = sh === 'OFFICE' ? '' : 'none'; const no = sh ? ncNext(sh, dval().slice(0, 4), pre()) : ''; $('#nnNo').textContent = sh ? '번호: ' + no + (pre() === 'IA' ? ' (내부 심사 = IA 번호)' : '') : '부서/선박을 고르면 번호가 보입니다'; const nv = $('#ncNoV'); if (nv) nv.textContent = no || '—'; };
   $('#pm').addEventListener('click', ev => { const b = ev.target.closest('[data-pick] button, [data-ncseg] button'); if (!b || b.disabled) return; b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); shw(); if (b.closest('[data-pick="nnS"]')) setTimeout(libRepaint, 50); });
   $('#pm').addEventListener('change', shw); shw();
   ncPhBind(draft, null, mem);
-  { const c = $('#nnCx'); if (c && window.top !== window) c.onclick = ev => { ev.preventDefault(); ncGone(); }; }
+  { const c = $('#nnCx'); if (c) c.onclick = ev => { ev.preventDefault(); const go2 = () => { if (window.top !== window) ncGone(); else location.href = c.getAttribute('href'); }; if (window.__sjDirty) ask('작성 중인 NC를 저장하지 않고 닫을까요?', go2, '닫기', true); else go2(); }; } window.sjLeave = cb => window.__sjDirty ? ask('작성 중인 NC를 저장하지 않고 닫을까요?', cb, '닫기', true) : cb();
   if (!PHN0) { const sh = () => pk('nnS'), ds = () => ($('[data-nc="h.desc"]') || {}).value || ''; libRef($('[data-nc="h.refs"]'), 'proc', sh, ds); libRef($('[data-nc="h.refs2"]'), 'pub', sh, ds); let t; $('[data-nc="h.desc"]').addEventListener('input', () => { clearTimeout(t); t = setTimeout(libRepaint, 500); }); }
   $('#nnOk').onclick = async () => { const ship = pk('nnS'), s = src(), d = dval(), desc = (($('[data-nc="h.desc"]') || {}).value || '').trim(); if (!ship) return toast('부서/선박을 고르세요'); if (!s) return toast('발견 경위를 고르세요'); if (!desc) return toast(PHN0 ? '부적합 제목을 적어 주세요' : '부적합 내용을 적어 주세요'); const t = now();
     const V = {}; $$('[data-nc]').forEach(el => { if (!el.disabled) V[el.dataset.nc] = el.value.trim(); }); const g = k => V[k] || '';
@@ -931,8 +937,8 @@ function newNcView() { if (CEO()) { toast('보기 전용 계정입니다', 3000)
     for (const o of mem) await photoPut(o.id, o.data, id0, true);
     const x = normN({ id: id0, kind: 'nc', ct: t, cdev: DEV, nt: t, ...(isOffice() ? {} : { cby: 'ship' }), no: ncNext(ship, d.slice(0, 4), s === 'int' ? 'IA' : 'NC'),
       h: { ship, ...(ship === 'OFFICE' ? { team: PHN0 ? (pk('nnM') || 'SQOT') : (sv('h.team') || 'SQOT') } : {}), date: d, rdate: g('h.rdate') || d, src: s, by: g('h.by'), desc, refs: g('h.refs'), refs2: g('h.refs2'), agreed: g('h.agreed'), due: g('h.due'), ...(mem.length ? { ph: mem.map(o => o.id) } : {}), u: t },
-      s: (g('s.ic') || g('s.pic') || g('s.rco') || Object.keys(rc).length) ? { ic: g('s.ic'), rc, rco: g('s.rco'), pic: ship === 'OFFICE' && g('s.pic') === 'Master' ? '' : g('s.pic'), u: t } : {}, lu: t });
-    await saveN(x); try { ncRegPut(); } catch (e) { } toast('등록했습니다 — ' + x.no, 3000); viewNc.open = null; if (PHN0) { setTimeout(() => { if (window.top !== window) ncGone(); else location.href = '../tools/reg.html?t=nc'; }, 900); return; } go('#/n/' + x.id); }; }
+      s: (g('s.ic') || g('s.pic') || g('s.rco') || Object.keys(rc).length || g('s.ca') || g('s.pa') || g('s.cby') || g('s.done')) ? { ic: g('s.ic'), rc, rco: g('s.rco'), pic: ship === 'OFFICE' && g('s.pic') === 'Master' ? '' : g('s.pic'), ...(g('s.ca') ? { ca: g('s.ca') } : {}), ...(g('s.pa') ? { pa: g('s.pa') } : {}), ...(g('s.cby') ? { cby: g('s.cby') } : {}), ...(g('s.done') ? { done: g('s.done') } : {}), u: t } : {}, lu: t });
+    await saveN(x); try { ncRegPut(); } catch (e) { } toast('저장했습니다 — ' + x.no, 3000); viewNc.open = null; if (PHN0) { setTimeout(() => { if (window.top !== window) ncGone(); else location.href = '../tools/reg.html?t=nc'; }, 900); return; } go('#/n/' + x.id); }; }
 /* v97.17: ＋ NCP 등록 — 진행 중인 NC를 골라 시정조치 계획서(기한 연장)를 붙임 (PC 관리대장) */
 function newNcpView() { if (CEO()) { toast('보기 전용 계정입니다', 3000); return go('#/'); }
   const q = new URLSearchParams((location.hash.split('?')[1]) || ''), sh = q.get('ship') || '', mine = isOffice() ? '' : myShip(), t0 = ymd();
