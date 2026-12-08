@@ -1156,6 +1156,8 @@ function ncDocCss() { return `<style>
 @page ncf{margin:0 0 12.5mm 0;@bottom-left{content:'2026.12.04';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:17.6mm;width:60mm}@bottom-right{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:17.6mm;text-align:right}}
 @page edf{margin:0 0 12.5mm 0;@bottom-left{content:'2026.12.07';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:15mm;width:60mm}@bottom-right{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:15mm;text-align:right}}
 @media print{.pall .ncdoc>.ncfoot.edfx{display:none!important}.pall .ncdoc{page:ncf}.pall .ncdoc.edu{page:edf}.pall .ncdoc .pg{padding-bottom:3.4mm}}
+/* v101.17: 빈 쪽 방지 — 쪽 높이(min-height 297mm)를 채우지 않고, 쪽 나눔은 「다음 쪽 앞」에서만 → 끝·중간에 빈 쪽이 생기지 않음 */
+@media print{.pv .ncdoc .pg{min-height:0!important;break-after:auto!important}.pv .ncdoc .pg~.pg{break-before:page}.pv>.ncdoc~.ncdoc{break-before:page}.pv>.doc{margin-bottom:0!important}}
 </style>`; }
 function docNC(x) { normN(x); const i = ncInfo(x), e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = dEn;
   const bx = on => `<span class="bx">${on ? '■' : '□'}</span> `, rc = ncRc(x), ds = ncDocSrc(x.h.src), sg = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
