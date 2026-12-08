@@ -199,12 +199,12 @@
     if (q('acDel')) q('acDel').onclick = async () => { if (await ACC.del(a.id)) shut(); };
     /* v101.11: ＋ 결함 보고서 (사고로 생긴 설비·선체 손상) — 부적합의 ＋ 교육훈련 기록서처럼 */
     const defSet = () => { const g2 = o.querySelector('[data-seg="defOn"]'); if (!g2) return; const ye = g2.querySelector('button[data-v="yes"]'); if (ye) g2.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === ye)); };
-    const defAdd = async () => { if (NEW) { defSet(); toast(T('결함 연계 「작성」 — 저장하거나 보고하면 결함 보고서가 함께 만들어집니다', 'Defect report will be made on save')); return; }
-      if (!(await window.SJUI.ask(T('이 사고와 연결된 결함 보고서를 함께 작성할까요?\n결함 관리대장에 결함 보고서가 만들어지고 번호가 서로 연결됩니다.', 'Write a linked defect report?'), { ok: T('＋ 결함 보고서', 'Add') }))) return;
+    /* v101.12: 「작성」 또는 ＋ 결함 보고서 → 바로 결함 보고서를 만들고 결함 연계 = 작성 (새로 쓰는 중이면 사고를 먼저 저장) */
+    const defAdd = async () => { if (a.defId || !window.SJDEF || !isFV(sv('ship') || a.ship)) return; defSet(); if (NEW) { if (!(await regNew())) return; if (a.defId) return flow(a.id); }
       keep(); a.h = Object.assign({}, a.h, { defOn: 'yes' }); await mkDef(a); await ACC.put(a); flow(a.id); };
     if (q('acDefAdd')) q('acDefAdd').onclick = defAdd;
     if (q('acDefB')) q('acDefB').onclick = () => q('acDef') ? q('acDef').click() : SJDEF.open(a.defId);
-    o.addEventListener('click', ev2 => { const b = ev2.target.closest('[data-seg="defOn"] button[data-v="yes"]'); if (!b || b.disabled || a.defId || NEW || !window.SJDEF) return; setTimeout(defAdd, 60); });
+    o.addEventListener('click', ev2 => { const b = ev2.target.closest('[data-seg="defOn"] button[data-v="yes"]'); if (!b || b.disabled || a.defId || !window.SJDEF) return; setTimeout(() => { if (b.classList.contains('on')) defAdd(); }, 80); });
     if (NEW) o.addEventListener('click', ev2 => { const b = ev2.target.closest('[data-seg="ship"] button'); if (!b || b.dataset.v === a.ship) return; setTimeout(() => { keep(); a.ship = b.dataset.v; a.no = nextNo(a.ship); flow(a.id, a); }, 30); });   /* 선박을 바꾸면 내항·외항에 맞게 다시 그림 */
     if (q('acDef')) q('acDef').onclick = () => window.SJUI.F.leave(() => { shut(true); SJDEF.open(a.defId); }, saveDr);
     /* 서명 칸: 이름은 늘 기록 · 서명 그림은 본선 계정이 보낼 때만 꼭 필요 (사무실은 이름만으로 넘어감) */
