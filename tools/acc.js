@@ -121,7 +121,7 @@
   /* ---- v101.2 PC 사고 화면 = 부적합·결함 보고서처럼 서식(표) 그대로 · 칸에 바로 적음 · 지금 차례 줄은 노란색 · 사무실 단계는 서명 없이 (이름만 기록) · tmp = 새 사고 (등록 전) ---- */
   function flow(id, tmp) { UI = UI || (window.SJDEF && SJDEF.UI); const a = tmp || A[id], NEW = !!tmp; if (!a || !UI) return; if ((()=>{try{const U=window.SJUI;if(U&&U.phone)return U.phone()}catch(e){}return innerWidth < 760})() && !NEW) return simple(id);
     const off = OFF() && !ceo(), tn = aTurn(a), h = a.h || {}, inv = a.inv || {}, ca = a.ca || {}, ef = a.eff || {}, g = a.sigs || {}, fl = a.fl || {}, e = v => esc(v == null ? '' : v), canX = !ceo();
-    const HS = k => !!(g[k] && g[k].img), mMiss = [[HS('master'), T('선장', 'Master')], [HS('sql'), T('안전품질팀장', 'SQ Team Leader')]].filter(x => !x[0]).map(x => x[1]), mSig = !mMiss.length, can1 = tn === 1 && canX, can2 = tn === 2 && off, can3 = tn === 3 && canX && (off || invShip(a)), can4 = tn === 4 && off, can5 = tn === 5 && off && isDpa();
+    const HS = k => !!(g[k] && g[k].img), mMiss = [[HS('master'), T('선장', 'Master')], [HS('sql'), T('안전품질팀장', 'SQ Team Leader')]].filter(x => !x[0]).map(x => x[1]), mSig = !mMiss.length, OW = off && canX && a.st !== 'closed', can1 = tn === 1 && canX, can2 = (tn === 2 && off) || (OW && tn <= 2), can3 = (tn === 3 && canX && (off || invShip(a))) || (OW && tn <= 3), can4 = (tn === 4 && off) || (OW && tn <= 4),   /* v101.10: 사무실은 지금·다음 단계 칸을 미리 모두 작성 (서명 없이) */ can5 = tn === 5 && off && isDpa();
     const dis = c => c ? '' : 'disabled';
     const TH = (ko, en, req) => `<th>${T(ko, ko)}${req ? ' <span class="rq">*</span>' : ''}<i>${en}</i></th>`;
     const inp = (i, v, c, ph) => `<input class="i" id="${i}" value="${e(v)}" ${dis(c)} placeholder="${c && ph ? esc(ph) : ''}">`;
@@ -189,7 +189,7 @@
       delete a._new; if ((a._ph || []).length) a.rph = [...(a.rph || []), ...(await UI.memPhPut(a._ph, a.ship))]; delete a._ph; a.dr = (window.__acDr || {})[a.id] || {}; a.ct = a.upd = Date.now(); ev(a, 'new'); await ACC.put(a); return true; };
     const saveDr = async () => { if (NEW) return void (await regNew()); keep(); const D0 = (window.__acDr || {})[a.id]; if (D0 && canX) { a.dr = D0; await ACC.put(a); } };
     const leave = () => window.SJUI.F.leave(shut, saveDr);
-    const done = async msg => { try { delete (window.__acDr || {})[a.id]; } catch (e2) { } delete a.dr; delete a._new; await ACC.put(a); toast(msg); render(); flow(a.id); };
+    const done = async msg => { if (!OW) { try { delete (window.__acDr || {})[a.id]; } catch (e2) { } delete a.dr; } else { keep(); a.dr = (window.__acDr || {})[a.id] || a.dr; } delete a._new; await ACC.put(a); toast(msg); render(); flow(a.id); };
     if (q('acX')) q('acX').onclick = async () => { let dirty0 = false; try { dirty0 = window.SJUI.F.dirty.get(); } catch (e2) { } if (dirty0 && !(await window.SJUI.ask(T('작성 중인 사고를 등록하지 않고 닫을까요?', 'Close without registering?'), { ok: T('닫기', 'Close'), danger: true }))) return; shut(); };
     if (q('acReg')) q('acReg').onclick = async () => { if (await regNew()) { toast(T('등록했습니다 — ', 'Registered — ') + fno(a)); render(); flow(a.id); } };
     q('acBk').onclick = NEW ? () => q('acX').click() : leave; if (q('acSv')) q('acSv').onclick = async () => { await saveDr(); try { window.SJUI.F.dirty.clear(); } catch (e2) { } toast(T('저장했습니다', 'Saved')); };
