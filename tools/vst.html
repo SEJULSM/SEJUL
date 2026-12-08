@@ -1152,6 +1152,10 @@ function ncDocCss() { return `<style>
 .ncdoc.edu td.c{text-align:center}.ncdoc.edu td.t{vertical-align:top}
 .ncdoc .ednote{margin:1.5mm 0 0;line-height:1.35}
 @media print{.ncdoc .pg>.ncfoot{display:none!important}.ncdoc>.ncfoot.edfx{display:flex;position:fixed}.ncdoc>.pg:nth-last-child(2){break-after:auto}}
+/* v101.16: 전체 출력(부적합+계획서+교육 기록서) — 고정 바닥글이 서류마다 겹쳐 찍히던 문제 → 서류별 이름 붙인 쪽(@page)의 바닥글로 */
+@page ncf{margin:0 0 12.5mm 0;@bottom-left{content:'2026.12.04';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:17.6mm;width:60mm}@bottom-right{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:17.6mm;text-align:right}}
+@page edf{margin:0 0 12.5mm 0;@bottom-left{content:'2026.12.07';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:15mm;width:60mm}@bottom-right{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:15mm;text-align:right}}
+@media print{.pall .ncdoc>.ncfoot.edfx{display:none!important}.pall .ncdoc{page:ncf}.pall .ncdoc.edu{page:edf}.pall .ncdoc .pg{padding-bottom:3.4mm}}
 </style>`; }
 function docNC(x) { normN(x); const i = ncInfo(x), e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = dEn;
   const bx = on => `<span class="bx">${on ? '■' : '□'}</span> `, rc = ncRc(x), ds = ncDocSrc(x.h.src), sg = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
@@ -1479,7 +1483,7 @@ Return ONLY JSON: {"desc":[{"ko":"","en":""}],"proc":[numbers],"pub":[numbers],"
 function printT() { let tp = null, t0 = ''; try { if (window.top !== window) { tp = window.top.document; t0 = tp.title; tp.title = document.title; } } catch (e) { tp = null; }
   const back = () => { if (tp) { tp.title = t0; tp = null; } }; try { window.top.addEventListener('afterprint', back, { once: true }); } catch (e) { } window.print(); setTimeout(back, 1500); }
 function viewNcPrint(x, kind) { const back = '#/n/' + x.id, P_ = kind === 'p', E_ = kind === 'e'; const A_ = kind === 'a'; document.title = `${x.no || x.h.ship}_${A_ ? '부적합보고서_전체' : E_ ? '교육훈련기록서' : P_ ? '시정조치계획서' : '부적합보고서'}`.replace(/\s+/g, '_');
-  const P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}" id="npBk">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button></div><div class="pv" id="pvw">${A_ ? [docNC(x), ncpOn(x) ? docNCP(x) : '', x.e && x.e.on ? docNE(x) : ''].join('') : E_ ? docNE(x) : P_ ? docNCP(x) : docNC(x)}</div>`;
+  const P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}" id="npBk">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button></div><div class="pv${A_ ? ' pall' : ''}" id="pvw">${A_ ? [docNC(x), ncpOn(x) ? docNCP(x) : '', x.e && x.e.on ? docNE(x) : ''].join('') : E_ ? docNE(x) : P_ ? docNCP(x) : docNC(x)}</div>`;
     $('#app').style.display = 'none'; P.style.display = 'block'; window.scrollTo(0, 0);
   const fit = () => { const pv = $('#pvw'), D = pv ? [...pv.querySelectorAll(':scope > .doc')] : []; if (!D.length) return; const w = P.clientWidth, k = Math.min(1, (w - 16) / 794); let hs = 0; D.forEach(d => { d.style.width = '794px'; d.style.transformOrigin = '0 0'; d.style.transform = k < 1 ? `scale(${k})` : ''; d.style.marginLeft = Math.max(0, (w - 794 * k) / 2) + 'px'; d.style.marginBottom = k < 1 ? (-(1 - k) * d.offsetHeight) + 'px' : ''; hs += d.offsetHeight * k; }); pv.style.height = (hs + 52 * D.length) + 'px'; pv.style.overflow = 'hidden'; };
   fit(); addEventListener('resize', fit); try { new ResizeObserver(fit).observe($('#pvw .doc')); } catch (e) { } try { fillThumbs($('#pvw')); } catch (e) { }   /* v100.48: class pv — 인쇄 때 화면용 가운데 맞춤·축소를 풀어 줌 */
