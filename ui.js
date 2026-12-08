@@ -32,7 +32,7 @@
   U.code = id => { const h = String(id || '').replace(/-/g, '').toUpperCase(); return h ? h.slice(0, 4) + '-' + h.slice(4, 8) : '—'; };
   U.sum = k => { let r = null; try { r = JSON.parse(localStorage.getItem('sejul_sum_' + k) || 'null'); } catch (e) { return null; }
     /* v95: 결함은 관리대장(def)이 직접 관리 — 계획정비 요약의 결함 숫자·차례를 관리대장 요약으로 바꿔 씀 */
-    if (k === 'pms' && r && r.ships) { try { const g = JSON.parse(localStorage.getItem('sejul_sum_reg') || 'null'); if (g && g.ships) Object.entries(r.ships).forEach(([v, s]) => { if (!s) return; const x = g.ships[v] || {}; s.def = x.def || 0; s.defA = x.defA || 0; s.O = (s.O || []).filter(i => i[0] !== 'def').concat(x.O || []); s.S = (s.S || []).filter(i => i[0] !== 'def').concat(x.S || []); s.D = x.D || []; s.DFE = x.DFE || []; }); } catch (e) { } }
+    if (k === 'pms' && r && r.ships) { try { const g = JSON.parse(localStorage.getItem('sejul_sum_reg') || 'null'); if (g && g.ships) Object.entries(r.ships).forEach(([v, s]) => { if (!s) return; const x = g.ships[v] || {}; s.def = x.def || 0; s.defA = x.defA || 0; s.O = (s.O || []).filter(i => i[0] !== 'def').concat(x.O || []); s.S = (s.S || []).filter(i => i[0] !== 'def').concat(x.S || []); s.D = x.D || []; s.DFE = x.DFE || []; }); } catch (e) { } try { const ga = JSON.parse(localStorage.getItem('sejul_sum_acc') || 'null'); if (ga && ga.ships) Object.entries(r.ships).forEach(([v, s]) => { if (!s) return; const x = ga.ships[v] || {}; s.O = (s.O || []).filter(i => i[0] !== 'acc').concat(x.O || []); s.S = (s.S || []).filter(i => i[0] !== 'acc').concat(x.S || []); }); } catch (e) { } }
     return r; };
   U.ago = t => { if (!t) return '—'; const m = (Date.now() - new Date(t)) / 60e3; return m < 2 ? U.T('방금', 'just now') : m < 60 ? Math.round(m) + U.T('분 전', ' min ago') : m < 1440 ? Math.round(m / 60) + U.T('시간 전', ' h ago') : Math.round(m / 1440) + U.T('일 전', ' d ago'); };
   const P = {
@@ -540,7 +540,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   const guard = () => { const t = U.curTool(); if (t && t !== 'vst' && U.role() && !U.toolOn(t)) location.replace(U.lite() ? 'vst.html' : '../index.html'); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', guard); else setTimeout(guard, 0);
   addEventListener('sejul-tools', () => { guard(); if (U.curTool() === 'vst') { const r = document.querySelector('.sjr'); if (r && r.classList.contains('sj-lite') !== U.lite() && !document.querySelector('.mb') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) location.reload(); } });
-  U.toolOf = k => k === 'req' ? 'inv' : k === 'cls' || k === 'cal' ? 'cert' : k === 'def' ? 'reg' : 'pms';
+  U.toolOf = k => k === 'req' ? 'inv' : k === 'cls' || k === 'cal' ? 'cert' : k === 'def' || k === 'acc' ? 'reg' : 'pms';
   /* 증서·검사 '할 일' — 배지·선박 고르기·증서 홈이 같은 정의: 선급 검사(기한 초과 + 검사 기간 중) + 검교정 기한 초과 */
   U.certN = s => !s ? 0 : (s.cl != null ? s.cl : (s.O || []).filter(x => x[0] === 'cls').length) + (s.kod || 0);
   U.certTxt = s => { const T = U.T, a = s.cl != null ? s.cl : (s.O || []).filter(x => x[0] === 'cls').length, k = s.kod || 0; return a + k ? T(`선급 검사 ${a}개 / 검교정 ${k}개`, `Surveys ${a} / calibration ${k}`) : T('할 일 없음', 'Nothing due'); };
@@ -549,12 +549,12 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
      색: 'r' 빨강 = 지금 처리할 것 (기한 초과·미결) / 'y' 노랑 = 곧 할 것 (7일 이내·승인 대기·재고 미달) / '' = 없음
      칸 P: [건수, 색, 이름, 표시만(f: 숫자에 더하지 않음 — 방선 기한)] */
   /* v100.9: 휴식 도구는 숫자·배지·선대 현황에서 빠짐 · 결함 = 관리대장 자료 (외항선만) */
-  U.cellOn = k => k === 'def' ? (U.toolOn('reg') && U.perm && U.perm() === 'admin') : k === 'nc' ? U.toolOn('reg') : U.toolOn(k);   /* v100.28: 결함은 시험 중 — 관리자만 */
-  Object.defineProperty(U, 'CELLS', { configurable: true, get: () => ['pms', 'nc', 'def', 'rsk', 'inv', 'cert', 'vst'].filter(U.cellOn) });
-  Object.defineProperty(U, 'TK', { configurable: true, get: () => { const o = {}; [['pms', ['pms']], ['reg', U.perm && U.perm() === 'admin' ? ['nc', 'def'] : ['nc']], ['rsk', ['rsk']], ['inv', ['inv']], ['cert', ['cert']], ['vst', ['vst']]].forEach(([k, L]) => { if (U.toolOn(k)) o[k] = L; }); return o; } });
+  U.cellOn = k => k === 'def' || k === 'acc' || k === 'nc' ? U.toolOn('reg') : U.toolOn(k);   /* v101: 결함·사고 관리대장 = 관리대장 공개 설정대로 */
+  Object.defineProperty(U, 'CELLS', { configurable: true, get: () => ['pms', 'nc', 'def', 'acc', 'rsk', 'inv', 'cert', 'vst'].filter(U.cellOn) });
+  Object.defineProperty(U, 'TK', { configurable: true, get: () => { const o = {}; [['pms', ['pms']], ['reg', ['nc', 'def', 'acc']], ['rsk', ['rsk']], ['inv', ['inv']], ['cert', ['cert']], ['vst', ['vst']]].forEach(([k, L]) => { if (U.toolOn(k)) o[k] = L; }); return o; } });
   U.regDef = v => { const J = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }, a = (J('sejul_reg_vdf').rows || []).filter(r => r.st !== 'ok' && r.st !== 'x'), b = (J('sejul_reg_def').rows || []).filter(r => r.st !== 'closed');
     if (!U.foreign(v)) return null; const L = b.filter(r => r.ship === v); return { n: L.length, sp: L.filter(r => r.sp || r.w24).length }; };   /* 관리대장에 등록한 결함만 (방선 'Defect' 지적은 방선 보고서 쪽) */
-  U.cellName = k => ({ nc: U.T('관리대장 NC', 'Register NC'), pms: U.T('계획정비', 'PMS'), def: U.T('결함', 'Defects'), rsk: U.T('위험성', 'Risk'), inv: U.T('재고', 'Stores'), cert: U.T('증서·검사', 'Surveys'), cls: U.T('선급 검사', 'Class'), cal: U.T('검교정', 'Calibration'), vst: U.T('방선', 'Visits') })[k] || k;
+  U.cellName = k => ({ nc: U.T('관리대장 NC', 'Register NC'), pms: U.T('계획정비', 'PMS'), def: U.T('결함', 'Defects'), acc: U.T('사고', 'Accidents'), rsk: U.T('위험성', 'Risk'), inv: U.T('재고', 'Stores'), cert: U.T('증서·검사', 'Surveys'), cls: U.T('선급 검사', 'Class'), cal: U.T('검교정', 'Calibration'), vst: U.T('방선', 'Visits') })[k] || k;
   U.today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   U.cell = function (v, k) { const T = U.T, off = U.role() === 'office', sp = U.sum('pms'), sr = U.sum('rsk'), sv = U.sum('vst');
     const s = sp && sp.ships && sp.ships[v], c = (sp && sp.cert && sp.cert[v]) || null, r = sr && sr.v && sr.v[v], q = sv && sv.v && sv.v[v], P = [], add = (n, col, t, f) => { if (n > 0) P.push([n, col, t, f ? 1 : 0]); };
@@ -562,6 +562,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     else if (k === 'nc') { let R; try { R = (JSON.parse(localStorage.getItem('sejul_reg_nc') || 'null') || {}).rows; } catch (e) { R = null; } if (!R) return null; const L = R.filter(r => r.ship === v && r.st !== 'ok' && r.st !== 'x' && !r.rid && !['vst', 'vstF', 'dpa'].includes(r.src));   /* v100.58: 관리대장 = 관리대장에 등록한 미결 NC 전부 (방선 보고서 숫자처럼 — 차례 상관없이) · 방선 지적에서 나온 NC는 방선 보고서 쪽 */
       add(L.filter(r => r.st === 'r').length, 'r', T('기한 지난 NC', 'Overdue NC')); add(L.filter(r => r.st !== 'r').length, 'r', T('미결 NC', 'Open NC'));
       add(R.filter(r => r.ship === v && r.st === 'ok' && r.edu && r.eduL > 0 && !r.rid).length, 'r', T('교육 기록서 서명 남은 NC', 'NC — training record signatures pending')); }   /* 종결돼도 교육 서명이 남으면 셈 */
+    else if (k === 'acc') { let R; try { R = (JSON.parse(localStorage.getItem('sejul_reg_acc') || 'null') || {}).rows; } catch (e) { R = null; } if (!R) return null; const L = R.filter(r => r.ship === v && r.st !== 'closed'); add(L.filter(r => r.w24).length, 'r', T('사고 보고 24시간 경과', 'Accident report over 24 h')); add(L.filter(r => !r.w24).length, 'r', T('미결 사고', 'Open accidents')); }
     else if (k === 'def') { const d = U.regDef(v); if (!d) return null; add(d.sp, 'r', T('미결 결함 (특별 관리·24시간)', 'Open defects (special)')); add(d.n - d.sp, 'r', T('미결 결함', 'Open defects')); }
     else if (k === 'rsk') { if (!r) return null; add(r.stop, 'r', T('작업 중지 — 보완', 'Stopped — revise')); add(r.wait, 'y', T('DPA·회사 승인 대기', 'Awaiting DPA / company')); if (!off) add(r.draft, 'y', T('작성 중 위험성 평가', 'Draft RA')); }
     else if (k === 'inv') { if (!s || !s.n) return null; if (off) add(s.rq != null ? s.rq : (s.O || []).filter(x => x[0] === 'req').length, 'y', T('청구 처리 대기', 'Requisitions to process')); else add(s.low, 'y', T('최소 재고 미달', 'Below minimum')); }
