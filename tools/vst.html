@@ -1476,7 +1476,8 @@ function viewNcPrint(x, kind) { const back = '#/n/' + x.id, P_ = kind === 'p', E
   const fit = () => { const pv = $('#pvw'), D = pv ? [...pv.querySelectorAll(':scope > .doc')] : []; if (!D.length) return; const w = P.clientWidth, k = Math.min(1, (w - 16) / 794); let hs = 0; D.forEach(d => { d.style.width = '794px'; d.style.transformOrigin = '0 0'; d.style.transform = k < 1 ? `scale(${k})` : ''; d.style.marginLeft = Math.max(0, (w - 794 * k) / 2) + 'px'; d.style.marginBottom = k < 1 ? (-(1 - k) * d.offsetHeight) + 'px' : ''; hs += d.offsetHeight * k; }); pv.style.height = (hs + 52 * D.length) + 'px'; pv.style.overflow = 'hidden'; };
   fit(); addEventListener('resize', fit); try { new ResizeObserver(fit).observe($('#pvw .doc')); } catch (e) { } try { fillThumbs($('#pvw')); } catch (e) { }   /* v100.48: class pv — 인쇄 때 화면용 가운데 맞춤·축소를 풀어 줌 */
   $('#prB').onclick = () => printT();
-  $('#npBk').onclick = ev => { ev.preventDefault(); P.style.display = 'none'; P.innerHTML = ''; $('#app').style.display = ''; document.title = 'SEJUL'; render(); }; }
+  $('#npBk').onclick = ev => { ev.preventDefault(); P.style.display = 'none'; P.innerHTML = ''; $('#app').style.display = ''; document.title = 'SEJUL';   /* v101.8: 관리대장 [🖨 출력]으로 열었으면 창을 닫고 목록으로 — 아니면 NC 화면으로 */
+    if (/\/print$/.test(location.hash)) { if (window.parent !== window) { try { window.parent.postMessage({ kind: 'SEJUL-PANE-CLOSE' }, location.origin); return; } catch (e) { } } location.replace('#/n/' + x.id); return; } render(); }; }
 
 /* ===================== v94 NC 스마트폰 — 차례 4장 (① 사무실 발행 → ② 본선 원인·시정조치 + 선장 서명 → ③ D.P 확인 → ④ 유효성 검증·종결) ===================== */
 function ncTurn(x) { if (!ncLive(x)) return 0; if (x.v.vdate) return 5; if (x.v.cdate) return 4; if (x.s.rep) return 3; return 2; }
