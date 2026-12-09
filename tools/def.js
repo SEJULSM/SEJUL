@@ -517,6 +517,7 @@ If the text already uses an English term, keep that term exactly.`;
 - Preventive actions: future ("…하겠습니다 / will …"), about checks, PMS intervals, training, procedures.
 - Korean: polite formal style (존댓말: …했습니다 / …하겠습니다 / …되지 않았습니다), never …함 / …할 것 / …했음. English: plain ship-report English, passive voice is fine.
 - Do not invent facts, names, dates, figures or regulations — use only what is given. Short and factual.
+- Learned from the company's past reports and their review (v101.20): the cause says WHY it happened (wear, no PMS job, no minimum spare, operating error …), never a copy of the description; the action taken also covers checking the same item on similar equipment / places on board, with the result ("… were also checked and no similar defect was found"); the preventive action changes something lasting — PMS job or interval, minimum spare stock, checklist / procedure, the superintendent's check on the next visit — not training alone, and when sister ships could have the same problem, add as the last item "본 사례를 선대에 전파하여 재발을 방지하겠습니다. — This case will be shared with the company fleet to prevent recurrence."; effectiveness is verified over about 3 months with a measurable check (records, running hours, inspection, no recurrence). Proofread the English.
 ${AITERMS}`;
   /* 결함 칸 (id → [이름, 쓰는 법, 번호]) */
   const DAIF = { f1t: ['결함 내용 (Description of defect)', '1-3 sentences describing the defect: what, where, condition found. Past / present tense, polite.', 0],
