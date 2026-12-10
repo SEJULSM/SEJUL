@@ -189,6 +189,7 @@ label.dclb .dcl{float:right;margin-left:6px;border:1px solid #F2C4C4;background:
 .pvbar{position:sticky;top:0;z-index:60;background:#fff;border-bottom:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap}
 .doc{font-family:'Pretendard','Malgun Gothic',sans-serif;color:#000;font-size:11pt;line-height:1.35}
 .pg{width:210mm;min-height:297mm;background:#fff;margin:0 auto 12px;padding:12mm 12mm 18mm;position:relative;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.pg .pn{position:absolute;left:0;right:0;bottom:11.5mm;text-align:center;font-size:9pt;color:#333}
 .pg .pf{position:absolute;left:12mm;right:12mm;bottom:7mm;display:flex;justify-content:space-between;font-size:9pt;font-style:italic;color:#333}
 .doc.fx{font-family:Arial,'Malgun Gothic','맑은 고딕',sans-serif}
 .doc.fx .pf{font-size:8.5pt;flex-wrap:wrap;bottom:5mm;white-space:nowrap}
@@ -1703,6 +1704,7 @@ try { const q = new URLSearchParams(location.search), hq = q.get('home'); if (q.
   if (hq === 'sp' || hq === 'rep' || hq === 'dp' || hq === 'ia') { localStorage.setItem('sejul_vst_home', hq); q.delete('home'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) { }
 const LITE = () => { try { return !!(UI && UI.lite && UI.lite()); } catch (e) { return false; } };
 const S = { tab: null, home: (() => { try { return localStorage.getItem('sejul_vst_home') || 'rep'; } catch (e) { return 'rep'; } })() };
+try { const fs0 = new URLSearchParams(location.search).get('ship'); if (fs0) S.fship = fs0; } catch (e) { }   /* v102.1: 선대 현황에서 선박 → 방선 = 그 선박만 */
 function route() { const h = location.hash.replace(/^#\/?/, '').split('/'); return { v: h[0] || '', id: h[1] || '', tab: h[2] || '' }; }
 function go(h) { location.hash = h; }
 addEventListener('hashchange', e => { try { const h = new URL(e.oldURL).hash || '#/'; if (!/^#\/(p|x|y)\//.test(h)) S.prevH = h; } catch (x) { } render(); });   /* 보기·출력에서 ‹ 돌아가기 = 들어오기 전 화면으로 */
@@ -1837,8 +1839,9 @@ function newSp(v0) { if (RO()) return toast(SHIPMSG, 3000); if (spGuest()) retur
 /* =====================================================================
    D.P.A 연간 방선 — 안전관리책임자 방선보고서 SMM-3C-03F R-4
    (내항선 안전관리매뉴얼 SMM-03 3.2 1) (8): 연 1회 이상 · 부득이하면 감독 위임)
+   v102.2: 외항선도 같은 서식으로 — 바닥글 = 쪽 번호 + 개정일·회사명 (서식번호 없음)
    ===================================================================== */
-const FORMD = { code: 'SMM-3C-03F/R-4/2026.11.20' };
+const FORMD = { code: 'SMM-3C-03F/R-4/2026.11.20', foot: '2026.11.20' };   /* v102.2: 내항·외항 공통 서식 — 바닥글에 서식번호 없이 개정일만 (+ 쪽 번호) */
 /* [번호, 제목, 질문, 영문, 사진 필수, 별지1 국문, 별지1 영문] */
 const DPI = [
   ['A1', 'SMS 시행·개선', '최신 개정 매뉴얼·절차서·서식이 비치되어 있고, 개정 내용이 선원에게 교육되었는가?', 'Are the latest manuals, procedures and forms on board, and have revisions been briefed to the crew?'],
@@ -1896,15 +1899,14 @@ function dpCard(x) { const st = dpState(x), ceoOk = st.vis && st.mas && (!st.nee
 function viewListDp() { const ms = myShip(), cur = String(new Date().getFullYear()); let yr = S.dyr && S.dyr <= cur ? S.dyr : cur;
   const list = Object.values(DP).filter(live).filter(x => !ms || x.h.ship === ms).sort((a, b) => (b.h.date || '').localeCompare(a.h.date || '') || b.ct - a.ct);
   const prog = list.filter(x => !dpState(x).ok), done = list.filter(x => dpState(x).ok && (x.h.date || '').startsWith(yr)), ships = ms ? [ms] : VES();
-  const cell = v => { if (isForeign(v)) return `<button class="vs no" data-foreign="${esc(v)}" style="opacity:.6"><b>${esc(v)}</b><small>🌐 외항선 · 서식 준비 중</small></button>`;
-    const s = dpShip(v), y = s.L.find(o => (o.h.date || '').startsWith(yr)); let cls = 'no', t = '기록 없음';
+  const cell = v => { const s = dpShip(v), y = s.L.find(o => (o.h.date || '').startsWith(yr)); let cls = 'no', t = '기록 없음';
     if (yr === cur && s.prog) { cls = 'warn'; t = `진행 · ${dpProxy(s.prog) ? '위임 ' + (s.prog.h.pxn || '') : 'D.P.A'}`; }
     else if (yr !== cur) { cls = y ? (dpState(y).ok ? 'ok' : 'warn') : 'no'; t = y ? `${dot(y.h.date).slice(5)} ${dpState(y).ok ? '✓ 완료' : '◐ 진행'}` : '방선 없음'; }
     else if (s.due) { cls = s.left < 0 ? 'bad' : s.left <= 30 ? 'warn' : 'ok'; t = s.left < 0 ? `기한 지남 ${-s.left}일` : s.left <= 30 ? `기한 ${dot(s.due).slice(5)} · ${s.left}일` : `${dot(s.lastD).slice(2)} · 다음 ${dot(s.due).slice(2, 7)}`; }
     const go2 = s.prog ? `data-dopen="${s.prog.id}"` : y ? `data-dopen="${y.id}"` : yr === cur && CAN('dpa') && !SHIP() && !CEO() ? `data-dnew="${esc(v)}"` : 'disabled';
-    return `<button class="vs ${cls}" ${go2}><b>${esc(v)}</b><small>${t}</small></button>`; };
-  const nOk = ships.filter(v => !isForeign(v) && (list.some(o => o.h.ship === v && (o.h.date || '').startsWith(yr) && sig(o.sg.vis)) || (DPL()[v] || '').startsWith(yr))).length;
-  $('#app').innerHTML = header('D.P.A 연간 방선', `D.P.A 방선 · SMM-3C-03F · ${WHO()}`, '', 1) + `<main>
+    return `<button class="vs ${cls}" ${go2}><b>${isForeign(v) ? '🌐 ' : ''}${esc(v)}</b><small>${t}</small></button>`; };
+  const nOk = ships.filter(v => (list.some(o => o.h.ship === v && (o.h.date || '').startsWith(yr) && sig(o.sg.vis)) || (DPL()[v] || '').startsWith(yr))).length;
+  $('#app').innerHTML = header('D.P.A 연간 방선', `D.P.A 방선 · 내항·외항 공통 · ${WHO()}`, '', 1) + `<main>
     <style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>
     <style>.vs.bad{border-color:#F3B4B4;background:var(--errBg,#FDECEC)}.vs.bad small{color:var(--err)}</style>
     ${homeSeg()}${todoHTML()}
@@ -1922,7 +1924,7 @@ function viewListDp() { const ms = myShip(), cur = String(new Date().getFullYear
   if (WIDE() && !CEO()) { const mainEl = $('#app main'), sel = dprec(S.dsel) || prog[0] || list[0]; if (sel) S.dsel = sel.id; const L2 = document.createElement('div'); L2.style.minWidth = '0'; [...mainEl.children].forEach(c => L2.appendChild(c)); mainEl.appendChild(L2); mainEl.classList.add('two');
     const A = document.createElement('aside'); A.className = 'sumP'; A.innerHTML = dpSumHTML(sel); mainEl.appendChild(A); $$('.card.rep', mainEl).forEach(c => c.classList.toggle('sel', c.dataset.dopen === S.dsel)); }
   paintSync(); }
-function dpLastEdit() { const B = DPL(), ships = VES().filter(v => !isForeign(v));
+function dpLastEdit() { const B = DPL(), ships = VES();
   modal(`<h3>직전 D.P.A 방선일 기준표 <button class="x" data-x>✕</button></h3><p class="muted" style="margin-top:0">앱에 방선 기록이 없을 때 다음 기한(+12개월)을 계산하는 기준입니다. 앱에서 방선자 서명을 하면 그 날짜가 더 최근이면 자동으로 그 날짜를 씁니다.</p>
     ${ships.map(v => `<label class="f">${esc(v)}</label><input class="i" type="date" data-dl="${esc(v)}" value="${esc(B[v] || '')}">`).join('')}
     <div class="row" style="margin-top:14px"><button class="btn sp" data-x>취소</button><button class="btn p sp" id="dlok">서버에 저장</button></div>`, (m, close) => {
@@ -1954,7 +1956,7 @@ function ceoSignD(id) { const x = DP[id]; if (!x || !CEO()) return; S.prevH = lo
 
 /* ---------- 새 D.P.A 방선 · 위임 지정 ---------- */
 async function newDp(v0) { if (!CAN('dpa') || SHIP() || CEO()) return toast('🔒 새 D.P.A 방선은 D.P.A(대리 포함)·관리자가 만듭니다', 3500); const t = ymd(); let users = OU.get(); loadOU().then(L => { users = L; const s = $('#npx'); if (s) s.innerHTML = pxOpts(L, ''); });
-  const ships = VES().filter(v => !isForeign(v));
+  const ships = VES();
   modal(`<h3>🛡 새 D.P.A 연간 방선 <button class="x" data-x>✕</button></h3>
     <label class="f">선명 Ship's name</label><select class="i" id="nv">${ships.map(v => `<option ${v === v0 ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
     <div id="nlast" class="muted" style="font-size:13px;margin-top:4px"></div>
@@ -2155,7 +2157,7 @@ async function pairAnnex(title, rows, o) { o = Object.assign({ W: 90, hMax: 54, 
   const pages = []; let cur = [], used = 0; bl.forEach(x => { if (cur.length && used + x.h > o.budget) { pages.push(cur); cur = []; used = 0; } cur.push(x.t); used += x.h; }); if (cur.length) pages.push(cur);
   return pages.map((c, i, A) => `<div class="sh">${title}${A.length > 1 ? ` (${i + 1}/${A.length})` : ''}</div>${c.join('')}`); }
 async function docD(x) { const ph = {}; await phPre([...photoIds(x)]); for (const id of photoIds(x)) ph[id] = await photo(id);
-  const F = findings(x), h = x.h, pg = inner => `<section class="pg">${inner}<div class="pf"><span>${FORMD.code}</span><span>${FORM.co}</span></div></section>`;
+  const F = findings(x), h = x.h, pg = inner => `<section class="pg">${inner}<div class="pn">@@PN@@</div><div class="pf"><span>${FORMD.foot}</span><span>${FORM.co}</span></div></section>`;
   const sgImg = s => sig(s) ? `<img src="${s.img}" alt="">` : '', er = (x.ext || {}).r || {}, O = x.own || {};
   const head = `<h1>안전관리책임자 방선보고서</h1><div class="sub">VISIT REPORT BY THE DESIGNATED PERSON</div>
     <table><colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup>
@@ -2199,7 +2201,7 @@ async function docD(x) { const ph = {}; await phPre([...photoIds(x)]); for (cons
   const g2 = []; F.forEach((f, i) => { const a = (f.ph || []).filter(id => ph[id]).map(id => ph[id]), b = (f.cph || []).filter(id => ph[id]).map(id => ph[id]);
     if (a.length || b.length) g2.push({ cap: `지적 No.${i + 1}  ${(f.desc || '').slice(0, 34)}`, sub: `조치기한 ${f.due ? dot(f.due) : '—'} · 조치완료 ${f.done ? dot(f.done) : '—'}`, a, b }); });
   (await pairAnnex('별지 2 – 부적합 조치 전·후 사진 <span class="e">Annex 2 – Non-conformities: before / after corrective action</span>', g2)).forEach(c => pages.push(pg(c)));
-  return `<div class="doc">${pages.join('')}</div>`; }
+  return `<div class="doc">${pages.map((p, i) => p.replace('@@PN@@', `${i + 1}/${pages.length}`)).join('')}</div>`; }
 /* 선박에서 온 D.P.A 방선: 선장 서명 · 연장 사유·기한 · 시정조치 결과만 */
 function fromShipD(a, b) { if (!a || !b) return null; const o = cp(a); o.sg = o.sg || {}; o.sg.mas = mrg(a.sg && a.sg.mas, b.sg && b.sg.mas); o.ext = o.ext || {}; o.ext.r = mrg(a.ext && a.ext.r, b.ext && b.ext.r);
   Object.keys(o.fnd || {}).forEach(id => { o.fnd[id] = fixRes(a.fnd[id], (b.fnd || {})[id]); }); return o; }
@@ -2232,7 +2234,7 @@ function myTodo() { const out = [], t0 = ymd(), mp = myPart(), ms = myShip(), md
       if (st.needDpa && st.vis && st.mas && !st.dpa && CAN('dpa') && !dpIsPx(x)) out.push(['✍', `${lbl} · D.P.A 검토 서명 (위임 방선)`, x.h.pxn || '', g + '/K']);
       const er = (x.ext && x.ext.r) || {}; if (CAN('dpa') && er.to && !sig((x.ext || {}).a)) out.push(['⏳', `${lbl} · D.P.A 방선 조치기한 연장 승인`, `연장기한 ${dot(er.to)}`, g + '/D']); }
     if (!SHIP() && !CEO()) VES().filter(isForeign).forEach(v => { if (fOpen(v)) return; const l = fLast(v), t0 = ymd(); if (!l) return out.push(['🌐', `${v} · 외항선 정식 방선`, '기록 없음 — 6개월 방선 보고서를 시작하세요', 'fnew:' + v]); const due = addMon(l.d, 6), lim = addMon(l.d, 7); if (t0 >= addMon(l.d, 5)) out.push(['🌐', `${v} · 외항선 정식 방선 ${t0 > lim ? '기한 지남' : '기한 ' + dot(due)}`, `직전 ${dot(l.d)} · 늦어도 ${dot(lim)}`, 'fnew:' + v, t0 > due ? 'err' : '']); });
-    if (!SHIP() && !CEO() && CAN('dpa')) VES().filter(v => !isForeign(v)).forEach(v => { const s = dpShip(v); if (s.prog || !s.due) return; if (s.left <= 30) out.push(['🗓', `${v} · D.P.A 방선 기한 ${s.left < 0 ? `지남 ${-s.left}일` : `${s.left}일 남음`}`, `직전 ${dot(s.lastD)} · 기한 ${dot(s.due)}`, 'dnew:' + v, s.left < 0 ? 'err' : '']); }); }
+    if (!SHIP() && !CEO() && CAN('dpa')) VES().forEach(v => { const s = dpShip(v); if (s.prog || !s.due) return; if (s.left <= 30) out.push(['🗓', `${v} · D.P.A 방선 기한 ${s.left < 0 ? `지남 ${-s.left}일` : `${s.left}일 남음`}`, `직전 ${dot(s.lastD)} · 기한 ${dot(s.due)}`, 'dnew:' + v, s.left < 0 ? 'err' : '']); }); }
   if (spOwner() && !CEO()) { const xs = Object.values(XS).filter(live).filter(x => !ms || x.h.ship === ms).filter(x => !spState(x).ok);
     for (const x of xs) { const st = spState(x), lbl = `🔧 ${x.h.ship} ${md(x.h.date)}`;
       if (SHIP()) { if (st.done < st.n) out.push(['🛠', `${lbl} · 특별점검 조치 ${st.n - st.done}건`, '조치 사진·완료일 입력', '#/s/' + x.id]); if (st.sg1 && !st.sg2) out.push(['✍', `${lbl} · 기관장 확인 서명`, '', '#/s/' + x.id]); continue; }
