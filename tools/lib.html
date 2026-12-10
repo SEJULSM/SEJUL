@@ -199,6 +199,11 @@ const ymd = d => { d = d ? new Date(d) : new Date(); return `${d.getFullYear()}-
 const dot = v => v ? String(v).slice(0, 10).replace(/-/g, '.') : '';
 const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + 'MB';
 const rpc = (fn, a, t) => { const c = C(); if (!c || !c.rpc) throw new Error('서버 연결 모듈이 없습니다'); return c.rpc(fn, a, t); };
+/* v3: 원본 PDF는 Storage(버킷 lib)에 — 서버 함수 sj-lib 가 권한 확인 후 짧은 서명 주소를 줌. 함수가 없으면 예전 DB 조각 방식 */
+async function fnLib(body, t) { const c = C(); if (!c || !c.url) throw new Error('서버 연결 모듈이 없습니다'); const ac = new AbortController(), tm = setTimeout(() => ac.abort(), t || 60e3);
+  try { const r = await fetch(c.url + '/functions/v1/sj-lib', { method: 'POST', headers: { apikey: c.key, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ p_key: c.devKey() }, body)), signal: ac.signal });
+    const tx = await r.text(); let j; try { j = JSON.parse(tx); } catch (e) { j = { error: tx.slice(0, 200) }; } if (r.status === 404 && !j.error) j.error = 'NO_FN'; if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.code = r.status === 404 && /not found|NO_FN|Requested function/i.test(j.error || tx) ? 'NO_FN' : j.error; throw e; } return j; }
+  finally { clearTimeout(tm); } }
 
 /* ---------- 기기 보관 (IndexedDB) ---------- */
 const DB = (() => { let dbp = null; const open = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('sejul_lib', 1); r.onupgradeneeded = () => { const d = r.result; ['docs', 'secs', 'files', 'kv'].forEach(n => d.objectStoreNames.contains(n) || d.createObjectStore(n)); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
@@ -218,14 +223,23 @@ async function sync(full) { const c = C(); if (!c || !c.me || !c.me() || c.me().
       if (d.code === 'DEL' && d.meta && d.meta.del) { const id = d.meta.del; if (DOCS[id]) { delete DOCS[id]; delete SECS[id]; await DB.del('docs', id); await DB.del('secs', id); ch++; } continue; }
       const o = DOCS[d.id]; DOCS[d.id] = d; await DB.put('docs', d.id, d); ch++;
       if (d.nsec && (!o || o.up !== d.up || !SECS[d.id])) { S.busy = `조항 받는 중… ${d.code}`; paintSub(); const s = await rpc('sj_lib_secs', { p_doc: d.id }, 120e3) || []; SECS[d.id] = s; await DB.put('secs', d.id, s); } }
-    if (mx) await DB.put('kv', 'since', mx); S.busy = ''; paintSub(); if (ch) render(); }
+    if (mx) await DB.put('kv', 'since', mx); S.busy = ''; paintSub(); if (ch) render(); migrate(); }
   catch (e) { S.busy = ''; paintSub('서버 오류 — ' + (e.message || e)); } }
+/* 예전 DB 조각 원본 → Storage 이전 (편집 계정이 열면 한 번에 한 파일씩, 백그라운드) */
+let MIG = false;
+async function migrate() { if (MIG || !EDIT() || localStorage.getItem('sejul_lib_mig') === 'done') return; MIG = true; let n = 0;
+  try { for (let i = 0; i < 300; i++) { const r = await fnLib({ op: 'mig' }, 170e3); if (r.done || r.left === 0) { localStorage.setItem('sejul_lib_mig', 'done'); if (n) toast(`원본 PDF ${n}개를 파일 저장소로 옮겼습니다`); break; }
+      n++; S.busy = `원본 PDF 저장소로 옮기는 중… 남은 ${r.left}개`; paintSub(); } }
+  catch (e) { if (e.code !== 'NO_FN') console.warn('lib mig', e); }
+  finally { MIG = false; S.busy = ''; paintSub(); } }
 const docsOf = (cat, old) => Object.values(DOCS).filter(d => d.cat === cat && d.code !== 'DEL' && (old || d.status === 'cur')).sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }) || (a.status === 'cur' ? -1 : 1));
 function paintSub(m) { const el = $('#hsub'); if (!el) return; const n = Object.values(DOCS).filter(d => d.status === 'cur' && d.code !== 'DEL'), s = n.reduce((a, d) => a + (d.nsec || 0), 0);
   el.textContent = m || S.busy || (n.length ? `현행 문서 ${n.length}개 · 조항 ${s.toLocaleString()}개` : '아직 올린 문서가 없습니다'); }
 
 /* ---------- 원본 PDF (사무실만 · 누를 때 받음) ---------- */
 async function fileBlob(fid, prog) { let b = await DB.get('files', fid); if (b) return b;
+  try { const r = await fnLib({ op: 'down', id: fid }); if (r.url) { if (prog) prog(0, 1); const res = await fetch(r.url); if (!res.ok) throw new Error('원본 받기 실패 (' + res.status + ')'); b = new Blob([await res.arrayBuffer()], { type: 'application/pdf' }); await DB.put('files', fid, b); return b; } }
+  catch (e) { if (e.code !== 'NO_FN') throw e; }
   const inf = await rpc('sj_lib_file_info', { p_id: fid }); if (!inf) throw new Error('원본 파일이 서버에 없습니다');
   const parts = []; for (let n = 0; n < inf.parts; n++) { if (prog) prog(n, inf.parts); const b64 = await rpc('sj_lib_file_get', { p_id: fid, p_n: n }, 180e3); const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); parts.push(u); }
   b = new Blob(parts, { type: 'application/pdf' }); await DB.put('files', fid, b); return b; }
@@ -296,7 +310,7 @@ function docMenu(d) { if (!d) return; const n = (SECS[d.id] || []).length;
   const m = document.createElement('div'); m.className = 'lbm'; m.innerHTML = `<div class="lbp"><b>🗑 문서 삭제</b><p><span class="code">${esc(d.code)}</span> ${esc(d.title)} ${esc(d.rev || '')}${d.status === 'old' ? ' (폐기본)' : ''}<br>조항 ${n.toLocaleString()}개와 함께 서버에서 지웁니다. 모든 기기에서 사라지고 되돌릴 수 없습니다.</p><div class="lbb"><button class="btn" data-x>취소</button><button class="btn p" data-ok style="background:var(--err);border-color:var(--err)">삭제</button></div></div>`;
   document.body.appendChild(m); const close = () => m.remove(); m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) close(); };
   m.querySelector('[data-ok]').onclick = async () => { close(); await setSt(d, 'del'); }; }
-async function setSt(d, st) { try { await rpc('sj_lib_doc_set', { p_id: d.id, p_st: st }); toast(st === 'del' ? '삭제했습니다' : st === 'old' ? '폐기본으로 바꿨습니다' : '현행으로 바꿨습니다'); await sync(false); render(); } catch (e) { toast('실패 — ' + (e.message || e), 5000); } }
+async function setSt(d, st) { try { await rpc('sj_lib_doc_set', { p_id: d.id, p_st: st }); if (st === 'del') fnLib({ op: 'gc' }).catch(() => { }); toast(st === 'del' ? '삭제했습니다' : st === 'old' ? '폐기본으로 바꿨습니다' : '현행으로 바꿨습니다'); await sync(false); render(); } catch (e) { toast('실패 — ' + (e.message || e), 5000); } }
 function viewDoc(d) { const L = SECS[d.id] || [], r = route(), want = r[2] ? +r[2] : 0, f = (S.df || '').toLowerCase();
   const LL = f ? L.filter(s => `${s.no} ${s.ko} ${s.en} ${s.sm}`.toLowerCase().includes(f)) : L;
   $('#app').innerHTML = `<div class="card"><h2><button class="btn s" id="bk">‹ 목록</button> <span class="code">${esc(d.code)}</span> ${esc(d.title)} <span class="lbadge ${d.status}">${d.status === 'cur' ? '현행' : '폐기본'} ${esc(d.rev || '')}</span><span class="sp"></span>${OFF() && d.file ? `<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${d.p_from || 1}">📄 원본 PDF</button>` : ''}</h2>
@@ -373,8 +387,12 @@ async function save() { const u = UP, ds = u.docs.filter(d => d.on); if (!ds.len
   u.step = 4; u.prog = 0; u.msg = '준비 중…'; viewUp(); const set = (p, m) => { u.prog = p; u.msg = m; const b = $('.lbar i'); if (b) b.style.width = p + '%'; const n = $('.note'); if (n) n.textContent = m; };
   try { let fid = null;
     if (u.keep) { const buf = new Uint8Array(await u.file.arrayBuffer()), CH = 2 * 1048576, parts = Math.ceil(buf.length / CH), h = await sha(buf); fid = uid('F');
-      const r = await rpc('sj_lib_file_begin', { p_id: fid, p_name: u.file.name, p_size: buf.length, p_pages: u.pages.length, p_sha: h, p_cat: u.cat, p_parts: parts });
-      fid = r.id; if (!r.dup) { for (let n = 0; n < parts; n++) { set(Math.round(n / parts * 60), `원본 PDF 올리는 중… ${n + 1} / ${parts}`); await rpc('sj_lib_file_part', { p_id: fid, p_n: n, p_b64: b64(buf.subarray(n * CH, (n + 1) * CH)) }, 180e3); } await rpc('sj_lib_file_end', { p_id: fid }); }
+      let r = await rpc('sj_lib_file_begin', { p_id: fid, p_name: u.file.name, p_size: buf.length, p_pages: u.pages.length, p_sha: h, p_cat: u.cat, p_parts: 0 }), old = false;
+      fid = r.id; if (!r.dup) { try { set(5, '원본 PDF 올리는 중…'); const up = await fnLib({ op: 'up', id: fid });
+          const pr = await fetch(up.url, { method: 'PUT', headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'true' }, body: new Blob([buf], { type: 'application/pdf' }) }); if (!pr.ok) throw new Error('원본 올리기 실패 (' + pr.status + ') ' + (await pr.text()).slice(0, 120));
+          set(55, '원본 PDF 확인 중…'); await fnLib({ op: 'done', id: fid }); }
+        catch (e) { if (e.code !== 'NO_FN') throw e; old = true; r = await rpc('sj_lib_file_begin', { p_id: fid, p_name: u.file.name, p_size: buf.length, p_pages: u.pages.length, p_sha: h, p_cat: u.cat, p_parts: parts }); fid = r.id; } }
+      if (!r.dup && old) { for (let n = 0; n < parts; n++) { set(Math.round(n / parts * 60), `원본 PDF 올리는 중… ${n + 1} / ${parts}`); await rpc('sj_lib_file_part', { p_id: fid, p_n: n, p_b64: b64(buf.subarray(n * CH, (n + 1) * CH)) }, 180e3); } await rpc('sj_lib_file_end', { p_id: fid }); }
       try { await DB.put('files', fid, u.file.slice(0, u.file.size, 'application/pdf')); } catch (e) { } }
     for (let i = 0; i < ds.length; i++) { const d = ds[i], same = Object.values(DOCS).find(x => x.cat === u.cat && x.code === d.code.trim() && x.status === 'cur' && x.rev === d.rev);
       set(60 + Math.round(i / ds.length * 40), `조항 저장 중… ${d.code} (${i + 1} / ${ds.length})`);
