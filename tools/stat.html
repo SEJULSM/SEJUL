@@ -223,10 +223,12 @@ const ADM = () => !!(UI && UI.perm && UI.perm() === 'admin');   /* v90: 결함·
 const CPON = () => !!(window.SJCMP && (!UI || !UI.toolOn || UI.toolOn('cmp')));   /* v97: 캠페인 탭 = 안전 캠페인이 공개된 계정만 */
 function tabsHTML() { const T = [['all', '종합', '경영검토'], ['nc', '방선', '방선 지적'], ...(REGON() ? [['ncr', '부적합', '관리대장'], ['df', '결함', '관리대장'], ['ac', '사고', '관리대장'], ['nm', '아차사고', '준비 중', 1]] : []), ...(CPON() ? [['cp', '캠페인', '안전 캠페인']] : []), ...(PMON() ? [['pm', '계획정비', '관리자만']] : [])];   /* v102: 휴식 중인 도구 탭은 관리자에게도 숨김 */
   return T.map(([k, a, b, dis]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" ${dis ? 'disabled title="해당 도구 완성 후 추가됩니다"' : ''}>${tabIc(k)}${a}<small>${b}</small></button>`).join(''); }
+function fleetOpts() { const o = (v, t) => `<option value="${esc(v)}" ${(S.ship ? S.ship === v : S.kind === v) ? 'selected' : ''}>${t}</option>`, F = VES().filter(isFV), D = VES().filter(v => !isFV(v));
+  return o('all', '전체 선대') + o('f', `외항선단 (${F.length}척)`) + o('d', `내항선단 (${D.length}척)`) + `<optgroup label="외항선">${F.map(v => o(v, esc(v))).join('')}</optgroup><optgroup label="내항선">${D.map(v => o(v, esc(v))).join('')}</optgroup>`; }
 function fltHTML() { const sh = VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v));
   return `<div class="flt"><label>기간</label><div class="seg">${PER.map(([k, l]) => `<button data-per="${k}" class="${S.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <label>구분</label><div class="seg">${[['all', '전체'], ['d', '내항선'], ['f', '외항선']].map(([k, l]) => `<button data-kind="${k}" class="${S.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <label class="vsl-pc-hide">선박</label><select id="fship" class="vsl-pc-hide"><option value="">전체 선박</option>${sh.map(v => `<option ${S.ship === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>`; }
+
+    <label class="vsl-pc-hide">선박</label><select data-fleet class="vsl-pc-hide" aria-label="보는 선박">${fleetOpts()}</select></div>`; }
 function prHead(title) { const M = months(); return `<div class="pr-only" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #14244A;padding-bottom:4px"><b style="font-size:16pt">${title}</b><span class="small">SEJUL SHIP MANAGEMENT CO., LTD. · 출력 ${dot(ymd())}</span></div>
   <div class="small" style="margin-top:4px">기간 ${M[0].replace('-', '.')} ~ ${M[M.length - 1].replace('-', '.')} · 구분 ${{ all: '전체', d: '내항선', f: '외항선' }[S.kind]} · 선박 ${S.ship || '전체'} · 자료: 감독 방선 보고서</div></div>`; }
 const kp = (l, v, s, cls, j) => `<div class="kp ${cls || ''}" ${j ? `data-jump="${j}" role="button" tabindex="0" title="눌러서 자세히 보기"` : ''}><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`;
@@ -234,7 +236,7 @@ const goRep = id => `data-go="${esc(id)}"`;
 
 const PH = () => innerWidth < 760;
 function fltPhone() { const sh = VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v));
-  return `<div class="fm"><select id="fper">${PER.map(([k, l]) => `<option value="${k}" ${S.per === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select id="fkind">${[['all', '내항+외항'], ['d', '내항선'], ['f', '외항선']].map(([k, l]) => `<option value="${k}" ${S.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select id="fship"><option value="">전체 선박</option>${sh.map(v => `<option ${S.ship === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>`; }
+  return `<div class="fm"><select id="fper">${PER.map(([k, l]) => `<option value="${k}" ${S.per === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select data-fleet aria-label="보는 선박" style="grid-column:span 2">${fleetOpts()}</select></div>`; }
 function viewNCm() { const R = reps(), c = calc(R), t0 = ymd();
   if (!R.length) return `<div class="card empty">이 기간에 방선 보고서가 없습니다.</div>`;
   let h = `<div class="kpi">${kp('방선', c.nRep + '<small>건</small>', `완료 ${c.nDone}`, '', 'msec-ship')}${kp('지적', c.nF + '<small>건</small>', `방선당 ${c.nRep ? Math.round(c.nF / c.nRep * 10) / 10 : 0}건`, '', 'msec-rep')}${kp('미조치', c.open + '<small>건</small>', c.over ? `기한 초과 ${c.over}` : '기한 초과 없음', c.over ? 'err' : '', 'msec-open')}${kp('기한 내 조치율', fmtP(c.ontime), c.avg == null ? '' : `평균 ${c.avg}일`, c.ontime != null && c.ontime >= 90 ? 'ok' : '', 'msec-ship')}</div>`;
@@ -245,7 +247,7 @@ function viewNCm() { const R = reps(), c = calc(R), t0 = ymd();
   const O = c.F.filter(f => !f.done).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1).slice(0, 10);
   h += `<div class="card" id="msec-open"><h2>미조치 지적 <span class="sp"></span><span class="small mut">${c.open}건</span></h2>${O.length ? `<ul class="ml">${O.map(f => { const od = f.due && f.due < t0 ? days(f.due, t0) : 0;
     return `<li data-go="${esc(f.r.id)}"><span class="nm">${esc(f.ship)} · ${f.item ? `<span class="no">${esc(f.item)}</span>${esc(f.it)}` : esc(f.title || '')}<small>${esc(f.title || f.desc || '')}</small></span>${od ? `<span class="tag err">+${od}일</span>` : `<span class="small mut">${f.due ? dot(f.due).slice(5) : ''}</span>`}</li>`; }).join('')}</ul>` : '<div class="empty">미조치 지적이 없습니다 👍</div>'}</div>`;
-  h = DCSS + afterKpi(h, aiBox('nc', 'AI 총평 · 방선'));
+  h += DCSS + sumBox('nc');
   return h + `<div class="pcnote">그래프·전체 표·엑셀·출력은 PC에서 볼 수 있습니다</div>`; }
 function viewNC() { const R = reps(), c = calc(R), F = c.F, M = months();
   if (!R.length) return prHead('방선 부적합 통계') + `<div class="card empty">이 기간·조건에 방선 보고서가 없습니다.<br><span class="small">기간을 늘리거나 구분·선박을 바꿔 보세요.</span></div>` + rcCard();
@@ -282,7 +284,7 @@ function viewNC() { const R = reps(), c = calc(R), F = c.F, M = months();
   h += `<div class="card" id="sec-open" style="margin-top:12px"><h2>미조치 지적 <span class="en">Open findings</span><span class="sp"></span><span class="small mut">${O.length}건</span></h2><p class="sub">조치기한 순 · 줄을 누르면 방선 보고서가 열립니다 (D.P 승인된 연장기한 반영)</p>
     ${O.length ? `<div class="tw"><table class="t"><tr><th>선박</th><th class="n">방선일</th><th>항목</th><th>지적 내용</th><th class="n">조치기한</th><th class="n">경과</th></tr>${O.slice(0, 60).map(f => { const od = f.due && f.due < t0 ? days(f.due, t0) : 0;
       return `<tr ${goRep(f.r.id)}><td><b>${esc(f.ship)}</b>${f.fx && f.ty ? ` <span class="tag ${f.ty === 'NC' ? 'err' : 'warn'}">${f.ty === 'NC' ? 'NC' : 'Defect'}</span>` : ''}</td><td class="n small">${dot(f.date).slice(2)}</td><td class="small">${f.item ? `<span class="no">${esc(f.item)}</span>${esc(f.it)}` : f.area ? `구역 ${esc(f.area)} ${esc(f.at)}` : '—'}</td><td class="small">${esc(f.title || f.desc || '').slice(0, 80)}</td><td class="n small">${f.due ? dot(f.due).slice(2) : '—'}</td><td class="n">${od ? `<span class="tag err">+${od}일</span>` : '<span class="mut small">기한 전</span>'}</td></tr>`; }).join('')}</table></div>${O.length > 60 ? `<p class="small mut">외 ${O.length - 60}건 — 엑셀로 전체 목록을 받으세요</p>` : ''}` : '<div class="empty">미조치 지적이 없습니다 👍</div>'}</div>`;
-  return DCSS + afterKpi(h, aiBox('nc', 'AI 총평 · 방선')); }
+  return DCSS + h + sumBox('nc'); }
 
 /* ---------- 계획정비 (v74: 선대 현황에서 옮겨 온 실시율·선대 비교) — 앱 요약(sejul_sum_pms) 기준, 지금 시점 ---------- */
 function viewPM() { const U = UI, sp = U && U.sum ? U.sum('pms') : null, S9 = (sp && sp.ships) || {}, V = role() === 'ship' ? [APP.get('vessel') || ''].filter(Boolean) : (U && U.VES) || Object.keys(S9);
@@ -323,10 +325,10 @@ function defTrend(R) { const M = []; const d = new Date(); d.setDate(1); for (le
   return `<div class="lg"><span><i style="background:var(--err)"></i>발생 Raised</span><span><i style="background:var(--ok)"></i>종결 Closed</span></div><div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 결함 발생·종결">${g}<line x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="#C9D1DD"/></svg></div>`; }
 function viewDF() { if (PH()) return viewDFm();
   return viewDF0(); }
-function viewDF0() { const all = defRows(), R = all.filter(r => !S.ship || r.ship === S.ship), c = defCalc(R), t0 = ymd(), V = role() === 'ship' ? [APP.get('vessel') || ''] : VES().filter(v => !S.ship || v === S.ship);
+function viewDF0() { const all = defRows().filter(r => fOk(r.ship)), R = all, c = defCalc(R), t0 = ymd(), V = role() === 'ship' ? [APP.get('vessel') || ''] : VES().filter(v => !S.ship || v === S.ship);
   let o = null; try { o = JSON.parse(LS.get('sejul_reg_def') || 'null'); } catch (e) { }
   let h = `<div class="pr-only" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #14244A;padding-bottom:4px"><b style="font-size:16pt">결함 현황 · Defects</b><span class="small">SEJUL SHIP MANAGEMENT CO., LTD. · 출력 ${dot(ymd())}</span></div><div class="small">기간 ${(DPER.find(x => x[0] === S.dper) || [])[1]} · 선박 ${esc(S.ship || '전체')} · 자료: 결함 관리대장</div></div>`;
-  h += `<div class="flt"><label>기간</label><div class="seg">${DPER.map(([k, l]) => `<button data-dper="${k}" class="${S.dper === k ? 'on' : ''}">${l}</button>`).join('')}</div>${role() === 'ship' ? '' : `<label class="vsl-pc-hide">선박</label><select id="fship" class="vsl-pc-hide"><option value="">전체 선박</option>${VES().map(v => `<option ${S.ship === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`}<span class="small mut">${o ? '관리대장 기준 ' + new Date(o.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</span></div>`;
+  h += `<div class="flt"><label>기간</label><div class="seg">${DPER.map(([k, l]) => `<button data-dper="${k}" class="${S.dper === k ? 'on' : ''}">${l}</button>`).join('')}</div>${role() === 'ship' ? '' : `<label class="vsl-pc-hide">선박</label><select data-fleet class="vsl-pc-hide" aria-label="보는 선박">${fleetOpts()}</select>`}<span class="small mut">${o ? '관리대장 기준 ' + new Date(o.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</span></div>`;
   if (!o) return h + `<div class="card empty">결함 자료를 아직 받지 못했습니다 — 관리대장(결함)을 한 번 열면 모입니다.</div>`;
   h += `<div class="kpi">${kp('미결 결함', c.open + '<small>건</small>', S.ship || '선대 전체')}${kp('기한 초과', c.over + '<small>건</small>', c.over ? '즉시 확인' : '없음', c.over ? 'err' : '')}${kp('특별 관리 (2.8.2)', c.sp + '<small>건</small>', '중요설비 + 선급·규제')}${kp('통보 24시간 지남', c.w24 + '<small>건</small>', '① 본선 보고 · ② 회사 확인', c.w24 ? 'err' : '')}${kp('기간 중 종결', c.closed + '<small>건</small>', c.avg == null ? `발생 ${c.raised}건` : `평균 ${c.avg}일 · 발생 ${c.raised}건`, 'ok')}${kp('미결 분류', `<span style="font-size:17px">중요 ${c.cat.cri} · 선급 ${c.cat.class}</span>`, `규제 ${c.cat.reg} · 일반 ${c.cat.gen}`)}</div>`;
   const by = V.map(v => { const Rv = all.filter(r => r.ship === v); return Object.assign({ v }, defCalc(Rv)); });
@@ -356,8 +358,8 @@ function viewCPm(K) { const L0 = K.rounds(); if (!S.rid || !K.db.R[S.rid] || K.d
     if (cu.length || cn.length) h += `<div class="card"><h2>지난 회차 대비 <span class="en">${esc(K.code(pr.r))} → ${esc(K.code(r))} · 분야</span></h2><ul class="ml">${cu.map(x => `<li><span class="nm">📈 ${x.c}. ${CN(K, x.c)}<small>${f1(pr.fcats[x.c])} → ${f1(fc[x.c])}</small></span><span class="dl u">▲ ${x.d}</span></li>`).join('')}${cn.map(x => `<li><span class="nm">📉 ${x.c}. ${CN(K, x.c)}<small>${f1(pr.fcats[x.c])} → ${f1(fc[x.c])}</small></span><span class="dl d">▼ ${-x.d}</span></li>`).join('')}</ul></div>`; }
   if (weak.length) h += `<div class="card"><h2>약한 분야 <span class="en">선단 평균 · 10점 만점</span></h2>${weak.map(c => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="flex:1;font-weight:700">${c}. ${esc((K.CATS[c - 1] || [''])[0])}</span><span style="width:90px;height:8px;background:var(--grid);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${fc[c] * 10}%;background:${fc[c] < 7 ? 'var(--err)' : 'var(--warn)'}"></i></span><b style="width:34px;text-align:right">${f1(fc[c])}</b></div>`).join('')}</div>`;
   return h + `<div class="pcnote">분야별 전체 표는 PC에서 · <a href="cmp.html#/r/${r.id}">안전 캠페인에서 열기 ›</a></div>`; }
-function viewDFm() { const all = defRows(), R = all.filter(r => !S.ship || r.ship === S.ship), c = defCalc(R), t0 = ymd(); let o = null; try { o = JSON.parse(LS.get('sejul_reg_def') || 'null'); } catch (e) { }
-  let h = `<div class="fm" style="grid-template-columns:1fr 1fr"><select id="dperm">${DPER.map(([k, l]) => `<option value="${k}" ${S.dper === k ? 'selected' : ''}>${l}</option>`).join('')}</select>${role() === 'ship' ? '<span></span>' : `<select id="fship"><option value="">전체 선박</option>${VES().map(v => `<option ${S.ship === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`}</div>`;
+function viewDFm() { const all = defRows().filter(r => fOk(r.ship)), R = all, c = defCalc(R), t0 = ymd(); let o = null; try { o = JSON.parse(LS.get('sejul_reg_def') || 'null'); } catch (e) { }
+  let h = `<div class="fm" style="grid-template-columns:1fr 1fr"><select id="dperm">${DPER.map(([k, l]) => `<option value="${k}" ${S.dper === k ? 'selected' : ''}>${l}</option>`).join('')}</select>${role() === 'ship' ? '<span></span>' : `<select data-fleet aria-label="보는 선박">${fleetOpts()}</select>`}</div>`;
   if (!o) return h + `<div class="card empty">결함 자료를 아직 받지 못했습니다 — 관리대장(결함)을 한 번 열면 모입니다.</div>`;
   h += `<div class="kpi">${kp('미결 결함', c.open + '<small>건</small>', S.ship || '선대 전체')}${kp('기한 초과', c.over + '<small>건</small>', c.over ? '즉시 확인' : '없음', c.over ? 'err' : '')}${kp('특별 관리', c.sp + '<small>건</small>', '2.8.2')}${kp('기간 중 종결', c.closed + '<small>건</small>', c.avg == null ? `발생 ${c.raised}건` : `평균 ${c.avg}일`, 'ok')}</div>`;
   if (!S.ship && role() !== 'ship') { const by = VES().map(v => Object.assign({ v }, defCalc(all.filter(r => r.ship === v)))).filter(b => b.open).sort((a, b) => b.over - a.over || b.open - a.open);
@@ -467,7 +469,7 @@ function exportCP(XLSX, add) { const K = CK(); if (!K) return; const L0 = K.roun
     add(`캠페인 ${K.code(r)}`.slice(0, 31), [[`안전 캠페인 ${K.code(r)}회차 — ${r.title}`], ['기간', `${r.from} ~ ${r.to}`], [], ['선박', ...cats.map(c => `${c}. ${(K.CATS[c - 1] || [''])[0]}`), '총점', '등급', '평가 수', '순위', '최우수'], ...rr.rows.map(x => [x.ship, ...cats.map(c => x.cats[c]), x.score, x.grade ? x.grade[1] : '', x.n, x.rank || '', x.best ? '최우수' : '']), ['선단 평균', ...cats.map(c => rr.fcats[c]), rr.fleet]]); });
   K.years().forEach(y => { const Y = K.yearRes(y); add(`캠페인 누적 ${y}`, [['선박', ...Y.R.map(r => K.code(r)), '총점', '평균', '평가 회차', '최우수 횟수', '순위'], ...Y.ships.map(s => [s.ship, ...s.sc.map(x => x ? x.score : null), s.total, s.avg, s.n, s.best, s.rank || '']), ['선단 종합', ...Y.RR.map(rr => rr.fleet), '', Y.fleet]]); });
   const E0 = K.evals().filter(e => K.db.R[e.rid] && !K.db.R[e.rid].del); add('캠페인 평가 목록', [['회차', '선박', '방선일', '평가자', '팀', '점수', '예', '아니오', '해당 없음', '완료'], ...E0.map(e => { const r = K.db.R[e.rid], s = K.evalScore(e, r); return [K.code(r), e.ship, e.date, e.by, e.team, s.score, s.y, s.n, s.a, e.done ? '완료' : '작성 중']; })]); }
-function exportDF(add) { const R = defRows().filter(r => !S.ship || r.ship === S.ship); add('결함', [['번호', '선박', '결함', '장비', '분류', '특별 관리', '발견일', '조치 기한', '상태', '종결일', '처리일'], ...R.map(r => [r.no, r.ship, r.t, r.eq, (r.cat || []).map(k => (DCAT[k] || [k])[0]).join(', '), r.sp ? 'Y' : '', r.date, r.due, r.st === 'closed' ? '종결' : '미결', r.cdate, r.st === 'closed' && r.cdate ? days(r.date, r.cdate) : ''])]); }
+function exportDF(add) { const R = defRows().filter(r => fOk(r.ship)); add('결함', [['번호', '선박', '결함', '장비', '분류', '특별 관리', '발견일', '조치 기한', '상태', '종결일', '처리일'], ...R.map(r => [r.no, r.ship, r.t, r.eq, (r.cat || []).map(k => (DCAT[k] || [k])[0]).join(', '), r.sp ? 'Y' : '', r.date, r.due, r.st === 'closed' ? '종결' : '미결', r.cdate, r.st === 'closed' && r.cdate ? days(r.date, r.cdate) : ''])]); }
 
 function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = tabsHTML();
   if (role() && role() !== 'office' && !(UI && UI.toolOn && UI.toolOn('stat'))) { $('#app').innerHTML = `<div class="card empty">통계·분석은 <b>사무실 전용</b>입니다.</div>`; return; }
@@ -475,8 +477,8 @@ function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = t
   const ok = k => ({ ncr: REGON(), df: REGON(), ac: REGON(), nm: REGON(), cp: CPON(), pm: PMON() })[k] !== false;
   if (!ok(S.tab) || !['all', 'nc', 'ncr', 'df', 'ac', 'nm', 'cp', 'pm'].includes(S.tab)) S.tab = 'all';
   if (S.tab === 'pm') { $('#app').innerHTML = viewPM(); bind(); return; }   /* 계획정비 — 방선 자료와 따로 (앱 요약 사용) */
-  if (S.tab === 'df') { $('#app').innerHTML = DCSS + afterKpi(viewDF(), role() === 'ship' ? '' : aiBox('df', 'AI 총평 · 결함')); bind(); return; }   /* v97 결함 — 관리대장 결함 자료 */
-  if (S.tab === 'cp') { $('#app').innerHTML = DCSS + afterKpi(viewCP(), role() === 'ship' ? '' : aiBox('cp', 'AI 총평 · 안전 캠페인')); bind(); return; }   /* v97 안전 캠페인 */
+  if (S.tab === 'df') { $('#app').innerHTML = DCSS + viewDF() + sumBox('df'); bind(); return; }   /* v97 결함 — 관리대장 결함 자료 */
+  if (S.tab === 'cp') { $('#app').innerHTML = DCSS + viewCP() + (role() === 'ship' ? '' : sumBox('cp')); bind(); return; }   /* v97 안전 캠페인 */
   if (S.tab === 'nm') { $('#app').innerHTML = viewNM(); bind(); return; }
   if (S.tab === 'ncr' || S.tab === 'ac') { $('#app').innerHTML = (PH() ? fltPhone() : fltHTML()) + (S.tab === 'ncr' ? viewNCR() : viewAC()); bind(); return; }   /* v102 부적합·사고 — 관리대장 자료 */
   if (!DATA) { $('#app').innerHTML = ERR ? `<div class="card empty">${esc(ERR)}<br><br><button class="lnk" id="bTry">다시 시도</button></div>` : `<div class="load"><div class="spin"></div>방선 자료를 불러오는 중…</div>`; const b = $('#bTry'); if (b) b.onclick = () => { $('#app').innerHTML = '<div class="load"><div class="spin"></div>다시 불러오는 중…</div>'; loadSrc(); }; return; }
@@ -484,11 +486,9 @@ function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = t
   bind(); }
 function bind() { $$('[data-tab]').forEach(b => b.onclick = () => { if (b.disabled) return; S.tab = b.dataset.tab; LS.set('sejul_stat_tab', S.tab); render(); scrollTo(0, 0); });
   $$('[data-per]').forEach(b => b.onclick = () => { S.per = b.dataset.per; LS.set('sejul_stat_per', S.per); render(); });
-  $$('[data-kind]').forEach(b => b.onclick = () => { S.kind = b.dataset.kind; LS.set('sejul_stat_kind', S.kind); if (S.ship && (S.kind === 'f') !== isFV(S.ship) && S.kind !== 'all') S.ship = ''; render(); });
-  const fs = $('#fship'); if (fs) fs.onchange = () => { S.ship = fs.value; render(); };
-  { const vs = $('#vslot'); if (vs) { vs.innerHTML = UI && UI.vesSel && role() !== 'ship' ? UI.vesSel(S.ship, 'data-stship', VES().filter(v => S.kind === 'all' || (S.kind === 'f') === isFV(v))) : ''; const sl = vs.querySelector('select'); if (sl) sl.onchange = () => { S.ship = sl.value; render(); }; } }
+  { const vs = $('#vslot'); if (vs) vs.innerHTML = role() !== 'ship' ? `<label class="sjtb-ves" title="보는 선박"><span>${UI && UI.ic ? UI.ic('ship', 16) : ''}</span><select data-fleet aria-label="보는 선박">${fleetOpts()}</select></label>` : ''; }
+  $$('[data-fleet]').forEach(sl => sl.onchange = () => { const v = sl.value; if (v === 'all' || v === 'f' || v === 'd') { S.kind = v; S.ship = ''; } else { S.kind = 'all'; S.ship = v; } LS.set('sejul_stat_kind', S.kind); render(); });   /* v102.2: 전체 선대 · 외항선단 · 내항선단 · 각 선박 — 한 칸 */
   const fp = $('#fper'); if (fp) fp.onchange = () => { S.per = fp.value; LS.set('sejul_stat_per', S.per); render(); };
-  const fk = $('#fkind'); if (fk) fk.onchange = () => { S.kind = fk.value; LS.set('sejul_stat_kind', S.kind); if (S.ship && S.kind !== 'all' && (S.kind === 'f') !== isFV(S.ship)) S.ship = ''; render(); };
   $$('[data-ship]').forEach(r => r.onclick = () => { S.ship = S.ship === r.dataset.ship ? '' : r.dataset.ship; render(); scrollTo(0, 0); });
   $$('[data-go]').forEach(r => r.onclick = () => { location.href = 'vst.html#/r/' + r.dataset.go; });
   $$('[data-jump]').forEach(k => { const f = () => { const t = document.getElementById(k.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; k.onclick = f; k.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
@@ -498,7 +498,6 @@ function bind() { $$('[data-tab]').forEach(b => b.onclick = () => { if (b.disabl
   $$('[data-cpv]').forEach(b => b.onclick = () => { S.cpv = b.dataset.cpv; render(); });
   { const v = $('#cpVm'); if (v) v.onchange = () => { S.cpv = v.value; render(); }; const d = $('#dperm'); if (d) d.onchange = () => { S.dper = d.value; LS.set('sejul_stat_dper', S.dper); render(); }; const da = $('#dfAll'); if (da) da.onclick = () => { S.dfAll = 1; render(); }; }
   { const x = $('#cpR'); if (x) x.onchange = () => { S.rid = x.value; render(); }; const y = $('#cpY'); if (y) y.onchange = () => { S.cy = +y.value; render(); }; }
-  $$('[data-ai]').forEach(b => b.onclick = () => aiRun(b.dataset.ai, b));
   $$('[data-go2]').forEach(r => r.onclick = e => { if (e.target.closest('[data-ship]') && e.target.closest('[data-ship]') !== r) return; location.href = r.dataset.go2; });
   { const na = $('#ncAll'); if (na) na.onclick = () => { S.ncAll = 1; render(); }; }
   bindTrend(); }
@@ -547,55 +546,60 @@ const DCSS = `<style>.kpi.k6{grid-template-columns:repeat(auto-fit,minmax(150px,
 @media(max-width:759px){.hbr{grid-template-columns:96px minmax(0,1fr) auto}.aib .ar{grid-template-columns:1fr}.kpi.k6{grid-template-columns:1fr 1fr}}
 @media print{.aib{background:#fff;border-color:#9AB}.aib button.ai{display:none}.hbt{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style>`;
 
-/* ---------- AI 총평 (버튼을 눌렀을 때만 · 기간·구분·선박별로 저장) ---------- */
-const AIK = tab => `${tab}|${S.per}|${S.kind}|${S.ship || ''}`;
-const aiGet = tab => { try { return (JSON.parse(LS.get('sejul_stat_ai') || '{}') || {})[AIK(tab)] || null; } catch (e) { return null; } };
-const aiSet = (tab, v) => { try { const o = JSON.parse(LS.get('sejul_stat_ai') || '{}') || {}; o[AIK(tab)] = v; const ks = Object.keys(o).sort((a, b) => (o[b].at || 0) - (o[a].at || 0)); ks.slice(40).forEach(k => delete o[k]); LS.set('sejul_stat_ai', JSON.stringify(o)); } catch (e) { } };
-const AICL = () => { try { const C = window.SJ_TOPCLOUD && SJ_TOPCLOUD(); return role() === 'office' && C && C.ai ? C : null; } catch (e) { return null; } };
-const perLabel = () => { const M = months(); return `${M[0].replace('-', '.')} ~ ${M[M.length - 1].replace('-', '.')} · ${{ all: '전체 선박', d: '내항선', f: '외항선' }[S.kind]}${S.ship ? ' · ' + S.ship : ''}`; };
-function aiBox(tab, title) { if (role() === 'ship') return ''; const o = aiGet(tab), x = o && o.o, li = a => (a || []).map(t => `<li>${esc(t)}</li>`).join('');
-  const body = x ? `<div class="sum">${(x.sum || []).map(t => `<p>${esc(t)}</p>`).join('')}</div>${(x.areas || []).filter(a => a && a.k && a.t).length ? `<h3>분야별 <span class="en">By area</span></h3><div class="ar">${x.areas.filter(a => a && a.k && a.t).map(a => `<b>${esc(a.k)}</b><span>${esc(a.t)}</span>`).join('')}</div>` : ''}${x.issues && x.issues.length ? `<h3>주요 문제·위험 <span class="en">Key issues</span></h3><ul>${li(x.issues)}</ul>` : ''}${x.act && x.act.length ? `<h3>개선할 점 <span class="en">Actions</span></h3><ol>${li(x.act)}</ol>` : ''}`
-    : `<div class="emp">[✨ AI 총평 만들기]를 누르면 이 화면의 숫자(${esc(perLabel())})로 총평·주요 문제·개선할 점을 씁니다. 만든 글은 저장되어 다음에 바로 보입니다.</div>`;
-  return `<div class="aib" id="sec-ai"><h2>✨ ${title || 'AI 총평'} <span class="mt">${o ? `${new Date(o.at).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })} 생성 · ${esc(o.lab || '')}` : ''}</span><span class="sp"></span>${AICL() ? `<button class="ai" data-ai="${tab}">${o ? '↻ 다시 만들기' : '✨ AI 총평 만들기'}</button>` : '<span class="mt">AI는 사무실 계정·온라인에서 씁니다</span>'}</h2>${body}</div>`; }
-const AISYS = full => `You are the safety & quality analyst of SEJUL SHIP MANAGEMENT (a Korean ship manager of small oil/chemical tankers: 6 domestic + 2 foreign-going). Write for the company's management review in natural Korean (keep technical terms like NC, SIRE, PSC, SSP in English).
-Rules: Use ONLY the numbers and facts given. Never invent figures, ships, causes or dates. If data is thin, say so plainly. Compare with the previous period when given. Name ships, sources and root causes concretely. Be concise and practical; no generic platitudes.
-LENGTH LIMIT (strict): the whole answer must be at most ${full ? 1400 : 700} Korean characters. Each sentence or list item at most ${full ? 70 : 60} Korean characters — one fact per line, no filler. Prefer fewer, sharper points over long ones.
-Return ONLY JSON (no code fence): {"sum":["${full ? '4-6' : '2-4'} short sentences — overall assessment"],${full ? '"areas":[{"k":"방선","t":"1 short sentence"},{"k":"부적합","t":""},{"k":"결함","t":""},{"k":"사고","t":""},{"k":"캠페인","t":""},{"k":"내부심사","t":""}],' : ''}"issues":["${full ? '3-4' : '2-3'} key problems/risks with numbers"],"act":["${full ? '3-5' : '2-4'} concrete actions — who (team/vessel), what, by when"]}${full ? '\nInclude an area only if data for it is given; the areas list must follow the given data.' : ''}`;
-/* AI 답 읽기 — ```json 감싸기 제거 · 잘린 JSON은 마지막 완성 항목까지 살려서 닫음 · 그래도 안 되면 글 그대로 총평으로 */
-/* v102.1: AI 총평 상자 = 숫자 카드(KPI) 바로 아래 — 모든 탭 같은 자리 */
-function afterKpi(h, box) { if (!box) return h; const i = h.search(/<div class="kpi[ "]/); if (i < 0) return box + h; let d = 0, k = i; const re = /<div\b|<\/div>/g; re.lastIndex = i;
-  for (let m; (m = re.exec(h));) { d += m[0] === '</div>' ? -1 : 1; if (!d) { k = m.index + 6; return h.slice(0, k) + box + h.slice(k); } } return h + box; }
-function aiParse(t) { t = String(t || '').replace(/```(?:json)?/gi, '').trim(); const i = t.indexOf('{'); if (i < 0) return t ? { sum: t.split(/\n+/).filter(Boolean).slice(0, 12) } : null; let x = t.slice(i);
-  const ok = o => o && (Array.isArray(o.sum) || Array.isArray(o.issues) || Array.isArray(o.act)) ? Object.assign({ sum: [] }, o) : null;
-  try { return ok(JSON.parse(x.slice(0, x.lastIndexOf('}') + 1))); } catch (e) { }
-  for (let k = 0; k < 400 && x.length > 2; k++) { const q = x.lastIndexOf('"'); if (q < 0) break; x = x.slice(0, q + 1); const st = []; let ins = false, esc2 = false; for (const ch of x) { if (esc2) { esc2 = false; continue; } if (ch === '\\') { esc2 = true; continue; } if (ch === '"') { ins = !ins; continue; } if (ins) continue; if (ch === '{' || ch === '[') st.push(ch); else if (ch === '}' || ch === ']') st.pop(); }
-    if (!ins) { try { return ok(JSON.parse(x + st.reverse().map(c => c === '{' ? '}' : ']').join(''))); } catch (e) { } } x = x.slice(0, -1); }
-  const S2 = (t.match(/"([^"]{20,})"/g) || []).map(z => z.slice(1, -1)); return S2.length ? { sum: S2.slice(0, 12) } : null; }
-async function aiRun(tab, btn) { const C = AICL(); if (!C) return toast('AI는 사무실 계정·온라인에서 씁니다'); const facts = aiFacts(tab); if (!facts) return toast('총평을 만들 자료가 없습니다');
-  const b0 = btn.textContent; btn.disabled = true; btn.textContent = '✨ 만드는 중… (최대 1분)';
-  try { const r = await C.ai({ model: 'smart', max_tokens: tab === 'all' ? 3500 : 2000, system: AISYS(tab === 'all'), prompt: facts }, 170e3), o = aiParse(r.text);   /* v102.1: 한도는 그대로 — AI가 글자 수 안에서 정리해 쓰도록 분량을 정해 줌 (잘린 답도 살려 읽음) */
-    if (!o) throw new Error((r.usage && r.usage.output_tokens >= (tab === 'all' ? 3450 : 1950)) ? 'AI 답이 너무 길어 잘렸습니다 — 다시 해 주세요' : 'AI 답을 읽지 못했습니다 — 다시 해 주세요'); aiSet(tab, { at: Date.now(), lab: perLabel(), o }); toast('✨ 총평을 만들었습니다 — 꼭 읽고 확인해 주세요'); render(); }
-  catch (e) { toast('✨ ' + (e.message || e)); btn.disabled = false; btn.textContent = b0; } }
-/* AI에게 주는 자료 (숫자 요약 · 글자 수 제한) */
-function aiFacts(tab) { const M = months(), P = prevMonths(), L = [`Period: ${M[0]} ~ ${M[M.length - 1]} (${M.length} months)${P ? `; previous period ${P[0]} ~ ${P[P.length - 1]}` : ''}. Scope: ${{ all: 'all vessels', d: 'domestic vessels', f: 'foreign-going vessels' }[S.kind]}${S.ship ? ', vessel ' + S.ship : ''}. Today ${ymd()}.`];
-  const vis = () => { if (!DATA) return; const R = reps(), c = calc(R), pr = P ? (() => { const a = P[0], b = P[P.length - 1]; return calc(DATA.reps.filter(r => r.date && r.date.slice(0, 7) >= a && r.date.slice(0, 7) <= b && (S.kind === 'all' || (S.kind === 'f') === !!r.f) && (!S.ship || r.ship === S.ship))); })() : null;
-    L.push(`[Supervisor visits] reports ${c.nRep}${pr ? ` (prev ${pr.nRep})` : ''}, findings ${c.nF}${pr ? ` (prev ${pr.nF})` : ''}, judged non-conformity rate ${c.rate}%${pr ? ` (prev ${pr.rate}%)` : ''}, open findings ${c.open}, overdue ${c.over}, on-time closure ${c.ontime}%, avg days to close ${c.avg}.`);
-    const top = repeatTop(c.F).slice(0, 6); if (top.length) L.push('Repeated findings: ' + top.map(t => `${t.item || 'area ' + t.area} ${t.nm} ×${t.n} on ${t.ships.size} ships`).join('; '));
-    const B = byShip(R).map(b => { const cp = compliance(b.ship, R); return `${b.ship}${b.fx ? '(F)' : ''}: visits ${b.nRep} (compliance ${cp.p}%), findings ${b.nF}, open ${b.open}, overdue ${b.over}`; }); L.push('By vessel: ' + B.join('; '));
-    const O = c.F.filter(f => !f.done && f.over).slice(0, 8); if (O.length) L.push('Overdue findings: ' + O.map(f => `${f.ship} ${f.date} ${(f.title || f.it || '').slice(0, 50)}`).join('; ')); };
-  const nc = () => { const d = ncData(M), p = P ? ncData(P) : null; if (!d.all.length) return; const src = {}, sh = {}; d.R.forEach(r => { src[r.src || 'oth'] = (src[r.src || 'oth'] || 0) + 1; sh[r.ship] = (sh[r.ship] || 0) + 1; });
-    L.push(`[NC register] issued ${d.n}${p ? ` (prev ${p.n})` : ''}, closed ${d.cl} (${d.rate}%), open now ${d.open}, overdue ${d.over}, avg days to close ${d.avg}. By source: ${Object.entries(src).map(([k, v]) => `${NCSRC2[k] || k} ${v}`).join(', ')}. By vessel: ${Object.entries(sh).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
-    if (DATA && DATA.ncs) { const st = rcStat(ncsF()); if (st.rows.length) L.push('NC root causes: ' + st.rows.filter(r => r.n).map(r => `${r.t} ${r.n}`).join(', ') + (st.oth.length ? '; other: ' + st.oth.slice(0, 5).map(o => `${o.full} ${o.n}`).join(', ') : '')); }
-    const O = d.openL.slice(0, 8); if (O.length) L.push('Open NCs: ' + O.map(r => `${r.no || r.ship} ${r.date} due ${r.due || '-'} ${(r.t || '').slice(0, 60)}`).join('; ')); };
-  const df = () => { const [da, db] = dperRange(), DM = tab === 'df' ? (da === '0000' ? null : (() => { const o = []; let [y, m] = da.slice(0, 7).split('-').map(Number); for (let i = 0; i < 240; i++) { const k = `${y}-${pad(m)}`; if (k > db.slice(0, 7)) break; o.push(k); m++; if (m > 12) { m = 1; y++; } } return o; })()) : M, d = defData(DM), p = tab === 'df' ? null : (P ? defData(P) : null); if (tab === 'df') L[0] = `Defect period: ${DM ? DM[0] + ' ~ ' + DM[DM.length - 1] : 'all time'}. Scope: ${S.ship || 'all vessels'}. Today ${ymd()}.`; if (!d.all.length) return; const cat = {}; d.openL.forEach(r => (r.cat || []).forEach(k => cat[k] = (cat[k] || 0) + 1)); const sh = {}; d.openL.forEach(r => sh[r.ship] = (sh[r.ship] || 0) + 1);
-    L.push(`[Defect register] raised ${d.n}${p ? ` (prev ${p.n})` : ''}, closed in period ${d.cl}, open now ${d.open}, overdue ${d.over}, special-attention (critical) ${d.sp}. Open by vessel: ${Object.entries(sh).map(([k, v]) => `${k} ${v}`).join(', ') || '-'}. Open by category: ${Object.entries(cat).map(([k, v]) => `${(typeof DCAT !== 'undefined' && DCAT[k] ? (DCAT[k][0] || k) : k)} ${v}`).join(', ') || '-'}.`);
-    const O = d.openL.filter(r => r.due && r.due < ymd()).slice(0, 6); if (O.length) L.push('Overdue defects: ' + O.map(r => `${r.ship} ${r.no} ${(r.t || '').slice(0, 50)} due ${r.due}`).join('; ')); };
-  const ac = () => { const d = accData(M), p = P ? accData(P) : null; if (!d.all.length) { L.push('[Accidents] none recorded in the register.'); return; }
-    L.push(`[Accidents] ${d.n}${p ? ` (prev ${p.n})` : ''} in period, open ${d.open}. By type: ${Object.entries(d.ty).map(([k, v]) => `${ACCT[k] || k} ${v}`).join(', ') || '-'}.`); if (d.R.length) L.push('Accident list: ' + d.R.slice(0, 6).map(r => `${r.ship} ${r.date} ${(r.type || []).map(k => ACCT[k] || k).join('/')} ${(r.t || '').slice(0, 60)}`).join('; ')); };
-  const cp = () => { const d = cpData(); if (!d || !d.L.length) return; L.push('[Safety campaigns] ' + d.L.map(x => `${x.code} "${x.t}" fleet avg ${f1(x.avg)} (${x.n} ships), lowest: ${x.low.join(', ')}${x.cats.length ? '; weakest categories: ' + x.cats.slice().sort((a, b) => a[1] - b[1]).slice(0, 2).map(c => `${c[0]} ${f1(c[1])}`).join(', ') : ''}`).join(' | ')); };
-  const ia = () => { const R = regRows('nc').filter(r => r.st !== 'x' && fOk(r.ship) && r.src === 'int' && inM(r.date, M)); if (R.length) L.push(`[Internal audits] NCs from internal audits in period: ${R.length} (${R.map(r => r.no).filter(Boolean).slice(0, 6).join(', ')}).`); };
-  ({ all: () => { vis(); nc(); df(); ac(); cp(); ia(); L.push('[Near-miss] register not yet in use (being prepared).'); }, nc: vis, ncr: () => { nc(); ia(); }, df, ac, cp })[tab]();
-  return L.length > 1 ? L.join('\n').slice(0, 9000) : ''; }
+/* ---------- v102.2 총평 — AI 없이 방선 보고서·관리대장 자료로 바로 씀 (각 탭 맨 아래 · 출력도 맨 아래) ---------- */
+const grpL = () => S.ship || { all: '전체 선대', f: '외항선단', d: '내항선단' }[S.kind];
+const vsP = (c, p) => p == null ? '' : c > p ? ` (전기 ${p}건보다 ${c - p}건 많음)` : c < p ? ` (전기 ${p}건보다 ${p - c}건 적음)` : ' (전기와 같음)';
+const topN = (o, n, f) => Object.entries(o).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, n || 3).map(([k, v]) => `${f ? f(k) : k} ${v}건`).join(', ');
+const cnt = (L, f) => { const o = {}; L.forEach(x => [].concat(f(x) || []).forEach(k => { if (k) o[k] = (o[k] || 0) + 1; })); return o; };
+const shortT = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > (n || 40) ? t.slice(0, n || 40) + '…' : t; };
+function sumVis() { if (!DATA) return null; const M = months(), P = prevMonths(), R = reps(), c = calc(R), pr = P ? calc(DATA.reps.filter(r => inM(r.date, P) && (S.kind === 'all' || (S.kind === 'f') === !!r.f) && (!S.ship || r.ship === S.ship))) : null, t0 = ymd();
+  const o = { k: '방선', sum: [], iss: [], act: [] }; if (!c.nRep) { o.sum.push(`기간 안에 감독 방선 보고서가 없습니다.`); return o; }
+  o.sum.push(`감독 방선 ${c.nRep}건${vsP(c.nRep, pr && pr.nRep)}, 지적 ${c.nF}건으로 방선 1회당 ${Math.round(c.nF / c.nRep * 10) / 10}건입니다.`);
+  o.sum.push(`판정 부적합률 ${fmtP(c.rate)}, 기한 내 조치율 ${fmtP(c.ontime)}이며 지금 미조치 ${c.open}건 중 기한 초과 ${c.over}건입니다.`);
+  const lack = ships().map(v => [v, compliance(v, R)]).filter(([, x]) => x.p < 100); if (lack.length) o.sum.push(`방선 이행이 부족한 선박: ${lack.map(([v, x]) => `${v} ${x.got}/${x.need}${isFV(v) ? '회' : '개월'}`).join(', ')}.`);
+  const top = repeatTop(c.F).filter(t => t.n >= 2).slice(0, 3); if (top.length) o.sum.push(`반복 지적: ${top.map(t => `${t.item || '구역 ' + t.area} ${shortT(t.item ? t.nm : '', 24)} (${t.ships.size}척·${t.n}건)`).join(', ')}.`);
+  const O = c.F.filter(f => !f.done && f.due && f.due < t0).sort((a, b) => a.due.localeCompare(b.due)); if (O.length) { o.iss.push(`기한 초과 지적 ${O.length}건 — ${O.slice(0, 3).map(f => `${f.ship} ${shortT(f.title || f.it, 26)} (기한 ${dot(f.due)})`).join(', ')}${O.length > 3 ? ' 외' : ''}`); o.act.push(`기한 초과 지적 ${O.length}건 조치 독촉 — ${[...new Set(O.map(f => f.ship))].join(', ')}`); }
+  if (pr && c.nF > pr.nF && pr.nF) o.iss.push(`지적이 전기보다 ${c.nF - pr.nF}건 늘었습니다 (${pr.nF} → ${c.nF}).`);
+  const multi = top.filter(t => t.ships.size >= 2); if (multi.length) o.act.push(`여러 선박 반복 지적 「${shortT(multi[0].item ? multi[0].nm : '구역 ' + multi[0].area, 24)}」 — 선대 회람·교육`);
+  const low = scoreRows().filter(x => x.sc != null && x.sc < 75); if (low.length) { o.iss.push(`방선 점수 75점 미만: ${low.map(x => `${x.b.ship} ${x.sc}점`).join(', ')}`); o.act.push(`${low.map(x => x.b.ship).join(', ')} — 다음 방선 때 미조치·반복 지적 집중 확인`); }
+  if (lack.length) o.act.push(`방선 이행 부족 선박 방선 일정 잡기 — ${lack.map(([v]) => v).join(', ')}`);
+  return o; }
+function sumNC() { const M = months(), P = prevMonths(), d = ncData(M), p = P ? ncData(P) : null, t0 = ymd(), o = { k: '부적합', sum: [], iss: [], act: [] }; if (!d.all.length) return null;
+  o.sum.push(`부적합 ${d.n}건 발행${vsP(d.n, p && p.n)}, 종결 ${d.cl}건(종결률 ${fmtP(d.rate)})${d.avg != null ? `, 평균 ${d.avg}일 만에 종결` : ''}했습니다.`);
+  if (d.n) o.sum.push(`발견 경위: ${topN(cnt(d.R, r => r.src || 'oth'), 4, k => NCSRC2[k] || k)}. 선박별: ${topN(cnt(d.R, r => r.ship), 4)}.`);
+  if (DATA && DATA.ncs) { const st = rcStat(ncsF()), rc = st.rows.filter(r => r.n).slice(0, 3); if (rc.length) { o.sum.push(`근본 원인: ${rc.map(r => `${r.t} ${r.n}건`).join(', ')}${st.oth.length ? ` 외 기타 ${st.nOth}건` : ''}.`); if (rc[0].n >= 2) o.act.push(`가장 많은 근본 원인 「${rc[0].t}」(${rc[0].n}건) — 관련 절차서 검토·선대 교육`); } }
+  o.sum.push(`지금 미결 ${d.open}건${d.open ? ` (${topN(cnt(d.openL, r => r.ship), 4)})` : ''}, 그중 기한 초과 ${d.over}건입니다.`);
+  const OV = d.openL.filter(r => r.due && r.due < t0 && !r.done).sort((a, b) => a.due.localeCompare(b.due)); if (OV.length) { o.iss.push(`기한 초과 NC ${OV.length}건 — ${OV.slice(0, 3).map(r => `${r.no || r.ship} (기한 ${dot(r.due)})`).join(', ')}${OV.length > 3 ? ' 외' : ''}`); o.act.push(`기한 초과 NC 독촉·시정조치 계획 재확인 — ${[...new Set(OV.map(r => r.ship))].join(', ')}`); }
+  if (p && d.n > p.n && p.n) o.iss.push(`발행이 전기보다 ${d.n - p.n}건 늘었습니다 (${p.n} → ${d.n}).`);
+  const sh = Object.entries(cnt(d.R, r => r.ship)).sort((a, b) => b[1] - a[1])[0]; if (sh && d.n >= 5 && sh[1] / d.n >= 0.4) o.iss.push(`${sh[0]}에 발행의 ${Math.round(sh[1] / d.n * 100)}%(${sh[1]}건)가 몰려 있습니다.`);
+  const ext = d.R.filter(r => ['sire', 'cdi', 'term', 'psc', 'fsc', 'ext'].includes(r.src)); if (ext.length) o.iss.push(`외부 검사·심사 지적 ${ext.length}건 (${topN(cnt(ext, r => r.src), 4, k => NCSRC2[k] || k)})`);
+  const ia = d.R.filter(r => r.src === 'int'); if (ia.length) o.sum.push(`내부심사 부적합 ${ia.length}건 (${ia.map(r => r.no).filter(Boolean).slice(0, 4).join(', ')}).`);
+  return o; }
+function sumDF() { const [da, db] = dperRange(), M0 = S.tab === 'df' ? null : months(), all = defRows().filter(r => fOk(r.ship)), R = M0 ? all.filter(r => inM(r.date, M0)) : all.filter(r => r.date && r.date >= da && r.date <= db), t0 = ymd(), open = all.filter(r => r.st !== 'closed');
+  if (!all.length) return null; const o = { k: '결함', sum: [], iss: [], act: [] }, OV = open.filter(r => r.due && r.due < t0).sort((a, b) => a.due.localeCompare(b.due)), sp = open.filter(r => r.sp);
+  o.sum.push(`결함 ${R.length}건 발생, 지금 미결 ${open.length}건${open.length ? ` (${topN(cnt(open, r => r.ship), 4)})` : ''}입니다.`);
+  if (open.length) o.sum.push(`미결 결함 분류: ${topN(cnt(open, r => r.cat || []), 4, k => (DCAT[k] || [k])[0]) || '—'}.`);
+  if (sp.length) { o.iss.push(`특별 관리(중요설비) 결함 ${sp.length}건 — ${sp.slice(0, 3).map(r => `${r.ship} ${shortT(r.t, 22)}`).join(', ')}`); o.act.push(`중요설비 결함 ${sp.length}건 — 수리 일정·임시 조치 주간 확인`); }
+  if (OV.length) { o.iss.push(`기한 초과 결함 ${OV.length}건 — ${OV.slice(0, 3).map(r => `${r.ship} ${shortT(r.t, 22)} (기한 ${dot(r.due)})`).join(', ')}${OV.length > 3 ? ' 외' : ''}`); o.act.push(`기한 초과 결함 수리 계획 재수립 — ${[...new Set(OV.map(r => r.ship))].join(', ')}`); }
+  const eq = Object.entries(cnt(R, r => r.eq)).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3); if (eq.length) { o.iss.push(`같은 설비 반복 결함: ${eq.map(([k, v]) => `${shortT(k, 20)} ${v}건`).join(', ')}`); o.act.push(`반복 결함 설비 「${shortT(eq[0][0], 20)}」 — 원인 분석·예비품 확보`); }
+  return o; }
+function sumAC() { const M = months(), P = prevMonths(), d = accData(M), p = P ? accData(P) : null, o = { k: '사고', sum: [], iss: [], act: [] };
+  if (!d.n) { o.sum.push(`기간 안에 사고가 없습니다${p && p.n ? ` (전기 ${p.n}건)` : ''}. 지금 미결 사고 ${d.open}건.`); if (d.open) o.act.push(`미결 사고 ${d.open}건 — 조사·종결 서명 마무리`); return o; }
+  o.sum.push(`사고 ${d.n}건${vsP(d.n, p && p.n)} — ${topN(d.ty, 4, k => ACCT[k] || k)}.`);
+  o.sum.push(`선박별: ${topN(cnt(d.R, r => r.ship), 5)}. 지금 미결 ${d.open}건.`);
+  d.R.slice(0, 3).forEach(r => o.iss.push(`${r.ship} ${dot(r.date)} ${(r.type || []).map(k => ACCT[k] || k).join('·')}${r.place ? ' · ' + r.place : ''} — ${shortT(r.t, 40)}`));
+  if (d.inj) o.act.push(`인명 사상 ${d.inj}건 — 작업 전 위험성평가·보호구 착용 선대 점검`); if (d.pol) o.act.push(`오염 ${d.pol}건 — 오염 방지 설비·절차 점검`); if (d.open) o.act.push(`미결 사고 ${d.open}건 — 원인 분석·재발 방지 대책 확정`);
+  return o; }
+function sumCP() { const d = cpData(); if (!d || !d.last) return null; const x = d.last, pv = d.L[1], o = { k: '캠페인', sum: [], iss: [], act: [] };
+  o.sum.push(`${x.code} 「${shortT(x.t, 30)}」 선대 평균 ${f1(x.avg)}점 (${x.n}척 평가)${pv ? `, 직전 회차 ${f1(pv.avg)}점` : ''}.`);
+  if (x.top.length) o.sum.push(`우수: ${x.top.join(', ')} · 하위: ${x.low.join(', ')}.`);
+  const wk = x.cats.slice().sort((a, b) => a[1] - b[1]).slice(0, 2); if (wk.length) { o.iss.push(`낮은 평가 항목: ${wk.map(c => `${c[0]} ${f1(c[1])}점`).join(', ')}`); o.act.push(`「${wk[0][0]}」 보완 — 다음 회차 전 선박별 확인`); }
+  return o; }
+function sumBox(tab) { const parts = tab === 'all' ? [sumVis(), REGON() ? sumNC() : null, REGON() ? sumDF() : null, REGON() ? sumAC() : null, CPON() ? sumCP() : null].filter(Boolean) : [({ nc: sumVis, ncr: sumNC, df: sumDF, ac: sumAC, cp: sumCP })[tab]()].filter(Boolean);
+  if (!parts.length) return ''; const li = a => a.map(t => `<li>${esc(t)}</li>`).join(''), iss = parts.flatMap(x => x.iss.map(t => tab === 'all' ? `[${x.k}] ${t}` : t)), act = parts.flatMap(x => x.act.map(t => tab === 'all' ? `[${x.k}] ${t}` : t));
+  const body = tab === 'all' ? `<div class="ar">${parts.map(x => `<b>${x.k}</b><span>${x.sum.map(esc).join(' ')}</span>`).join('')}${REGON() ? '<b>아차사고</b><span class="mut">관리대장 준비 중</span>' : ''}</div>` : `<div class="sum">${parts[0].sum.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
+  return `<div class="aib sumb" id="sec-sum"><h2>총평 <span class="en">${tab === 'all' ? 'Overall summary' : 'Summary'}</span><span class="sp"></span><span class="mt">${esc(perLabel())} · 방선 보고서·관리대장 자료 기준</span></h2>${body}${iss.length ? `<h3>주의할 점 <span class="en">Points of concern</span></h3><ul>${li(iss)}</ul>` : ''}${act.length ? `<h3>조치할 일 <span class="en">Actions</span></h3><ol>${li(act)}</ol>` : ''}</div>`; }
+const perLabel = () => { const M = months(); return `${M[0].replace('-', '.')} ~ ${M[M.length - 1].replace('-', '.')} · ${grpL()}`; };
 
 /* ---------- 종합 (경영검토 대시보드) ---------- */
 function kpiAll() { const M = months(), P = prevMonths(), R = reps(), c = calc(R), pr = P && DATA ? calc(DATA.reps.filter(r => inM(r.date, P) && (S.kind === 'all' || (S.kind === 'f') === !!r.f) && (!S.ship || r.ship === S.ship))) : null;
@@ -611,47 +615,34 @@ function scoreRows() { const R = reps(), B = byShip(R); return B.map(b => { cons
   return { b, cp, okr, ot, sc, cls: sc == null ? '' : sc >= 90 ? 'g' : sc >= 75 ? 'y' : 'r' }; }).sort((a, b) => (b.sc == null ? -1 : b.sc) - (a.sc == null ? -1 : a.sc)); }
 function viewAll() { const M = months(), L = scoreRows(), nAll = ncData(null).all, aAll = accData(M), dAll = defData(null);
   const ncO = v => nAll.filter(r => r.ship === v && !ncClosed(r)).length, acN = v => aAll.R.filter(r => r.ship === v).length;
-  let h = DCSS + prHead('경영검토 · 선대 안전품질 현황 · Management review') + kpiAll() + aiBox('all', 'AI 경영검토 총평 <span class="en">방선·부적합·결함·사고·캠페인·내부심사 전체</span>');
+  let h = DCSS + prHead('경영검토 · 선대 안전품질 현황 · Management review') + kpiAll();
   h += `<div class="g2">${trendAll()}<div class="card" id="sec-ship"><h2>선박별 방선 점수 <span class="en">눌러서 그 선박만</span></h2>${hbars(L.map(x => [x.b.ship, x.sc, x.sc == null ? CL.gray : x.sc >= 90 ? CL.teal : x.sc >= 75 ? CL.amber : CL.red, '', `data-ship="${esc(x.b.ship)}"`]))}<p class="small mut" style="margin:8px 0 0">방선 이행 30% + 판정 적합률 30% + 기한 내 조치율 40% · 90 이상 양호, 75 미만 주의</p></div></div>`;
   h += `<div class="card"><h2>선박별 점수판 <span class="en">Scorecard</span></h2><div class="tw"><table class="t"><tr><th>선박</th><th class="n">방선 점수</th><th class="n">방선 이행</th><th class="n">판정 적합률</th><th class="n">기한 내 조치율</th><th class="n">지적 미조치</th><th class="n">기한 초과</th>${REGON() ? '<th class="n">미결 NC</th><th class="n">미결 결함</th><th class="n">사고</th>' : ''}${CPON() ? '<th class="n" title="올해 안전 캠페인 평균 점수">캠페인</th>' : ''}</tr>
     ${L.map(({ b, cp, okr, ot, sc, cls }) => `<tr data-ship="${esc(b.ship)}" style="cursor:pointer"><td><b>${esc(b.ship)}</b> ${b.fx ? '<span class="tag f">외항</span>' : '<span class="tag">내항</span>'}</td><td class="n"><span class="sc ${cls}">${sc == null ? '—' : sc}</span></td><td class="n">${cp.p}% <span class="mut small">(${cp.got}/${cp.need}${b.fx ? '회' : '개월'})</span></td><td class="n">${fmtP(okr)}</td><td class="n">${fmtP(ot)}</td><td class="n">${b.open || '<span class="mut">0</span>'}</td><td class="n">${b.over ? `<span class="tag err">${b.over}</span>` : '<span class="mut">0</span>'}</td>${REGON() ? [ncO(b.ship), dAll.openL.filter(r => r.ship === b.ship).length, acN(b.ship)].map((n, i) => `<td class="n">${n ? (i === 2 ? `<span class="tag err">${n}</span>` : n) : '<span class="mut">0</span>'}</td>`).join('') : ''}${CPON() ? `<td class="n">${(v => v == null ? '<span class="ph">—</span>' : `<span class="sc ${scC(v)}" style="font-size:15px">${f1(v)}</span>`)(CPY()[b.ship])}</td>` : ''}</tr>`).join('')}</table></div>
     <p class="small mut" style="margin:8px 0 0">방선 이행: 내항선은 매월 방선, 외항선은 6개월마다 정식 방선. 미결 NC·미결 결함은 지금 기준, 사고는 기간 안 건수.</p></div>`;
-  /* 자료 요약 (규칙으로 계산 — AI 없이도 보임) */
-  const R = reps(), c = calc(R), top = repeatTop(c.F).filter(t => t.ships.size >= 2).slice(0, 5), worst = L.filter(x => x.sc != null && x.sc < 75).map(x => x.b.ship), n = ncData(M), d = defData(M), a = accData(M), cp = cpData();
-  const rc = DATA && DATA.ncs ? rcStat(ncsF()).rows.filter(r => r.n).slice(0, 3) : [];
-  h += `<div class="card"><h2>자료 요약 <span class="en">Facts for management review</span></h2><ul style="margin:4px 0 0;padding-left:20px;line-height:1.9">
-    <li><b>방선</b> ${c.nRep}건(완료 ${c.nDone}) · 지적 ${c.nF}건(방선 1회당 ${c.nRep ? Math.round(c.nF / c.nRep * 10) / 10 : 0}건) · 판정 부적합률 ${fmtP(c.rate)} · 미조치 ${c.open}건${c.over ? `, 기한 초과 <b style="color:var(--err)">${c.over}건</b>` : ''} · 기한 내 조치율 ${fmtP(c.ontime)}</li>
-    <li><b>반복 지적</b> ${top.length ? top.map(t => `${esc(t.item || '구역 ' + t.area)} ${esc(t.item ? t.nm : '')} (${t.ships.size}척·${t.n}건)`).join(', ') : '없음'}</li>
-    ${REGON() ? `<li><b>부적합</b> ${n.n}건 발행 · 종결 ${n.cl}건(${fmtP(n.rate)}) · 지금 미결 ${n.open}건${n.over ? `, 기한 초과 <b style="color:var(--err)">${n.over}건</b>` : ''}${rc.length ? ` · 주요 근본 원인: ${rc.map(r => `${esc(r.t)} ${r.n}`).join(', ')}` : ''}</li>
-    <li><b>결함</b> ${d.n}건 발생 · 지금 미결 ${d.open}건${d.over ? `, 기한 초과 <b style="color:var(--err)">${d.over}건</b>` : ''}${d.sp ? ` · 특별 관리 ${d.sp}건` : ''}</li>
-    <li><b>사고</b> ${a.n}건${a.n ? ` (${Object.entries(a.ty).map(([k, v]) => `${ACCT[k] || k} ${v}`).join(', ')})` : ''} · 미결 ${a.open}건</li><li><b>아차사고</b> 관리대장 준비 중</li>` : ''}
-    ${cp && cp.last ? `<li><b>안전 캠페인</b> ${esc(cp.last.code)} ${esc(cp.last.t)} — 선대 평균 ${f1(cp.last.avg)}점 (${cp.last.n}척)</li>` : ''}
-    <li><b>방선 점수 75점 미만</b> ${worst.length ? worst.map(v => `<b>${esc(v)}</b>`).join(', ') : '없음'}</li></ul></div>`;
-  return h; }
-function viewAllm() { const L = scoreRows(); let h = DCSS + kpiAll() + aiBox('all', 'AI 경영검토 총평') + trendAll();
-  h += `<div class="card"><h2>선박별 방선 점수</h2>${hbars(L.map(x => [x.b.ship, x.sc, x.sc == null ? CL.gray : x.sc >= 90 ? CL.teal : x.sc >= 75 ? CL.amber : CL.red, '', `data-ship="${esc(x.b.ship)}"`]))}</div>`; return h; }
+  return h + sumBox('all'); }
+function viewAllm() { const L = scoreRows(); let h = DCSS + kpiAll() + trendAll();
+  h += `<div class="card"><h2>선박별 방선 점수</h2>${hbars(L.map(x => [x.b.ship, x.sc, x.sc == null ? CL.gray : x.sc >= 90 ? CL.teal : x.sc >= 75 ? CL.amber : CL.red, '', `data-ship="${esc(x.b.ship)}"`]))}</div>` + sumBox('all'); return h; }
 
 /* ---------- 부적합 (관리대장) ---------- */
 function viewNCR() { const M = months(), P = prevMonths(), d = ncData(M), p = P ? ncData(P) : null, t0 = ymd();
   if (!d.all.length) return DCSS + `<div class="card empty">부적합 관리대장 자료가 아직 없습니다.<br><span class="small mut">관리대장을 한 번 열면 이 기기에 자료가 생깁니다.</span></div>`;
   let h = DCSS + prHead('부적합 통계 · Non-conformities') + `<div class="kpi k6">${kpd('발행', d.n, '건', dlt(d.n, p && p.n, 'down'))}${kpd('종결', d.cl, '건', `종결률 ${fmtP(d.rate)}`, '', 'ok')}${kpd('지금 미결', d.open, '건', '기간과 상관없이', 'sec-open')}${kpd('기한 초과', d.over, '건', '미결 중 조치 기한 지남', 'sec-open', d.over ? 'err' : '')}${kpd('평균 종결', d.avg == null ? '—' : d.avg, d.avg == null ? '' : '일', '발행 → 종결')}</div>`;
-  h += aiBox('ncr', 'AI 총평 · 부적합');
   const src = {}; d.R.forEach(r => { const k = r.src || 'oth'; src[k] = (src[k] || 0) + 1; }); const sh = ships().map(v => [v, d.R.filter(r => r.ship === v).length, d.all.filter(r => r.ship === v && !ncClosed(r)).length]);
   h += `<div class="g2"><div class="card"><h2>월별 발행·종결</h2>${lineSVG(M, [{ nm: '발행', c: CL.red, v: perM(d.R, M, r => r.date) }, { nm: '종결', c: CL.teal, v: perM(d.all.filter(ncClosed), M, r => r.cdate || r.vdate) }])}</div>
     <div class="card"><h2>발견 경위별 <span class="en">Source</span></h2>${hbars(Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => [NCSRC2[k] || k, v, CL.red]))}</div></div>`;
   h += `<div class="g2"><div class="card"><h2>선박별 <span class="en">발행 · (지금 미결)</span></h2>${hbars(sh.filter(x => x[1] || x[2]).sort((a, b) => b[1] - a[1]).map(([v, n, o]) => [v, n, CL.red, o ? `(미결 ${o})` : '', `data-ship="${esc(v)}"`]))}</div>${DATA && DATA.ncs ? rcCard(PH() ? 1 : 0) : '<div class="card"><h2>근본 원인</h2><div class="mut small">방선 자료를 불러오는 중…</div></div>'}</div>`;
   const O = d.openL.slice().sort((a, b) => ((b.due && b.due < t0) - (a.due && a.due < t0)) || (a.due || '9').localeCompare(b.due || '9'));
   h += `<div class="card" id="sec-open"><h2>미결 부적합 <span class="en">${O.length}건 · 기한 초과 먼저</span></h2>${O.length ? `<ul class="ol">${O.slice(0, S.ncAll ? 999 : 15).map(r => `<li data-go2="vst.html${esc(r.go || '#/n/' + r.id)}"><span class="t1">${esc(r.no || '—')} · ${esc(r.ship)}</span><span class="t2">${dot(r.date)} · ${esc(NCSRC2[r.src] || r.src || '')} · ${esc((r.t || '').slice(0, 90))}</span><span class="st">${r.due && r.due < t0 && !r.done ? `<span class="tag err">기한 초과 ${dot(r.due)}</span>` : r.due ? `<span class="tag">기한 ${dot(r.due)}</span>` : `<span class="tag">${esc(r.stt || '진행')}</span>`}</span></li>`).join('')}</ul>${O.length > 15 && !S.ncAll ? '<button class="lnk" id="ncAll">모두 보기</button>' : ''}` : '<div class="mut small">미결 부적합이 없습니다.</div>'}</div>`;
-  return h; }
+  return h + sumBox('ncr'); }
 
 /* ---------- 사고 (관리대장) ---------- */
 function viewAC() { const M = months(), P = prevMonths(), d = accData(M), p = P ? accData(P) : null;
   let h = DCSS + prHead('사고 통계 · Accidents') + `<div class="kpi k6">${kpd('사고', d.n, '건', dlt(d.n, p && p.n, 'down'), '', d.n ? 'err' : 'ok')}${kpd('지금 미결', d.open, '건', '조사·조치 중', 'sec-acl')}${kpd('인명 사상', d.inj, '건', '기간 안', '', d.inj ? 'err' : '')}${kpd('오염', d.pol, '건', '기간 안', '', d.pol ? 'err' : '')}${kpd('사고 없는 선박', ships().filter(v => !d.R.some(r => r.ship === v)).length, '척', `${ships().length}척 중`, '', 'ok')}</div>`;
-  h += aiBox('ac', 'AI 총평 · 사고');
   h += `<div class="g2"><div class="card"><h2>월별 사고</h2>${lineSVG(M, [{ nm: '사고', c: CL.purple, v: perM(d.R, M, r => r.date) }])}</div><div class="card"><h2>유형별 <span class="en">Type</span></h2>${hbars(Object.entries(d.ty).sort((a, b) => b[1] - a[1]).map(([k, v]) => [ACCT[k] || k, v, CL.purple]))}</div></div>`;
   h += `<div class="g2"><div class="card"><h2>선박별</h2>${hbars(ships().map(v => [v, d.R.filter(r => r.ship === v).length, CL.purple, '', `data-ship="${esc(v)}"`]).filter(x => x[1]).sort((a, b) => b[1] - a[1]))}</div>
     <div class="card" id="sec-acl"><h2>사고 목록 <span class="en">기간 안 · 최신 순</span></h2>${d.R.length ? `<ul class="ol">${d.R.map(r => `<li data-go2="reg.html?t=acc&open=${encodeURIComponent(r.id)}"><span class="t1">${esc(r.no || '—')} · ${esc(r.ship)}</span><span class="t2">${dot(r.date)} · ${esc((r.type || []).map(k => ACCT[k] || k).join(', '))}${r.place ? ' · ' + esc(r.place) : ''} · ${esc((r.t || '').slice(0, 80))}</span><span class="st">${r.st === 'closed' ? '<span class="tag ok">종결</span>' : '<span class="tag warn">진행</span>'}</span></li>`).join('')}</ul>` : '<div class="mut small">기간 안에 사고가 없습니다.</div>'}</div></div>`;
-  return h; }
+  return h + sumBox('ac'); }
 function viewNM() { return DCSS + `<div class="card empty"><b>아차사고 통계 — 준비 중</b><br><br><span class="small mut">아차사고 관리대장·서식을 개정한 뒤 이 탭에 발생 추세, 유형·선박별 분석, AI 총평이 들어갑니다. (아차사고 보고는 외항선만)</span></div>`; }
 
 /* ---------- 엑셀 (저장 위치 고르기) ---------- */
