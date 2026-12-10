@@ -72,8 +72,8 @@
       <div class="vcl"><span><i class="v-ok"></i>완료</span><span><i class="v-pg"></i>진행 중</span><span><i class="v-ms"></i>방선 없음</span><span><i class="v-nw"></i>이번 달</span></div></div>`; }
   SJIA.shipSum = v => { const s = iaShip(v); if (!s.L.length) return null; const dd = isForeign(v) ? ['ism', 'isps'].map(a => iaShip(v, a).due).filter(Boolean).sort()[0] || '' : ''; return { p: s.L.filter(o => !iaSt(o).done).length, due: dd }; };
   function viewListIa() { const cur = String(new Date().getFullYear()), yr = S.iyr && S.iyr <= cur ? S.iyr : cur;
-    const list = Object.values(IA).filter(live).sort((a, b) => (b.h.date || '').localeCompare(a.h.date || '') || b.ct - a.ct);
-    const prog = list.filter(x => !iaSt(x).done), done = list.filter(x => iaSt(x).done && (x.h.date || '').startsWith(yr)), ships = VES();
+    const list = Object.values(IA).filter(live).filter(x => !S.fship || x.h.ship === S.fship).sort((a, b) => (b.h.date || '').localeCompare(a.h.date || '') || b.ct - a.ct);
+    const prog = list.filter(x => !iaSt(x).done), done = list.filter(x => iaSt(x).done && (x.h.date || '').startsWith(yr)), ships = S.fship ? VES().filter(v => v === S.fship) : VES();
     const vcell = v => { const s = iaShip(v), m = visMon(v, yr), miss = m.need - m.n; let cls = m.n >= m.need ? 'ok' : yr === cur && miss === 1 && !m.thisM ? 'warn' : m.n ? 'warn' : 'no';
       if (s.prog) return `<button class="vs warn" data-iaopen="${s.prog.id}"><b>${esc(v)}</b><small>◐ 내부심사 진행 · ${dot(s.prog.h.date).slice(5)}</small></button>`;
       return `<button class="vs ${cls}" data-iavis="${esc(v)}" title="내항선 — 매달 감독 방선으로 내부심사를 대신합니다. 누르면 이 선박의 방선 보고서로 갑니다."><b>${esc(v)}</b><small>🚢 방선 ${m.n}/${m.need}개월${m.last ? ' · 최근 ' + dot(m.last.h.date).slice(5) : ''}</small></button>`; };
