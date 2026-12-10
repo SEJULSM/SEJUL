@@ -643,7 +643,7 @@ const ncpOn = x => !!(x && x.p && ['sub', 'why', 'plan', 'to'].some(k => x.p[k])
 const ncLive = x => !!x && !(x.del && x.del.v);
 const ncrec = id => NC[id] && ncLive(NC[id]) ? NC[id] : null;
 const ncEsc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function ncNext(ship, yr, pre) { pre = pre || 'NC'; let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' ' + pre + '-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship || !ncLive(x)) return; const m = re.exec(x.no || '');   /* v97.14: 지운 번호는 다시 씀 */ if (m) mx = Math.max(mx, +m[1]); }); return `${ship} ${pre}-${yr}-${String(mx + 1).padStart(3, '0')}`; }
+function ncNext(ship, yr, pre) { pre = pre || 'NC'; let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' ' + ncEsc(pre) + '-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship || !ncLive(x)) return; const m = re.exec(x.no || '');   /* v97.14: 지운 번호는 다시 씀 */ if (m) mx = Math.max(mx, +m[1]); }); return `${ship} ${pre}-${yr}-${String(mx + 1).padStart(3, '0')}`; }
 /* v92: 결함(DF)도 같은 관리대장 자료로 — 번호 "KTS GOLD DF-2026-001" (선박마다) */
 const isDf = x => !!x && x.ty === 'df';
 function dfNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) + ' DF-' + yr + '-(\\d+)$'); Object.values(NC).forEach(x => { if (x.h.ship !== ship || !ncLive(x)) return; const m = re.exec(x.no || '');   /* v97.14: 지운 번호는 다시 씀 */ if (m) mx = Math.max(mx, +m[1]); }); return `${ship} DF-${yr}-${String(mx + 1).padStart(3, '0')}`; }
@@ -1140,6 +1140,9 @@ document.addEventListener('change', e => { const n = e.target.closest && e.targe
 /* v100.49: 부적합 보고서·계획서·교육훈련 기록서 출력 = 회사 워드 양식(2026.12) 그대로 — 표 하나로 이어서 쪽 넘김(워드처럼), 바닥글 = 날짜 왼쪽 · 회사명 오른쪽 (매 쪽) */
 const NCDOC_SRC = [['vis', '감독·D.P 방선', 'S.M / D.P visit'], ['int', '내부심사', 'Internal audit'], ['ext', '외부심사 (선급·기국)', 'Class / Flag audit'], ['vet', 'SIRE / CDI / Terminal', 'Vetting / Terminal inspection'], ['psc', 'PSC / FSC / 해사안전감독관', 'Port / Flag State control'], ['oth', '기타 (@)', 'Others']];
 const ncDocSrc = s => ['vst', 'vstF', 'dpa'].includes(s) ? 'vis' : ['sire', 'cdi', 'term'].includes(s) ? 'vet' : ['psc', 'fsc', 'mso'].includes(s) ? 'psc' : s === 'self' ? 'oth' : s;
+/* v102: ISPS 내부심사 부적합 (번호에 IA(ISPS)) — SSP 서식: 부적합 보고서 바닥글 SJSM-SSP-F16 · 교육은 SJSM-SSP-F02B TRAINING REPORT 양식 */
+const NCISPS = x => /IA\(ISPS\)/.test((x && x.no) || ''), SSPF = { nc: 'SJSM-SSP-F16/Rev. No. 01', edu: 'SJSM-SSP-F02B/Rev. No. 00' };
+const sspNC = (x, h) => NCISPS(x) ? h.replace('<div class="doc ncdoc">', '<div class="doc ncdoc ispnc">').split(`<span>${'2026.12.04'}</span><b>SEJUL SHIP MANAGEMENT CO., LTD.</b>`).join(`<span>SEJUL SHIP MANAGEMENT CO., LTD.</span><b>${SSPF.nc}</b>`) : h;
 const NCFOOT_DT = { nc: '2026.12.04', edu: '2026.12.07' }, NCFOOT = (k, c) => `<div class="ncfoot${c ? ' ' + c : ''}"><span>${NCFOOT_DT[k] || NCFOOT_DT.nc}</span><b>SEJUL SHIP MANAGEMENT CO., LTD.</b></div>`;
 function ncDocCss() { return `<style>
 .ncdoc{font-family:Arial,'Malgun Gothic','맑은 고딕',sans-serif;font-size:11pt;line-height:1.22;color:#000}
@@ -1172,6 +1175,11 @@ function ncDocCss() { return `<style>
 @page ncf{margin:0 0 12.5mm 0;@bottom-left{content:'2026.12.04';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:17.6mm;width:60mm}@bottom-right{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:17.6mm;text-align:right}}
 @page edf{margin:0 0 12.5mm 0;@bottom-left{content:'2026.12.07';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:15mm;width:60mm}@bottom-right{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:15mm;text-align:right}}
 @media print{.pall .ncdoc>.ncfoot.edfx{display:none!important}.pall .ncdoc{page:ncf}.pall .ncdoc.edu{page:edf}.pall .ncdoc .pg{padding-bottom:3.4mm}}
+@page sspnc{margin:0 0 12.5mm 0;@bottom-left{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:17.6mm;width:90mm}@bottom-right{content:'${SSPF.nc}';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:17.6mm;text-align:right}}
+@page sspf2b{margin:0 0 12.5mm 0;@bottom-left{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:15mm;width:90mm}@bottom-right{content:'${SSPF.edu}';font:italic 700 12pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:15mm;text-align:right}}
+@media print{.pall .ncdoc.ispnc{page:sspnc}.pall .ncdoc.edu.f2b{page:sspf2b}}
+/* F02B TRAINING REPORT */
+.ncdoc.f2b .nct td.h{vertical-align:top}.ncdoc.f2b .wt2{font-size:18pt;font-weight:700;text-align:center;line-height:1.25}.ncdoc.f2b .wt2 div{font:700 18pt Arial,sans-serif}.ncdoc.f2b .nct td{font-size:10.5pt}.ncdoc.f2b .nct td.c{text-align:center}.ncdoc.f2b .lb2{display:block}.ncdoc.f2b .lb2 i{font-style:normal}
 /* v101.17: 빈 쪽 방지 — 쪽 높이(min-height 297mm)를 채우지 않고, 쪽 나눔은 「다음 쪽 앞」에서만 → 끝·중간에 빈 쪽이 생기지 않음 */
 @media print{.pv .ncdoc .pg{min-height:0!important;break-after:auto!important}.pv .ncdoc .pg~.pg{break-before:page}.pv>.ncdoc~.ncdoc{break-before:page}.pv>.doc{margin-bottom:0!important}}
 /* v101.18: 맨 끝 빈 용지 방지 — 문서 끝에 높이·여백·쪽 넘김이 남지 않게 */
@@ -1223,7 +1231,7 @@ function docNC(x) { normN(x); const i = ncInfo(x), e = v => esc(v || ''), nl = v
   const AT = (x.h.att || []).flatMap(a => (a.pg || []).map((id, k) => ({ id, nm: a.name || '첨부', k, n: (a.pg || []).length })));   /* v100.45: 별지 — 첨부 문서 (PDF·그림 → 쪽 그림) */
   const p3 = pages.map((R, pi) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 사진${pages.length > 1 ? ` (${pi + 1}/${pages.length})` : ''} / Annex — Photos</th></tr></table>${hdr}<div class="ncpx">${R.map(([l, r]) => cell(l) + cell(r)).join('')}</div>${NCFOOT('nc')}</div>`).join('') + (pages.length ? '<style>.ncpx{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:3mm}.ncpx.h b{display:block;text-align:center;font-size:11pt;border-bottom:1px solid #333;padding-bottom:1.5mm}.ncpx.h b i{display:block;font-weight:400;font-size:9pt}.ncpc{height:70mm;border:1px solid #999;background:#fafafa;display:flex;align-items:center;justify-content:center}.ncpc img{max-width:100%;max-height:100%;object-fit:contain}.ncpc.e{border-style:dashed;background:#fff}</style>' : '');
   const p4 = AT.map((a, j) => `<div class="pg">${hd}<table class="nct"><tr class="sec"><th>별지 — 첨부 문서 / Annex — Attachment <span style="font-weight:400;font-size:10pt">${e(a.nm)}${a.n > 1 ? ` (${a.k + 1}/${a.n})` : ''}</span></th></tr></table><div class="ncatp"><img data-ph="${a.id}" alt=""></div>${NCFOOT('nc')}</div>`).join('') + (AT.length ? '<style>.ncatp{height:220mm;margin-top:3mm;display:flex;align-items:flex-start;justify-content:center}.ncatp img{max-width:100%;max-height:100%;object-fit:contain;border:1px solid #bbb}</style>' : '');
-  return `<div class="doc ncdoc">${p12}${p3}${p4}${NCFOOT('nc', 'edfx')}</div>${ncDocCss()}`; }
+  return sspNC(x, `<div class="doc ncdoc">${p12}${p3}${p4}${NCFOOT('nc', 'edfx')}</div>${ncDocCss()}`); }
 function docNCP(x) { normN(x); const i = ncInfo(x), p = x.p || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), d2 = dEn, O = x.h.ship === 'OFFICE';
   const TH = (ko, en) => `<th><b>${ko}</b><i>${en}</i></th>`, R = (ko, en, v, h, top) => `<tr${h && h > 20 ? ' class="brk"' : ''}>${TH(ko, en)}<td colspan="3"${top ? ' class="t"' : ''} style="${h ? 'height:' + h + 'mm' : ''}">${v}</td></tr>`;
   const dept = O ? (x.h.team && NCTEAM[x.h.team] ? `${NCTEAM[x.h.team][0]} (${x.h.team})` : 'OFFICE') : x.h.ship, sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
@@ -1253,7 +1261,7 @@ function ncEduPaper(x) { const off = isOffice() && !CEO(), shp = SHP_OR(x), live
   const arow = k => `<tr><td>${inp('r' + k, '직책')}</td><td>${inp('n' + k, '성명')}</td><td>${er(k)}</td><td><div class="esg">${(g => g && g.img ? `<img src="${g.img}" alt="">` : '')(E['s' + k])}${can ? `<button type="button" class="btn s" data-sgn="e.s${k}" data-sgnm="e.n${k}" data-sgt="참석자 서명" title="서명">✍</button>${E['s' + k] && E['s' + k].img ? `<button type="button" class="btn s r" data-sgx="e.s${k}" title="서명 지우기">✕</button>` : ''}` : ''}</div></td></tr>`;
   const att = (a, b) => `<table class="ncft eat"><colgroup><col style="width:24%"><col style="width:34%"><col style="width:15%"><col style="width:27%"></colgroup><tr>${TH('직책', 'Rank')}${TH('성명', 'Name')}${TH('평가', 'E.R')}${TH('서명', 'Sign')}</tr>${Array.from({ length: b - a }, (_, j) => arow(a + j)).join('')}</table>`;
   const C4 = '<colgroup><col style="width:19%"><col style="width:31%"><col style="width:19%"><col style="width:31%"></colgroup>';
-  return `<section class="ncpap" id="ncEdu"><div class="ncph"><div><h2>교육훈련 기록서</h2><small>EDUCATION AND TRAINING RECORD</small></div><div class="ncno">NC No. <b>${e(x.no) || '—'}</b></div></div>
+  return `<section class="ncpap" id="ncEdu"><div class="ncph"><div><h2>${NCISPS(x) ? '교육 훈련 보고서' : '교육훈련 기록서'}</h2><small>${NCISPS(x) ? 'TRAINING REPORT (SJSM-SSP-F02B) — ISPS 부적합 교육' : 'EDUCATION AND TRAINING RECORD'}</small></div><div class="ncno">NC No. <b>${e(x.no) || '—'}</b></div></div>
     <table class="ncft">${C4}
       <tr>${TH('부서/선박', 'Dept./Vessel')}<td class="ro">${e(ncDept(x))}</td>${TH('교육 일시', 'Date & Time')}<td>${dpk('data-nc="e.dt"', E.dt, !can)}<div style="margin-top:6px">${inp('tm', '시간 예: 10:00~11:00')}</div></td></tr>
       <tr>${TH('교육 장소', 'Place')}<td>${inp('pl')}</td>${TH('총 교육 시간', 'Total Hours')}<td>${inp('hr', '예: 1 hr')}</td></tr>
@@ -1314,7 +1322,7 @@ Return ONLY JSON:
     catch (e) { toast('✨ ' + (e.message || e), 5000); } finally { btn.disabled = false; btn.textContent = b0; } };
   if (tCt.value.trim()) return ask('교육 내용 칸에 이미 글이 있습니다.\nAI 초안으로 바꿀까요? (교육 평가는 비어 있을 때만, 교육명·교재는 처음 값일 때만 바꿉니다)', go, '바꾸기'); go(); }
 /* 출력 — 회사 양식 그대로 (A4 세로 2쪽 · 한영 병기 · 하단 2026.12.07 / 회사명) */
-function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
+function docNE(x) { normN(x); if (NCISPS(x)) return docF02B(x); const E = x.e || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
   const TH = (ko, en) => `<th><b>${ko}</b><i>${en}</i></th>`, EN = t => `<span class="en">${t}</span>`;
   /* v100.50: 교육 내용 정렬 — 대제목(1.) 굵게 · 앞 한 줄 띄움 · 1) 항목 한 칸 들여쓰기(영문 줄은 한글 글자 시작에 맞춤) · • 항목은 한 단계 더 */
   /* v100.53: 영문 줄(한글 없는 줄)은 이탤릭 — 한글 줄과 구분 · 교육 교재는 영문만 한 줄에 하나씩 */
@@ -1349,6 +1357,29 @@ function docNE(x) { normN(x); const E = x.e || {}, e = v => esc(v || ''), nl = v
     <div class="ednote">※ 강사 및 피교육자는 직책·성명을 기재하고 서명한다.<br>${EN('Instructor and trainees shall write their rank and name and sign.')}</div>
     <table class="nct" style="break-inside:avoid">${C4}<tr style="height:22.5mm">${TH('교육 강사', 'Instructor')}<td>직책 ${EN('Rank')}: ${e(E.ir)}<br>성명 ${EN('Name')}: ${e(E.in)}<br>서명 ${EN('Sign')}: ${sgi(E.is)}</td>${TH('선장', 'Master')}<td>성명 ${EN('Name')}: ${e(E.mn)}<br>서명 ${EN('Sign')}: ${sgi(E.ms)}</td></tr></table>`;
   return `<div class="doc ncdoc edu"><div class="pg">${body}${NCFOOT('edu')}</div>${NCFOOT('edu', 'edfx')}</div>${ncDocCss()}`; }
+/* v102: ISPS 부적합 교육 = SSP 교육 훈련 보고서 (SJSM-SSP-F02B TRAINING REPORT) 양식 — 입력 칸은 교육훈련 기록서와 같고 출력만 이 양식
+   평가: A·B → 적합 satisfaction · C → 부적합 dissatisfaction · 평가자 = 교육 강사 · 서명란: 선박보안책임자(SSO) = 선장 (본선 SSO는 선장) · 선장 = 선장 */
+function docF02B(x) { const E = x.e || {}, e = v => esc(v || ''), nl = v => e(v).replace(/\n/g, '<br>'), sgi = g => g && g.img ? `<img class="ncsgi" src="${g.img}" alt="">` : '';
+  const L = (ko, en, v) => `<span class="lb2">${ko} : ${v ? `<b>${v}</b>` : ''}<br><i>${en}</i></span>`, bx = on => `<span class="bx">${on ? '■' : '□'}</span>`;
+  const evl = g => g === 'C' ? '부적합<br><i>dissatisfaction</i>' : g ? '적합<br><i>satisfaction</i>' : '';
+  const n = Math.max(20, ...Array.from({ length: EDU_N * 2 }, (_, k) => (E['n' + k] || E['r' + k]) ? k + 1 : 0));
+  const rows = Array.from({ length: n }, (_, k) => { const has = E['n' + k] || E['r' + k]; return `<tr style="height:7mm"><td class="c">${e(E['r' + k])}</td><td class="c">${e(E['n' + k])}</td><td class="c">${has && E['g' + k] ? '구술 · 관찰<br><i>Oral test · Observation</i>' : ''}</td><td class="c">${evl(E['g' + k])}</td><td class="c">${has && E['g' + k] ? e(E.in) : ''}</td><td class="c">${sgi(E['s' + k])}</td></tr>`; }).join('');
+  const ct = [E.nm ? `<b>${nl(E.nm)}</b>` : '', nl(E.ct), E.mt ? `<br><b>교재 Material</b><br>${nl(E.mt)}` : '', E.ev ? `<br><b>평가 Evaluation</b><br>${nl(E.ev)}` : ''].filter(Boolean).join('<br>');
+  const C6 = '<colgroup><col style="width:15%"><col style="width:17%"><col style="width:20%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>';
+  const body = `<table class="nct">${C6}
+    <tr><td colspan="3" rowspan="2" style="text-align:center"><div class="wt2">교육 훈련 보고서<div>TRAINING REPORT</div></div></td><td colspan="3">${L('선명', 'Ship’s name', e(ncDept(x)))}</td></tr>
+    <tr><td colspan="3">${L('작성일자', 'Date of preparation', e(dEn(E.dt)))}</td></tr>
+    <tr><td colspan="6">${L('교육 구분', 'Kind of training', `부적합 시정조치 교육 Corrective action — NC No. ${e(x.no)}`)}</td></tr>
+    <tr><td colspan="2">${L('교육 장소', 'Location', e(E.pl))}</td><td colspan="2">${L('교육 일자', 'Date of training', e([dEn(E.dt), E.tm].filter(Boolean).join(' ')))}</td><td colspan="2"><span class="lb2">교육 시간 : ( <b>${e(String(E.hr || '').replace(/\s*(hrs?|HRS?)\.?$/, ''))}</b> ) hrs<br><i>Duration of training</i></span></td></tr>
+    <tr class="brk"><td colspan="6" class="h"><div style="display:flex;gap:4mm"><div style="flex:1;min-width:0">교육훈련내용 Detail of training<div style="margin-top:1.5mm">${ct}</div></div><div style="flex:none;padding-top:5mm">${bx(1)} 교육 Training<br>${bx(0)} 훈련 Drill<br>${bx(0)} 연습 Exercise</div></div></td></tr>
+    <tr><td colspan="6" style="text-align:center">참석자<br>Attended person</td></tr>
+    <tr><td class="c">직 책<br>Rank</td><td class="c">성 명<br>Name</td><td class="c">평가 구분<br>Kind of evaluation</td><td class="c">평가<br>Evaluation</td><td class="c">평가자 Evaluator</td><td class="c">서명<br>signature</td></tr>
+    ${rows}
+    <tr><td colspan="6" class="h" style="height:20mm">첨부 및 기타 사항 Attachment and others<div style="margin-top:1mm">${nl(E.at)}</div></td></tr>
+    <tr><td colspan="6" style="font-size:9.5pt">* 평가 구분 : 관찰, 구술, 필답, 과제, 설문, 경력 등<br>&nbsp;&nbsp;Kind of evaluation : Observation, Oral test, Written test, Assignment, Interview, Experience etc<br>* 평&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;가 : 적합, 부적합<br>&nbsp;&nbsp;Evaluation : satisfaction, dissatisfaction</td></tr></table>
+    <table class="nct" style="margin-top:1.5mm;break-inside:avoid">${C6}<tr style="height:14mm"><td class="c">선박보안책임자<br>SSO</td><td colspan="2" style="text-align:right">${e(E.mn)} ${sgi(E.ms)} (Sign.)</td><td class="c">선장<br>Master</td><td colspan="2" style="text-align:right">${e(E.mn)} ${sgi(E.ms)} (Sign.)</td></tr></table>`;
+  const ft = c => `<div class="ncfoot${c ? ' ' + c : ''}"><span>SEJUL SHIP MANAGEMENT CO., LTD.</span><b>${SSPF.edu}</b></div>`;
+  return `<div class="doc ncdoc edu f2b"><div class="pg">${body}${ft()}</div>${ft('edfx')}</div>${ncDocCss()}`; }
 /* ===================== v100.40 AI 기능 3가지 — ① 검사 보고서(PDF·사진)에서 NC 일괄 등록 ② 한↔영 번역 ③ 관련 기준 AI 추천 ===================== */
 const AIC = () => isOffice() && !SHIP() && !CEO() && window.SJCLOUD && window.SJCLOUD.ai ? window.SJCLOUD : null;   /* v100.42: AI = 사무실 계정만 (선박·대표이사 X) */
 const aiJson = t => { const m = String(t || '').match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
@@ -1513,7 +1544,7 @@ Return ONLY JSON: {"desc":[{"ko":"","en":""}],"proc":[numbers],"pub":[numbers],"
 /* v100.51: 관리대장 창 안(오른쪽 창)에서 인쇄해도 PDF 파일 이름 = 이 문서 이름 (바깥 창 제목을 잠깐 바꿈) */
 function printT() { let tp = null, t0 = ''; try { if (window.top !== window) { tp = window.top.document; t0 = tp.title; tp.title = document.title; } } catch (e) { tp = null; }
   const back = () => { if (tp) { tp.title = t0; tp = null; } }; try { window.top.addEventListener('afterprint', back, { once: true }); } catch (e) { } window.print(); setTimeout(back, 1500); }
-function viewNcPrint(x, kind) { const back = '#/n/' + x.id, P_ = kind === 'p', E_ = kind === 'e'; const A_ = kind === 'a'; document.title = `${x.no || x.h.ship}_${A_ ? '부적합보고서_전체' : E_ ? '교육훈련기록서' : P_ ? '시정조치계획서' : '부적합보고서'}`.replace(/\s+/g, '_');
+function viewNcPrint(x, kind) { const back = '#/n/' + x.id, P_ = kind === 'p', E_ = kind === 'e'; const A_ = kind === 'a'; document.title = `${x.no || x.h.ship}_${A_ ? '부적합보고서_전체' : E_ ? (NCISPS(x) ? 'TRAINING_REPORT' : '교육훈련기록서') : P_ ? '시정조치계획서' : '부적합보고서'}`.replace(/\s+/g, '_');
   const P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}" id="npBk">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button></div><div class="pv${A_ ? ' pall' : ''}" id="pvw">${A_ ? [docNC(x), ncpOn(x) ? docNCP(x) : '', x.e && x.e.on ? docNE(x) : ''].join('') : E_ ? docNE(x) : P_ ? docNCP(x) : docNC(x)}</div>`;
     $('#app').style.display = 'none'; P.style.display = 'block'; window.scrollTo(0, 0);
   const fit = () => { const pv = $('#pvw'), D = pv ? [...pv.querySelectorAll(':scope > .doc')] : []; if (!D.length) return; const w = P.clientWidth, k = Math.min(1, (w - 16) / 794); let hs = 0; D.forEach(d => { d.style.width = '794px'; d.style.transformOrigin = '0 0'; d.style.transform = k < 1 ? `scale(${k})` : ''; d.style.marginLeft = Math.max(0, (w - 794 * k) / 2) + 'px'; d.style.marginBottom = k < 1 ? (-(1 - k) * d.offsetHeight) + 'px' : ''; hs += d.offsetHeight * k; }); pv.style.height = (hs + 52 * D.length) + 'px'; pv.style.overflow = 'hidden'; };
