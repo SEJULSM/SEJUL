@@ -219,11 +219,21 @@ async function loadLocal() { const ds = await DB.all('docs'); DOCS = {}; ds.forE
 async function sync(full) { const c = C(); if (!c || !c.me || !c.me() || c.me().status !== 'approved') { paintSub('서버 승인 전 — 이 기기에 받은 자료만 보입니다'); return; }
   S.busy = '서버 확인 중…'; paintSub();
   try { const since = full ? null : await DB.get('kv', 'since'); const L = await rpc('sj_lib_list', { p_since: since || null }) || []; let mx = since || '', ch = 0;
+    /* 1) 목록부터 한 번에 반영·표시 (처음 여는 기기에서도 바로 보이게) */
+    const need = [];
     for (const d of L) { if (d.up > mx) mx = d.up;
       if (d.code === 'DEL' && d.meta && d.meta.del) { const id = d.meta.del; if (DOCS[id]) { delete DOCS[id]; delete SECS[id]; await DB.del('docs', id); await DB.del('secs', id); ch++; } continue; }
       const o = DOCS[d.id]; DOCS[d.id] = d; await DB.put('docs', d.id, d); ch++;
-      if (d.nsec && (!o || o.up !== d.up || !SECS[d.id])) { S.busy = `조항 받는 중… ${d.code}`; paintSub(); const s = await rpc('sj_lib_secs', { p_doc: d.id }, 120e3) || []; SECS[d.id] = s; await DB.put('secs', d.id, s); } }
-    if (mx) await DB.put('kv', 'since', mx); S.busy = ''; paintSub(); if (ch) render(); migrate(); }
+      if (d.nsec && (!o || o.up !== d.up || !SECS[d.id])) need.push(d); }
+    if (ch && route()[0] !== 'up') render();
+    /* 2) 조항은 뒤에서 4개씩 같이 받음 — 진행 표시, 받은 문서부터 바로 보임 */
+    let done = 0, fail = 0; const tot = need.length, show = () => { S.busy = `조항 받는 중… ${done} / ${tot}`; paintSub(); };
+    if (tot) show();
+    const work = async () => { while (need.length) { const d = need.shift();
+        try { const s = await rpc('sj_lib_secs', { p_doc: d.id }, 120e3) || []; SECS[d.id] = s; await DB.put('secs', d.id, s); } catch (e) { fail++; console.warn('lib secs', d.code, e); }
+        done++; show(); const r = route(); if ((r[0] === 'd' && r[1] === d.id) || (!r[0] && S.sel === d.id)) render(); } };
+    await Promise.all([work(), work(), work(), work()]);
+    if (mx && !fail) await DB.put('kv', 'since', mx); S.busy = ''; paintSub(fail ? `조항 ${fail}개 문서를 받지 못했습니다 — [새로 고침]으로 다시 받으세요` : ''); if (tot && route()[0] !== 'up') render(); migrate(); }
   catch (e) { S.busy = ''; paintSub('서버 오류 — ' + (e.message || e)); } }
 /* 예전 DB 조각 원본 → Storage 이전 (편집 계정이 열면 한 번에 한 파일씩, 백그라운드) */
 let MIG = false;
