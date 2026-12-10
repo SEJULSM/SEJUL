@@ -611,7 +611,13 @@ function vstSumPut() { try { const t0 = ymd(), by = {};
     Object.values(DP).filter(live).forEach(x => { const v = String(x.h.ship || '').trim(); if (!v) return; const o = DPS[v] = DPS[v] || { n: 0, o: 0 }; findings(x).forEach(f => { if (f.done) return; o.n++; if (f.due && f.due < t1) o.o++; }); }); } catch (e) { }
   /* 메뉴 [내부심사] 숫자용 — 선박마다 진행 중인 심사 수 · 다음 정기 기한 (사무실만) */
   const IAS = {}; try { if (isOffice() && window.SJIA && SJIA.shipSum) VES().forEach(v => { const o = SJIA.shipSum(v); if (o) IAS[v] = o; }); } catch (e) { }
-  localStorage.setItem('sejul_sum_vst', JSON.stringify({ at: Date.now(), off: isOffice(), v: by, CS, sp: SPS, dp: DPS, ia: IAS })); ncRegPut(); vdefPut(); duePut();
+  /* v102.8: 선박 화면 '월별 방선·심사' 줄용 — 선박마다 최근 3년 기록 (올해 포함) [날짜, 종류, 특별?, 완료?, 열기 주소] */
+  const MH = {}; try { const y0 = String(new Date().getFullYear() - 2), put = (v, d, k, sp, dn, h) => { v = String(v || '').trim(); if (!v || !d || d.slice(0, 4) < y0) return; (MH[v] = MH[v] || []).push([d, k, sp ? 1 : 0, dn ? 1 : 0, h]); };
+    Object.values(R).filter(live).forEach(r => put(r.h.ship, r.h.date, 'v', 0, repState(r).done, '#/p/' + r.id));
+    Object.values(XS).filter(live).forEach(x => put(x.h.ship, x.h.date, 'sp', 0, !!sig(x.sp.ceo), '#/x/' + x.id));
+    Object.values(DP).filter(live).forEach(x => put(x.h.ship, x.h.date, 'dp', 0, !!dpState(x).ceo, '#/y/' + x.id));
+    if (window.IA && window.SJIA && SJIA.st) Object.values(IA).filter(live).forEach(o => put(o.h.ship, o.h.date, o.h.au === 'isps' ? 'isps' : 'ism', o.h.ty === 'S', SJIA.st(o).done, '#/ia/' + o.id)); } catch (e) { }
+  localStorage.setItem('sejul_sum_vst', JSON.stringify({ at: Date.now(), off: isOffice(), v: by, CS, sp: SPS, dp: DPS, ia: IAS, mh: MH })); ncRegPut(); vdefPut(); duePut();
   /* v87: 알림함(승인 대기)용 보고서 요약에서 이 기기에 없는 보고서·삭제된 보고서를 지움 — 지운 보고서가 승인함에 남던 것 */
   try { const P = (k, M, ok) => { const S = JSON.parse(localStorage.getItem(k) || '{}') || {}; let ch = 0; Object.keys(S).forEach(id => { const r = M[id]; if (!r) { delete S[id]; ch = 1; } else if (!ok(r) && S[id] && !S[id].del) { S[id].del = true; ch = 1; } }); if (ch) { localStorage.setItem(k, JSON.stringify(S)); try { window.SJUI && SJUI.inb && SJUI.inb.paint && SJUI.inb.paint(); } catch (e) { } } };
     P('sejul_vst_sum', R, live); P('sejul_vsx_sum', XS, x => !(x.del && x.del.v)); } catch (e) { console.warn('sumPrune', e); } try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { } } catch (e) { console.warn('vstSum', e); } }
