@@ -534,9 +534,9 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   /* PC 왼쪽 메뉴 — 방선 전용 */
   /* v102.4 PC 위쪽 가로 도구줄 — 왼쪽은 승인함·알림·선대(선박)만, 도구는 위로 */
   U.topBar = (act, base) => { const T = U.T, off = U.role() === 'office', vu = base + 'tools/vst.html', h = act === 'vst' ? U.vstHome() : '';
-    const B = (() => { try { return U.toolBadges(off, off ? '' : C.get('vessel') || ''); } catch (e) { return {}; } })();
+    const B = (() => { try { return U.toolBadges(off, '', U.topShips()); } catch (e) { return {}; } })();
     const t = (on, href, label, icon, k, bd, j) => `<a class="${on ? 'on' : ''}" href="${href}" data-tk="${j || k}"${k ? ` data-sjk="${k}"` : ''}><i class="sjtop-i">${U.ic(icon, 18)}</i><span>${label}</span>${bd || ''}</a>`;
-    const VB = k => { try { const S = U.badgeShips(off, off ? '' : C.get('vessel') || ''), M = { rep: 'vst', sp: 'vsp', dp: 'vdp', ia: 'via' }; return U.bdg(U.cellSum(S, [M[k]]), S.length); } catch (e) { return ''; } };   /* v102.5: 처음부터 숫자 (도구를 열기 전에도) */
+    const VB = k => { try { const S = U.topShips(), M = { rep: 'vst', sp: 'vsp', dp: 'vdp', ia: 'via' }; return U.bdg(U.cellSum(S, [M[k]]), S.length); } catch (e) { return ''; } };   /* v102.5: 처음부터 숫자 (도구를 열기 전에도) */
     const tv = (k, label, icon) => `<a class="${h === k ? 'on' : ''}" href="${vu}?home=${k}" data-vsthome="${k}" data-tk="${k}"><i class="sjtop-i">${U.ic(icon, 18)}</i><span>${label}</span>${VB(k)}</a>`;
     const L = [tv('rep', T('방선 보고서', 'Visit report'), U.TOOLS()[4][2])];
     if (U.canSp()) L.push(tv('sp', T('공무 특별점검', 'Special inspection'), IC_SP));
@@ -615,8 +615,10 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   U.cellTip = (c, ships) => !c ? '' : c.P.length ? c.P.map(([n, , t, f]) => f ? t + (ships > 1 ? ' ' + n + U.T('척', ' vessels') : '') : t + ' ' + n).join(' · ') : U.T('할 일 없음', 'Nothing to do');
   U.bdg = (c, ships, cls) => c && c.show ? `<span class="sj-bd ${c.c === 'y' ? 'y' : ''} ${cls || ''}" title="${U.esc(U.cellTip(c, ships))}">${c.show}</span>` : '';
   U.badgeShips = (off, v) => off ? U.VES : (v ? [v] : []);
-  U.toolBadges = function (off, v) { const S = U.badgeShips(off, v), B = {};
-    Object.keys(U.TK).forEach(k => { B[k] = U.bdg(U.cellSum(k === 'reg' && off ? [...S, 'OFFICE'] : S, U.TK[k]), S.length); });
+  /* v102.6: 위쪽 도구줄 숫자 = 왼쪽에서 고른 대상 (선대 현황 = 전체 / 선박 = 그 선박만) */
+  U.topShips = () => { const off = U.role() === 'office', n = off ? (C.get('view') || '') : (C.get('vessel') || ''); return off ? (n && U.VES.includes(n) ? [n] : U.VES) : (n ? [n] : []); };
+  U.toolBadges = function (off, v, S0) { const S = S0 || U.badgeShips(off, v), B = {};
+    Object.keys(U.TK).forEach(k => { B[k] = U.bdg(U.cellSum(k === 'reg' && off && S.length > 1 ? [...S, 'OFFICE'] : S, U.TK[k]), S.length); });
     B.more = U.bdg(U.cellSum(S, ['cert', 'vst'].filter(U.cellOn)), S.length); B.ph = U.bdg(U.cellSum(S, ['pms', 'def', 'inv', 'cert'].filter(U.cellOn)), S.length); return B; };
   /* 선박 이름 옆: 지금 도구 기준 (앱 홈·통계·설정 = 모든 도구 합계) */
   U.shipKeys = act => U.CELLS;   /* v102.4: 왼쪽 선박 숫자는 어느 도구에서나 같음 (모든 도구 합계) */
@@ -626,8 +628,8 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   addEventListener('storage', e => { if (/^sejul_reg_(nc|def|vdf)$/.test(e.key || '')) { clearTimeout(U._bpT); U._bpT = setTimeout(() => { try { U.badgePaint(); } catch (er) { } }, 500); } });
   U.badgePaint = function () { try { const off = U.role() === 'office', v = C.get('vessel') || '', B = U.toolBadges(off, v), act = U.curTool() || 'home';
       const put = (el, html) => { if (!el) return; el.querySelectorAll(':scope > .sj-bd:not([data-sjpend]):not([data-sjinbn])').forEach(x => x.remove()); if (html) el.insertAdjacentHTML('beforeend', html); };
-      document.querySelectorAll('[data-sjk]').forEach(a => put(a, B[a.dataset.sjk] || ''));
-      { const S = U.badgeShips(off, v), MK = { rep: 'vst', sp: 'vsp', dp: 'vdp', ia: 'via' }; document.querySelectorAll('.sjr [data-vsthome], .sjb [data-vsthome], .sjtop [data-vsthome]').forEach(a => { const k = MK[a.dataset.vsthome]; if (k) put(a, U.bdg(U.cellSum(S, [k]), S.length)); }); }   /* v100.65: 방선 메뉴 [방선 보고서] [공무 특별점검] [D.P.A]에도 빨간 숫자 */
+      const TS = U.topShips(), TB = U.toolBadges(off, '', TS); document.querySelectorAll('[data-sjk]').forEach(a => put(a, (a.closest('.sjtop') ? TB : B)[a.dataset.sjk] || ''));
+      { const S = U.badgeShips(off, v), MK = { rep: 'vst', sp: 'vsp', dp: 'vdp', ia: 'via' }; document.querySelectorAll('.sjr [data-vsthome], .sjb [data-vsthome], .sjtop [data-vsthome]').forEach(a => { const k = MK[a.dataset.vsthome], S1 = a.closest('.sjtop') ? TS : S; if (k) put(a, U.bdg(U.cellSum(S1, [k]), S1.length)); }); }   /* v100.65: 방선 메뉴 [방선 보고서] [공무 특별점검] [D.P.A]에도 빨간 숫자 */
       document.querySelectorAll('.sjr .sj-vs[data-sjves]').forEach(a => { const n = a.dataset.sjves, d = a.querySelector('.sj-dt'); if (d) d.className = 'sj-dt ' + U.shipDot(n); put(a, U.bdg(U.shipCell(n, act), 1)); });
       U.tabBadges(); } catch (e) { console.warn('badgePaint', e); } };
   addEventListener('storage', e => { if (/^sejul_sum_/.test(e.key || '')) { clearTimeout(U._bpT); U._bpT = setTimeout(U.badgePaint, 300); } });
@@ -647,10 +649,11 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     const sec = t => `<div class="sj-hd"><span>${t}</span></div>`;
     const fleet = () => { const ps = (sp && sp.ships) || {}, rs = (sr && sr.v) || {};
       /* 선박 이름 옆 = 지금 연 도구 기준 숫자 (앱 홈에서는 모든 도구 합계) · 점 = 모든 도구 중 가장 급한 색 (빨강·노랑·회색) */
-      const row = n => `<a class="sj-vs ${view === n && act === 'home' ? 'on' : ''}" href="#" data-sjves="${U.esc(n)}" title="${U.esc(n)}"><span class="sj-dt ${U.shipDot(n)}"></span><span class="sj-vn">${U.esc(n)}</span>${U.bdg(U.shipCell(n, act), 1)}</a>`;
+      const sc = act !== 'settings' && act !== 'devices';   /* v102.6: 도구를 열어도 왼쪽에 고른 대상(선대 현황 / 선박) 표시 유지 */
+      const row = n => `<a class="sj-vs ${view === n && sc ? 'on' : ''}" href="#" data-sjves="${U.esc(n)}" title="${U.esc(n)}"><span class="sj-dt ${U.shipDot(n)}"></span><span class="sj-vn">${U.esc(n)}</span>${U.bdg(U.shipCell(n, act), 1)}</a>`;
       let vmin = false; try { vmin = localStorage.getItem('sejul_vl_min') === '1'; } catch (e) { }
       const totC = U.cellSum(U.VES, U.shipKeys(act));
-      return `<div class="sj-flr"><a class="sj-it sj-fl ${act === 'home' && !view ? 'on' : ''}" href="${base}index.html" data-sjves="" data-sjt="home" title="${T('선대 현황', 'Fleet overview')}"><span class="sj-ii">${U.ic('bld')}</span><span class="sj-lt">${T('선대 현황', 'Fleet overview')}<small>${T('전체 ' + U.VES.length + '척 요약', 'All ' + U.VES.length + ' vessels')}</small></span>${vmin ? U.bdg(totC, U.VES.length) : ''}</a><button type="button" class="sj-vtg ${vmin ? 'min' : ''}" data-sjvl aria-label="${T('선박 목록 접기·펴기', 'Collapse vessel list')}" title="${T('선박 목록 접기·펴기', 'Collapse / expand vessels')}">${U.ic('m6 9 6 6 6-6', 16)}</button></div><div class="sj-vl" ${vmin ? 'hidden' : ''}>${U.VES.map(row).join('')}</div>`; };
+      return `<div class="sj-flr"><a class="sj-it sj-fl ${sc && !view ? 'on' : ''}" href="${base}index.html" data-sjves="" data-sjt="home" title="${T('선대 현황', 'Fleet overview')}"><span class="sj-ii">${U.ic('bld')}</span><span class="sj-lt">${T('선대 현황', 'Fleet overview')}<small>${T('전체 ' + U.VES.length + '척 요약', 'All ' + U.VES.length + ' vessels')}</small></span>${vmin ? U.bdg(totC, U.VES.length) : ''}</a><button type="button" class="sj-vtg ${vmin ? 'min' : ''}" data-sjvl aria-label="${T('선박 목록 접기·펴기', 'Collapse vessel list')}" title="${T('선박 목록 접기·펴기', 'Collapse / expand vessels')}">${U.ic('m6 9 6 6 6-6', 16)}</button></div><div class="sj-vl" ${vmin ? 'hidden' : ''}>${U.VES.map(row).join('')}</div>`; };
     /* v102.1: 방선 전용(lite) 메뉴라도 사무실은 위에 선대 현황·선박 목록 */
     if (U.lite()) return U.liteRail(act, base, off ? fleet() : '') + U.mob(act, base, { off, v, view: off ? view : '', sp, sr, B }) + (setTimeout(() => U.inb && U.inb.paint(), 0), '');
     const vbox = off ? '' : `<div class="sj-vb" title="${U.esc(v)}"><span class="sj-vi s">${U.ic('ship', 17)}</span><span class="sj-vt"><b>${v ? U.esc(v) : T('선박 미설정', 'No vessel')}</b><small>${T('선박 기기', 'Ship device')}${pc ? ' · ' + U.esc(pc) : ''}</small></span></div>`;
