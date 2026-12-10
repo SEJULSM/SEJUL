@@ -110,10 +110,10 @@
     try { paintSync(); } catch (e) { } }
   SJIA.list = viewListIa;
 
-  function newDlg(ship0, au0) { const ships = VES(), me = myName();
+  function newDlg(ship0, au0) { const ships = VES().filter(isForeign), me = myName();   /* v102: 내부심사는 외항선만 (내항선은 매달 방선점검으로 대신) */
     modal(`<h3>📝 선박 내부심사 시작 <button class="x" data-x>✕</button></h3>
       <label class="f">선박 <span class="en">Ship</span></label><select class="i" id="iS"><option value="">— 선박을 선택하세요 —</option>${ships.map(v => `<option ${v === ship0 ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
-      <label class="f">심사 <span class="en">Audit</span></label><div class="iaseg" id="iU" style="display:flex"><button type="button" data-au="ism" class="on" style="flex:1;padding:8px">ISM · MLC</button><button type="button" data-au="isps" style="flex:1;padding:8px">ISPS <span style="font-weight:400">(외항선)</span></button></div>
+      <label class="f">심사 <span class="en">Audit</span></label><style>#iU{display:flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}#iU button{flex:1;padding:10px 8px;border:0;background:#fff;font-size:15px;font-weight:800;color:var(--mut);cursor:pointer}#iU button+button{border-left:1px solid var(--line)}#iU button.on{background:var(--navy,#1B2A4A);color:#fff}#iU button:disabled{opacity:.4;cursor:not-allowed}</style><div class="iaseg" id="iU"><button type="button" data-au="ism" class="on">ISM · MLC</button><button type="button" data-au="isps">ISPS <span style="font-weight:400">(외항선)</span></button></div>
       <div class="row" style="gap:8px"><div style="flex:1"><label class="f">감사 일자 <span class="en">Date</span></label><input class="i" type="date" id="iD" value="${ymd()}"></div><div style="flex:1"><label class="f">감사 종류 <span class="en">Type</span></label><select class="i" id="iT"><option value="P">정기 Periodical</option><option value="S">특별 Special</option></select></div></div>
       <label class="f">감사 장소 <span class="en">Place / Port</span></label><input class="i" id="iP" placeholder="예: 울산">
       <div class="row" style="gap:8px"><div style="flex:1"><label class="f">선임감사자 <span class="en">Lead auditor</span></label><input class="i" id="iL" value="${esc(me || '')}"></div><div style="flex:1"><label class="f">감사자 <span class="en">Auditor</span></label><input class="i" id="iA"></div></div>
@@ -311,7 +311,7 @@
     .iadoc.cl .gd{font-size:8pt;color:#222;white-space:pre-wrap}.iadoc.cl tr{break-inside:avoid}.iadoc.cl thead{display:table-header-group}
     .iadoc .ft{display:flex;justify-content:space-between;border-top:.75pt solid #000;margin-top:6mm;padding-top:1mm;font:italic 700 11pt Arial,sans-serif}
     @media screen{.iadoc .pg{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.15);margin:0 auto 14px}.iadoc.po .pg{width:210mm;min-height:297mm}.iadoc.cl .pg{width:297mm;min-height:210mm}}
-    @media print{.iadoc.po.s14{page:isp14}.iadoc.po.s15{page:isp15}.iadoc.po.sob{page:ispob}.iadoc.cl.scl{page:ispcl}.pv .ncdoc.ispnc{page:ispnc}}
+    @media print{.iadoc.po.s14{page:isp14}.iadoc.po.s15{page:isp15}.iadoc.po.sob{page:ispob}.iadoc.cl.scl{page:ispcl}.pv .ncdoc.ispnc{page:sspnc}}
     @page isp14{size:A4 portrait;margin:0 0 12mm 0;@bottom-left{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 11pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:15mm}@bottom-right{content:'${ISF.F14}';font:italic 700 11pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:15mm;text-align:right}}
     @page isp15{size:A4 portrait;margin:0 0 12mm 0;@bottom-left{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 11pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:15mm}@bottom-right{content:'${ISF.F15}';font:italic 700 11pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:15mm;text-align:right}}
     @page ispob{size:A4 portrait;margin:0 0 12mm 0;@bottom-left{content:'SEJUL SHIP MANAGEMENT CO., LTD.';font:italic 700 11pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-left:15mm}@bottom-right{content:'${ISF.OB}';font:italic 700 11pt Arial,sans-serif;vertical-align:top;padding-top:1mm;border-top:.75pt solid #000;margin-right:15mm;text-align:right}}
@@ -381,6 +381,10 @@
     P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}" id="ipBk">‹ 돌아가기</a><span class="muted" style="font-size:13px">감사보고서 · 회의록 · 점검표${findings(x).some(f => f.ty === 'ob') ? ' · 관찰사항' : ''}${F.length ? ` · 부적합 ${F.length}건` : ''}</span><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button></div>${PCSS}<div class="pv pall" id="pvw">${doc01(x)}${doc02(x)}${doc07(x)}${doc03(x)}${ncs}</div>`;
     $('#app').style.display = 'none'; P.style.display = 'block'; window.scrollTo(0, 0);
     const fit = () => { const pv = $('#pvw'); if (!pv) return; const w = P.clientWidth; [...pv.querySelectorAll(':scope > .doc')].forEach(d => { const dw = d.classList.contains('cl') ? 1123 : 794; d.style.width = dw + 'px'; const k = Math.min(1, (w - 16) / dw); d.style.transformOrigin = '0 0'; d.style.transform = k < 1 ? `scale(${k})` : ''; d.style.marginLeft = Math.max(0, (w - dw * k) / 2) + 'px'; d.style.marginBottom = k < 1 ? (-(1 - k) * d.offsetHeight) + 'px' : ''; }); };
+    /* v102: 마지막 빈 쪽 방지 — html·body의 쪽 이름을 마지막 서류의 쪽 이름과 같게 (다르면 크롬이 끝에 빈 쪽을 하나 더 만듦) */
+    try { const D = [...$('#pvw').querySelectorAll(':scope > .doc')], z = D[D.length - 1], c = n => z.classList.contains(n);
+      const pn = c('ncdoc') ? (c('f2b') ? 'sspf2b' : c('edu') ? 'edf' : c('ispnc') ? 'sspnc' : 'ncf') : c('cl') ? (c('scl') ? 'ispcl' : 'ial') : c('s14') ? 'isp14' : c('s15') ? 'isp15' : c('sob') ? 'ispob' : 'iap';
+      $('#pvw').insertAdjacentHTML('beforebegin', `<style>@media print{html,html body,html body #print,html body #print .pv{page:${pn}!important;height:auto!important;min-height:0!important}}</style>`); } catch (e) { }
     fit(); addEventListener('resize', fit); try { fillThumbs($('#pvw')); } catch (e) { }
     $('#prB').onclick = () => printT();
     $('#ipBk').onclick = ev => { ev.preventDefault(); P.style.display = 'none'; P.innerHTML = ''; $('#app').style.display = ''; go(back); }; }
