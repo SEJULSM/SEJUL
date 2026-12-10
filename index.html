@@ -86,7 +86,7 @@ table.t.mx{min-width:900px}table.t.mx th{white-space:nowrap}table.t.mx th a{colo
 .ph-hd{background:var(--sj-navy,#14244A);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:14px}.ph-hd small{display:block;font-size:12.5px;opacity:.78}.ph-hd b{display:block;font-size:20px;margin:2px 0}.ph-hd b span{font-size:14px;opacity:.8;font-weight:600}.ph-hd .ph-sub{font-size:12.5px;opacity:.85}
 .ph-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.ph-kpi a{background:#fff;border:1px solid var(--sj-bd,#E1E6EE);border-radius:12px;padding:9px 6px;text-align:center;font-size:12px;color:var(--sj-tx2,#4A5568);text-decoration:none}.ph-kpi b{display:block;font-size:21px;color:var(--sj-tx,#1A2233)}.ph-kpi b.r{color:#D93636}.ph-kpi b.y{color:#B7791F}
 .ph-sec{display:flex;align-items:center;font-size:14px;font-weight:800;color:var(--sj-navy,#14244A);margin:4px 2px 8px}.ph-sec a{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--sj-tx2,#4A5568);text-decoration:none}
-.ph-td{background:#fff;border:1px solid var(--sj-bd,#E1E6EE);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.ph-kpi a.on{border-color:var(--sj-navy,#14244A)!important;box-shadow:0 0 0 2px var(--sj-navy,#14244A) inset}.ph-td{background:#fff;border:1px solid var(--sj-bd,#E1E6EE);border-radius:14px;overflow:hidden;margin-bottom:16px}
 .ph-ti{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--sj-bd,#EEF1F6);color:var(--sj-tx,#1A2233);text-decoration:none;font-size:14px}.ph-ti:last-child{border-bottom:0}
 .ph-ti .d{width:9px;height:9px;border-radius:50%;flex:none;background:#C5CCD8}.ph-ti .d.r{background:#D93636}.ph-ti .d.y{background:#E0A100}
 .ph-ti .t{flex:1;min-width:0;line-height:1.3;font-weight:600}.ph-ti .t small{display:block;font-weight:400;color:var(--sj-tx3,#6B7588);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -200,7 +200,7 @@ function regCard(){ const m = CL.me(); if (m && m.status === 'approved') return 
 
 /* ================= v84 휴대폰 홈 — 오늘 할 일 + 도구 아이콘 =================
    도구는 공개된 것만 (관리자가 '관리자만'으로 둔 도구는 안 보임) · 방선 보고서 하나뿐이면 큰 카드 */
-let PHALL = false;
+let PHALL = false, PHF = '';   /* v102.7: PHF = 'r' 지금 처리만 / 'y' 곧 할 일만 (위 숫자 칸 누르면) */
 const PHTN = () => ({ pms: T('계획정비', 'Maintenance'), rsk: T('위험성 관리', 'Risk'), inv: T('재고·구매', 'Stores'), cert: T('증서·검사', 'Certificates'), vst: T('방선 보고서', 'Visit report'), reg: T('관리대장', 'Registers'), cmp: T('안전 캠페인', 'Campaign'), stat: T('통계·분석', 'Analytics') });
 const PHTK = { p: 'pms', r: 'rsk', c: 'cert', i: 'inv', v: 'vst', g: 'reg' };
 function phTools(off){ return ['vst', 'pms', 'rsk', 'inv', 'cert', 'reg', 'cmp', 'stat'].filter(k => U.toolOn(k)); }
@@ -225,16 +225,18 @@ function phHomeHTML(){ const off = U.role() === 'office', v = C.get('vessel') ||
   /* v94.11: 오늘 할 일 = 같은 종류끼리 묶어 3줄 요약 (모두 보기 = 하나하나) */
   const grp = (() => { const G = new Map(); todo.forEach(x => { const key = x.tg + '|' + String(x.t || '').split(' — ')[0].replace(/\s*\d+건.*$/, ''); const g = G.get(key) || { c: x.c, t: String(x.t || '').split(' — ')[0], tg: x.tg, L: [] }; g.L.push(x); if ((x.c === 'r') && g.c !== 'r') g.c = 'r'; G.set(key, g); });
     return [...G.values()].map(g => { const ships = [...new Set(g.L.map(x => x.n).filter(Boolean))]; return g.L.length === 1 ? g.L[0] : { c: g.c, t: `${g.t} ${g.L.length}${T('건', '')}`, s: ships.length ? ships.slice(0, 2).join(', ') + (ships.length > 2 ? T(` 외 ${ships.length - 2}척`, ` +${ships.length - 2}`) : '') : String(g.L[0].s || ''), tg: g.tg, href: phHref(tc[g.tg] || 'pms') }; }).sort((a, b) => (a.c === 'r' ? 0 : a.c === 'y' ? 1 : 2) - (b.c === 'r' ? 0 : b.c === 'y' ? 1 : 2)); })();
-  const show = PHALL ? todo : grp.slice(0, 3);
-  const todoH = `<div class="ph-sec">${T('오늘 할 일', 'To do today')}${todo.length > 3 || grp.length !== todo.length ? `<a href="#" data-phall>${PHALL ? T('요약', 'Summary') : T('모두 보기', 'All') + ' ' + todo.length} ›</a>` : ''}</div>
+  const fl = PHF ? todo.filter(x => x.c === PHF) : null, show = fl || (PHALL ? todo : grp.slice(0, 3));
+  const todoH = fl ? `<div class="ph-sec">${PHF === 'r' ? T('지금 처리', 'Act now') : T('곧 할 일', 'Soon')} ${fl.length}<a href="#" data-phf="">${T('오늘 할 일 전체', 'All to-do')} ›</a></div>
+    <div class="ph-td">${fl.length ? fl.map(row).join('') : `<div class="ph-none">✅ ${T('해당 항목이 없습니다.', 'Nothing here.')}</div>`}</div>` : `<div class="ph-sec">${T('오늘 할 일', 'To do today')}${todo.length > 3 || grp.length !== todo.length ? `<a href="#" data-phall>${PHALL ? T('요약', 'Summary') : T('모두 보기', 'All') + ' ' + todo.length} ›</a>` : ''}</div>
     <div class="ph-td">${show.length ? show.map(row).join('') : `<div class="ph-none">${U.sum('pms') || U.sum('vst') || U.sum('rsk') ? '✅ ' + T('지금 처리할 일이 없습니다.', 'Nothing to do right now.') : '⏳ ' + T('자료를 모으는 중입니다 — 잠시 후 표시됩니다.', 'Gathering data…')}</div>`}</div>`;
   let body;
   body = `<div class="ph-sec">${T('도구', 'Tools')}</div><div class="ph-grid">${tools.map(k => { const c = cell(k), cc = PC[k]; return `<a class="ph-tl" href="${phHref(k)}"><i style="background:${cc[0]};color:${cc[1]}">${U.ic(k === 'stat' ? U.IC_ST : k === 'reg' ? U.IC_RG : k === 'cmp' ? U.IC_CMP : (U.TOOLS().find(x => x[0] === k) || [])[2] || k, 28)}${c && c.show ? `<em class="${c.c === 'r' ? 'r' : 'y'}">${c.show}</em>` : ''}</i><span>${TN[k]}</span></a>`; }).join('')}</div>`;
   const pend = (() => { try { return U.inb.pend().filter(x => x.st !== 'mine').length; } catch (e) { return 0; } })();
-  const kpi = off ? `<div class="ph-kpi"><a href="#" data-sjinb="apv"><b class="${pend ? 'r' : ''}">${pend}</b>${T('승인 대기', 'To approve')}</a><a href="#ph-td"><b class="${todo.some(x => x.c === 'r') ? 'r' : ''}">${todo.filter(x => x.c === 'r').length}</b>${T('지금 처리', 'Act now')}</a><a href="#ph-td"><b class="${todo.some(x => x.c === 'y') ? 'y' : ''}">${todo.filter(x => x.c === 'y').length}</b>${T('곧 할 일', 'Soon')}</a></div>` : '';
+  const kpi = off ? `<div class="ph-kpi"><a href="#" data-sjinb="apv"><b class="${pend ? 'r' : ''}">${pend}</b>${T('승인 대기', 'To approve')}</a><a href="#" data-phf="r" class="${PHF === 'r' ? 'on' : ''}"><b class="${todo.some(x => x.c === 'r') ? 'r' : ''}">${todo.filter(x => x.c === 'r').length}</b>${T('지금 처리', 'Act now')}</a><a href="#" data-phf="y" class="${PHF === 'y' ? 'on' : ''}"><b class="${todo.some(x => x.c === 'y') ? 'y' : ''}">${todo.filter(x => x.c === 'y').length}</b>${T('곧 할 일', 'Soon')}</a></div>` : '';
   return `<div class="ph-home"><div class="ph-hd"><small>${esc(dt)}</small><b>${off ? esc(m.name || T('사무실', 'Office')) + (m.team ? ` <span>· ${esc(m.team)}</span>` : '') : esc(v || T('선박 미설정', 'No vessel'))}</b><span class="ph-sub">${off ? T('사무실', 'Office') : T('선박', 'Vessel') + (C.get('pcname') ? ' · ' + esc(C.get('pcname')) : '')} · ${T('할 일', 'To do')} ${todo.length}</span></div>
     ${kpi}<div id="ph-td">${todoH}</div>${body}<div class="ph-ft">${(U.sum('pms') || U.sum('vst')) ? T('기준', 'As of') + ' ' + U.ago(Math.max((U.sum('pms') || {}).at || 0, (U.sum('vst') || {}).at || 0) || Date.now()) : ''}</div></div>`; }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-phall]'); if (!a) return; e.preventDefault(); PHALL = !PHALL; paint(); });
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-phall]'); if (!a) return; e.preventDefault(); PHALL = !PHALL; PHF = ''; paint(); });
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-phf]'); if (!a) return; e.preventDefault(); const f = a.dataset.phf; PHF = f && PHF !== f ? f : ''; paint(); if (PHF) setTimeout(() => { const t = document.getElementById('ph-td'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); });
 
 /* ================= 사무실 홈 — 선대 현황 ================= */
 /* 사무실 처리 항목 (결함·청구·DPA 승인 요청) — 선급 검사 창은 따로 */
