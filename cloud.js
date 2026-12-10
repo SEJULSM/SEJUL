@@ -103,6 +103,8 @@
       if (r && sr.site !== 'office') out.push(['rsk', v, { draft: r.draft || 0, waitN: r.wait || 0, stop: r.stop || 0, act: r.act || 0, moc: r.moc || 0, wait: (r.items || []).filter(x => x[0] === 'wait' || x[0] === 'mocw').map(x => [x[1], x[2]]), ptw: r.ptw || [] }]); }
     else if (sr && sr.site === 'office') Object.entries(sr.v || {}).forEach(([v, r]) => { if (v && v !== '—' && (r.dpa || []).length) out.push(['dpa', v, { list: r.dpa }]); });
     if (m.role === 'office' && sp && sp.mode === 'admin') Object.entries(sp.ships || {}).forEach(([v, s]) => { if (v && ((s.Q || []).length || (s.DFE || []).length)) out.push(['pmso', v, { list: s.Q || [], DF: s.DFE || [] }]); });   /* 사무실 → 선박: 작업 연기 승인·반려 · 결함 차례(지시·보완 요청·종결) */   /* 사무실 → 선박: 작업 연기 승인·반려 */
+    /* v102: 사무실 → 선박별 본선 미결 조치 (기한 있는 것) — 서버가 매일 09:00 본선 기기에 알림 */
+    if (m.role === 'office') { try { const du = JSON.parse(LS('sejul_due') || 'null'); if (du && du.off && Date.now() - du.at < 864e5) (window.SJUI && SJUI.VES || Object.keys(du.ships || {})).forEach(v => out.push(['due', v, { I: ((du.ships || {})[v] || []).map(x => x.slice(0, 5)) }])); } catch (e) { } }
     let h = {}; try { h = JSON.parse(LS('sejul_cloud_sum_h') || '{}'); } catch (e) { }
     for (const [tool, ship, data] of out) { const j = JSON.stringify(data), hk = tool + ':' + ship, hv = hash(j); if (h[hk] === hv) continue;
       try { await C.rpc('sj_summary_put', { p_ship: ship, p_tool: tool, p_data: data }); h[hk] = hv; } catch (e) { if (/does not exist|Could not find the function/i.test(e.message)) break; console.warn('sum', e.message); } }
