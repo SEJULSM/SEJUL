@@ -193,7 +193,7 @@
     else if (!n.del) {
       const allS = x => (x.pk || Object.keys(PN)).every(k => (x.sg || {})[k]); if (allS(n) && !allS(o)) { const F = Object.values(n.f); K('done:' + (n.pk || []).map(k => n.sg[k]).join(','), T(`방선 점검 완료 — 지적 ${F.length}건`, `Visit completed — ${F.length} finding(s)`), F.map(f => f[0]).join(' / ').slice(0, 120) || T('지적 없음', 'No findings')); }
       const fd = Object.keys(n.f).filter(id => { const a = (o.f || {})[id], b = n.f[id]; return a && b[1] && !a[1]; }); if (fd.length) K('fd:' + fd.join(','), T(`지적 조치 완료 ${fd.length}건`, `${fd.length} finding(s) closed`), fd.map(id => n.f[id][0]).join(' / ').slice(0, 120));
-      Object.keys(FN).forEach(k => { if (n.fin[k] && n.fin[k] !== (o.fin || {})[k]) K(`fin:${k}:${n.fin[k]}`, T(`${FN[k][0]} 확인 서명`, `${FN[k][1]} signed`), n.fin[k]); }); }
+      /* v102: 확인 서명 단계 알림은 보내지 않음 — 다음 서명자는 승인함에서 봄 */ }
     if (post) C.notePost('vst', n.s, E, r.ct); if (!show || !E.length) return 0;
     try { if (window.SJUI && SJUI.inb && SJUI.inb.add) SJUI.inb.add(E); } catch (e) { }
     try { if (document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(reg => E.slice(0, 3).forEach(x => reg.showNotification(x.t, { body: x.b, tag: x.k.slice(0, 60), icon: (/\/tools\//.test(location.pathname) ? '../' : '') + 'sj2-icon-192.png', data: { url: x.href } }))); } catch (e) { }
@@ -210,8 +210,7 @@
     else if (!n.del) {
       const di = Object.keys(n.i).filter(id => { const a = (o.i || {})[id], b = n.i[id]; return a && b[1] && !a[1]; }); if (di.length) K('d:' + di.join(','), T(`특별점검 시정조치 완료 ${di.length}건`, `${di.length} corrective action(s) done`), di.map(id => n.i[id][0]).join(' / ').slice(0, 120));
       if (n.g1 && n.g1 !== o.g1) { const I = Object.values(n.i); K('g1:' + n.g1, T(`공무 특별점검 완료 — 지적 ${I.length}건`, `Technical inspection done — ${I.length} item(s)`), I.map(i => i[0]).join(' / ').slice(0, 120) || n.g1); }
-      if (n.g2 && n.g2 !== o.g2) K('g2:' + n.g2, T('기관장 확인 서명', 'C/E confirmed'), n.g2);
-      if (n.g3 && n.g3 !== o.g3) K('g3:' + n.g3, T('D.P.A 검토 서명', 'D.P.A reviewed'), n.g3); }
+      /* v102: 기관장·D.P.A 서명 단계 알림은 보내지 않음 (승인함) */ }
     if (post) C.notePost('vsx', n.s, E, x.ct); if (!show || !E.length) return 0;
     try { if (window.SJUI && SJUI.inb && SJUI.inb.add) SJUI.inb.add(E); } catch (e) { }
     try { if (document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(reg => E.slice(0, 3).forEach(z => reg.showNotification(z.t, { body: z.b, tag: z.k.slice(0, 60), icon: (/\/tools\//.test(location.pathname) ? '../' : '') + 'sj2-icon-192.png', data: { url: z.href } }))); } catch (e) { }
@@ -224,13 +223,13 @@
     const S = J('sejul_vsd_sum', {}), o = S[x.id], n = digD(x); S[x.id] = n; LSS('sejul_vsd_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', perm = window.SJUI && SJUI.perm ? SJUI.perm() : '', me = (C.user && C.user() || {}).uid || '', show = !quiet && role === 'office' && (['dpa', 'admin', 'ceo'].includes(perm) || (n.px && n.px === me)); if (!show && !post) return 0;
     const head = `🛡 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b, to) => E.push({ k: `vsd:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/d/' + x.id, to: to || '' });
-    if (!o) { if (!n.del && n.ty === 'P') K('new', n.ty === 'P' ? T(`D.P.A 방선 위임 — ${n.pxn}`, `D.P.A visit delegated — ${n.pxn}`) : T('D.P.A 방선 등록', 'D.P.A visit created'), n.ty === 'P' ? T('위임받은 감독이 작성합니다', 'Proxy superintendent fills it in') : '', n.px); }
+    if (!o) { if (false) K('new', n.ty === 'P' ? T(`D.P.A 방선 위임 — ${n.pxn}`, `D.P.A visit delegated — ${n.pxn}`) : T('D.P.A 방선 등록', 'D.P.A visit created'), n.ty === 'P' ? T('위임받은 감독이 작성합니다', 'Proxy superintendent fills it in') : '', n.px); }
     else if (n.del && !o.del) K('del:' + Date.now(), T('D.P.A 방선 삭제', 'D.P.A visit deleted'));
     else if (!n.del) {
-      if (n.ty === 'P' && n.px && n.px !== o.px) K('px:' + n.px, T(`D.P.A 방선 위임 — ${n.pxn}`, `D.P.A visit delegated — ${n.pxn}`), T('위임받은 감독이 작성합니다', 'Proxy superintendent fills it in'), n.px);
+      if (false) K('px:' + n.px, T(`D.P.A 방선 위임 — ${n.pxn}`, `D.P.A visit delegated — ${n.pxn}`), T('위임받은 감독이 작성합니다', 'Proxy superintendent fills it in'), n.px);
       const fd = Object.keys(n.f).filter(id => { const a = (o.f || {})[id], b = n.f[id]; return a && b[1] && !a[1]; }); if (fd.length) K('fd:' + fd.join(','), T(`부적합 조치 완료 ${fd.length}건`, `${fd.length} NC(s) closed`), fd.map(id => n.f[id][0]).join(' / ').slice(0, 120));
       const GN = { vis: ['방선자 서명 (점검 완료)', 'Visitor signed'], mas: ['선장 확인 서명', 'Master signed'], dpa: ['D.P.A 검토 서명', 'D.P.A reviewed'], ceo: ['대표이사 서명', 'C.E.O signed'] };
-      Object.keys(GN).forEach(k => { if (n.g[k] && n.g[k] !== (o.g || {})[k]) K(`g:${k}:${n.g[k]}`, T(GN[k][0], GN[k][1]), n.g[k]); });
+      /* v102: 서명 단계 알림은 보내지 않음 (승인함) */ void GN;
       }
     if (post) C.notePost('vsd', n.s, E, x.ct); if (!show || !E.length) return 0;
     try { if (window.SJUI && SJUI.inb && SJUI.inb.add) SJUI.inb.add(E); } catch (e) { }
