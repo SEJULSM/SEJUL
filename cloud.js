@@ -1,5 +1,5 @@
 /* ===== SEJUL 서버 동기화 (Supabase RPC) — 각 도구 페이지·앱 홈 공용 =====
-   기기마다 비밀 열쇠(브라우저에만 보관) → 서버에 등록 → 사무실 승인 후 자료 파일을 올리고 받음.
+   기기마다 비밀 열쇠(브라우저에만 보관) → 아이디·비밀번호 로그인으로 서버 연결 → 자료 파일을 올리고 받음.
    올리는 내용은 공유 폴더에 쓰는 파일과 같은 형식(gzip+base64). 합치기는 각 도구의 기존 합치기 함수 사용. */
 (function () {
   const C = window.SJCLOUD = window.SJCLOUD || {};
@@ -35,7 +35,7 @@
   C.state = { busy: false, last: null, err: '', up: 0, down: 0 };
   C.badge = () => { if (window.SJUI && SJUI.syncPaint) SJUI.syncPaint(); try { if (typeof window.paintSync === 'function') setTimeout(window.paintSync, 0); } catch (e) { } const b = document.getElementById('sjAppHome'); if (!b) return; let c = b.querySelector('.cl'); if (!c) { c = document.createElement('i'); c.className = 'cl'; b.appendChild(c); }
     const m = C.me(), s = C.state; c.textContent = !m || m.status === 'none' ? '' : m.status !== 'approved' ? ' ☁⏳' : s.err ? ' ☁⚠' : s.busy ? ' ☁…' : s.last ? ' ☁✓' : ' ☁';
-    b.title = '앱 홈 · App home' + (m && m.status === 'approved' ? `\n서버 동기화: ${s.err ? '오류 — ' + s.err : s.last ? new Date(s.last).toLocaleTimeString() + ' (올림 ' + s.up + ' · 받음 ' + s.down + ')' : '대기'}` : m && m.status === 'pending' ? '\n서버 동기화: 사무실 승인 대기' : ''); };
+    b.title = '앱 홈 · App home' + (m && m.status === 'approved' ? `\n서버 동기화: ${s.err ? '오류 — ' + s.err : s.last ? new Date(s.last).toLocaleTimeString() + ' (올림 ' + s.up + ' · 받음 ' + s.down + ')' : '대기'}` : m ? '\n서버 동기화: 로그인 필요' : ''); };
   /* 동기화 한 번: 올리기 → 받기 */
   /* 동시에 k개씩 돌리기 — 하나가 실패하면 나머지는 끝까지 하고 첫 오류를 던짐 */
   const pool = async (L, k, fn) => { let i = 0, err = null; const w = async () => { while (i < L.length) { const x = L[i++]; try { await fn(x); } catch (e) { if (!err) err = e; } } }; await Promise.all(Array.from({ length: Math.min(k, L.length) }, w)); if (err) throw err; };
@@ -248,7 +248,7 @@
   /* 이 기기의 소속 팀을 서버에 알림 (공무 특별점검 푸시는 공무팀·전체만) */
   C.teamPush = async function () { const m = C.me(); if (!m || m.status !== 'approved' || m.role !== 'office') return; const t = (window.SJAPP && SJAPP.get && SJAPP.get('team')) || '';
     if (LS('sejul_team_sent') === t + '|' + m.id) return; try { await C.rpc('sj_team', { p_team: t }); LSS('sejul_team_sent', t + '|' + m.id); } catch (e) { if (/does not exist|Could not find the function/i.test(e.message)) LSS('sejul_team_sent', t + '|' + m.id); } };
-  /* 앱 홈·다른 도구: 서버 목록에서 바뀐 방선 보고서만 받아 확인 (사무실 승인 기기만) */
+  /* 앱 홈·다른 도구: 서버 목록에서 바뀐 방선 보고서만 받아 확인 (로그인한 사무실 기기만) */
   C.vstPoll = async function () { if (window.SJ_VST || C.vstBusy || !navigator.onLine) return; const m = C.me(); if (!m || m.status !== 'approved' || !['office', 'ship'].includes(m.role)) return; const shipV = m.role === 'ship' ? (SJAPP.get('vessel') || m.ship || '') : ''; if (m.role === 'ship' && !shipV) return;
     if (!LS('sejul_vst_dig2')) { try { localStorage.removeItem('sejul_vst_hubseen'); } catch (e) { } LSS('sejul_vst_dig2', '1'); }   /* 요약에 연장 승인 정보 추가 → 한 번 다시 읽음 (알림 없이) */
     C.vstBusy = true; try { const hcK = 'sejul_vst_hubcur', hc0 = LS('sejul_vst_hubseen') == null ? '' : (LS(hcK) || ''); let list = null;   /* v97.10: 지난번 이후 바뀐 파일 목록만 (2분마다 전체 목록 1,000줄 받던 것) */
