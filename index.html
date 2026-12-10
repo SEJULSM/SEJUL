@@ -16,7 +16,7 @@ button,input,select{font:inherit;color:inherit}a{color:var(--navy)}
 @media (min-width:900px){#app.rl{padding-left:var(--sjr-w,248px)}}@media (max-width:899px){#app.rl{padding-top:54px}}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 32px;background:var(--sj-sf,#FFFFFF);border-bottom:1px solid var(--line);min-height:72px}
 .top .tt{flex:1;min-width:200px}.top .tt small{display:block;font-size:13px;color:var(--mut)}.top h1{margin:2px 0 0;font-size:22px;letter-spacing:-.3px}
-.wrap{padding:24px 32px 100px;max-width:1240px;display:flex;flex-direction:column;gap:20px}
+.wrap{padding:24px 32px 100px;max-width:none;display:flex;flex-direction:column;gap:20px}
 .upd{display:flex;align-items:center;gap:12px;background:var(--goldL);border-bottom:1px solid var(--sj-amb,#E0A100);padding:10px 32px;font-size:14px;color:var(--sj-amb-fg,#8A6400)}.upd b{flex:1}
 .btn{height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--sj-bd2,#C9D1DD);background:var(--sj-sf,#FFFFFF);font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);white-space:nowrap}
 .btn:hover{border-color:var(--sj-bd3,#9AA4B2)}.btn.p{background:var(--navy);border-color:var(--navy);color:var(--sj-on,#FFFFFF)}.btn.p:hover{background:var(--sj-navy2,#22396B)}.btn.g{background:var(--gold);border-color:var(--gold);color:var(--navyD)}.btn.ok{background:var(--grn);border-color:var(--grn);color:var(--sj-on,#FFFFFF)}
@@ -115,7 +115,7 @@ table.t.mx{min-width:900px}table.t.mx th{white-space:nowrap}table.t.mx th a{colo
 .tag.n{background:var(--navyL);color:var(--navy)}.tag.d{background:var(--sj-red-bg,#FDECEC);color:var(--sj-red-fg,#C62828)}.tag.a{background:var(--orgL);color:var(--org)}
 .vhead{align-items:flex-end}.vhead h1{display:flex;align-items:center;gap:10px}.vhead h1 .ft{font-size:13px}.vsub{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-top:4px}.vbtns{margin-left:auto;display:flex;gap:8px}
 .vks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}.vk{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none}.vk b{font-size:26px;font-weight:800;line-height:1.15}.vk span{font-size:13px;color:var(--ink2);font-weight:600}.vk.r{border-color:#F3B4B4;background:var(--sj-red-bg,#FDECEC)}.vk.r b{color:var(--sj-red,#D93636)}.vk.y{border-color:#F2D58A;background:var(--sj-amb-bg,#FFF6D6)}.vk.y b{color:var(--sj-amb-fg,#8A6400)}.vk.z b{color:var(--sj-bd2,#B7C0CE)}.vk:hover{box-shadow:0 2px 10px rgba(20,36,74,.08)}
-.vcol{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}@media (max-width:1150px){.vcol{grid-template-columns:1fr}}.vsd{display:flex;flex-direction:column;gap:16px}
+.vcol{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}.vmain .lh{display:flex;align-items:center;gap:10px}.vmain .lh h2{flex:1}.vfg{display:flex;gap:6px;flex:none}.vmain{display:flex;flex-direction:column;gap:16px;min-width:0}.vdr{display:flex;align-items:center;gap:10px;padding:11px 18px;border-top:1px solid var(--line);color:inherit;text-decoration:none}.vdr:hover{background:var(--bg2,#F4F7FB)}.vdr b{flex:1;min-width:0;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vdr small{color:#2E7D4F;font-weight:700;font-size:12.5px;white-space:nowrap}.vk.g{border-color:#BFE3CC;background:#EEF8F1}.vk.g b{color:#2E7D4F}@media (max-width:1150px){.vcol{grid-template-columns:1fr}}.vsd{display:flex;flex-direction:column;gap:16px}
 .vside{padding:14px 18px}.vside h3{margin:0 0 8px;font-size:15.5px}.vside h3 span{font-size:12.5px;color:var(--mut);font-weight:500;margin-left:4px}.sl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line2);font-size:13.5px}.sl span{color:var(--ink2)}.sl b{text-align:right}.sl b small{color:var(--mut);font-weight:600;margin-left:4px}.sl b.r{color:var(--sj-red,#D93636)}.sl b.y{color:var(--sj-amb-fg,#8A6400)}.sl small.r{color:var(--sj-red,#D93636)}.vact{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 @media (max-width:1300px){.fsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
@@ -336,12 +336,23 @@ function fleetHTML(){ const view = U.phone() ? '' : (C.get('view') || ''); if (v
       ${todo.length ? `<div class="tdchips">${Object.entries(byS).sort((a, b) => b[1].r - a[1].r || b[1].n - a[1].n).map(([n, o]) => `<a href="#" class="tdc ${o.r ? 'r' : 'y'}" data-vsel="${esc(n)}"><b>${esc(n)}</b><span>${o.n}${T('건', '')}${o.r ? ` · ${T('기한 지남', 'overdue')} ${o.r}` : ''}</span></a>`).join('')}</div>` + TD.map(offRow).join('') : `<div class="empty">${sp || sr || sv ? '✅ ' + T('처리 대기 항목이 없습니다.', 'Nothing waiting.') : T('⏳ 자료를 모으는 중입니다 — 잠시 후 자동으로 표시됩니다.', '⏳ Gathering data — shown automatically in a moment.')}</div>`}</section>
   </div>`; }
 /* 선박 화면 */
+/* v102.6: 선박 화면 칸 숨기기 (처리할 것 · 완료된 것) — PC마다 기억 */
+const VF = k => { try { return localStorage.getItem('sejul_vfold_' + k) === '1'; } catch (e) { return false; } };
+const vfBtn = k => `<button type="button" class="btn s vfb" data-vfold="${k}">${VF(k) ? T('펼치기 ▾', 'Show ▾') : T('숨기기 ▴', 'Hide ▴')}</button>`;
+/* v102.6: 선박 화면 — 완료된 것 (NC 종결 · 결함·사고 종결) 최근 순 */
+function doneHTML(v, d, rh){ if (!U.toolOn('reg')) return ''; const F = U.foreign(v), dt = r => r.cdate || r.vdate || r.cd || r.done || r.date || '';
+  const A = [...d.nc.filter(r => r.st === 'ok').map(r => ({ k: 'nc', tg: 'n', no: r.no, t: r.t, d: dt(r), h: rh('nc') })),
+    ...(F && U.cellOn('def') ? J0('sejul_reg_def').filter(r => r.ship === v && r.st === 'closed').map(r => ({ k: 'df', tg: 'd', no: r.fno || r.no, t: r.t, d: dt(r), h: rh('def') })) : []),
+    ...(U.cellOn('acc') ? J0('sejul_reg_acc').filter(r => r.ship === v && r.st === 'closed').map(r => ({ k: 'ac', tg: 'a', no: r.fno || r.no, t: r.t, d: dt(r), h: rh('acc') })) : [])].sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const N = 8, tl = { n: T('부적합', 'NC'), d: T('결함', 'Defect'), a: T('사고', 'Accident') };
+  return `<section class="card vdone" style="overflow:hidden"><div class="lh"><h2>${T('완료된 것', 'Completed')} <span>${A.length}${T('건 · 최근 순', ' · latest first')}</span></h2><span class="vfg">${A.length > N && !VF('done') ? `<a class="btn s" href="${rh('nc')}">${T('전체 보기', 'View all')} ›</a>` : ''}${vfBtn('done')}</span></div>
+    ${VF('done') ? '' : A.length ? A.slice(0, N).map(x => `<a class="vdr" href="${x.h}"><span class="tag ${x.tg}">${tl[x.tg]}</span><b>${esc((x.no ? x.no + ' — ' : '') + (x.t || ''))}</b><small>✓ ${x.d ? esc(x.d) : T('종결', 'Closed')}</small></a>`).join('') : `<div class="empty">${T('완료된 항목이 아직 없습니다.', 'Nothing completed yet.')}</div>`}</section>`; }
 function vesselHTML(v){ const sp = U.sum('pms'), sr = U.sum('rsk'), s = sp && sp.ships && sp.ships[v], r = sr && sr.v && sr.v[v], { O, C: CL2 } = offItems((sp && sp.ships) || {}, (sr && sr.v) || {}, v);
   const go = (tool, o) => goTool(tool, Object.assign({ view: v }, o || {})), d = shipData(v), F = U.foreign(v), reg = U.toolOn('reg'), vstOn = U.cellOn('vst'), sv = U.sum('vst') || {}, last = syncMap()[v];
   const rh = t => 'tools/reg.html?t=' + t + '&ship=' + encodeURIComponent(v);
   const kt = (n, lb, cls, href, sub) => `<a class="vk ${n ? cls : 'z'}" href="${href}" data-setview="${esc(v)}"><b>${n}</b><span>${lb}</span>${sub ? `<small>${sub}</small>` : ''}</a>`;
   const kts = [vstOn && kt(d.fo, T('미결 방선 지적', 'Open findings'), 'r', vstHref(v)), vstOn && kt(d.fr, T('기한 지난 지적', 'Overdue findings'), 'r', vstHref(v)),
-    reg && kt(d.ncO.length, T('미결 부적합 NC', 'Open NC'), 'r', rh('nc')), reg && kt(d.ncR.length, T('기한 지난 NC', 'Overdue NC'), 'r', rh('nc')), reg && kt(d.ncV.length, T('유효성 검증 대기', 'To verify'), 'y', rh('nc')),
+    reg && kt(d.ncO.length, T('미결 부적합 NC', 'Open NC'), 'r', rh('nc')), reg && kt(d.ncR.length, T('기한 지난 NC', 'Overdue NC'), 'r', rh('nc')), reg && kt(d.ncV.length, T('유효성 검증 대기', 'To verify'), 'y', rh('nc')), reg && kt(d.nc.length - d.ncO.length, T('종결 NC', 'Closed NC'), 'g', rh('nc')),
     reg && F && U.cellOn('def') && kt(d.df.length, T('미결 결함', 'Open defects'), 'r', rh('def')), reg && U.cellOn('acc') && kt(d.ac.length, T('미결 사고', 'Open accidents'), 'r', rh('acc'))].filter(Boolean);
   /* 처리할 것 = 방선 지적 + NC + 결함 + 사고 (+ 다른 도구 사무실 처리) */
   const itm = [];
@@ -369,7 +380,7 @@ function vesselHTML(v){ const sp = U.sum('pms'), sr = U.sum('rsk'), s = sp && sp
     <div class="vbtns">${vstOn ? `<a class="btn" href="${vstHref(v)}">${U.ic(U.TOOLS()[4][2], 16)} ${T('방선 보고서', 'Visit reports')}</a>` : ''}${reg ? `<a class="btn" href="${rh('nc')}">${U.ic(U.IC_RG, 16)} ${T('관리대장', 'Registers')}</a>` : ''}</div></header>
   <div class="wrap">
     ${kts.length ? `<section class="vks">${kts.join('')}</section>` : ''}
-    <div class="vcol"><section class="card" style="overflow:hidden"><div class="lh"><h2>${T('처리할 것', 'To do')} <span>${L.length}${T('건 · 기한 지난 것 먼저', ' · overdue first')}</span></h2></div>${L.length ? L.map(offRow).join('') : `<div class="empty">✅ ${T('처리할 항목이 없습니다.', 'Nothing to do.')}</div>`}</section>
+    <div class="vcol"><div class="vmain"><section class="card" style="overflow:hidden"><div class="lh"><h2>${T('처리할 것', 'To do')} <span>${L.length}${T('건 · 기한 지난 것 먼저', ' · overdue first')}</span></h2><span class="vfg">${vfBtn('todo')}</span></div>${VF('todo') ? '' : L.length ? L.map(offRow).join('') : `<div class="empty">✅ ${T('처리할 항목이 없습니다.', 'Nothing to do.')}</div>`}</section>${doneHTML(v, d, rh)}</div>
       <div class="vsd">${sched}${regS}</div></div>
     ${other ? `<div class="vgrid" style="margin-top:16px">${other}</div>` : ''}
   </div>`; }
@@ -567,6 +578,7 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
   const el = document.getElementById(t.dataset.fsjump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('fc')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('click', e => { const f = e.target.closest && e.target.closest('[data-fsort]'); if (!f) return; e.preventDefault(); e.stopPropagation(); FSORT = FSORT === f.dataset.fsort ? '' : f.dataset.fsort; paint(); setTimeout(() => { const t = document.getElementById('byv'); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vfold]'); if (!b) return; e.preventDefault(); const k = 'sejul_vfold_' + b.dataset.vfold; try { localStorage.setItem(k, localStorage.getItem(k) === '1' ? '0' : '1'); } catch (x) { } paint(); });
 document.addEventListener('click', async e => { const sv = e.target.closest('[data-setview]'); if (sv) C.set('view', sv.dataset.setview);
   const b = e.target.closest('button,[data-vsel]'); if (!b) return; const d = b.dataset;
   if (d.su){ if (d.su === 'login') return doLogin(); if (d.su === 'pcSave') return pcSave(); if (d.su === 'later'){ SU.later = 1; SU.err = ''; return paint(); } return; }
