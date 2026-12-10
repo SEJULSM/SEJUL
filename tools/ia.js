@@ -26,7 +26,8 @@
   function normI(x) { x.kind = 'ia'; x.h = x.h || {}; x.a = x.a || {}; x.na = x.na || {}; x.who = x.who || {}; x.mt = x.mt || {}; x.rp = x.rp || {}; x.sg = x.sg || {}; return x; }
   function mergeI(a, b) { const o = mrg(a, b); o.id = a.id || b.id; o.ct = Math.min(a.ct || Infinity, b.ct || Infinity); o.cdev = a.cdev || b.cdev; o.cuid = a.cuid || b.cuid; o.lu = Math.max(a.lu || 0, b.lu || 0); return normI(o); }
   async function applyI(o) { const a = IA[o.id]; if (!a) { IA[o.id] = normI(o); await IDB.put('r', IA[o.id]); return 1; } const m = mergeI(a, normI(o)); if (JSON.stringify(a) !== JSON.stringify(m)) { IA[o.id] = m; await IDB.put('r', m); return 1; } return 0; }
-  async function saveI(x) { const c0 = IA[x.id]; if (c0 && c0 !== x) { const mm = mergeI(cp(c0), cp(x)); Object.keys(x).forEach(k => delete x[k]); Object.assign(x, mm); } x.lu = now(); IA[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } try { paintSync(); } catch (e) { } }
+  async function saveI(x) { try { if (typeof lgRecord === 'function') lgRecord(x); } catch (e) { }   /* v102.7: 변경 이력 (방선 보고서와 같은 방식) */
+    const c0 = IA[x.id]; if (c0 && c0 !== x) { const mm = mergeI(cp(c0), cp(x)); Object.keys(x).forEach(k => delete x[k]); Object.assign(x, mm); } x.lu = now(); IA[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } try { paintSync(); } catch (e) { } }
   const irec = id => IA[id] && live(IA[id]) ? IA[id] : null;
   const SJIA = window.SJIA = { normI, mergeI, applyI, saveI, irec };
 

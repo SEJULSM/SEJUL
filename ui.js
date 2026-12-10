@@ -339,14 +339,31 @@ html.sj-railmin .sjr .sj-vtg{display:none}html.sj-railmin .sjr .sj-flr{margin-to
 .sjr .sj-ft{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:10px}
 .sjr .sj-sy{display:flex;align-items:center;gap:9px;background:var(--sj-navy,#14244A);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--sj-blu-fg,#1D5FAE)}.sjr .sj-sy .sj-d{width:9px!important;height:9px!important;min-width:0!important;padding:0!important;border-radius:50%;background:var(--sj-blu,#1F64B8);flex:none}.sjr .sj-sy .sj-d.ok{background:var(--sj-grn,#2FA36B)}.sjr .sj-sy .sj-d.warn{background:var(--sj-amb,#E0A100)}.sjr .sj-sy .sj-d.err{background:var(--sj-red,#D93636)}
 @media (max-width:899px){.sjr{display:none!important}}
-.sjtop{display:flex;align-items:stretch;gap:2px;margin-left:var(--sjr-w,248px);background:#DDE6F3;padding:0 10px;height:auto!important;min-height:60px;flex-wrap:wrap!important;row-gap:0;position:static!important;box-sizing:border-box;font-family:'Pretendard','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;border-bottom:2px solid #B8C7DD;box-shadow:inset 0 -1px 0 rgba(255,255,255,.4)}body.rail .sjtop{margin-left:0}
-.sjtop a{--icd:#4A5568;position:relative;display:flex!important;flex:none;align-items:center;min-height:54px;box-sizing:border-box;gap:7px;padding:0 10px!important;margin:0;height:auto!important;color:#2A3A58;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent;border-top:3px solid transparent}
-.sjtop .sjtop-i{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;color:var(--icd);background:#fff;box-shadow:0 1px 2px rgba(20,36,74,.12);flex:none}
-.sjtop a:hover{background:rgba(255,255,255,.55);color:var(--sj-navy,#14244A)}.sjtop a.on{color:var(--sj-navy,#14244A);background:#fff;border-bottom-color:var(--icd);border-radius:10px 10px 0 0;margin-top:6px!important}.sjtop a.on .sjtop-i{background:var(--icd);color:#fff}
-.sjtop a[data-tk=rep]{--icd:#1E7A4E}.sjtop a[data-tk=sp]{--icd:#B23C17}.sjtop a[data-tk=dp]{--icd:#3949AB}.sjtop a[data-tk=ia]{--icd:#9A6A00}.sjtop a[data-tk=reg]{--icd:#3949AB}.sjtop a[data-tk=cmp]{--icd:#C2410C}.sjtop a[data-tk=stat]{--icd:#B0306A}.sjtop a[data-tk=lib]{--icd:#0E7490}.sjtop a[data-tk=devices]{--icd:#4A5568}.sjtop a[data-tk=pms]{--icd:#00838F}.sjtop a[data-tk=rsk]{--icd:#C25E00}.sjtop a[data-tk=inv]{--icd:#6A3FB5}.sjtop a[data-tk=cert]{--icd:#8A6400}
-.sjtop a .sj-bd{margin-left:2px;background:var(--sj-red,#D93636);color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:700;line-height:17px}.sjtop a .sj-bd.y{background:var(--sj-amb,#E0A100);color:#1A2233}.sjtop a .sj-bd.g{background:var(--sj-grn,#2E9E5B)}
-.sjtop .sjtop-s{width:1px;background:#B8C7DD;margin:14px 6px;flex:none}.sjtop .sjtop-g{margin-left:auto;flex:none}
-@media (max-width:899px){.sjtop{display:none!important}}
+.sjtb{display:flex;align-items:stretch;gap:2px;margin-left:var(--sjr-w,248px);background:#DDE6F3;padding:0 10px;height:auto!important;min-height:60px;flex-wrap:wrap!important;row-gap:0;position:static!important;box-sizing:border-box;font-family:'Pretendard','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;border-bottom:2px solid #B8C7DD;box-shadow:inset 0 -1px 0 rgba(255,255,255,.4)}body.rail .sjtb{margin-left:0}
+.sjtb a{--icd:#4A5568;position:relative;display:flex!important;flex:none;align-items:center;min-height:54px;box-sizing:border-box;gap:6px;padding:0 8px!important;margin:0;height:auto!important;color:#2A3A58;text-decoration:none;font-weight:700;font-size:13.5px;white-space:nowrap;border-bottom:3px solid transparent;border-top:3px solid transparent}
+.sjtb .sjtb-i{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;color:var(--icd);background:#fff;box-shadow:0 1px 2px rgba(20,36,74,.12);flex:none}
+.sjtb a:hover{background:rgba(255,255,255,.55);color:var(--sj-navy,#14244A)}.sjtb a.on{color:var(--sj-navy,#14244A);background:#fff;border-bottom-color:var(--icd);border-radius:10px 10px 0 0;margin-top:6px!important}.sjtb a.on .sjtb-i{background:var(--icd);color:#fff}
+.sjtb a[data-tk=home]{--icd:#14244A}.sjtb a[data-tk=rep]{--icd:#1E7A4E}.sjtb a[data-tk=sp]{--icd:#B23C17}.sjtb a[data-tk=dp]{--icd:#3949AB}.sjtb a[data-tk=ia]{--icd:#9A6A00}.sjtb a[data-tk=reg]{--icd:#3949AB}.sjtb a[data-tk=cmp]{--icd:#C2410C}.sjtb a[data-tk=stat]{--icd:#B0306A}.sjtb a[data-tk=lib]{--icd:#0E7490}.sjtb a[data-tk=devices]{--icd:#4A5568}.sjtb a[data-tk=pms]{--icd:#00838F}.sjtb a[data-tk=rsk]{--icd:#C25E00}.sjtb a[data-tk=inv]{--icd:#6A3FB5}.sjtb a[data-tk=cert]{--icd:#8A6400}
+.sjtb a .sj-bd{margin-left:2px;background:var(--sj-red,#D93636);color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:700;line-height:17px}.sjtb a .sj-bd.y{background:var(--sj-amb,#E0A100);color:#1A2233}.sjtb a .sj-bd.g{background:var(--sj-grn,#2E9E5B)}
+.sjtb .sjtb-s{width:1px;background:#B8C7DD;margin:14px 6px;flex:none}.sjtb .sjtb-g{margin-left:auto;flex:none}
+/* v102.7: 위쪽 도구줄 고정 — 스크롤해도 맨 위 · 도구마다 붙어 있던 머리줄·탭은 그 아래로 */
+.sjtb{position:sticky!important;top:0;z-index:70}
+html.sjtb-on{scroll-padding-top:calc(var(--sjtb-h,60px) + 120px)}
+html.sjtb-on .hd{top:var(--sjtb-h,60px)!important}
+html.sjtb-on .tabs{top:calc(var(--sjtb-h,60px) + 58px)!important}html.sjtb-on body.rail .tabs{top:calc(var(--sjtb-h,60px) + 53px)!important}
+html.sjtb-on .itb{top:calc(var(--sjtb-h,60px) + 112px)!important}
+html.sjtb-on .sjform .sjtop,html.sjtb-on .sjtop{top:var(--sjtb-h,60px)!important}
+html.sjtb-on .ncdv .ncstp,html.sjtb-on .secnav{top:var(--sjtb-h,60px)!important}
+html.sjtb-on .top{top:var(--sjtb-h,60px)!important}
+html.sjtb-on .steps{top:calc(var(--sjtb-h,60px) + var(--toph,52px))!important}
+html.sjtb-on #top{top:var(--sjtb-h,60px)!important}
+html.sjtb-on #drawer{top:calc(var(--sjtb-h,60px) + var(--toph,110px))!important}
+html.sjtb-on .v9pane{top:calc(var(--sjtb-h,60px) + var(--toph,120px) + 8px)!important}
+html.sjtb-on #toasts{top:calc(var(--sjtb-h,60px) + var(--toph,110px) + 10px)!important}
+@media (max-width:899px){.sjtb{display:none!important}}
+/* v102.7: PC 승인함·알림함 — 왼쪽 남색 줄 바로 옆에서 열림 (왼쪽 줄은 그대로 보이고 눌림) */
+@keyframes sjSideL{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
+@media (min-width:900px){html:has(.sjr) .sji{left:var(--sjr-w,248px)}html:has(.sjr) .sji-p{left:0;right:auto;box-shadow:10px 0 40px rgba(0,0,0,.22);animation:sjSideL .22s cubic-bezier(.2,.8,.2,1);border-left:1px solid var(--sj-bd,#E1E6EE)}}
 [data-sjwm]{grid-column:1/-1}
 @media print{.sjr,.sjmob,.sjq,.sji{display:none!important}}
 .sjd{position:fixed;inset:0;z-index:1500;font-family:'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;display:flex;align-items:center;justify-content:center}.sjd-bg{position:absolute;inset:0;background:rgba(10,20,40,.45)}
@@ -534,27 +551,32 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     return `<nav class="sjb ${cls || ''}">${t(h === 'rep', `href="${vu}?home=rep" data-vsthome="rep"`, T('방선', 'Visit'), U.TOOLS()[4][2])}${U.canSp() ? t(h === 'sp', `href="${vu}?home=sp" data-vsthome="sp"`, T('특별점검', 'Special'), IC_SP) : ''}${off ? t(h === 'dp', `href="${vu}?home=dp" data-vsthome="dp"`, 'D.P.A', IC_DP) + t(h === 'ia', `href="${vu}?home=ia" data-vsthome="ia"`, T('내부심사', 'Audit'), IC_IA) : ''}${t(false, 'href="#" data-sjinb="apv"', off ? T('승인', 'Approve') : T('할 일', 'To do'), IC_APV, '<b class="sjb-n" data-sjapvn hidden></b>')}${t(act === 'settings', `href="${base}index.html#settings"`, T('설정', 'Settings'), 'set')}</nav>`; };
   /* PC 왼쪽 메뉴 — 방선 전용 */
   /* v102.4 PC 위쪽 가로 도구줄 — 왼쪽은 승인함·알림·선대(선박)만, 도구는 위로 */
-  U.topBar = (act, base) => { const T = U.T, off = U.role() === 'office', vu = base + 'tools/vst.html', h = act === 'vst' ? U.vstHome() : '';
+  U.topBar = (act, base) => { if (window.top !== window) return '';   /* v102.7: 관리대장 안에 열린 문서(창 속 창)에는 도구줄 없음 */
+    const T = U.T, off = U.role() === 'office', vu = base + 'tools/vst.html', h = act === 'vst' ? U.vstHome() : '';
     const B = (() => { try { return U.toolBadges(off, '', U.topShips()); } catch (e) { return {}; } })();
-    const t = (on, href, label, icon, k, bd, j) => `<a class="${on ? 'on' : ''}" href="${href}" data-tk="${j || k}"${k ? ` data-sjk="${k}"` : ''}><i class="sjtop-i">${U.ic(icon, 18)}</i><span>${label}</span>${bd || ''}</a>`;
+    const t = (on, href, label, icon, k, bd, j) => `<a class="${on ? 'on' : ''}" href="${href}" data-tk="${j || k}"${k ? ` data-sjk="${k}"` : ''}><i class="sjtb-i">${U.ic(icon, 18)}</i><span>${label}</span>${bd || ''}</a>`;
     const VB = k => { try { const S = U.topShips(), M = { rep: 'vst', sp: 'vsp', dp: 'vdp', ia: 'via' }; return U.bdg(U.cellSum(S, [M[k]]), S.length); } catch (e) { return ''; } };   /* v102.5: 처음부터 숫자 (도구를 열기 전에도) */
-    const tv = (k, label, icon) => `<a class="${h === k ? 'on' : ''}" href="${vu}?home=${k}" data-vsthome="${k}" data-tk="${k}"><i class="sjtop-i">${U.ic(icon, 18)}</i><span>${label}</span>${VB(k)}</a>`;
-    const L = [tv('rep', T('방선 보고서', 'Visit report'), U.TOOLS()[4][2])];
+    const tv = (k, label, icon) => `<a class="${h === k ? 'on' : ''}" href="${vu}?home=${k}" data-vsthome="${k}" data-tk="${k}"><i class="sjtb-i">${U.ic(icon, 18)}</i><span>${label}</span>${VB(k)}</a>`;
+    /* v102.7: 맨 앞 = 현황 (왼쪽에서 선대 현황 → 선대 현황 / 선박 → 그 선박 화면) */
+    const vn = off ? (C.get('view') || '') : '', hm = act === 'home' && (off || !vn);
+    const L = [`<a class="${hm ? 'on' : ''}" href="${base}index.html" data-tk="home" title="${vn ? T('이 선박 현황', 'Vessel overview') : T('선대 현황', 'Fleet overview')}"><i class="sjtb-i">${U.ic('home', 18)}</i><span>${vn ? U.esc(vn) + ' ' + T('현황', 'overview') : T('선대 현황', 'Fleet overview')}</span></a>`, '<i class="sjtb-s"></i>', tv('rep', T('방선 보고서', 'Visit report'), U.TOOLS()[4][2])];
     if (U.canSp()) L.push(tv('sp', T('공무 특별점검', 'Special inspection'), IC_SP));
     if (off) L.push(tv('dp', T('D.P.A 연간 방선', 'D.P.A annual visit'), IC_DP), tv('ia', T('선박 내부심사', 'Internal audit'), IC_IA));
-    L.push('<i class="sjtop-s"></i>');
+    L.push('<i class="sjtb-s"></i>');
     if (U.toolOn('reg')) L.push(t(act === 'reg', base + 'tools/reg.html', T('관리대장', 'Registers'), IC_RG, 'reg', B.reg));
     U.TOOLS().slice(0, 4).filter(([k]) => U.toolOn(k)).forEach(([k, label, ic]) => L.push(t(act === k, U.toolUrl(base, k), label, ic, k, B[k])));
     if (U.toolOn('cmp')) L.push(t(act === 'cmp', base + 'tools/cmp.html', T('안전 캠페인', 'Safety campaign'), IC_CMP, '', '', 'cmp'));
     if (U.toolOn('stat')) L.push(t(act === 'stat', base + 'tools/stat.html', T('통계·분석', 'Analytics'), IC_ST, '', '', 'stat'));
     if (U.toolOn('lib')) L.push(t(act === 'lib', base + 'tools/lib.html', T('절차·간행물', 'Procedures & publications'), IC_LIB, '', '', 'lib'));
-    document.querySelectorAll('.sjtop').forEach(x => x.remove()); queueMicrotask(U.topMove); setTimeout(U.topMove, 0);
-    return `<nav class="sjtop" aria-label="${T('도구', 'Tools')}">${L.join('')}</nav>`; };
+    document.querySelectorAll('.sjtb').forEach(x => x.remove()); queueMicrotask(U.topMove); setTimeout(U.topMove, 0);
+    return `<nav class="sjtb" aria-label="${T('도구', 'Tools')}">${L.join('')}</nav>`; };
   /* v102.5: 위쪽 도구 = 왼쪽에서 고른 대상 그대로 (선대 현황 → 전체 선박 / 선박 이름 → 그 선박) — 계획정비·위험성·재고·증서는 같은 'view' 값을 씀 */
-  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.sjtop a[href]'); if (!a || U.role() !== 'office') return; const n = C.get('view') || '';
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.sjtb a[href]'); if (!a || U.role() !== 'office') return; const n = C.get('view') || '';
     if (!/tools\/(vst|reg|stat|cmp)\.html/.test(a.getAttribute('href'))) return; const u = new URL(a.href, location.href); if (n) u.searchParams.set('ship', n); else u.searchParams.delete('ship'); a.href = u.href; }, true);
   /* 위쪽 줄은 본문 맨 앞에 (스크롤하면 위로 사라지고, 도구 머리줄은 그대로 위에 붙음) */
-  U.topMove = () => { const A = [...document.querySelectorAll('.sjtop')]; if (!A.length) return; const t = A[A.length - 1]; A.slice(0, -1).forEach(x => x.remove()); if (document.body.firstElementChild !== t) document.body.insertBefore(t, document.body.firstElementChild); };
+  U.topMove = () => { const A = [...document.querySelectorAll('.sjtb')]; if (!A.length) return; const t = A[A.length - 1]; A.slice(0, -1).forEach(x => x.remove()); if (document.body.firstElementChild !== t) document.body.insertBefore(t, document.body.firstElementChild);
+    /* 줄 높이(한 줄·두 줄)를 재서 아래 머리줄 위치에 씀 */ const H = () => { const rl = document.querySelector('.sjr'); if (rl) { t.style.marginLeft = '0px'; const L = t.getBoundingClientRect().left, W = rl.getBoundingClientRect().right; t.style.marginLeft = Math.max(0, Math.round(W - L)) + 'px'; }   /* 왼쪽 줄 바로 옆부터 (도구마다 본문 들여쓰기가 달라서 재서 맞춤) */
+      const h = t.offsetHeight; if (h) { document.documentElement.style.setProperty('--sjtb-h', h + 'px'); document.documentElement.classList.add('sjtb-on'); } }; H(); try { if (U._tbRO) U._tbRO.disconnect(); U._tbRO = new ResizeObserver(H); U._tbRO.observe(t); const rl = document.querySelector('.sjr'); if (rl) U._tbRO.observe(rl); } catch (e) { } };
   U.liteRail = (act, base, top) => { const T = U.T, off = U.role() === 'office', v = C.get('vessel') || '', pc = C.get('pcname') || '', h = act === 'vst' ? U.vstHome() : '', vu = base + 'tools/vst.html', m = U.me() || {}, us = m.user || {};
     const it = (on, attrs, label, icon, extra) => `<a class="sj-it ${on ? 'on' : ''}" ${attrs} title="${U.esc(label)}"><span class="sj-ii">${U.ic(icon)}</span><span class="sj-lt">${label}</span>${extra || ''}</a>`;
     const who = off ? `<div class="sj-vb" title="${U.esc(us.name || '')}"><span class="sj-vi">${U.ic('M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 17)}</span><span class="sj-vt"><b>${U.esc(us.name || T('사무실', 'Office'))}</b><small>${U.esc(us.team || '')}${U.perm() === 'dpa' ? ' · D.P.A' : U.perm() === 'ceo' ? ' · C.E.O' : ''}</small></span></div>`
@@ -629,8 +651,8 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   addEventListener('storage', e => { if (/^sejul_reg_(nc|def|vdf)$/.test(e.key || '')) { clearTimeout(U._bpT); U._bpT = setTimeout(() => { try { U.badgePaint(); } catch (er) { } }, 500); } });
   U.badgePaint = function () { try { const off = U.role() === 'office', v = C.get('vessel') || '', B = U.toolBadges(off, v), act = U.curTool() || 'home';
       const put = (el, html) => { if (!el) return; el.querySelectorAll(':scope > .sj-bd:not([data-sjpend]):not([data-sjinbn])').forEach(x => x.remove()); if (html) el.insertAdjacentHTML('beforeend', html); };
-      const TS = U.topShips(), TB = U.toolBadges(off, '', TS); document.querySelectorAll('[data-sjk]').forEach(a => put(a, (a.closest('.sjtop') ? TB : B)[a.dataset.sjk] || ''));
-      { const S = U.badgeShips(off, v), MK = { rep: 'vst', sp: 'vsp', dp: 'vdp', ia: 'via' }; document.querySelectorAll('.sjr [data-vsthome], .sjb [data-vsthome], .sjtop [data-vsthome]').forEach(a => { const k = MK[a.dataset.vsthome], S1 = a.closest('.sjtop') ? TS : S; if (k) put(a, U.bdg(U.cellSum(S1, [k]), S1.length)); }); }   /* v100.65: 방선 메뉴 [방선 보고서] [공무 특별점검] [D.P.A]에도 빨간 숫자 */
+      const TS = U.topShips(), TB = U.toolBadges(off, '', TS); document.querySelectorAll('[data-sjk]').forEach(a => put(a, (a.closest('.sjtb') ? TB : B)[a.dataset.sjk] || ''));
+      { const S = U.badgeShips(off, v), MK = { rep: 'vst', sp: 'vsp', dp: 'vdp', ia: 'via' }; document.querySelectorAll('.sjr [data-vsthome], .sjb [data-vsthome], .sjtb [data-vsthome]').forEach(a => { const k = MK[a.dataset.vsthome], S1 = a.closest('.sjtb') ? TS : S; if (k) put(a, U.bdg(U.cellSum(S1, [k]), S1.length)); }); }   /* v100.65: 방선 메뉴 [방선 보고서] [공무 특별점검] [D.P.A]에도 빨간 숫자 */
       document.querySelectorAll('.sjr .sj-vs[data-sjves]').forEach(a => { const n = a.dataset.sjves, d = a.querySelector('.sj-dt'); if (d) d.className = 'sj-dt ' + U.shipDot(n); put(a, U.bdg(U.shipCell(n, act), 1)); });
       U.tabBadges(); } catch (e) { console.warn('badgePaint', e); } };
   addEventListener('storage', e => { if (/^sejul_sum_/.test(e.key || '')) { clearTimeout(U._bpT); U._bpT = setTimeout(U.badgePaint, 300); } });
@@ -836,7 +858,12 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-sjves]'); if (!a) return; const n = a.dataset.sjves; C.set('view', n);
     document.querySelectorAll('.sjs').forEach(sh => sh.hidden = true);
     if (!n && a.getAttribute('href') !== 'index.html') return; e.preventDefault();
-    /* v96: 도구 화면의 왼쪽 선박 = 그 선박 요약(앱 홈의 선박 화면) · 도구 안 선박 바꾸기는 위쪽 선박 칸 */ if (n && /\/tools\//.test(location.pathname)) { location.href = '../index.html'; return; }
+    /* v102.7: 도구 화면에서 왼쪽 선박 = 지금 도구를 그 선박으로 (관리대장 → KTS RED 관리대장) · 선박 고르는 칸이 없는 도구(절차·간행물)만 선박 화면으로 */
+    if (n && /\/tools\//.test(location.pathname)) { const f = (location.pathname.split('/').pop() || '').replace('.html', '');
+      if (a.classList.contains('on')) { location.href = '../index.html'; return; }   /* 이미 고른 선박을 한 번 더 누르면 그 선박 화면 */
+      if (/^(vst|reg|stat|cmp)$/.test(f)) { const u = new URL(location.href); u.searchParams.set('ship', n); if (f === 'vst') { try { const h = U.vstHome && U.vstHome(); if (h) u.searchParams.set('home', h); } catch (x) { } } location.href = u.href; return; }
+      if (/^(pms|rsk|inv|cert)$/.test(f)) { location.reload(); return; }
+      location.href = '../index.html'; return; }
     if (U.onView) U.onView(n); }, true);
   /* 보는 선박 바꾸기 (사무실) */
   document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-sjview]'); if (!s) return; C.set('view', s.value); if (U.onView) U.onView(s.value); });
@@ -1175,10 +1202,14 @@ html.sj-phone .sjbar{display:none}
     /* 서명 뒤 수정: 고친 칸이 들어 있는 묶음(경로 앞 1~2단계)이 이미 서명돼 있었으면 */
     L.signedIn = (p, old, roots) => { const s = p.split('.'); for (const d of [2, 1]) { if (s.length <= d) continue; if (d === 1 && roots && roots.includes(s[0])) continue; let x = old; for (const k of s.slice(0, d)) x = x && x[k]; if (x && typeof x === 'object' && L.hasSig(x)) return 1; } return 0; };
     L.list = r => Object.values((r && r.lg) || {}).filter(e => e && e.u).sort((a, b) => b.u - a.u);
+    /* v102.7: 관리대장 목록용 요약 — 마지막 수정 한 줄 + 줄 수 (목록 줄마다 '마지막 수정') */
+    L.sum = r => { const Ls = L.list(r), e = Ls[0]; return e ? { u: e.u, by: e.by || '', f: e.f || '', s: e.s ? 1 : 0, n: Ls.length, ns: Ls.filter(x => x.s).length, l: Ls.slice(0, 30).map(x => { const y = Object.assign({}, x); delete y.p; return y; }) } : null; };   /* l = 최근 30줄 (목록에서 바로 이력 창) */
+    /* 목록에서 [🕘] 눌러 문서를 열면 이력 창까지 바로 */
+    L.autoKey = 'sejul_lg_auto';
     L.time = u => { const d = new Date(u), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
     L.lineHTML = (r, t0) => { const E = U.esc, Ls = L.list(r), e = Ls[0], ns = Ls.filter(x => x.s).length; return e ? `<span>🕘 ${U.T('마지막 수정', 'Last edit')} <b>${E(L.time(e.u))} · ${E(e.by || '')}</b></span><span class="sp"></span>${ns ? `<span class="lgw2">⚠ ${U.T('서명 뒤 수정', 'Edited after signing')} ${ns}${U.T('건', '')}</span>` : ''}` : `<span>🕘 ${U.T('마지막 수정', 'Last edit')} <b>${E(t0 ? L.time(t0) : '—')}</b> <span style="opacity:.75">· ${U.T('고친 사람 기록은 이 버전부터', 'editor log starts from this version')}</span></span>`; };
     /* 화면 맨 위 한 줄 넣기 (있으면 고침) */
-    L.mount = (host, r, t0) => { if (!host) return; let el = host.querySelector(':scope > .lgln'); if (!r) { if (el) el.remove(); return; } U.F.css(); const h = L.lineHTML(r, t0); if (!el) { el = document.createElement('div'); el.className = 'lgln'; host.insertBefore(el, host.firstChild); } if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
+    L.mount = (host, r, t0) => { if (!host) return; try { if (r && r.id && sessionStorage.getItem(L.autoKey) === String(r.id)) { sessionStorage.removeItem(L.autoKey); setTimeout(() => L.open(r, r.no || (r.h && r.h.no) || ''), 300); } } catch (e) { } let el = host.querySelector(':scope > .lgln'); if (!r) { if (el) el.remove(); return; } U.F.css(); const h = L.lineHTML(r, t0); if (!el) { el = document.createElement('div'); el.className = 'lgln'; host.insertBefore(el, host.firstChild); } if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
     L.open = (r, title) => { const E = U.esc, Ls = L.list(r); U._askCss(); U.F.css(); const x = document.createElement('div'); x.className = 'sjask';
       x.innerHTML = `<div class="sjask-c lgx" role="dialog" aria-modal="true"><div class="sjask-h">🕘 ${U.T('변경 이력', 'Change log')} — ${E(title || '')}<button type="button" data-n aria-label="닫기">✕</button></div><p style="font-size:13px;color:#5B6578;margin:-4px 0 10px">${U.T(`최근 것이 위 · 같은 사람이 같은 칸을 5분 안에 고친 것은 한 줄 · 기록마다 최근 ${MAX}줄`, `Newest first · edits to the same field within 5 min are merged · last ${MAX} lines kept`)}</p>
         <div class="lgw">${Ls.length ? Ls.map(e => `<div class="lgr${e.s ? ' s' : ''}"><span class="lgt">${E(L.time(e.u).slice(5))}</span><span><b>${E(e.by || '')}</b><small>${E(e.dv || '')}</small></span><span><b>${E(e.f || '')}</b>${e.s ? ` <i class="lgs">${U.T('서명 뒤 수정', 'after signing')}</i>` : ''}<br><span class="lgc">${e.a && e.b ? `${E(e.a)} → ${E(e.b)}` : e.b ? E(e.b) : e.a ? `${E(e.a)} → (${U.T('빈칸', 'blank')})` : `(${U.T('빈칸', 'blank')})`}</span></span></div>`).join('') : `<div style="padding:14px;color:#5B6578">${U.T('아직 남은 이력이 없습니다 — 이 버전부터 고친 내용이 쌓입니다.', 'No history yet — edits are logged from this version.')}</div>`}</div>

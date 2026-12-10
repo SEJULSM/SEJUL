@@ -256,6 +256,14 @@ body.bnav .pvbar{top:0}
    · 점수 = 예 ÷ (문항 − 해당 없음) × 100 · 같은 회차·선박 여러 번 평가 = 평균 · 최고점 같으면 공동 최우수
    ===================================================================== */
 const UI = window.SJUI || null, APP = window.SJAPP || { get: () => null }, K = window.SJCMP;
+/* v102.7: 캠페인 평가 변경 이력 — 방선 보고서와 같은 공통 이력 (누가·언제·어느 칸 · 옛 값 → 새 값) */
+const EVSNAP = new Map(), evSnap = e => { try { if (e && e.id) EVSNAP.set(e.id, JSON.stringify(e)); } catch (x) { } };
+const evLabel = (e, p) => { const s = p.split('.'), r = K.db.R[e.rid], IT = (r && r.items) || [], qn = id => { const i = IT.findIndex(x => x && (x.id === id || x.k === id)); return i >= 0 ? `문항 ${i + 1}` : '문항'; };
+  if (s[0] === 'ans') return qn(s[1]) + ' 답'; if (s[0] === 'na') return qn(s[1]) + ' 해당 없음'; return ({ note: '메모', date: '평가일', done: '평가 완료', ship: '선박', by: '평가자', del: '삭제' })[s[0]] || p; };
+if (K && K.putEval && !K._lgw) { const pe = K.putEval; K._lgw = 1; K.putEval = e => { try { if (UI && UI.LG && e && e.id) { const s0 = EVSNAP.get(e.id); let o = null; if (s0) { try { o = JSON.parse(s0); } catch (x) { } }
+    UI.LG.diff(e, o, { dev: 'c', label: (pp, x) => evLabel(x, pp), created: '평가 작성', createdVal: (e.ship || '') + ' ' + (e.date || ''), skip: pp => /^(cs|lu|u)(\.|$)/.test(pp) }); } } catch (x) { console.warn('lg', x); } const r = pe(e); evSnap(e); return r; }; }
+function evLgMount(e) { try { if (!UI || !UI.LG || !e) return; if (!EVSNAP.has(e.id)) evSnap(e); const m = document.querySelector('#app main') || document.querySelector('main'); if (!m) return; UI.LG.mount(m, e, e.lu || e.ct);
+    if (!PHN() && !document.getElementById('evLgB')) { const ln = m.querySelector('.lgln'); if (ln) { ln.insertAdjacentHTML('beforeend', '<button class="btn s" id="evLgB" type="button" title="누가 언제 무엇을 고쳤는지">🕘 이력</button>'); document.getElementById('evLgB').onclick = () => { const r0 = K.db.R[e.rid]; UI.LG.open(e, `${e.ship} · ${r0 ? K.code(r0) + '회차 · ' : ''}${dot(e.date)} 캠페인 평가`); }; } } } catch (x) { } }
 const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -561,7 +569,7 @@ function render() { const r = route(), ap = $('#app'); let h = '', after = null;
   else if (r.v === 'edit' && K.db.R[r.id]) { const x = K.db.R[r.id]; h = viewForm(x); after = () => bindForm(x); }
   else if (r.v === 'items') { const x = r.id ? K.db.R[r.id] : null; h = viewItems(x); after = () => bindItems(x); }
   else if (r.v === 'e' && r.id === 'new') { h = viewNewEval(r.q); after = bindNewEval; }
-  else if (r.v === 'e' && K.db.E[r.id] && !K.db.E[r.id].del) { const e = K.db.E[r.id]; h = viewEval(e, r.tab); after = () => e.cs ? bindEvalImp(e) : bindEval(e, r.tab); }
+  else if (r.v === 'e' && K.db.E[r.id] && !K.db.E[r.id].del) { const e = K.db.E[r.id]; h = viewEval(e, r.tab); after = () => { e.cs ? bindEvalImp(e) : bindEval(e, r.tab); evLgMount(e); }; }
   else if (r.v === 'r' && K.db.R[r.id]) { S.rid = r.id; S.home = 'ev'; history.replaceState(null, '', '#/'); h = viewHome(); after = bindHome; }
   else if (S.home === 'adm') h = viewAdm();
   else { h = viewHome(); after = bindHome; }
