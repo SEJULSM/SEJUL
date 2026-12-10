@@ -607,7 +607,9 @@ function vstSumPut() { try { const t0 = ymd(), by = {};
   /* v100.65: 메뉴 [공무 특별점검] [D.P.A 방선] 빨간 숫자용 — 선박마다 미결 지적 수 · 기한 지남 */
   const SPS = {}, DPS = {}, t1 = ymd(); try { Object.values(XS).filter(live).forEach(x => { const v = String(x.h.ship || '').trim(); if (!v) return; const o = SPS[v] = SPS[v] || { n: 0, o: 0 }; spItems(x).forEach(i => { if (i.done) return; o.n++; if (i.due && i.due < t1) o.o++; }); });
     Object.values(DP).filter(live).forEach(x => { const v = String(x.h.ship || '').trim(); if (!v) return; const o = DPS[v] = DPS[v] || { n: 0, o: 0 }; findings(x).forEach(f => { if (f.done) return; o.n++; if (f.due && f.due < t1) o.o++; }); }); } catch (e) { }
-  localStorage.setItem('sejul_sum_vst', JSON.stringify({ at: Date.now(), off: isOffice(), v: by, CS, sp: SPS, dp: DPS })); ncRegPut(); vdefPut();
+  /* 메뉴 [내부심사] 숫자용 — 선박마다 진행 중인 심사 수 · 다음 정기 기한 (사무실만) */
+  const IAS = {}; try { if (isOffice() && window.SJIA && SJIA.shipSum) VES().forEach(v => { const o = SJIA.shipSum(v); if (o) IAS[v] = o; }); } catch (e) { }
+  localStorage.setItem('sejul_sum_vst', JSON.stringify({ at: Date.now(), off: isOffice(), v: by, CS, sp: SPS, dp: DPS, ia: IAS })); ncRegPut(); vdefPut();
   /* v87: 알림함(승인 대기)용 보고서 요약에서 이 기기에 없는 보고서·삭제된 보고서를 지움 — 지운 보고서가 승인함에 남던 것 */
   try { const P = (k, M, ok) => { const S = JSON.parse(localStorage.getItem(k) || '{}') || {}; let ch = 0; Object.keys(S).forEach(id => { const r = M[id]; if (!r) { delete S[id]; ch = 1; } else if (!ok(r) && S[id] && !S[id].del) { S[id].del = true; ch = 1; } }); if (ch) { localStorage.setItem(k, JSON.stringify(S)); try { window.SJUI && SJUI.inb && SJUI.inb.paint && SJUI.inb.paint(); } catch (e) { } } };
     P('sejul_vst_sum', R, live); P('sejul_vsx_sum', XS, x => !(x.del && x.del.v)); } catch (e) { console.warn('sumPrune', e); } try { window.SJUI && SJUI.badgePaint && SJUI.badgePaint(); } catch (e) { } } catch (e) { console.warn('vstSum', e); } }
@@ -1689,6 +1691,9 @@ function spdpBadges() { try { const ms = SHIP() ? myShip() : '', t0 = ymd(); let
     /* 폰 위쪽 [방선 보고서] 버튼 (PC 탭 줄 밖) — PC와 같은 숫자 (앱 공통 계산) */
     if (UI && UI.cellSum && UI.bdg) { const V = SHIP() ? [myShip()].filter(Boolean) : isOffice() ? (UI.VES || []) : [], c = UI.cellSum(V, ['vst']), h = UI.bdg(c, V.length, 'sj-tbd');
       document.querySelectorAll('[data-home=rep]').forEach(b => { if (b.closest('.sjt-p')) return; const old = b.querySelector(':scope > .sj-tbd'); if (old && h && old.outerHTML === h) return; if (old) old.remove(); if (h) b.insertAdjacentHTML('beforeend', h); }); }
+    /* 내부심사 (사무실) — 진행 중인 심사 · 정기 기한 지남/임박 */
+    if (UI && UI.cellSum && UI.bdg && isOffice()) { const V = UI.VES || [], h = UI.bdg(UI.cellSum(V, ['via']), V.length, 'sj-tbd');
+      document.querySelectorAll('[data-home=ia]').forEach(b => { const old = b.querySelector(':scope > .sj-tbd'); if (old && h && old.outerHTML === h) return; if (old) old.remove(); if (h) b.insertAdjacentHTML('beforeend', h); }); }
   } catch (e) { console.warn('spdp badge', e); } }
 function render() { setTimeout(spdpBadges, 0); countPub(); vstSumPut(); const r = route(); if (!['p', 'x', 'y', 'ib'].includes(r.v)) document.title = '감독 방선 보고서 SMM-3C-01F | Sejul Ship Management'; $('#print').style.display = 'none'; $('#app').style.display = ''; $('#app').onclick = null;
   if (r.v === 'fix') return viewFix();
