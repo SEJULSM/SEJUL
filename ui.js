@@ -539,7 +539,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
   U.lite = () => !!U.role() && !['pms', 'rsk', 'inv', 'cert'].some(U.toolOn);   /* 방선 보고서만 쓰는 화면 */
   U.canSp = () => true;   /* v75: 공무 특별점검은 모든 감독이 봄 (다른 팀은 보기 + 지적 칸 추가 — 권한은 방선 보고서 안에서) */
   U.spOwner = () => { if (U.role() !== 'office') return true; const m = U.me() || {}, t = String((m.user || {}).team || C.get('team') || '').toUpperCase(); return ['TST', 'ALL', ''].includes(t) || U.perm() === 'admin'; };
-  U.vstHome = () => { try { const h = localStorage.getItem('sejul_vst_home'); return h === 'sp' && U.canSp() ? 'sp' : h === 'dp' && U.role() === 'office' ? 'dp' : h === 'ia' && U.role() === 'office' ? 'ia' : 'rep'; } catch (e) { return 'rep'; } };
+  U.vstHome = () => { try { const h = localStorage.getItem('sejul_vst_home'); return h === 'sp' && U.canSp() ? 'sp' : h === 'dp' && U.role() === 'office' ? 'dp' : h === 'ia' && (U.role() === 'office' || (U.foreign && U.foreign(C.get('vessel') || ''))) ? 'ia' : 'rep'; } catch (e) { return 'rep'; } };
   const IC_DP = 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4';
   const IC_IA = 'M9 4H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1H9zM9 13l2 2 4-4'; U.IC_IA = IC_IA;   /* v101.21 내부심사 */
   /* 통계·분석 (사무실 전용 · tools/stat.html) */
@@ -559,9 +559,10 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     const tv = (k, label, icon) => `<a class="${h === k ? 'on' : ''}" href="${vu}?home=${k}" data-vsthome="${k}" data-tk="${k}"><i class="sjtb-i">${U.ic(icon, 18)}</i><span>${label}</span>${VB(k)}</a>`;
     /* v102.7: 맨 앞 = 현황 (왼쪽에서 선대 현황 → 선대 현황 / 선박 → 그 선박 화면) */
     const vn = off ? (C.get('view') || '') : '', hm = act === 'home' && (off || !vn);
-    const L = [`<a class="${hm ? 'on' : ''}" href="${base}index.html" data-tk="home" title="${vn ? T('이 선박 현황', 'Vessel overview') : T('선대 현황', 'Fleet overview')}"><i class="sjtb-i">${U.ic('home', 18)}</i><span>${vn ? U.esc(vn) + ' ' + T('현황', 'overview') : T('선대 현황', 'Fleet overview')}</span></a>`, '<i class="sjtb-s"></i>', tv('rep', T('방선 보고서', 'Visit report'), U.TOOLS()[4][2])];
+    const L = [`<a class="${hm ? 'on' : ''}" href="${base}index.html" data-tk="home" title="${vn ? T('이 선박 현황', 'Vessel overview') : T('선대 현황', 'Fleet overview')}"><i class="sjtb-i">${U.ic('home', 18)}</i><span>${vn ? U.esc(vn) + ' ' + T('현황', 'overview') : off ? T('선대 현황', 'Fleet overview') : T('홈', 'Home')}</span></a>`, '<i class="sjtb-s"></i>', tv('rep', T('방선 보고서', 'Visit report'), U.TOOLS()[4][2])];
     if (U.canSp()) L.push(tv('sp', T('공무 특별점검', 'Special inspection'), IC_SP));
     if (off) L.push(tv('dp', T('D.P.A 연간 방선', 'D.P.A annual visit'), IC_DP), tv('ia', T('선박 내부심사', 'Internal audit'), IC_IA));
+    else if (U.foreign && U.foreign(C.get('vessel') || '')) L.push(tv('ia', T('내부심사', 'Internal audit'), IC_IA));   /* v102.10: 외항선 선박 — 내부심사 결과 보기·선장 서명 */
     L.push('<i class="sjtb-s"></i>');
     if (U.toolOn('reg')) L.push(t(act === 'reg', base + 'tools/reg.html', T('관리대장', 'Registers'), IC_RG, 'reg', B.reg));
     U.TOOLS().slice(0, 4).filter(([k]) => U.toolOn(k)).forEach(([k, label, ic]) => L.push(t(act === k, U.toolUrl(base, k), label, ic, k, B[k])));
