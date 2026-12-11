@@ -38,6 +38,37 @@
     const lead = sig(x.sg.lead), mas = sig(x.sg.mas); return { per, n, d, N, nc, ob, lead, mas, done: lead && mas, label: lead && mas ? '완료' : lead ? '선장 서명 대기' : d >= n && n ? '심사원 서명 대기' : '작성 중' }; }
   const ED = x => isOffice() && !CEO() && !RO() && !sig(x.sg.lead);
   const tyL = t => t === 'S' ? '특별 Special' : '정기 Periodical';
+  /* ===== v102.9 종합 의견 ✨ AI 초안 — 결함·부적합 보고서와 같은 서버 AI(sj-ai) · 사무실 계정만 · 지적 사항·점검 진행·심사 정보로 한글 한 문장 + 바로 아래 영문 ===== */
+  const iaAiC = () => isOffice() && !CEO() && !RO() && window.SJCLOUD && SJCLOUD.ai ? SJCLOUD : null;
+  const iaJson = t => { const m = String(t || '').match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
+  const iaCtx = x => { const h = x.h || {}, st = iaSt(x), F = findings(x), nc = F.filter(f => f.ty !== 'ob'), ob = F.filter(f => f.ty === 'ob'), ops = OPS.filter(([k]) => (h.ops || {})[k]).map(([, t]) => t);
+    return [`Vessel: ${h.ship} (${isForeign(h.ship) ? 'foreign-going' : 'coastal'} chemical / oil tanker)`, `Audit: ${AU(x) === 'isps' ? 'ISPS Code / Ship Security Plan (SSP) internal audit' : 'ISM Code' + ((h.fld || {}).mlc ? ' & MLC 2006' : '') + ' internal audit'} — ${h.ty === 'S' ? 'Special' : 'Periodical'}`,
+      `Date / place: ${h.date || ''}${h.port ? ' / ' + h.port : ''}`, ops.length ? `Ship operations during audit: ${ops.join(', ')}` : '', `Checklist progress: ${st.d || 0} of ${st.n || 0} items checked`,
+      `Non-conformities (${nc.length}):` + (nc.length ? '\n' + nc.map((f, i) => `  ${i + 1}. ${f.sum} [${f.ref}]`).join('\n') : ' none'), `Observations (${ob.length}):` + (ob.length ? '\n' + ob.map((f, i) => `  ${i + 1}. ${f.sum} [${f.ref}]`).join('\n') : ' none')].filter(Boolean).join('\n'); };
+  const iaTxt = A => (Array.isArray(A) ? A : []).map(p => typeof p === 'string' ? p : [String(p.ko || '').trim(), String(p.en || '').trim()].filter(Boolean).join('\n')).filter(Boolean).join('\n');
+  const iaSet = (ta, t) => { ta.value = t; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true })); };
+  function iaAiBind(ta, x) { if (!iaAiC() || ta.dataset.ai) return; ta.dataset.ai = '1'; const w = document.createElement('div'); w.className = 'row'; w.style.cssText = 'gap:6px;margin-top:8px;flex-wrap:wrap';
+    w.innerHTML = `<button type="button" class="btn s" data-ia="d" title="심사 정보·점검 진행·지적 사항으로 종합 의견 초안을 씁니다 (한글 한 줄 → 바로 아래 영문)">✨ AI 초안</button><button type="button" class="btn s" data-ia="t" title="적힌 글을 줄마다 한글↔영문으로">🌐 한↔영</button><span class="muted" style="font-size:12px;align-self:center">초안은 꼭 읽고 고쳐 주세요</span>`;
+    ta.insertAdjacentElement('afterend', w);
+    w.querySelector('[data-ia="d"]').onclick = async e => { const btn = e.currentTarget, C2 = iaAiC(); if (!C2) return;
+      if (ta.value.trim() && !(await window.SJUI.ask('종합 의견에 적힌 글을 AI 초안으로 바꿀까요?', { ok: '바꾸기' }))) return;
+      const b0 = btn.textContent; btn.disabled = true; btn.textContent = '✨ 쓰는 중…';
+      try { const r = await C2.ai({ model: 'smart', max_tokens: 1400, system: `You write the "Total summary (종합 의견)" of a shipboard internal audit report for SEJUL Ship Management (Korean tanker operator), in Korean AND English.
+Write 3-6 sentences: (1) scope — audit type, vessel, date/place, and ship operations if any; (2) overall result — how the SMS${AU(x) === 'isps' ? ' / Ship Security Plan' : ''} is implemented on board, based only on the facts; (3) the non-conformities and observations by area (summarise, do not copy each one), or that none were found; (4) a closing request — e.g. the Master to take corrective action within the agreed period and report to the company, and continued attention to the areas found.
+Korean: polite formal style (…했습니다 / …확인했습니다 / …바랍니다), never …함 / …임. English: plain audit-report English.
+Do NOT invent facts, names, dates, figures, items or regulations — use only what is given. If the checklist is not finished, do not claim full compliance.
+Terms: 안전관리체제 = SMS · 선박보안계획 = Ship Security Plan (SSP) · 선박보안책임자 = SSO · 부적합 = Non-conformity · 관찰사항 = Observation · 시정조치 = Corrective action · 선장 = Master · 내부심사 = Internal audit.
+Return ONLY a JSON array: [{"ko":"…","en":"…"}, …] — one sentence per item, same meaning in both.`, messages: [{ role: 'user', content: iaCtx(x) }] });
+        const A = iaJson(r.text); if (!Array.isArray(A) || !A.length) throw new Error('AI 답을 읽지 못했습니다 — 다시 해 주세요');
+        iaSet(ta, iaTxt(A)); toast('✨ 종합 의견 초안을 넣었습니다 — 읽고 고쳐 주세요', 3500); }
+      catch (err) { toast('✨ ' + (err.message || err), 5000); } finally { btn.disabled = false; btn.textContent = b0; } };
+    w.querySelector('[data-ia="t"]').onclick = async e => { const btn = e.currentTarget, C2 = iaAiC(); if (!C2) return; const src = ta.value.trim(); if (!src) return toast('번역할 글이 없습니다');
+      const ko = (src.match(/[가-힣]/g) || []).length > (src.match(/[A-Za-z]/g) || []).length / 3, to = ko ? 'English' : 'Korean', b0 = btn.textContent; btn.disabled = true; btn.textContent = '🌐 번역 중…';
+      try { const L = src.split('\n'), r = await C2.ai({ model: 'smart', max_tokens: 3000, system: `You translate shipboard internal audit report text (ISM / ISPS / SMS, tanker operations) between Korean and English for SEJUL Ship Management. Translate each input line into ${to}. Korean: polite formal style. Return ONLY a JSON array of strings, one per input line, same order (empty string for empty lines).`, messages: [{ role: 'user', content: JSON.stringify(L) }] });
+        const Tr = iaJson(r.text); if (!Array.isArray(Tr) || !Tr.length) throw new Error('빈 번역');
+        iaSet(ta, L.map((l, k) => { const tr = String(Tr[k] == null ? '' : Tr[k]).trim(); return !l.trim() || !tr ? l : l + '\n' + tr; }).join('\n')); toast(`🌐 줄마다 ${ko ? '영문' : '한글'} 번역을 넣었습니다`, 3000); }
+      catch (err) { toast('🌐 ' + (err.message || err), 4000); } finally { btn.disabled = false; btn.textContent = b0; } }; }
+
   const LANG = () => LS.get('sejul_ia_lang') || 'ko';
   const qText = (it, lg) => lg === 'en' ? (it.e || it.k) : lg === 'both' ? '' : (it.k || it.e);
   const chOf = code => KIT.chOf(code);
@@ -198,8 +229,8 @@
           <div style="flex:1;min-width:150px"><label class="f" style="margin-top:0">감사 일자 <span class="en">Date</span></label>${inp('hD', h.date, '', 'date')}</div>
           <div style="flex:1;min-width:150px"><label class="f" style="margin-top:0">감사 종류 <span class="en">Type</span></label><select class="i" id="hT" ${dis}><option value="P" ${h.ty !== 'S' ? 'selected' : ''}>정기 Periodical</option><option value="S" ${h.ty === 'S' ? 'selected' : ''}>특별 Special</option></select></div>
           <div style="flex:1;min-width:150px"><label class="f" style="margin-top:0">감사 장소 <span class="en">Place</span></label>${inp('hP', h.port)}</div></div>
-        <div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><label class="f">선임감사자 <span class="en">Lead auditor</span></label>${inp('hL', h.lead)}</div><div style="flex:1;min-width:150px"><label class="f">감사자 <span class="en">Auditor</span></label>${inp('hA', h.aud)}</div><div style="flex:1;min-width:150px"><label class="f">선장 검토일 <span class="en">Master's review</span></label>${inp('hR', h.rdate, '', 'date')}</div></div>
-        ${AU(x) === 'isps' ? `<label class="f">심사 분야 <span class="en">Field of audit</span></label><div style="font-weight:800;padding:4px 2px">ISPS Code · SSP</div>` : ''}<label class="f" ${AU(x) === 'isps' ? 'hidden' : ''}>심사 분야 <span class="en">Field of audit</span></label><div class="iaops" ${AU(x) === 'isps' ? 'hidden' : ''}><label><input type="checkbox" data-fld="ism" ${(h.fld || {}).ism ? 'checked' : ''} ${dis}> ISM Code</label><label><input type="checkbox" data-fld="mlc" ${(h.fld || {}).mlc ? 'checked' : ''} ${dis}> MLC 2006</label><label>기타 Others <input class="i" id="hO" value="${esc((h.fld || {}).oth || '')}" style="width:140px;margin:0;padding:4px 8px" ${dis}></label></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><label class="f">선임감사자 <span class="en">Lead auditor</span></label>${inp('hL', h.lead)}</div><div style="flex:1;min-width:150px"><label class="f">감사자 <span class="en">Auditor</span></label>${inp('hA', h.aud)}</div><div style="flex:1;min-width:150px"><label class="f">선장 검토일 <span class="en">Master's review</span></label><div class="row" style="gap:6px;flex-wrap:nowrap;align-items:center">${h.rdna ? `<input class="i" id="hR" value="N/A 해당 없음" disabled style="flex:1">` : inp('hR', h.rdate, '', 'date').replace('<input ', '<input style="flex:1" ')}<label class="chk" style="white-space:nowrap;font-size:13.5px;display:flex;gap:4px;align-items:center" title="선장 검토가 없는 심사 — 출력에 N/A"><input type="checkbox" id="hRna" ${h.rdna ? 'checked' : ''} ${dis}> N/A</label></div></div></div>
+        ${AU(x) === 'isps' ? `<label class="f">심사 분야 <span class="en">Field of audit</span></label><div style="font-weight:800;padding:4px 2px">ISPS Code · SSP</div>` : ''}<label class="f" ${AU(x) === 'isps' ? 'hidden style="display:none"' : ''}>심사 분야 <span class="en">Field of audit</span></label><div class="iaops" ${AU(x) === 'isps' ? 'hidden style="display:none"' : ''}><label><input type="checkbox" data-fld="ism" ${(h.fld || {}).ism ? 'checked' : ''} ${dis}> ISM Code</label><label><input type="checkbox" data-fld="mlc" ${(h.fld || {}).mlc ? 'checked' : ''} ${dis}> MLC 2006</label><label>기타 Others <input class="i" id="hO" value="${esc((h.fld || {}).oth || '')}" style="width:140px;margin:0;padding:4px 8px" ${dis}></label></div>
         <label class="f">심사 중 선박 작업 <span class="en">Operations during audit</span></label><div class="iaops">${OPS.map(([k, t]) => `<label><input type="checkbox" data-op="${k}" ${(h.ops || {})[k] ? 'checked' : ''} ${dis}> ${t}</label>`).join('')}</div></div>
       <div class="card"><h3 style="margin-top:0">적용 범위 <span class="en">Parts applied</span> ${hp('이번 심사에서 보지 않는 부는 「해당 없음」으로 두면 진행률·보고서에서 빠집니다. 제5부는 유조선·케미컬 탱커에 적용합니다.')}</h3>
         ${PH() ? `<div class="iapc">${IT.map(p => { const na = s.per[p.id].na; return `<button data-pa="${p.id}" data-v="${na ? 0 : 1}" class="${na ? 'off' : 'on'}" ${dis}><b>${p.id}</b><small>${na ? '해당 없음' : '적용'}</small></button>`; }).join('')}</div><div class="muted" style="font-size:12px;margin-top:6px">누르면 적용 ↔ 해당 없음이 바뀝니다. ${IT.map(p => `${p.id} ${esc(p.ko)}`).join(' · ')}</div>` : `<div class="iapt">${IT.map(p => { const z = s.per[p.id]; return `<div class="c ${z.na ? 'off' : ''}"><b>Part ${p.id}</b><div style="font-size:13px;margin:2px 0 6px">${esc(p.ko)}</div><div class="iaseg"><button data-pa="${p.id}" data-v="0" class="${!z.na ? 'on' : ''}" ${dis}>적용</button><button data-pa="${p.id}" data-v="1" class="${z.na ? 'on' : ''}" ${dis}>해당 없음</button></div><div class="muted" style="font-size:12px;margin-top:5px">${z.na ? '—' : `${z.d}/${z.n}${z.N ? ' · NO ' + z.N : ''}`}</div></div>`; }).join('')}</div>`}</div>
@@ -210,7 +241,8 @@
         <p class="muted" style="font-size:12.5px;margin:8px 0 0">감사 후 회의는 「보고서」 탭에 있습니다.</p></div>`);
     if (!ed) return;
     const svH = async fn => { const o = Object.assign({}, x.h); fn(o); o.u = now(); x.h = o; await saveI(x); };
-    [['hD', 'date'], ['hP', 'port'], ['hL', 'lead'], ['hA', 'aud'], ['hR', 'rdate']].forEach(([id, k]) => { const el = $('#' + id, m); el.dataset.old = el.value; el.onchange = () => confirmEdit(el, () => svH(o => o[k] = el.value.trim())); });
+    { const na = $('#hRna', m); if (na && !na.disabled) na.onchange = async () => { if (na.checked && x.h.rdate && !(await window.SJUI.ask('적힌 선장 검토일을 지우고 N/A(해당 없음)로 할까요?', { ok: 'N/A로' }))) { na.checked = false; return; } await svH(o => { o.rdna = na.checked ? 1 : 0; if (na.checked) o.rdate = ''; }); const hr = $('#hR', m); if (hr) { if (na.checked) { hr.type = 'text'; hr.value = 'N/A 해당 없음'; hr.disabled = true; } else { hr.type = 'date'; hr.value = ''; hr.disabled = false; } hr.dataset.old = hr.value; } }; }   /* v102.9: 선장 검토일 N/A */
+    [['hD', 'date'], ['hP', 'port'], ['hL', 'lead'], ['hA', 'aud'], ['hR', 'rdate']].forEach(([id, k]) => { const el = $('#' + id, m); if (!el) return; el.dataset.old = el.value; el.onchange = () => confirmEdit(el, () => svH(o => o[k] = el.value.trim())); });
     { const el = $('#hT', m); el.onchange = () => svH(o => o.ty = el.value).then(() => keep(x, '0')); }
     { const el = $('#hO', m); el.dataset.old = el.value; el.onchange = () => confirmEdit(el, () => svH(o => { o.fld = Object.assign({}, o.fld, { oth: el.value.trim() }); })); }
     $$('[data-fld]', m).forEach(c => c.onchange = () => svH(o => { o.fld = Object.assign({}, o.fld, { [c.dataset.fld]: c.checked ? 1 : 0 }); }));
@@ -302,6 +334,7 @@
     if (ed) mtBind(m, x, 'mc', 'R');
     const td = $('#rpD', m); if (td && ed) { td.dataset.old = td.value; td.onchange = () => confirmEdit(td, async () => { x.rp2 = { t: td.value.trim(), u: now() }; await saveI(x); }); }
     const ta = $('#rpS', m); if (ta && ed) { ta.dataset.old = ta.value; ta.onchange = () => confirmEdit(ta, async () => { x.rp = { sum: ta.value.trim(), u: now() }; await saveI(x); }); }
+    if (ta && ed) iaAiBind(ta, x);   /* v102.9: 종합 의견 ✨ AI 초안 · 🌐 한↔영 (사무실 계정만) */
     $$('[data-sg]', m).forEach(b => b.onclick = () => { const k = b.dataset.sg;
       if (k === 'mas' && !sig(x.sg.lead)) return toast('선임감사자 서명을 먼저 받으세요');
       if (k === 'lead' && s.d < s.n) return ask(`아직 고르지 않은 문항이 ${s.n - s.d}개 있습니다. 그래도 서명할까요?`, () => doSign(x, k), '서명');
@@ -354,7 +387,7 @@
       <table><tr><td class="lb">${KE('피감사 부서/선박', 'Department / Ship')}</td><td>${esc(h.ship)}</td><td class="lb">${KE('감사 종류', 'Type of Audit')}</td><td>${ck(h.ty !== 'S')} 정기 Periodical<br>${ck(h.ty === 'S')} 특별 Special</td></tr>
         <tr><td class="lb">${KE('감사 일자', 'Date of Audit')}</td><td>${dot(h.date)}</td><td class="lb">${KE('감사 장소', 'Place of Audit')}</td><td>${esc(h.port || '')}</td></tr>
         <tr><td class="lb">${KE('선임감사자', 'Lead Auditor')}</td><td>${esc(h.lead || '')}</td><td class="lb">${KE('감사자', 'Auditor')}</td><td>${esc(h.aud || '')}</td></tr>
-        <tr><td class="lb">${KE('선장/부서장 검토일', "Master's / Head's Review Date")}</td><td>${h.rdate ? dot(h.rdate) : ''}</td><td class="lb">${KE('심사 분야', 'Field of Audit')}</td><td>${Q.fld}</td></tr></table>
+        <tr><td class="lb">${KE('선장/부서장 검토일', "Master's / Head's Review Date")}</td><td>${h.rdate ? dot(h.rdate) : h.rdna ? 'N/A' : ''}</td><td class="lb">${KE('심사 분야', 'Field of Audit')}</td><td>${Q.fld}</td></tr></table>
       <div class="h2">1. 심사 결과<span class="en">1. Conclusion</span></div>
       <table><tr><td class="lb" style="width:25%">${KE('부적합', 'Non-conformity')}</td><td style="text-align:right">${s.nc} 건 / items</td><td class="lb" style="width:25%">${KE('관찰사항', 'Observation')}</td><td style="text-align:right">${s.ob} 건 / items</td></tr></table>
       <table><tr><th style="width:6%">No.</th><th style="width:21%">${KE('번호', 'Ref. No.')}</th><th style="width:16%">${KE('구분', 'Type')}</th><th>${KE('지적 사항 요약', 'Summary of Finding')}</th><th style="width:15%">${KE('관련 조항', Q.ref)}</th></tr>${rows}</table>
