@@ -3020,7 +3020,7 @@ window.SJ_VST = {
     for (const x of Object.values(NC)) { if ((x.lu || 0) < now() - 800 * 864e5 || !x.h.ship) continue; if (m && m.role === 'ship' && x.h.ship !== m.ship) continue;
       out.push({ name: `VSN_${x.id}_${DEV}.json`, ship: x.h.ship, core: x, obj: { kind: 'SEJUL-VSN', v: 1, role: role(), perm: PERM(), uid: MYUID(), nc: x } }); }
     /* v101.21 내부심사: 사무실 기기만 올리고 'OFFICE'로 (선박 기기에는 내려가지 않음) */
-    if (!(m && m.role === 'ship') && isOffice()) for (const x of Object.values(window.IA || {})) { if ((x.lu || 0) < now() - 800 * 864e5 || !x.h || !x.h.ship) continue; out.push({ name: `VSI_${x.id}_${DEV}.json`, ship: sig((x.sg || {}).lead) ? x.h.ship : 'OFFICE', core: x, obj: { kind: 'SEJUL-VSI', v: 1, role: role(), perm: PERM(), uid: MYUID(), ia: x } }); }   /* v102.11: 선임감사자 서명이 끝나면 그 선박도 받음 (선장 확인·서명) */
+    if (!(m && m.role === 'ship') && isOffice()) for (const x of Object.values(window.IA || {})) { if ((x.lu || 0) < now() - 800 * 864e5 || !x.h || !x.h.ship) continue; out.push({ name: `VSI_${x.id}_${DEV}.json`, ship: x.h.ship, core: x, obj: { kind: 'SEJUL-VSI', v: 1, role: role(), perm: PERM(), uid: MYUID(), ia: x } }); }   /* v102.12: 그 선박도 받음 (작성 중부터 보기 · 선임감사자 서명 뒤 선장 서명) */
     if (m && m.role === 'ship') for (const x of Object.values(window.IA || {})) { if (!x.h || x.h.ship !== m.ship || !(x.sg || {}).mas) continue; out.push({ name: `VSI_${x.id}_${DEV}.json`, ship: x.h.ship, core: (x.sg || {}).mas, obj: { kind: 'SEJUL-VSI', v: 1, role: 'ship', perm: PERM(), uid: MYUID(), ia: { id: x.id, h: { ship: x.h.ship }, sg: { mas: x.sg.mas } } } }); }   /* 선박: 선장 서명만 올림 */
     /* 이 기기에서 찍은 사진: 한 장씩 따로 (한 번만 올라감) */
     for (const id of [...pend]) { const nm = `VSTP_${id}.json`; if (pushed[nm]) { pend.delete(id); continue; } const d = PH.get(id); if (!d) continue; const r = Object.values(R).find(r => photoIds(r).has(id)) || Object.values(XS).find(x => photoIds(x).has(id)) || Object.values(DP).find(x => photoIds(x).has(id)) || Object.values(NC).find(x => (x.s.ph || []).includes(id) || ((x.h || {}).ph || []).includes(id) || ((x.h || {}).att || []).some(a => (a.pg || []).includes(id)));   /* v100.14: 등록 사진(h.ph)도 올림 */
@@ -3028,7 +3028,7 @@ window.SJ_VST = {
     PEND.set(pend); return out; },
   async apply(o) { if (!o) return 0;
     if (o.kind === 'SEJUL-VSI') { if (!window.SJIA || !o.ia || !o.ia.id || o.perm === 'ceo') return 0;
-      if (SHIP()) { if (o.role !== 'office' || !o.ia.h || o.ia.h.ship !== myShip() || !sig((o.ia.sg || {}).lead)) return 0; return SJIA.applyI(o.ia); }   /* v102.11: 선박 = 사무실이 서명한 자기 선박 심사 받기 */
+      if (SHIP()) { if (o.role !== 'office' || !o.ia.h || o.ia.h.ship !== myShip()) return 0; return SJIA.applyI(o.ia); }   /* v102.11: 선박 = 사무실이 서명한 자기 선박 심사 받기 */
       if (!isOffice()) return 0; if (o.role === 'office') return SJIA.applyI(o.ia);
       if (o.role === 'ship') { const a = SJIA.irec(o.ia.id), bm = (o.ia.sg || {}).mas; if (!a || !bm || !a.h || a.h.ship !== (o.ia.h || {}).ship) return 0; const am = (a.sg || {}).mas; if (am && (am.u || 0) >= (bm.u || 0)) return 0;   /* 사무실 = 선박에서 온 선장 서명만 받음 */
         return SJIA.applyI(Object.assign(JSON.parse(JSON.stringify(a)), { sg: Object.assign({}, a.sg, { mas: bm }), lu: Date.now() })); } return 0; }   /* v101.21 내부심사: 사무실끼리만 */

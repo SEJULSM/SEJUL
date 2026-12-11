@@ -149,7 +149,7 @@ Return ONLY a JSON array: [{"ko":"…","en":"…"}, …] — one sentence per it
         .vcl{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}.vcl i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}.vcl .v-ok{background:#2E9D62}.vcl .v-pg{background:#3E7BD6}.vcl .v-ms{background:#F3B4B4}.vcl .v-nw{background:#FFF8E1;border:1.5px solid #F0C46A}
         html.sj-phone .vcr{grid-template-columns:88px minmax(0,1fr) 34px;gap:5px}html.sj-phone .vcn{font-size:12px}html.sj-phone .vcc{gap:2px}html.sj-phone .vcc button{height:22px;border-radius:4px}</style>
       ${homeSeg()}
-      ${shp ? '<div class="muted" style="font-size:13px;margin-bottom:10px">선임감사자 서명이 끝난 내부심사입니다 — 눌러서 결과를 확인하고 선장 서명을 해 주세요.</div>' : `<div class="row" style="margin-bottom:12px">${CEO() || RO() ? '<span class="sp muted" style="font-size:13px">🔒 보기 · 출력</span>' : '<button class="btn p sp" id="iaNew">＋ 새 내부심사 <span class="en" style="color:#C9D6EE">New internal audit</span></button>'}</div>
+      ${shp ? '<div class="muted" style="font-size:13px;margin-bottom:10px">우리 선박 내부심사입니다 — 눌러서 결과를 보고, 선임감사자 서명이 끝나면 선장 서명을 해 주세요.</div>' : `<div class="row" style="margin-bottom:12px">${CEO() || RO() ? '<span class="sp muted" style="font-size:13px">🔒 보기 · 출력</span>' : '<button class="btn p sp" id="iaNew">＋ 새 내부심사 <span class="en" style="color:#C9D6EE">New internal audit</span></button>'}</div>
       ${fgnChart(yr)}${visChart(yr)}`}
       <div class="sec"><h3>진행 중</h3><span class="chip warn">${prog.length}</span>${hp('선임감사자·선장 서명이 남은 내부심사입니다. 서명 순서: 선임감사자 → 선장')}</div>
       ${prog.length ? prog.map(card).join('') : '<div class="muted" style="padding:6px 2px 4px">진행 중인 내부심사가 없습니다.</div>'}
@@ -215,10 +215,10 @@ Return ONLY a JSON array: [{"ko":"…","en":"…"}, …] — one sentence per it
     try { paintSync(); } catch (e) { } }
   SJIA.view = viewIa;
   /* v102.10: 선박 계정(그 선박 · 선임감사자 서명이 들어간 심사)은 보고서 칸과 출력만 보고, 선장이 서명 — 작성·AI 초안은 사무실만 */
-  function SHV(x) { try { return !isOffice() && SHIP() && !CEO() && x && x.h && myShip() && x.h.ship === myShip() && sig((x.sg || {}).lead); } catch (e) { return false; } }
+  function SHV(x) { try { return !isOffice() && SHIP() && !CEO() && x && x.h && myShip() && x.h.ship === myShip(); }   /* v102.12: 선임감사자 서명 전(작성 중)도 보기 */ catch (e) { return false; } }
   SJIA.shv = SHV;
   const keep = (x, tab) => { const y = window.scrollY; viewIa(x, tab); window.scrollTo(0, y); };
-  const lockNote = x => SHV(x) ? (sig(x.sg.mas) ? '<div class="lock">✅ 선장 서명 완료 — 📄 출력으로 보고서를 볼 수 있습니다.</div>' : '<div class="lock" style="background:#FFF8E1;border-color:#F0C46A">✍ 선임감사자 서명이 끝났습니다 — 결과와 지적 사항을 확인하고 아래에서 <b>선장 서명</b>을 해 주세요.</div>') : CEO() || RO() ? '<div class="lock" style="background:#F1F4F9;border-color:var(--line)">🔒 보기 전용</div>' : sig(x.sg.lead) ? `<div class="lock">✅ <b>${esc(x.sg.lead.name || '')}</b> 선임감사자 서명 완료 — 고치려면 「보고서」에서 서명을 취소하세요.</div>` : '';
+  const lockNote = x => SHV(x) ? (!sig(x.sg.lead) ? '<div class="lock" style="background:#F1F4F9;border-color:var(--line)">📝 심사 작성 중 — 선임감사자 서명이 끝나면 선장 서명을 할 수 있습니다.</div>' : sig(x.sg.mas) ? '<div class="lock">✅ 선장 서명 완료 — 📄 출력으로 보고서를 볼 수 있습니다.</div>' : '<div class="lock" style="background:#FFF8E1;border-color:#F0C46A">✍ 선임감사자 서명이 끝났습니다 — 결과와 지적 사항을 확인하고 아래에서 <b>선장 서명</b>을 해 주세요.</div>') : CEO() || RO() ? '<div class="lock" style="background:#F1F4F9;border-color:var(--line)">🔒 보기 전용</div>' : sig(x.sg.lead) ? `<div class="lock">✅ <b>${esc(x.sg.lead.name || '')}</b> 선임감사자 서명 완료 — 고치려면 「보고서」에서 서명을 취소하세요.</div>` : '';
 
   /* 개요: 감사 정보 · 적용 범위 · 회의 */
   const PH = () => document.documentElement.classList.contains('sj-phone');
@@ -325,7 +325,7 @@ Return ONLY a JSON array: [{"ko":"…","en":"…"}, …] — one sentence per it
 
   /* 보고서: 결과 · 종합 의견 · 서명 */
   function tabRep(x) { useKit(x); const m = $('#pm'), s = iaSt(x), ed = ED(x), F = findings(x), chs = chSum(x), dis = ed ? '' : 'disabled', mc = x.mt.c || {};
-    const sg = (k, ko, en) => { const g = x.sg[k]; return `<div class="card" style="flex:1;min-width:240px;margin:0"><div class="muted" style="font-size:13px">${ko} <span class="en">${en}</span></div>${sig(g) ? `<img src="${g.img}" style="max-height:70px;display:block;margin:6px 0"><b>${esc(g.name || '')}</b> <span class="muted" style="font-size:12px">${g.at ? dot(ymd(g.at)) : ''}</span>${!CEO() && (isOffice() ? !RO() && (k === 'mas' || !sig(x.sg.mas)) : SHV(x) && k === 'mas') ? ` <button class="btn s" data-sgx="${k}">서명 취소</button>` : ''}` : !CEO() && ((isOffice() && !RO()) || (SHV(x) && k === 'mas')) ? `<button class="btn p" data-sg="${k}" style="margin-top:8px">✍ 서명</button>` : '<div class="muted">—</div>'}</div>`; };
+    const sg = (k, ko, en) => { const g = x.sg[k]; return `<div class="card" style="flex:1;min-width:240px;margin:0"><div class="muted" style="font-size:13px">${ko} <span class="en">${en}</span></div>${sig(g) ? `<img src="${g.img}" style="max-height:70px;display:block;margin:6px 0"><b>${esc(g.name || '')}</b> <span class="muted" style="font-size:12px">${g.at ? dot(ymd(g.at)) : ''}</span>${!CEO() && (isOffice() ? !RO() && (k === 'mas' || !sig(x.sg.mas)) : SHV(x) && k === 'mas' && sig(x.sg.lead)) ? ` <button class="btn s" data-sgx="${k}">서명 취소</button>` : ''}` : !CEO() && ((isOffice() && !RO()) || (SHV(x) && k === 'mas' && sig(x.sg.lead))) ? `<button class="btn p" data-sg="${k}" style="margin-top:8px">✍ 서명</button>` : '<div class="muted">—</div>'}</div>`; };
     m.insertAdjacentHTML('beforeend', `${lockNote(x)}
       <div class="card"><h3 style="margin-top:0">심사 결과 <span class="en">Conclusion</span></h3>
         <div class="row" style="gap:8px;flex-wrap:wrap"><span class="mc ${s.d >= s.n ? 'ok' : 'warn'}" style="font-size:14px">점검 ${s.d}/${s.n}</span><span class="mc ${s.nc ? 'err' : ''}" style="font-size:14px">부적합 ${s.nc}건</span><span class="mc ${s.ob ? 'warn' : ''}" style="font-size:14px">관찰사항 ${s.ob}건</span></div>
