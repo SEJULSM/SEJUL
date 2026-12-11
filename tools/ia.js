@@ -36,7 +36,7 @@
   function iaSt(x) { useKit(x); const per = {}; let n = 0, d = 0, N = 0, nc = 0, ob = 0; PID.forEach(p => per[p] = { n: 0, d: 0, N: 0, na: isNA(x, p) });
     ALL.forEach(o => { if (isNA(x, o.p)) return; const v = x.a[o.k] || {}; per[o.p].n++; n++; if (v.r) { per[o.p].d++; d++; } if (v.r === 'N') { per[o.p].N++; N++; if (v.ty === 'ob') ob++; else nc++; } });
     const lead = sig(x.sg.lead), mas = sig(x.sg.mas); return { per, n, d, N, nc, ob, lead, mas, done: lead && mas, label: lead && mas ? '완료' : lead ? '선장 서명 대기' : d >= n && n ? '심사원 서명 대기' : '작성 중' }; }
-  const ED = x => isOffice() && !CEO() && !RO() && !sig(x.sg.lead);
+  const ED = x => isOffice() && !CEO() && !RO() && (!sig(x.sg.lead) || CAN('admin'));   /* v102.12: 관리자는 서명된 뒤에도 바로 고침 (이력에 '서명 뒤 수정'으로 남음) */
   const tyL = t => t === 'S' ? '특별 Special' : '정기 Periodical';
   /* ===== v102.9 종합 의견 ✨ AI 초안 — 결함·부적합 보고서와 같은 서버 AI(sj-ai) · 사무실 계정만 · 지적 사항·점검 진행·심사 정보로 한글 한 문장 + 바로 아래 영문 ===== */
   const iaAiC = () => isOffice() && !CEO() && !RO() && window.SJCLOUD && SJCLOUD.ai ? SJCLOUD : null;
@@ -218,7 +218,7 @@ Return ONLY a JSON array: [{"ko":"…","en":"…"}, …] — one sentence per it
   function SHV(x) { try { return !isOffice() && SHIP() && !CEO() && x && x.h && myShip() && x.h.ship === myShip(); }   /* v102.12: 선임감사자 서명 전(작성 중)도 보기 */ catch (e) { return false; } }
   SJIA.shv = SHV;
   const keep = (x, tab) => { const y = window.scrollY; viewIa(x, tab); window.scrollTo(0, y); };
-  const lockNote = x => SHV(x) ? (!sig(x.sg.lead) ? '<div class="lock" style="background:#F1F4F9;border-color:var(--line)">📝 심사 작성 중 — 선임감사자 서명이 끝나면 선장 서명을 할 수 있습니다.</div>' : sig(x.sg.mas) ? '<div class="lock">✅ 선장 서명 완료 — 📄 출력으로 보고서를 볼 수 있습니다.</div>' : '<div class="lock" style="background:#FFF8E1;border-color:#F0C46A">✍ 선임감사자 서명이 끝났습니다 — 결과와 지적 사항을 확인하고 아래에서 <b>선장 서명</b>을 해 주세요.</div>') : CEO() || RO() ? '<div class="lock" style="background:#F1F4F9;border-color:var(--line)">🔒 보기 전용</div>' : sig(x.sg.lead) ? `<div class="lock">✅ <b>${esc(x.sg.lead.name || '')}</b> 선임감사자 서명 완료 — 고치려면 「보고서」에서 서명을 취소하세요.</div>` : '';
+  const lockNote = x => SHV(x) ? (!sig(x.sg.lead) ? '<div class="lock" style="background:#F1F4F9;border-color:var(--line)">📝 심사 작성 중 — 선임감사자 서명이 끝나면 선장 서명을 할 수 있습니다.</div>' : sig(x.sg.mas) ? '<div class="lock">✅ 선장 서명 완료 — 📄 출력으로 보고서를 볼 수 있습니다.</div>' : '<div class="lock" style="background:#FFF8E1;border-color:#F0C46A">✍ 선임감사자 서명이 끝났습니다 — 결과와 지적 사항을 확인하고 아래에서 <b>선장 서명</b>을 해 주세요.</div>') : CEO() || RO() ? '<div class="lock" style="background:#F1F4F9;border-color:var(--line)">🔒 보기 전용</div>' : sig(x.sg.lead) ? (CAN('admin') && isOffice() ? `<div class="lock" style="background:#EEF4FF;border-color:#BFD3F5">✅ <b>${esc(x.sg.lead.name || '')}</b> 선임감사자 서명 완료 — 🔑 관리자는 서명 그대로 고칠 수 있습니다 (이력에 「서명 뒤 수정」으로 남음).</div>` : `<div class="lock">✅ <b>${esc(x.sg.lead.name || '')}</b> 선임감사자 서명 완료 — 고치려면 「보고서」에서 서명을 취소하세요.</div>`) : '';
 
   /* 개요: 감사 정보 · 적용 범위 · 회의 */
   const PH = () => document.documentElement.classList.contains('sj-phone');
