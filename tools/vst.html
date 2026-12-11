@@ -427,6 +427,8 @@ const myName = () => { try { const u = window.SJCLOUD && SJCLOUD.user && SJCLOUD
 const teamLabel = () => { const t = TEAMS.find(x => x[0] === teamCode()); return t ? (t[0] === 'ALL' ? t[2] : `${t[0]} ${t[2]}`) : ''; };
 /* 사무실 권한: 일반 = 우리 팀 파트만 · DPA·관리자 = 전체 파트 / 삭제·합치기·C.E.O = 관리자 / D.P.A·D.P 서명 = DPA·관리자 */
 const PERM = () => { try { return (UI && UI.perm && UI.perm()) || ''; } catch (e) { return ''; } };
+/* v102.13: 관리자 = 서명을 건드리지 않고 보고서 모든 칸을 고침 (이력에 '서명 뒤 수정'으로 남음) */
+const ADM = () => isOffice() && !SHIP() && PERM() === 'admin';
 const CAN = w => { const p = PERM(); return w === 'admin' ? p === 'admin' : w === 'dpa' ? (p === 'dpa' || p === 'admin') : true; };
 const CEO = () => PERM() === 'ceo';   /* 대표이사: 전체 보기 + C.E.O 서명만 */
 const RO = () => SHIP() || CEO();
@@ -2001,10 +2003,10 @@ function viewDp(x, tab) { if (CEO()) return viewPrint(x, 'y'); const T0 = SHIP()
     `<nav class="tabs">${T0.map(k => tb(k, lab[k][0], lab[k][1], lab[k][2])).join('')}<button data-t="P" style="flex:0 0 auto;min-width:56px">📄<small>출력</small></button></nav><main id="pm"></main>`;
   $$('.tabs button').forEach(b => b.onclick = () => { if (b.dataset.t === 'P') return go('#/y/' + x.id); S.dtab = b.dataset.t; history.replaceState(null, '', '#/d/' + x.id + '/' + b.dataset.t); viewDp(x, b.dataset.t); window.scrollTo(0, 0); });
   ({ A: dpA, B: dpB, C: dpC, D: dpD, K: dpK })[tab](x); paintSync(); }
-const dpLocked = x => !dpCanEdit(x) || sig(x.sg.vis);
+const dpLocked = x => !dpCanEdit(x) || (sig(x.sg.vis) && !ADM());
 const dpKeep = (x, tab) => { const y = window.scrollY; viewDp(x, tab); window.scrollTo(0, y); };
-const dpLockNote = x => SHIP() ? '' : !dpCanEdit(x) ? `<div class="lock" style="background:#F1F4F9;border-color:var(--line)">🔒 보기 전용 — 작성은 ${dpProxy(x) ? `위임받은 감독(${esc(x.h.pxn || '')})과 D.P.A` : 'D.P.A'}가 합니다.</div>` : sig(x.sg.vis) ? `<div class="lock">✅ <b>${esc(x.sg.vis.name)}</b> 방선자 서명 완료 — 고치려면 「확인·출력」에서 방선자 서명을 취소하세요 (뒤 서명이 없을 때만).</div>` : '';
-function dpA(x) { const m = $('#pm'), lk = dpLocked(x), h = x.h, ed = dpCanEdit(x) && !sig(x.sg.vis), dis = ed ? '' : 'disabled';
+const dpLockNote = x => SHIP() ? '' : !dpCanEdit(x) ? `<div class="lock" style="background:#F1F4F9;border-color:var(--line)">🔒 보기 전용 — 작성은 ${dpProxy(x) ? `위임받은 감독(${esc(x.h.pxn || '')})과 D.P.A` : 'D.P.A'}가 합니다.</div>` : sig(x.sg.vis) ? `<div class="lock">✅ <b>${esc(x.sg.vis.name)}</b> 방선자 서명 완료 — ${ADM() ? '🔑 관리자는 서명 그대로 고칠 수 있습니다 (이력에 「서명 뒤 수정」).' : '고치려면 「확인·출력」에서 방선자 서명을 취소하세요 (뒤 서명이 없을 때만).'}</div>` : '';
+function dpA(x) { const m = $('#pm'), lk = dpLocked(x), h = x.h, ed = dpCanEdit(x) && (!sig(x.sg.vis) || ADM()), dis = ed ? '' : 'disabled';
   const row = it => { const v = x.a[it[0]] || {}, ph = v.ph || [], need = it[4] && v.r && v.r !== 'NA' && !ph.length && !v.nph, sub = it[0].includes('-');
     const yb = (k, c, ko) => `<button class="${c} ${v.r === k ? 'on' : ''}" data-r="${k}" ${lk ? 'disabled' : ''}>${k}<small>${ko}</small></button>`;
     return `<div class="it ${v.r === 'Y' ? 'done' : v.r === 'N' ? 'bad' : v.r === 'NA' ? 'na' : ''}" data-no="${it[0]}" ${sub ? 'style="margin-left:14px"' : ''}>
@@ -2018,7 +2020,7 @@ function dpA(x) { const m = $('#pm'), lk = dpLocked(x), h = x.h, ed = dpCanEdit(
       <div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">방선일자 <span class="en">Date</span></label><input class="i" type="date" id="hD" value="${esc(h.date || '')}" ${dis}></div><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">방선지 <span class="en">Location</span></label><input class="i" id="hP" value="${esc(h.port || '')}" ${dis}></div></div>
       <label class="f">방선목적 <span class="en">Purpose</span></label><input class="i" id="hU" value="${esc(h.purp || '')}" ${dis}>
       <label class="f">방선 구분 <span class="en">Type</span></label><div style="font-weight:700">${dpProxy(x) ? `위임 방선 — ${esc(h.pxn || '(미지정)')}${h.pxt ? ' · ' + esc(h.pxt) : ''}` : 'D.P.A 직접 방선'} ${CAN('dpa') && !sig(x.sg.vis) && !SHIP() ? '<button class="btn s" id="hTy" style="margin-left:6px">바꾸기</button>' : ''}</div>
-      ${dpProxy(x) ? `<label class="f">위임 사유 <span class="en">Reason</span></label><input class="i" id="hW" value="${esc(h.pxw || '')}" ${CAN('dpa') && !sig(x.sg.vis) ? '' : 'disabled'}>` : ''}
+      ${dpProxy(x) ? `<label class="f">위임 사유 <span class="en">Reason</span></label><input class="i" id="hW" value="${esc(h.pxw || '')}" ${CAN('dpa') && (!sig(x.sg.vis) || ADM()) ? '' : 'disabled'}>` : ''}
       <div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1;min-width:130px"><label class="f">직전 D.P.A 방선일 <span class="en">Last visit</span></label><input class="i" type="date" id="hL" value="${esc(h.last || '')}" ${dis}></div><div style="flex:1;min-width:130px"><label class="f">다음 방선 기한 <span class="en">Next due</span></label><div style="padding:10px 2px;font-weight:700">${h.last ? dot(addMon(h.last, 12)) : '—'}</div></div></div></div>
     <h2>A. ${L('안전관리책임자 업무 점검', "Check of Designated Person's Duties")}${hp('매뉴얼 SMM-03 3.2 1) 기준입니다. ● 표시 항목(A6·A7·A8)은 사진이 있어야 방선자 서명을 할 수 있습니다. N(부적합)이면 D란 부적합 사항을 함께 적습니다.')}</h2>
     ${DPI.map(row).join('')}`;
@@ -2098,7 +2100,7 @@ function dpD(x) { const verOk = !SHIP() && !CEO(),   /* 확인일: 모든 감독
   $$('[data-esg]', m).forEach(b => b.onclick = () => { const k = b.dataset.esg; signPad(k === 'a' ? 'D.P 승인' : 'D.P 종결확인', myName(), async s => { x.ext[k] = s; await save(x); toast('서명 저장'); dpKeep(x, 'D'); }); });
   $$('[data-un]', m).forEach(b => b.onclick = () => ask('이 서명을 취소할까요?', async () => { x.ext[b.dataset.un.split('.')[1]] = { cleared: true, u: now() }; await save(x); dpKeep(x, 'D'); }, '서명 취소', true));
   if (dpa) { $$('#ownS button', m).forEach(b => b.onclick = async () => { x.own = Object.assign({}, x.own, { v: b.dataset.v, u: now() }); await save(x); dpKeep(x, 'D'); }); const ot = $('#ownT', m); if (ot) ot.onchange = async () => { x.own = Object.assign({}, x.own, { v: x.own.v || 'REQ', txt: ot.value.trim(), u: now() }); await save(x); }; } }
-function dpFindEdit(x, fid, item0) { if (!dpCanEdit(x) || sig(x.sg.vis)) return toast('🔒 고칠 수 없습니다', 2500); const f = fid ? Object.assign({}, x.fnd[fid]) : { item: item0 || '', desc: '', due: '', done: '', ver: '', ph: [], cph: [] }, no = fid ? findings(x).findIndex(z => z.id === fid) + 1 : findings(x).length + 1;
+function dpFindEdit(x, fid, item0) { if (!dpCanEdit(x) || (sig(x.sg.vis) && !ADM())) return toast('🔒 고칠 수 없습니다', 2500); const f = fid ? Object.assign({}, x.fnd[fid]) : { item: item0 || '', desc: '', due: '', done: '', ver: '', ph: [], cph: [] }, no = fid ? findings(x).findIndex(z => z.id === fid) + 1 : findings(x).length + 1;
   let ph = [...(f.ph || [])];
   modal(`<h3>부적합 No.${no} <button class="x" data-x>✕</button></h3>
     <label class="f">관련 항목 Item</label><select class="i" id="fi"><option value="">기타 (항목 없음)</option>${DPI.map(it => `<option value="${it[0]}" ${f.item === it[0] ? 'selected' : ''}>${it[0]} ${esc(it[1])}</option>`).join('')}</select>
@@ -2577,12 +2579,12 @@ function areaWire(r, k, m, locked) { const P = r.parts[k]; const rt = $('#revT',
     el.addEventListener('click', e => { const rm = async id => { await put(n, x => x.ph = (x.ph || []).filter(i => i !== id)); toast('사진을 삭제했습니다'); keep(); };
       const dx = e.target.closest('[data-dx]'); if (dx) { e.stopPropagation(); return ask('이 사진을 삭제할까요?', () => rm(dx.dataset.dx), '삭제', true); }
       const im = e.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph, locked ? null : () => rm(im.dataset.ph)); }); }); }
-function partView(r, k) { const p = PT(r, k), P = r.parts[k], FX = isF(r), locked = sig(P.sign) || RO(), st = partStat(r, k), mon = p.items.filter(i => !i.q), qi = p.items.filter(i => i.q);
+function partView(r, k) { const p = PT(r, k), P = r.parts[k], FX = isF(r), locked = (sig(P.sign) && !ADM()) || RO(), st = partStat(r, k), mon = p.items.filter(i => !i.q), qi = p.items.filter(i => i.q);
   const m = $('#pm');
   m.innerHTML = `<h2>${PS(r).indexOf(p) + (FX ? 2 : 1)}. ${L(p.ko, p.en)}</h2>
     <div class="muted">${st.done}/${st.n} 항목 판정 ${FX ? '· 점검항목 + 구역 순회' : r.h.q ? '' : '· 월간 (분기 추가 항목 제외)'}</div><div class="prog"><i style="width:${st.n ? st.done / st.n * 100 : 0}%"></i></div>
     ${isPx(r, k) && !RO() ? `<div class="pxb">✍ <b>대신 작성</b> — ${esc(myName())}(${esc(myTeamKo())})이 ${esc(p.ko)}를 대신 작성합니다. 서명은 <b>'${esc(myName())} (${esc(myTeamKo())} · 대리)'</b>로 남습니다.</div>` : ''}
-    ${sig(P.sign) ? `<div class="lock" style="margin-top:12px">✅ <b>${esc(P.sign.name)}</b> 감독 서명 완료 (${hm(P.sign.at)})${RO() ? '' : ' — 수정하려면 아래에서 서명을 취소하세요.'}</div>` : RO() ? `<div class="lock" style="margin-top:12px;background:#F1F4F9;border-color:var(--line)">🔒 ${CEO() ? '대표이사 계정' : '선박 기기'}는 <b>보기만</b> 할 수 있습니다 — 점검·서명은 감독이 합니다.</div>` : '<div style="height:10px"></div>'}
+    ${sig(P.sign) ? `<div class="lock" style="margin-top:12px${ADM() ? ';background:#EEF4FF;border-color:#BFD3F5' : ''}">✅ <b>${esc(P.sign.name)}</b> 감독 서명 완료 (${hm(P.sign.at)})${RO() ? '' : ADM() ? ' — 🔑 관리자는 서명 그대로 고칠 수 있습니다 (이력에 「서명 뒤 수정」).' : ' — 수정하려면 아래에서 서명을 취소하세요.'}</div>` : RO() ? `<div class="lock" style="margin-top:12px;background:#F1F4F9;border-color:var(--line)">🔒 ${CEO() ? '대표이사 계정' : '선박 기기'}는 <b>보기만</b> 할 수 있습니다 — 점검·서명은 감독이 합니다.</div>` : '<div style="height:10px"></div>'}
     <div class="card" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">방선 일자 <span class="en">Date · ${TCODE[k]}</span>${hp('팀마다 방선 날짜·항구가 다를 수 있습니다. 우리 팀이 간 날짜·항구를 적어 주세요. 출력물 맨 위에 팀별로 나옵니다.')}</label><input class="i" type="date" id="pvD" value="${esc((P.v || {}).date || '')}" ${locked ? 'disabled' : ''}></div><div style="flex:1;min-width:130px"><label class="f" style="margin-top:0">항구 <span class="en">Port</span></label><input class="i" id="pvP" value="${esc((P.v || {}).port || '')}" placeholder="예: 여수, 울산" ${locked ? 'disabled' : ''}></div></div></div>
     <div class="itb"><button class="btn ${S.only ? '' : 'on'}" data-itf="all">전체 ${st.n}</button><button class="btn ${S.only ? 'on' : ''}" data-itf="only">미판정만 ${st.n - st.done}</button>${st.n - st.done && !locked ? '<button class="btn" data-itf="next">↓ 다음 미판정</button>' : ''}<span class="sp"></span><button class="btn ${document.body.classList.contains('noen') ? 'on' : ''}" data-itf="en" title="영문 설명 접기">EN ${document.body.classList.contains('noen') ? '펼치기' : '접기'}</button></div>
     ${S.only && st.done === st.n ? '<div class="empty" style="padding:18px">✓ 모든 항목을 판정했습니다 (사진 필수 포함).</div>' : ''}
@@ -2632,7 +2634,7 @@ function memoEdit(v0, cb) { modal(`<h3>📝 메모 Memo <button class="x" data-x
 
 /* ---------- 공무팀 특별 점검 사항 (매월 · 별도 출력) ---------- */
 function viewSp(x) { $('#app').innerHTML = header(`🔧 ${esc(x.h.ship || '')} · ${dot(x.h.date)}`, `공무팀 특별 점검 · 사내용${x.h.port ? ' · ' + esc(x.h.port) : ''}`, '#/') + '<main id="pm"></main>'; spView(x); paintSync(); }
-function spView(r) { const m = $('#pm'), SP = r.sp, L0 = spItems(r), locked = spDone(r) || RO(), ce = sig(SP.ce), G = spGuest(), ed = x => !locked && (!G || spMine(x)), res = x => !CEO();   /* 시정조치 결과(조치 사진·완료일): 선박·공무·다른 팀 감독 모두 — 모든 칸 */
+function spView(r) { const m = $('#pm'), SP = r.sp, L0 = spItems(r), locked = (spDone(r) && !ADM()) || RO(), ce = sig(SP.ce), G = spGuest(), ed = x => !locked && (!G || spMine(x)), res = x => !CEO();   /* 시정조치 결과(조치 사진·완료일): 선박·공무·다른 팀 감독 모두 — 모든 칸 */
   const card = (x, i) => `<div class="card spc" data-x="${x.id}">
     <div class="hn"><span class="no">지적 No.${i + 1}</span>${x.team && x.team !== 'TST' ? `<span class="chip q" title="다른 팀 감독이 방선 때 추가한 지적">✍ ${esc(x.by || '')} · ${esc(TEAMKO(x.team))}</span>` : ''}${x.done ? '<span class="chip ok">조치 완료</span>' : (x.cph || []).length ? '<span class="chip warn">조치 사진 있음</span>' : ''}<span class="sp"></span>${ed(x) ? '<button class="btn s r" data-a="del" aria-label="이 칸 삭제">🗑 삭제</button>' : ''}</div>
     <label class="f">제목 Title</label><input class="i" data-k="title" value="${esc(x.title || '')}" placeholder="예: 비상발전기 축전지 전해액 부족" ${ed(x) ? '' : 'disabled'}>
