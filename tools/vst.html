@@ -557,7 +557,12 @@ function lgLabel(r, p) { if (LGF[p]) return LGF[p]; const s = p.split('.'), last
     if (s[0] === 'e' && s[1] === 'at') return `교육 참석자 ${(+s[2] || 0) + 1} ${({ r: '직책', n: '성명', e: '평가', sg: '서명' })[s[3]] || s[3] || ''}`;
     if (s[0] === 's' && s[1] === 'rc') return '근본 원인'; if (s[0] === 'ext') return '조치기한 연장 ' + s.slice(1).join('.'); } catch (e) { }
   return (LGSEC[s[0]] != null ? LGSEC[s[0]] : '') + (LGFF[last] || LGSG[last] || p); }
-function lgRecord(r) { if (!r || !r.id || !window.SJUI || !SJUI.LG) return; const s0 = LGSNAP.get(r.id); let o = null; if (s0) { try { o = JSON.parse(s0); } catch (e) { return; } }
+/* v102.13: 다시 서명해도 처음 서명일 유지 — 같은 자리에 서명이 있었으면(취소된 것 포함) at = 처음 서명 때, 실제로 다시 한 때는 at1 (이력에 남음) */
+function sigKeep(n, o) { if (!n || typeof n !== 'object' || !o || typeof o !== 'object') return; for (const k of Object.keys(n)) { if (k === 'lg') continue; const v = n[k], w = o[k]; if (!v || typeof v !== 'object' || !w || typeof w !== 'object') continue;
+    const isS = z => !Array.isArray(z) && ('img' in z || 'cleared' in z); if (isS(v) && isS(w)) { const first = w.at0 || (w.img && !w.cleared ? w.at : 0); if (!first) continue;
+      if (v.cleared) { if (!v.at0) v.at0 = first; } else if (v.img && v.at && v.at !== w.at && !v.at0) { v.at1 = v.at; v.at = first; v.at0 = first; } continue; }
+    sigKeep(v, w); } }
+function lgRecord(r) { if (!r || !r.id || !window.SJUI || !SJUI.LG) return; const s0 = LGSNAP.get(r.id); let o = null; if (s0) { try { o = JSON.parse(s0); } catch (e) { return; } } try { sigKeep(r, o); } catch (e) { }
   SJUI.LG.diff(r, o, { dev: DEV, label: (p, x) => lgLabel(x, p), created: r.kind === 'nc' ? 'NC 등록' : '작성', skipIa: 0, createdVal: (r.no || (r.h && r.h.ship) || '') + '', photo: p => /(^|\.)(ph|cph)$/.test(p), skip: p => /^del\./.test(p) && p !== 'del.v', signedAt: (p, old) => SJUI.LG.signedIn(p, old, ['fnd', 'sp', 'parts', 'e']) }); }
 const lgList = r => SJUI.LG.list(r);
 function lgCur() { try { const mi = /^#\/ia\/([^/?]+)/.exec(location.hash); if (mi) return (window.IA && IA[mi[1]]) || null;   /* v102.7 내부심사 */
@@ -2636,7 +2641,7 @@ function memoEdit(v0, cb) { modal(`<h3>📝 메모 Memo <button class="x" data-x
 function viewSp(x) { $('#app').innerHTML = header(`🔧 ${esc(x.h.ship || '')} · ${dot(x.h.date)}`, `공무팀 특별 점검 · 사내용${x.h.port ? ' · ' + esc(x.h.port) : ''}`, '#/') + '<main id="pm"></main>'; spView(x); paintSync(); }
 function spView(r) { const m = $('#pm'), SP = r.sp, L0 = spItems(r), locked = (spDone(r) && !ADM()) || RO(), ce = sig(SP.ce), G = spGuest(), ed = x => !locked && (!G || spMine(x)), res = x => !CEO();   /* 시정조치 결과(조치 사진·완료일): 선박·공무·다른 팀 감독 모두 — 모든 칸 */
   const card = (x, i) => `<div class="card spc" data-x="${x.id}">
-    <div class="hn"><span class="no">지적 No.${i + 1}</span>${x.team && x.team !== 'TST' ? `<span class="chip q" title="다른 팀 감독이 방선 때 추가한 지적">✍ ${esc(x.by || '')} · ${esc(TEAMKO(x.team))}</span>` : ''}${x.done ? '<span class="chip ok">조치 완료</span>' : (x.cph || []).length ? '<span class="chip warn">조치 사진 있음</span>' : ''}<span class="sp"></span>${ed(x) ? '<button class="btn s r" data-a="del" aria-label="이 칸 삭제">🗑 삭제</button>' : ''}</div>
+    <div class="hn"><span class="no">지적 No.${i + 1}</span>${x.team && x.team !== 'TST' ? `<span class="chip q" title="다른 팀 감독이 방선 때 추가한 지적">✍ ${esc(x.by || '')} · ${esc(TEAMKO(x.team))}</span>` : ''}${x.done ? '<span class="chip ok">조치 완료</span>' : (x.cph || []).length ? '<span class="chip warn">조치 사진 있음</span>' : ''}<span class="sp"></span>${ed(x) ? '<button class="btn s r" data-a="del" data-sp="1" aria-label="이 칸 삭제">🗑 삭제</button>' : ''}</div>
     <label class="f">제목 Title</label><input class="i" data-k="title" value="${esc(x.title || '')}" placeholder="예: 비상발전기 축전지 전해액 부족" ${ed(x) ? '' : 'disabled'}>
     <label class="f">조치기한 Due date</label><input class="i" type="date" data-k="due" value="${esc(x.due || '')}" ${ed(x) ? '' : 'disabled'}>
     <div class="spg">
