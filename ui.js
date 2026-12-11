@@ -361,6 +361,7 @@ html.sjtb-on #drawer{top:calc(var(--sjtb-h,60px) + var(--toph,110px))!important}
 html.sjtb-on .v9pane{top:calc(var(--sjtb-h,60px) + var(--toph,120px) + 8px)!important}
 html.sjtb-on #toasts{top:calc(var(--sjtb-h,60px) + var(--toph,110px) + 10px)!important}
 @media (max-width:899px){.sjtb{display:none!important}}
+@media print{.sjtb{display:none!important}html.sjtb-on{--sjtb-h:0px}}
 /* v102.7: PC 승인함·알림함 — 왼쪽 남색 줄 바로 옆에서 열림 (왼쪽 줄은 그대로 보이고 눌림) */
 @keyframes sjSideL{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
 @media (min-width:900px){html:has(.sjr) .sji{left:var(--sjr-w,248px)}html:has(.sjr) .sji-p{left:0;right:auto;box-shadow:10px 0 40px rgba(0,0,0,.22);animation:sjSideL .22s cubic-bezier(.2,.8,.2,1);border-left:1px solid var(--sj-bd,#E1E6EE)}}
