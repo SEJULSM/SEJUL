@@ -110,7 +110,7 @@ table.t td:first-child b{white-space:nowrap}table.t.sm td:first-child{white-spac
 .lg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:-2px 0 6px;flex-wrap:wrap}.lg i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
 td.hm{text-align:center}
 @media(max-width:900px){.ins{grid-template-columns:minmax(0,1fr)}}
-@media print{.ins{grid-template-columns:repeat(3,1fr)!important}.ins>div{break-inside:avoid}}
+@media print{.ins{grid-template-columns:repeat(3,1fr)!important}.ins>div{break-inside:avoid}.sumb{break-inside:avoid;page-break-inside:avoid}.sumb h2,.sumb h3{break-after:avoid;page-break-after:avoid}.sumb li{break-inside:avoid}}
 </style></head>
 <body>
 <div class="hd sjt"><span class="sjt-id stat" id="sjtId"><i>📊</i>통계·분석</span><span class="vslot" id="vslot"></span><nav class="sjt-p" id="ptabs"></nav><div class="tt"><b>📊 통계·분석 <span class="en" style="color:inherit;opacity:.7">Analytics</span></b><small id="hsub">자료를 불러오는 중…</small></div>
@@ -523,6 +523,7 @@ function accData(M) { const all = regRows('acc').filter(r => fOk(r.ship)), R = M
   return { all, R, n: R.length, open: open.length, inj: ty.inj || 0, pol: ty.pol || 0, ty, openL: open }; }
 function defData(M) { const t0 = ymd(), all = defRows().filter(r => fOk(r.ship)), R = M ? all.filter(r => inM(r.date, M)) : all, open = all.filter(r => r.st !== 'closed');
   return { all, R, n: R.length, open: open.length, over: open.filter(r => r.due && r.due < t0).length, sp: open.filter(r => r.sp).length, cl: R.filter(r => r.st === 'closed').length, openL: open }; }
+function cpOne() { const K = CK(); if (!K || !CPON() || S.tab !== 'cp' || S.cpv === 'y' || !S.rid || !K.db.R[S.rid] || K.db.R[S.rid].del) return null; try { const r = K.db.R[S.rid], mk = (r, rr) => ({ code: K.code(r), t: r.title || '', avg: rr.fleet, n: rr.nShip, top: rr.ok.slice(0, 2).map(x => x.ship), low: rr.ok.slice(-2).map(x => `${x.ship} ${f1(x.score)}`), cats: rr.catNos.map(c => [(K.CATS[c - 1] || [String(c)])[0], rr.fcats[c]]).filter(z => z[1] != null) }); const A = K.rounds().slice().reverse(), i = A.findIndex(x => x.id === r.id), last = mk(r, K.roundRes(r)), pv = i > 0 ? mk(A[i - 1], K.roundRes(A[i - 1])) : null; return { L: [last, pv], last }; } catch (e) { return null; } }
 function cpData() { const K = CK(); if (!K || !CPON()) return null; try { const L = K.rounds().filter(r => K.status(r) === 'end'), M = months(), last = L.find(r => true), out = L.slice(0, 4).map(r => { const rr = K.roundRes(r); return { code: K.code(r), t: r.title || '', avg: rr.fleet, n: rr.nShip, top: rr.ok.slice(0, 2).map(x => x.ship), low: rr.ok.slice(-2).map(x => `${x.ship} ${f1(x.score)}`), cats: rr.catNos.map(c => [(K.CATS[c - 1] || [String(c)])[0], rr.fcats[c]]).filter(z => z[1] != null) }; }); return { L: out, last: out[0] || null }; } catch (e) { return null; } }
 /* 증감 표시: good = 'down'(줄면 좋음) | 'up' */
 function dlt(c, p, good) { if (p == null || c == null) return ''; const d = Math.round((c - p) * 10) / 10; if (!d) return '<span class="dl z">— 전기와 같음</span>'; const up = d > 0, ok = good === 'up' ? up : !up; return `<span class="dl ${ok ? 'u' : 'd'}">${up ? '▲' : '▼'} ${Math.abs(d)} 전기 대비</span>`; }
@@ -590,7 +591,7 @@ function sumAC() { const M = months(), P = prevMonths(), d = accData(M), p = P ?
   d.R.slice(0, 3).forEach(r => o.iss.push(`${r.ship} ${dot(r.date)} ${(r.type || []).map(k => ACCT[k] || k).join('·')}${r.place ? ' · ' + r.place : ''} — ${shortT(r.t, 40)}`));
   if (d.inj) o.act.push(`인명 사상 ${d.inj}건 — 작업 전 위험성평가·보호구 착용 선대 점검`); if (d.pol) o.act.push(`오염 ${d.pol}건 — 오염 방지 설비·절차 점검`); if (d.open) o.act.push(`미결 사고 ${d.open}건 — 원인 분석·재발 방지 대책 확정`);
   return o; }
-function sumCP() { const d = cpData(); if (!d || !d.last) return null; const x = d.last, pv = d.L[1], o = { k: '캠페인', sum: [], iss: [], act: [] };
+function sumCP() { const d = cpOne() || cpData(); if (!d || !d.last) return null; const x = d.last, pv = d.L[1], o = { k: '캠페인', sum: [], iss: [], act: [] };
   o.sum.push(`${x.code} 「${shortT(x.t, 30)}」 선대 평균 ${f1(x.avg)}점 (${x.n}척 평가)${pv ? `, 직전 회차 ${f1(pv.avg)}점` : ''}.`);
   if (x.top.length) o.sum.push(`우수: ${x.top.join(', ')} · 하위: ${x.low.join(', ')}.`);
   const wk = x.cats.slice().sort((a, b) => a[1] - b[1]).slice(0, 2); if (wk.length) { o.iss.push(`낮은 평가 항목: ${wk.map(c => `${c[0]} ${f1(c[1])}점`).join(', ')}`); o.act.push(`「${wk[0][0]}」 보완 — 다음 회차 전 선박별 확인`); }
@@ -598,7 +599,7 @@ function sumCP() { const d = cpData(); if (!d || !d.last) return null; const x =
 function sumBox(tab) { const parts = tab === 'all' ? [sumVis(), REGON() ? sumNC() : null, REGON() ? sumDF() : null, REGON() ? sumAC() : null, CPON() ? sumCP() : null].filter(Boolean) : [({ nc: sumVis, ncr: sumNC, df: sumDF, ac: sumAC, cp: sumCP })[tab]()].filter(Boolean);
   if (!parts.length) return ''; const li = a => a.map(t => `<li>${esc(t)}</li>`).join(''), iss = parts.flatMap(x => x.iss.map(t => tab === 'all' ? `[${x.k}] ${t}` : t)), act = parts.flatMap(x => x.act.map(t => tab === 'all' ? `[${x.k}] ${t}` : t));
   const body = tab === 'all' ? `<div class="ar">${parts.map(x => `<b>${x.k}</b><span>${x.sum.map(esc).join(' ')}</span>`).join('')}${REGON() ? '<b>아차사고</b><span class="mut">관리대장 준비 중</span>' : ''}</div>` : `<div class="sum">${parts[0].sum.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
-  return `<div class="aib sumb" id="sec-sum"><h2>총평 <span class="en">${tab === 'all' ? 'Overall summary' : 'Summary'}</span><span class="sp"></span><span class="mt">${esc(perLabel())} · 방선 보고서·관리대장 자료 기준</span></h2>${body}${iss.length ? `<h3>주의할 점 <span class="en">Points of concern</span></h3><ul>${li(iss)}</ul>` : ''}${act.length ? `<h3>조치할 일 <span class="en">Actions</span></h3><ol>${li(act)}</ol>` : ''}</div>`; }
+  return `<div class="aib sumb" id="sec-sum"><h2>총평 <span class="en">${tab === 'all' ? 'Overall summary' : 'Summary'}</span><span class="sp"></span><span class="mt">${S.tab === 'cp' ? (cpOne() ? esc(cpOne().last.code) + '회차 · 안전 캠페인 평가 기준' : '안전 캠페인 평가 기준') : esc(perLabel()) + ' · 방선 보고서·관리대장 자료 기준'}</span></h2>${body}${iss.length ? `<h3>주의할 점 <span class="en">Points of concern</span></h3><ul>${li(iss)}</ul>` : ''}${act.length ? `<h3>조치할 일 <span class="en">Actions</span></h3><ol>${li(act)}</ol>` : ''}</div>`; }
 const perLabel = () => { const M = months(); return `${M[0].replace('-', '.')} ~ ${M[M.length - 1].replace('-', '.')} · ${grpL()}`; };
 
 /* ---------- 종합 (경영검토 대시보드) ---------- */
