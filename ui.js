@@ -46,6 +46,10 @@
     ship: 'M3 17l1.5 3h15L21 17M5 17V11h14v6M9 11V6h6v5M12 3v3',
     bld: 'M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1'
   };
+  /* v102.28: 버튼 앞 그림 글자(이모지) → 선 아이콘 (화면이 덜 어수선하게 · 모든 도구 같은 모양) */
+  U.EMI = { '📂': 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', '📄': 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6', '✍': 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', '✅': 'M20 6 9 17l-5-5', '📘': 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5V21h16', '📷': 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', '🖼': 'M3 5h18v14H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M21 15l-5-5L5 19', '✏': 'M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z', '🖨': 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z', '🕘': 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2', '💾': 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8', '📥': 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3', '📤': 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12', '📣': 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13', '📋': 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2', '🔧': 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z', '🛡': 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', '📝': 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4zM4 4h7', '📌': 'M12 17v5M9 10.8V4h6v6.8l2 3.2H7z', '🛠': 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z', '🚨': 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '🗂': 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', '📒': 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5V21h16' };
+  U.iconize = root => { try { const re = /^\s*(📂|📄|✍|✅|📘|📷|🖼|✏|🖨|🕘|💾|📥|📤|📣|📋|🔧|🛡|📝|📌|🛠|🚨|🗂|📒)️?\s*/u; (root || document).querySelectorAll(['button', 'a.btn', '.seg a', '.tabs a', 'h2', 'h3', '.nch', 'header .tt b', '.sjt-id', '.mc', '.tag', 'a.ph-ti .t'].map(x => x + ':not([data-icz])').join(',')).forEach(b => { b.dataset.icz = '1'; const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!n.textContent.trim()) continue; const m = re.exec(n.textContent); if (m) { const sp = document.createElement('span'); sp.className = 'sj-ici'; sp.innerHTML = U.ic(U.EMI[m[1]], 15); n.textContent = n.textContent.slice(m[0].length); n.parentNode.insertBefore(sp, n); } break; } }); } catch (e) { } };
+  { let t0 = 0; const run = () => { clearTimeout(t0); t0 = setTimeout(() => U.iconize(document), 30); }; const go = () => { run(); try { new MutationObserver(run).observe(document.body, { childList: true, subtree: true }); } catch (e) { } }; if (document.body) go(); else addEventListener('DOMContentLoaded', go); }
   U.ic = (k, s) => `<svg width="${s || 19}" height="${s || 19}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[k] || k}"/></svg>`;
   const FB = /\/tools\//.test(location.pathname) ? '../' : '';   /* 글꼴 파일 위치 (앱 홈 / 도구) */
   /* 화면 밝기: 밝게(기본) · 어둡게(야간 당직) · 기기 설정 따라 — 켜자마자 적용 */
@@ -360,6 +364,7 @@ html.sjtb-on #top{top:var(--sjtb-h,60px)!important}
 html.sjtb-on #drawer{top:calc(var(--sjtb-h,60px) + var(--toph,110px))!important}
 html.sjtb-on .v9pane{top:calc(var(--sjtb-h,60px) + var(--toph,120px) + 8px)!important}
 html.sjtb-on #toasts{top:calc(var(--sjtb-h,60px) + var(--toph,110px) + 10px)!important}
+.sj-ici{display:inline-flex;align-items:center;vertical-align:-2px;margin-right:5px;flex:none}.sj-ici svg{display:block}.btn.ib2 .sj-ici:only-child,button .sj-ici:last-child{margin-right:0}
 @media (max-width:899px){.sjtb{display:none!important}}
 @media print{.sjtb{display:none!important}html.sjtb-on{--sjtb-h:0px}}
 /* v102.7: PC 승인함·알림함 — 왼쪽 남색 줄 바로 옆에서 열림 (왼쪽 줄은 그대로 보이고 눌림) */
@@ -526,6 +531,61 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
  body .sjt-sync .sjd{position:static!important;transform:none!important;width:9px!important;height:9px!important;min-width:0!important;border-radius:50%!important;background:#8A94A6;display:inline-block!important;padding:0!important;margin:0!important;flex:none}body .sjt-sync .sjd.ok{background:#2FA36B}body .sjt-sync .sjd.warn{background:#E0A100}body .sjt-sync .sjd.err{background:#D93636}
  body .sjt-sync .tx{max-width:120px;overflow:hidden;text-overflow:ellipsis}
 }
+/* v102.31: PC 새 모양 (시안 fleet_pc 참고) — 흰 위쪽 줄 · 파란 알약 탭 · 짙은 남색 왼쪽 줄 · 둥근 카드 · 출력에는 영향 없음 */
+.sjr .sj-vk{flex:none;font-size:10.5px;font-weight:700;opacity:.7;border:1px solid currentColor;border-radius:5px;padding:0 4px;line-height:15px}
+@media screen{
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) body{background:#F1F5F9}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr{background:#0F172A;border-right:1px solid #1E293B}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-it{font-size:15px;min-height:42px;border-radius:10px}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-it:not(.on):hover,html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-vs:not(.on):hover{background:rgba(255,255,255,.08)!important}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr :is(.sj-it,.sj-vs).on{background:#2563EB!important;color:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.3)!important}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr :is(.sj-it,.sj-vs).on::before{display:none!important}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-it.on .sj-ii,html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-it.on .sj-lt small{color:#DBEAFE!important}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-it .sj-ii{color:#94A3B8}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-vs{font-size:13.5px;min-height:32px;color:#CBD5E1}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-vs.cur{background:rgba(37,99,235,.16)!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px #3B82F6!important}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-vk{flex:none;font-size:10.5px;font-weight:700;color:#94A3B8;background:#1E293B;border-radius:5px;padding:0 5px;line-height:17px}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-vs.on .sj-vk{background:rgba(255,255,255,.2);color:#fff}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr :is(.sj-it,.sj-vs) .sj-bd{background:rgba(244,63,94,.18)!important;color:#FDA4AF!important;border:1px solid rgba(251,113,133,.3);font-size:11.5px;padding:0 7px;line-height:18px}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr :is(.sj-it,.sj-vs) .sj-bd.y{background:rgba(245,158,11,.18)!important;color:#FCD34D!important;border-color:rgba(251,191,36,.3)}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr :is(.sj-it,.sj-vs).on .sj-bd{background:#fff!important;color:#2563EB!important;border-color:#fff}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-vb{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr :is(.sj-ftl,.sj-sy){background:rgba(2,6,23,.45)}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-hd::after{background:#1E293B}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb{background:#fff;border-bottom:1px solid #E2E8F0;box-shadow:none;min-height:52px;padding:0 14px;gap:3px;align-items:center}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb a{min-height:36px;border:0!important;border-radius:10px;padding:0 10px!important;margin:8px 0!important;color:#475569;font-weight:600;font-size:13.5px}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb .sjtb-i{width:auto;height:auto;background:none;box-shadow:none;color:#64748B}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb a:hover{background:#F1F5F9;color:#0F172A}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb a.on{background:#2563EB;color:#fff;font-weight:700;border-radius:10px;box-shadow:0 1px 2px rgba(37,99,235,.35)}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb a.on .sjtb-i{background:none;color:#fff}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb a .sj-bd{background:#FFE4E6;color:#BE123C;font-size:11px;padding:0 7px;line-height:18px}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb a .sj-bd.y{background:#FEF3C7;color:#92400E}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb a .sj-bd.g{background:#DCFCE7;color:#166534}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb a.on .sj-bd{background:rgba(255,255,255,.25);color:#fff}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjtb .sjtb-s{background:#E2E8F0;margin:16px 6px}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .card{border-radius:16px;border-color:#E2E8F0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .btn{border-radius:11px;border-color:#E2E8F0}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) :is(.btn.pri,.btn.p){background:#2563EB;border-color:#2563EB;color:#fff}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) :is(.btn.pri,.btn.p):hover{background:#1D4ED8;border-color:#1D4ED8}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .seg button.on,html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .seg a.on{background:#2563EB;border-color:#2563EB;color:#fff}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjt-p button.on{background:#2563EB;border-radius:10px}
+html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-vs{gap:6px;letter-spacing:0;font-size:13px;padding:5px 8px}html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .sjr .sj-vs .sj-vn{min-width:0}
+}
+/* v102.32: 스마트폰 홈 선박 고르기 상자 · 알림 */
+.sjm-vs{flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:3px 10px 3px 4px;color:#fff;font:inherit;text-align:left;height:42px;box-sizing:border-box}button.sjm-vs{cursor:pointer}button.sjm-vs:active{background:rgba(255,255,255,.18)}
+.sjm-vs .vi{width:32px;height:32px;border-radius:10px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.3);color:#7DD3FC;display:grid;place-items:center;flex:none}.sjm-vs .vt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}.sjm-vs small{font-size:10.5px;font-weight:700;color:#7DD3FC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sjm-vs small em{font-style:normal;font-size:9.5px;background:rgba(56,189,248,.2);color:#BAE6FD;border-radius:4px;padding:0 4px;margin-left:3px}.sjm-vs b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px}.sjm-vs>svg{flex:none;color:#CBD5E1}
+.sjm-bell{position:relative;flex:none;width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#E2E8F0;display:grid;place-items:center;cursor:pointer}.sjm-bell b{position:absolute;top:5px;right:5px;min-width:16px;height:16px;border-radius:9px;background:#F43F5E;color:#fff;font-size:10px;font-weight:800;line-height:16px;text-align:center;padding:0 3px;box-shadow:0 0 0 2px #0B1D3A;box-sizing:border-box}
+html.sj-phone .sjm:has(.sjm-vs){background:#0B1D3A;gap:8px}html.sj-phone .sjm:has(.sjm-vs) .sjt-sync .tx{display:none}html.sj-phone .sjm:has(.sjm-vs) .sjt-sync{width:26px!important;min-width:0;padding:0!important;justify-content:center;background:none!important;border:0!important}html.sj-phone .sjm:has(.sjm-vs) .sjm-sp{display:none}
+/* v102.32: 스마트폰 안쪽 화면도 시안처럼 — 둥근 카드 · 연한 테두리 · 남색 주 버튼 (어둡게·야간 제외) */
+@media screen{
+html.sj-phone:not([data-sjt=dark]):not([data-sjt=night]) body{background:#F1F5F9}
+html.sj-phone:not([data-sjt=dark]):not([data-sjt=night]) .card{border-radius:20px;border-color:#E2E8F0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+html.sj-phone:not([data-sjt=dark]):not([data-sjt=night]) .btn{border-radius:14px;border-color:#E2E8F0}
+html.sj-phone:not([data-sjt=dark]):not([data-sjt=night]) :is(.btn.pri,.btn.p){background:#0B1D3A;border-color:#0B1D3A;color:#fff}
+html.sj-phone:not([data-sjt=dark]):not([data-sjt=night]) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-radius:12px}
+html.sj-phone:not([data-sjt=dark]):not([data-sjt=night]) .tag{border-radius:20px}
+html.sj-phone:not([data-sjt=dark]):not([data-sjt=night]) .sjm{background:#0B1D3A}
+}
 @media(max-width:899px){.vslot{display:none!important}}`;
   /* 왼쪽 메뉴 HTML. act = home|pms|rsk|devices|settings, base = 앱 홈 기준 경로 ('' 또는 '../') */
   /* 도구 목록 (왼쪽 메뉴·휴대폰 탭·검색·알림이 같이 씀) — 재고·구매, 증서·검사는 계획정비와 같은 자료를 씀 */
@@ -675,7 +735,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     const fleet = () => { const ps = (sp && sp.ships) || {}, rs = (sr && sr.v) || {};
       /* 선박 이름 옆 = 지금 연 도구 기준 숫자 (앱 홈에서는 모든 도구 합계) · 점 = 모든 도구 중 가장 급한 색 (빨강·노랑·회색) */
       const sc = act !== 'settings' && act !== 'devices';   /* v102.6: 도구를 열어도 왼쪽에 고른 대상(선대 현황 / 선박) 표시 유지 */
-      const row = n => `<a class="sj-vs ${view === n && sc ? 'on' : ''}" href="#" data-sjves="${U.esc(n)}" title="${U.esc(n)}"><span class="sj-dt ${U.shipDot(n)}"></span><span class="sj-vn">${U.esc(n)}</span>${U.bdg(U.shipCell(n, act), 1)}</a>`;
+      const row = n => `<a class="sj-vs ${view === n && sc ? 'on' : ''}" href="#" data-sjves="${U.esc(n)}" title="${U.esc(n)}"><span class="sj-dt ${U.shipDot(n)}"></span><span class="sj-vn">${U.esc(n)}</span><span class="sj-vk">${U.foreign && U.foreign(n) ? U.T('외항', 'Ocean') : U.T('내항', 'Coastal')}</span>${U.bdg(U.shipCell(n, act), 1)}</a>`;
       let vmin = false; try { vmin = localStorage.getItem('sejul_vl_min') === '1'; } catch (e) { }
       const totC = U.cellSum(U.VES, U.shipKeys(act));
       return `<div class="sj-flr"><a class="sj-it sj-fl ${sc && !view ? 'on' : ''}" href="${base}index.html" data-sjves="" data-sjt="home" title="${T('선대 현황', 'Fleet overview')}"><span class="sj-ii">${U.ic('bld')}</span><span class="sj-lt">${T('선대 현황', 'Fleet overview')}<small>${T('전체 ' + U.VES.length + '척 요약', 'All ' + U.VES.length + ' vessels')}</small></span>${vmin ? U.bdg(totC, U.VES.length) : ''}</a><button type="button" class="sj-vtg ${vmin ? 'min' : ''}" data-sjvl aria-label="${T('선박 목록 접기·펴기', 'Collapse vessel list')}" title="${T('선박 목록 접기·펴기', 'Collapse / expand vessels')}">${U.ic('m6 9 6 6 6-6', 16)}</button></div><div class="sj-vl" ${vmin ? 'hidden' : ''}>${U.VES.map(row).join('')}</div>`; };
@@ -797,13 +857,17 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
 `;
     if (U.lite()) { const us = (U.me() || {}).user || {};
       return `<div class="sjmob sj-lite"><header class="sjm">${U.phone() && act !== 'home' ? U.phBack(base) : `<a class="sjm-lg" href="${U.phone() ? base + 'index.html' : base + 'tools/vst.html'}" aria-label="${T('앱 홈', 'App home')}"><i class="sj-mk"><img src="${base}logo.svg" alt="" width="24" height="23"></i></a>`}
-      <span class="sjm-v">${U.ic(off ? 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' : 'ship', 17)}<b>${U.esc(off ? (us.name || T('사무실', 'Office')) + (us.team ? ' · ' + us.team : '') : name)}</b></span>
+      ${U.phone() && act === 'home' ? U.phVesBtn(off, us, name) : `<span class="sjm-v">${U.ic(off ? 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' : 'ship', 17)}<b>${U.esc(off ? (us.name || T('사무실', 'Office')) + (us.team ? ' · ' + us.team : '') : name)}</b></span>`}
       <span class="sjm-sp"></span>${U.phone() ? '' : `<button class="sjm-sr sjm-inb" data-sjinb type="button" aria-label="${T('알림함', 'Inbox')}">${U.ic('M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', 21)}<b data-sjinbn hidden></b></button>${U.toolOn('reg') ? `<a class="sjm-sr" href="${base}tools/reg.html" aria-label="${T('관리대장', 'Registers')}">${U.ic(IC_RG, 21)}</a>` : ''}${U.toolOn('stat') ? `<a class="sjm-sr" href="${base}tools/stat.html" aria-label="${T('통계·분석', 'Analytics')}">${U.ic(IC_ST, 21)}</a>` : ''}`}<a class="sjm-up" href="#" data-sjupd hidden>⬆ ${T('업데이트', 'Update')}</a>${U.topSync()}</header>
       ${U.phone() ? U.phNav(act, base) : U.liteNav(act, base, '')}</div>`; }
     return `<div class="sjmob"><header class="sjm">${U.phone() && act !== 'home' ? U.phBack(base) : `<a class="sjm-lg" href="${base}index.html" aria-label="${T('앱 홈', 'App home')}"><i class="sj-mk"><img src="${base}logo.svg" alt="" width="24" height="23"></i></a>`}
       ${off ? `<button class="sjm-v" data-sjsheet type="button">${U.ic('bld', 17)}<b>${U.esc(name)}</b>${U.ic('m6 9 6 6 6-6', 16)}</button>` : `<span class="sjm-v">${U.ic('ship', 17)}<b>${U.esc(name)}</b></span>`}
       <span class="sjm-sp"></span>${U.phone() ? '' : `<button class="sjm-sr sjm-inb" data-sjinb type="button" aria-label="${T('알림함', 'Inbox')}">${U.ic('M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', 21)}<b data-sjinbn hidden></b></button><button class="sjm-sr" data-sjsearch type="button" aria-label="${T('검색', 'Search')}">${U.ic('M21 21l-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z', 21)}</button>`}<a class="sjm-up" href="#" data-sjupd hidden>⬆ ${T('업데이트', 'Update')}</a>${U.topSync()}</header>
       ${U.phone() ? U.phNav(act, base) : ''}${pcNav}      ${off ? `<div class="sjs sjves" hidden><div class="sjs-bg" data-sjsheet></div><div class="sjs-p" role="dialog" aria-label="${T('선박 고르기', 'Choose vessel')}"><div class="sjs-h"><b>${T('선박 고르기', 'Choose vessel')}</b><button type="button" data-sjsheet aria-label="${T('닫기', 'Close')}">✕</button></div>${U.fleetRows(act, base, view, sp, sr, 'sjs-r')}</div></div>` : ''}</div>`; };
+  /* v102.32: 스마트폰 홈 맨 위 = 선박 고르기 상자 (사무실: 눌러서 선박 바꿈 · 선박 기기: 이 선박) + 알림 */
+  U.phShip = () => { try { const n = localStorage.getItem('sejul_ph_ship') || ''; return U.role() === 'office' && U.VES.includes(n) ? n : ''; } catch (e) { return ''; } };
+  U.phVesBtn = (off, us, name) => { const T = U.T, n = off ? U.phShip() : name, F = n && U.foreign(n), sub = off ? (us.name || T('사무실', 'Office')) + (us.team ? ' · ' + us.team : '') : T('선박 기기', 'Ship device');
+    return `<${off ? 'button type="button" data-phves' : 'span'} class="sjm-vs"><i class="vi">${U.ic(off && !n ? 'bld' : 'ship', 16)}</i><span class="vt"><small>${U.esc(sub)}${n ? ` <em>${F ? T('외항', 'Ocean') : T('내항', 'Coastal')}</em>` : ''}</small><b>${U.esc(n || T('선대 전체', 'Whole fleet'))}</b></span>${off ? U.ic('m6 9 6 6 6-6', 16) : ''}</${off ? 'button' : 'span'}><button type="button" class="sjm-bell" data-sjinb aria-label="${T('알림', 'Inbox')}">${U.ic('M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', 20)}<b data-sjinbn hidden></b></button>`; };
   /* v84 휴대폰: 아래 탭 = 홈 · 알림 · 설정 (도구 수와 상관없이 고정) · 도구 안 위 줄 왼쪽 = ‹ 홈 */
   U.phNav = function (act, base) { const T = U.T, t = (on, attrs, label, ic, bd) => `<a class="${on ? 'on' : ''}" ${attrs}>${U.ic(ic, 22)}<span>${label}</span>${bd || ''}</a>`;
     return `<nav class="sjb sjb-ph sjb3">${t(act === 'home', `href="${base}index.html"`, T('홈', 'Home'), 'home')}${t(false, 'href="#" data-sjinb', T('알림', 'Inbox'), 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0', '<b class="sjb-n" data-sjinbn hidden></b>')}${t(act === 'settings', `href="${base}index.html#settings"`, T('설정', 'Settings'), 'set')}</nav>`; };
