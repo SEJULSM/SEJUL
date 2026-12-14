@@ -216,7 +216,7 @@ function phTodo(off, v){ if (U.perm && U.perm() === 'ceo') return ceoItems();   
   /* v100.58: 관리대장 NC — 내 차례인 것 (방선 지적에서 나온 NC 제외) */
   if (on('g')) { let R = []; try { R = (JSON.parse(localStorage.getItem('sejul_reg_nc') || 'null') || {}).rows || []; } catch (e) { } const mine = off ? 'off' : 'ship';
     R.filter(r => (off || r.ship === v) && r.st !== 'ok' && r.st !== 'x' && (r.who || '') === mine && !r.rid && !['vst', 'vstF', 'dpa'].includes(r.src)).forEach(r => out.push({ c: r.st === 'r' ? 'r' : 'y', t: `NC ${r.stt || ''} — ${r.no || ''}`, s: (off ? r.ship + ' · ' : '') + (r.t || ''), tg: 'g', n: off ? r.ship : '', href: 'tools/reg.html?t=nc&open=' + encodeURIComponent(r.id) }));
-    R.filter(r => (off || r.ship === v) && r.st !== 'x' && r.edu && r.eduL > 0 && !r.rid).forEach(r => out.push({ c: 'r', t: `교육 기록서 서명 남음 — ${r.no || ''}`, s: (off ? r.ship + ' · ' : '') + `남은 서명 ${r.eduL}개`, tg: 'g', n: off ? r.ship : '', href: 'tools/reg.html?t=nc&open=' + encodeURIComponent(r.id) })); }
+    R.filter(r => (off || r.ship === v) && r.st !== 'x' && r.edu && r.eduL > 0).forEach(r => out.push({ c: 'r', t: `교육 기록서 서명 남음 — ${r.no || ''}`, s: (off ? r.ship + ' · ' : '') + `남은 서명 ${r.eduL}개`, tg: 'g', n: off ? r.ship : '', href: 'tools/reg.html?t=nc&edu=1&open=' + encodeURIComponent(r.id) })); }
   const rk = c => c === 'r' ? 0 : c === 'y' ? 1 : 2; return out.sort((a, b) => rk(a.c) - rk(b.c)); }
 function phHomeHTML(){ const off = U.role() === 'office', v = C.get('vessel') || '', m = (CL.me() || {}).user || {}, tools = phTools(off), todo = phTodo(off, v), TN = PHTN(), PC = U.PHC;
   const dt = new Date().toLocaleDateString(C.get('lang') === 'en' ? 'en-GB' : 'ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
