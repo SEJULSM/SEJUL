@@ -16,7 +16,7 @@
   const DEV = (() => { let k = null; try { k = localStorage.getItem('sejul_cmp_dev'); if (!k) { k = Math.random().toString(36).slice(2, 10); localStorage.setItem('sejul_cmp_dev', k); } } catch (e) { k = 'x' + now().toString(36); } return k; })();
   const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.R) return Object.assign({ R: {}, E: {}, X: null }, o); } catch (e) { } return { R: {}, E: {}, X: null }; };
   let DB = load();
-  const VES = () => (U.VES && U.VES.length ? U.VES : ['KTS GOLD', 'KTS SILVER', 'KTS RED', 'KTS WHITE', 'KTS GREEN', 'KTS BLUE', 'SKY ROYAL', 'SUNNY QUEEN']);
+  const VES = () => (U.VES && U.VES.length ? U.VES : ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN']);
   const role = () => (U.role ? U.role() : (C.get('role') || ''));
   const perm = () => (U.perm ? U.perm() : '');
   const me = () => { const m = U.me ? U.me() : null, u = (m && m.user) || {}; return { name: u.name || C.get('username') || '', uid: u.uid || u.id || '', team: u.team || C.get('team') || '' }; };

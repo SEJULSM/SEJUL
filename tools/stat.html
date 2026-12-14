@@ -135,7 +135,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const pad = n => String(n).padStart(2, '0');
 const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const dot = s => String(s || '').replace(/-/g, '.');
-const VES0 = ['KTS GOLD', 'KTS SILVER', 'KTS RED', 'KTS WHITE', 'KTS GREEN', 'KTS BLUE', 'SKY ROYAL', 'SUNNY QUEEN'];
+const VES0 = ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN'];
 const VES = () => (UI && UI.VES && UI.VES.length ? UI.VES : VES0);
 const FOREIGN = ['SUNNY QUEEN', 'KTS WHITE'], isFV = v => FOREIGN.includes(String(v || '').toUpperCase().trim());
 const TEAM = { S: ['안품', 'SQOT', 'var(--s1)'], T: ['공무', 'TST', 'var(--s2)'], M: ['해무', 'MAT', 'var(--s3)'] };

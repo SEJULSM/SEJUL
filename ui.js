@@ -6,7 +6,7 @@
   { const de = document.documentElement, on = () => { de.classList.add('sj-anim'); clearTimeout(de._sja); de._sja = setTimeout(() => de.classList.remove('sj-anim'), 900); }; on(); addEventListener('hashchange', on); addEventListener('popstate', on); }
   const EN = () => (C.get && C.get('lang') || 'ko') === 'en'; U.T = (k, e) => EN() ? (e || k) : k;
   U.esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  U.VES = ['KTS GOLD', 'KTS SILVER', 'KTS RED', 'KTS WHITE', 'KTS GREEN', 'KTS BLUE', 'SKY ROYAL', 'SUNNY QUEEN'];
+  U.VES = ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN'];
   /* 기기 종류: 처음 설정에서 정함 (선박 / 사무실). 서버 등록 정보가 있으면 그것을 따름 */
   U.me = () => window.SJCLOUD && SJCLOUD.me ? SJCLOUD.me() : null;
   U.role = () => { const m = U.me(); if (m && m.role && m.status !== 'none') return m.role; return C.get('role') || ''; };

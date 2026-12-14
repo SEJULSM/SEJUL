@@ -270,7 +270,7 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const dot = s => String(s || '').replace(/-/g, '.');
 const md = s => dot(s).slice(5);
-const VES = () => (UI && UI.VES && UI.VES.length ? UI.VES : ['KTS GOLD', 'KTS SILVER', 'KTS RED', 'KTS WHITE', 'KTS GREEN', 'KTS BLUE', 'SKY ROYAL', 'SUNNY QUEEN']);
+const VES = () => (UI && UI.VES && UI.VES.length ? UI.VES : ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN']);
 const role = () => (UI && UI.role ? UI.role() : (APP.get('role') || ''));
 const SHIP = () => role() === 'ship';
 const WIDE = () => innerWidth >= 900;
