@@ -271,6 +271,7 @@ function paintSub() { const a = TABS.map(k => data(k)), n = a.reduce((s, x) => s
 const OFT = k => k === 'nc' || k === 'moc', shipL = v => v === 'OFFICE' ? '🏢 OFFICE (사무실)' : v, NTEAM = { SQOT: '안품', TST: '공무', MAT: '해무' };
 function kOK(sh) { return S.kind === 'all' || (sh !== 'OFFICE' && (S.kind === 'f') === isFV(sh)); }
 function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = tabsHTML(); paintSub();
+  try { document.querySelectorAll('.hd.sjt .sjt-fc').forEach(x => x.remove()); const fc = window.SJUI && SJUI.fchip ? SJUI.fchip() : ''; if (fc) $('#sjtId').insertAdjacentHTML('afterend', fc); } catch (e) { }   /* v102.37: PC = 고른 선박 칩 */
   try { if (window.SJUI && SJUI.phone && SJUI.phone()) { const tb = document.querySelector('.hd.sjt .tt b'); if (tb) { const [ko, en] = XTT(S.tab); tb.innerHTML = `${esc(ko)} <span class="en" style="color:inherit;opacity:.7">${esc(en.charAt(0) + en.slice(1).toLowerCase())}</span>`; } } } catch (e) { }   /* v102.34: 폰 = 고른 관리대장 이름이 제목 (NC·결함·사고 고르기는 홈 아래 창) */
   const k = S.tab, D = REG[k], d = data(k), R = PH() ? rows(k) : srtRows(k, rows(k)), K = D.kpi(d.R.filter(r => (!S.ship || r.ship === S.ship) && kOK(r.ship) && (k !== 'def' || isFV(r.ship))));
   const ves = VES().filter(v => (k !== 'def' || isFV(v)) && (S.kind === 'all' || (S.kind === 'f') === isFV(v))).concat(OFT(k) && S.kind === 'all' ? ['OFFICE'] : []), seg = (key, ops) => `<div class="seg">${ops.map(([v, l]) => `<button data-${key}="${v}" class="${S[key] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
