@@ -863,6 +863,7 @@ html body .sjtb-back{display:inline-flex;align-items:center;gap:4px;height:34px;
     /* v102.7: 도구 화면에서 왼쪽 선박 = 지금 도구를 그 선박으로 (관리대장 → KTS RED 관리대장) · 선박 고르는 칸이 없는 도구(절차·간행물)만 선박 화면으로 */
     if (n && /\/tools\//.test(location.pathname)) { const f = (location.pathname.split('/').pop() || '').replace('.html', '');
       if (a.classList.contains('on')) { location.href = '../index.html'; return; }   /* 이미 고른 선박을 한 번 더 누르면 그 선박 화면 */
+      if (f === 'vst' && /^#\/(r|s|d|ia|n|p|x|y|np)\//.test(location.hash)) { location.href = '../index.html'; return; }   /* v102.26: 다른 선박 보고서를 보다가 선박을 누르면 그 선박 화면으로 (보고서에 머물면 헷갈림) */
       if (/^(vst|reg|stat|cmp)$/.test(f)) { const u = new URL(location.href); u.searchParams.set('ship', n); if (f === 'vst') { try { const h = U.vstHome && U.vstHome(); if (h) u.searchParams.set('home', h); } catch (x) { } } location.href = u.href; return; }
       if (/^(pms|rsk|inv|cert)$/.test(f)) { location.reload(); return; }
       location.href = '../index.html'; return; }

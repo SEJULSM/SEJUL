@@ -2297,7 +2297,7 @@ function myTodo() { const out = [], t0 = ymd(), mp = myPart(), ms = myShip(), md
       if (miss.length && +ymd().slice(8) >= 20) out.push(['🗓', `이달 공무 특별점검 미작성 ${miss.length}척`, miss.join(' · '), 'sp']); } }
   return out; }
 function todoHTML() { return todoHTML0(); }   /* v96.4: 지적 완료 복구는 목록 맨 아래 작은 링크로 (관리자) */
-function todoHTML0() { const L = myTodo(); if (!L.length) return '';
+function todoHTML0() { const L = myTodo().filter(z => !S.fship || String(z[1] || '').includes(S.fship) || String(z[2] || '').includes(S.fship)); if (!L.length) return '';   /* v102.26: 왼쪽에서 고른 선박의 할 일만 */
   return `<div class="card todo"><div class="row" style="gap:8px;margin-bottom:2px"><h3 style="margin:0">📌 내 할 일</h3><span class="chip warn">${L.length}</span></div>
     ${L.slice(0, S.todoAll ? 99 : 6).map(([ic, t, sub, go2, cls]) => `<div class="tl" data-todo="${esc(go2)}"><span style="font-size:18px">${ic}</span><b style="${cls === 'err' ? 'color:var(--err)' : ''}">${esc(t)}${sub ? `<br><small>${esc(sub)}</small>` : ''}</b><span style="color:var(--mut);font-size:20px">›</span></div>`).join('')}
     ${L.length > 6 && !S.todoAll ? `<button class="btn s w" data-todoall="1" style="margin-top:6px">${L.length - 6}건 더 보기</button>` : ''}</div>`; }
