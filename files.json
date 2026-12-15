@@ -1,13 +1,13 @@
 {
- "v": "2026.12.15.1730",
+ "v": "2026.12.16.0920",
  "files": {
   "./cloud.js": "af71ac1f8709",
-  "./common.js": "318af6bc8c6b",
+  "./common.js": "a313ef77cfce",
   "./en.js": "aed56e11eb12",
   "./fonts/OFL.txt": "f38d14d76f99",
   "./fonts/Pretendard-Bold.subset.woff2": "2d1cd41df640",
   "./fonts/Pretendard-Regular.subset.woff2": "5f473645511d",
-  "./index.html": "52865245f40e",
+  "./index.html": "41080fdda71c",
   "./lib/pdf.min.js": "4463aee3549b",
   "./lib/pdf.worker.min.js": "c3d04ea27491",
   "./lib/xlsx.full.min.js": "7f749f81a45a",
@@ -28,11 +28,12 @@
   "./tools/lib.html": "5439a5f1e67a",
   "./tools/libdata.js": "1aac46d25562",
   "./tools/libparse.js": "8f41273ce70e",
+  "./tools/nm.js": "68d09cd73920",
   "./tools/pms.html": "267a4cad3568",
-  "./tools/reg.html": "84859c56a7fb",
+  "./tools/reg.html": "561caf304d9a",
   "./tools/rsk.html": "d4f58b73f36e",
   "./tools/stat.html": "ef2de462548b",
   "./tools/vst.html": "1f2c9dd61532",
-  "./ui.js": "b1bf1b41c9bb"
+  "./ui.js": "e82d86e4eb54"
  }
 }

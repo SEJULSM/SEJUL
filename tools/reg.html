@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
 <title>관리대장 | Sejul Ship Management</title>
 <script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true; /* 서버 연결은 숨은 도구 화면(방선·계획정비·위험성)이 맡음 */</script>
-<script src="../ui.js"></script><script src="../cloud.js"></script><script src="def.js"></script><script src="acc.js"></script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="def.js"></script><script src="acc.js"></script><script src="nm.js"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
@@ -193,6 +193,8 @@ const PSRC = { self: '자체 발견', pms: 'PMS 정기점검', visit: '감독·D
 const DCAT = { cri: ['중요 설비', 'err'], class: ['선급 결과', 'warn'], reg: ['규제 결과', 'warn'], gen: ['일반', ''] };
 const ATYPE = { inj: '인명 사상', fire: '화재·폭발', col: '충돌·접촉', grd: '좌초', pol: '오염', mach: '기관 손상', cgo: '화물 사고', oth: '기타' };
 const aType = r => (r.type || []).map(k => k === 'oth' && r.typeO ? r.typeO : ATYPE[k] || k).join(' · ');
+const NCAT = { act: '불안전한 행동', cond: '불안전한 상태' }, nCat = r => (r.cat || []).map(k => NCAT[k] || k).join(' · ');
+const nTurnTag = r => r.st === 'closed' ? '<span class="tag ok">종결</span>' : `<span class="tag ${r.who === 'off' ? 'warn' : 'f'}">${r.who === 'off' ? '🏢' : '🚢'} ${['', '① 본선 보고', '② 회사 검토'][r.turn] || ''}${r.back ? ' ↩' : ''}</span>`;
 const aTurnTag = r => r.st === 'closed' ? (r.vp ? '<span class="tag warn">🏢 ⑤ 유효성 검증</span>' : '<span class="tag ok">종결</span>') : `<span class="tag ${r.who === 'off' ? 'warn' : 'f'}">${r.who === 'off' ? '🏢' : '🚢'} ${['', '① 본선 보고', '② 회사 확인·조사', '③ 원인 분석·조치', '④ 종결'][r.turn] || ''}${r.back ? ' ↩' : ''}</span>${r.turn === 1 && r.qr ? '<span class="tag err">📤 D.P 보고함</span>' : ''}${r.w24 ? '<span class="tag err">⏰ 24시간 경과</span>' : ''}`;
 const catTag = r => r._p && Array.isArray(r.cat) && r.cat.length ? r.cat.map(k => `<span class="tag ${(DCAT[k] || [])[1] || ''}">${(DCAT[k] || [k])[0]}</span>`).join('') + (r.sp ? '<span class="tag err">특별 관리</span>' : '') : `<span class="tag ${r.sev === 'A' ? 'err' : r.sev === 'C' ? '' : 'warn'}">${esc(r.sev || 'B')}</span>${r.cri ? '<span class="tag err">CRI</span>' : ''}`;
 const catTx = r => r._p && Array.isArray(r.cat) && r.cat.length ? r.cat.map(k => (DCAT[k] || [k])[0]).join(' · ') + (r.sp ? ' · 특별 관리' : '') : (r.sev || 'B') + (r.cri ? ' / CRITICAL' : '');
@@ -221,6 +223,15 @@ const REG = {
     xl: r => [dfNo(r), r.ship, r.date, dfSrc(r), r.eq, r.t + (r.inc ? ' (사고 보고서 ' + r.inc + ')' : ''), catTx(r), cfTx(r), r.due || '', r._p ? (r.st === 'closed' ? (r.vp ? '종결 (유효성 검증 대기)' : '종결') : ((TURN[r.turn] || [])[1] || '')) : r.stt, r._p ? (r.s5 || '') : (r.done || ''), r._p ? r.cdate : r.vdate],
     xlh: ['Defect No.', '선명 Ship', '발견일 Date found', '결함 출처 Source', '결함 기기명 (위치) Equipment (location)', '결함 내용 Defect', '결함 분류 Category', '선급·기국 보고 Class · Flag', '조치 기한 Due date', '상태 Status', '조치 완료일 Completed', '종결일 Closed'],
     pane: r => r._p ? { u: toolU('pms', Object.assign({ hash: '#/defects', fn: 'sjDefFlow', arg: r.id }, OFF() ? { view: r.ship } : {})) } : (r.rid && PH()) ? { u: 'vst.html?embed=1#/r/' + encodeURIComponent(r.rid) + '/F', fc: r.fid } : { u: 'vst.html?embed=1#/n/' + encodeURIComponent(r.id) + (window.__sjEdu === r.id ? '?edu=1' : '') } },
+  /* v102.48: 아차사고 관리대장 — 2026.12 아차사고 보고서 서식 · 시험 중 관리자만 */
+  nm: { key: 'sejul_reg_nm', tool: 'def', ko: '아차사고 관리대장', sh: '아차사고', en: 'Near-misses', ic: '⚡',
+    open: r => r.st !== 'closed', closed: r => r.st === 'closed', cancel: () => false,
+    kpi: R => [['전체', 'Total', R.length, ''], ['미결', 'Open', R.filter(r => r.st !== 'closed').length, ''], ['회사 검토 대기', 'Awaiting review', R.filter(r => r.st !== 'closed' && r.turn === 2).length, 'err'], ['종결', 'Closed', R.filter(r => r.st === 'closed').length, 'ok']],
+    cols: [['Near-Miss No.', 'Near-Miss No.'], ['선명', 'Vessel Name'], ['발생 일시', 'Date, Time'], ['구분', 'Category'], ['발생 장소', 'Place'], ['아차사고 내용', 'Description'], ['재발 방지 대책', 'Preventive Action'], ['상태', 'Status'], ['종결일', 'Closed Date']],
+    row: r => [`${NOH(r.fno || r.no, r.ship)}`, esc(r.ship), dot(r.date), esc(nCat(r)), esc(r.place || ''), `<span class="tt2">${esc(r.t || '')}</span>${r.by ? `<small class="s2">발견자: ${esc(r.by)}</small>` : ''}`, `<span class="tt2">${esc(r.prev || '')}</span>`, nTurnTag(r) + (r.ph ? `<small class="s2">📷 ${r.ph}</small>` : ''), dot(r.cdate)],
+    xl: r => [r.fno || r.no, r.ship, r.date, nCat(r), r.place, r.by, r.t, r.cause, r.prev, r.st === 'closed' ? '종결' : (['', '① 본선 보고', '② 회사 검토'][r.turn] || ''), r.cdate],
+    xlh: ['Near-Miss No.', '선명 Vessel Name', '발생 일시 Date, Time', '구분 Category', '발생 장소 Place', '발견자 Reported by', '아차사고 내용 Description', '원인 Cause', '재발 방지 대책 Preventive Action', '상태 Status', '종결일 Closed Date'],
+    pane: r => ({ u: '' }) },
   acc: { key: 'sejul_reg_acc', tool: 'def', ko: '사고 관리대장', sh: '사고', en: 'Accidents', ic: '🚨',
     open: r => r.st !== 'closed' || r.vp, closed: r => r.st === 'closed' && !r.vp, cancel: () => false,
     kpi: R => [['전체', 'Total', R.length, ''], ['미결', 'Open', R.filter(r => r.st !== 'closed').length, ''], ['인명 사상 · 24시간 경과 (미결)', 'Casualty / 24 h', R.filter(r => r.st !== 'closed' && ((r.type || []).includes('inj') || r.w24)).length, 'err'], ['종결', 'Closed', R.filter(r => r.st === 'closed').length, 'ok']],
@@ -245,7 +256,7 @@ const srtV = (k, r, c) => { try { const v = REG[k].xl(r)[srtIx(k, c)]; return v 
 function srtRows(k, R) { const o = SRT[k]; if (!o || !(o.c >= 0)) return R; const c = o.c, d = o.d < 0 ? -1 : 1; return R.sort((a, b) => { const x = srtV(k, a, c), y = srtV(k, b, c); if (!x && y) return 1; if (x && !y) return -1; return x.localeCompare(y, 'ko', { numeric: true }) * d; }); }
 document.addEventListener('click', ev => { const th = ev.target.closest && ev.target.closest('th[data-srt]'); if (!th) return; const k = S.tab, c = +th.dataset.srt, o = SRT[k] || {}; SRT[k] = o.c !== c ? { c, d: 1 } : o.d > 0 ? { c, d: -1 } : {}; try { localStorage.setItem('sejul_reg_srt2', JSON.stringify(SRT)); } catch (e) { } render(); });
 const ADMX = () => { try { return !!(UI && UI.perm && UI.perm() === 'admin'); } catch (e) { return false; } };
-const TABS = ['nc', 'def', 'acc', 'moc'].filter(k => k !== 'moc' || ADMX()).filter(k => k !== 'def' || OFF() || isFV(myShip()));   /* v101: 결함·사고 관리대장 = 관리대장 공개 설정대로 (결함은 외항선만) */   /* v100.28: 결함·변화관리는 아직 시험 중 — 관리자만 */   /* v100.4: 결함 관리대장은 외항선만 (내항선 = 부적합만) */
+const TABS = ['nc', 'def', 'nm', 'acc', 'moc'].filter(k => (k !== 'moc' && k !== 'nm') || ADMX()).filter(k => k !== 'def' || OFF() || isFV(myShip()));   /* v101: 결함·사고 관리대장 = 관리대장 공개 설정대로 (결함은 외항선만) */   /* v100.28: 결함·변화관리는 아직 시험 중 — 관리자만 */   /* v100.4: 결함 관리대장은 외항선만 (내항선 = 부적합만) */
 const toolU = (t, o) => `${t}.html?embed=1&go=${encodeURIComponent(JSON.stringify(o))}`;
 function stepHTML(r) { const k = Math.min(r.step || 0, 7); return `<span class="stp">${DSTEP.map((_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span><small class="mut">${k}/7</small>`; }
 
@@ -282,7 +293,7 @@ function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = t
     </div>`;
   /* v100.32: ＋ 등록 = 다른 도구처럼 파란 긴 막대 (맨 위 · PC·휴대폰 같은 자리) */
   const NB = (id, ko, en, x) => `<div class="nbar noprint"><button class="btn p" id="${id}">＋ ${ko} <span class="en">${en}</span></button>${x || ''}</div>`;
-  const nbar = k === 'nc' && !CEOX() ? NB('bNcNew', PH() ? 'NC 간단 등록' : 'NC 작성', 'New NC', (PH() ? '' : '<button class="btn hide-s" id="bNcQ" title="선박·발견 경위·출처·내용·사진만 먼저 등록하고, 원인·조치 등은 나중에 서식에서 씁니다">＋ NC 간단 등록</button>') + (OFF() ? '<button class="btn hide-s" id="bNcImp" title="SIRE·CDI·터미널·PSC·심사 보고서(PDF·스캔·사진)에서 ✨ AI가 지적사항을 뽑아 NC로 한꺼번에 등록합니다">📄 보고서에서 가져오기</button>' : '') + '<button class="btn hide-s" id="bNcpNew" title="기한 내 완료가 어려운 NC에 시정조치 계획서(기한 연장)를 붙입니다">＋ NCP 등록</button>') : k === 'moc' && OFF() && !CEOX() && !PH() ? NB('bMocNew', 'MoC 등록', 'New MoC') : k === 'def' && !CEOX() ? NB('bDefNew', PH() ? '결함 간단 등록' : '결함 보고서 작성', 'New defect') : k === 'acc' && !CEOX() ? NB('bAccNew', PH() ? '사고 간단 등록' : '사고 보고서 작성', 'New accident') : '';
+  const nbar = k === 'nc' && !CEOX() ? NB('bNcNew', PH() ? 'NC 간단 등록' : 'NC 작성', 'New NC', (PH() ? '' : '<button class="btn hide-s" id="bNcQ" title="선박·발견 경위·출처·내용·사진만 먼저 등록하고, 원인·조치 등은 나중에 서식에서 씁니다">＋ NC 간단 등록</button>') + (OFF() ? '<button class="btn hide-s" id="bNcImp" title="SIRE·CDI·터미널·PSC·심사 보고서(PDF·스캔·사진)에서 ✨ AI가 지적사항을 뽑아 NC로 한꺼번에 등록합니다">📄 보고서에서 가져오기</button>' : '') + '<button class="btn hide-s" id="bNcpNew" title="기한 내 완료가 어려운 NC에 시정조치 계획서(기한 연장)를 붙입니다">＋ NCP 등록</button>') : k === 'moc' && OFF() && !CEOX() && !PH() ? NB('bMocNew', 'MoC 등록', 'New MoC') : k === 'def' && !CEOX() ? NB('bDefNew', PH() ? '결함 간단 등록' : '결함 보고서 작성', 'New defect') : k === 'acc' && !CEOX() ? NB('bAccNew', PH() ? '사고 간단 등록' : '사고 보고서 작성', 'New accident') : k === 'nm' && !CEOX() ? NB('bNmNew', PH() ? '아차사고 간단 등록' : '아차사고 보고서 작성', 'New near-miss') : '';
   const kpi = `<div class="kpi k4">${K.map(([l, e, v, c]) => `<div class="kp ${c && v ? c : ''}"><div class="l">${l} <span class="en">${e}</span></div><div class="v">${v}<small>건</small></div></div>`).join('')}</div>`;
   const fresh = `<div class="fresh noprint">${TABS.map(x => { const a = data(x).at; return `<span>${REG[x].ic} ${REG[x].ko}: <b>${a ? hm(a) : '자료 없음'}</b></span>`; }).join('')}</div>`;
   const prh = `<div class="pr-h"><div><b>${D.ko} <span style="font-size:11pt;font-weight:400">${D.en === 'MoC' ? 'Management of Change Register' : D.en + ' Register'}</span></b><div class="small">${S.ship || (OFF() ? '선대 전체 All vessels' : myShip())} · ${{ open: '미결', closed: '종결', all: '전체' }[S.st]} · ${{ all: '전체 기간', y: '올해', 12: '최근 12개월' }[S.per]}</div></div><div class="small">세줄선박관리㈜ · ${dot(ymd())} 출력 · ${R.length}건</div></div>`;
@@ -337,6 +348,7 @@ function bind() {
   $$('[data-del]').forEach(b => b.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); const r = CUR[+b.dataset.del]; if (r) delRow(S.tab, r); });
   const bd = $('#bDefNew'); if (bd) bd.onclick = () => defNew();
   const ba = $('#bAccNew'); if (ba) ba.onclick = () => { if (window.SJACC) SJACC.ready().then(() => SJACC.newForm(OFF() ? S.ship : myShip())); };
+  const bnm = $('#bNmNew'); if (bnm) bnm.onclick = () => { if (window.SJNM) SJNM.ready().then(() => SJNM.newForm(OFF() ? S.ship : myShip())); };
   const bp = $('#bNcpNew'); if (bp) bp.onclick = () => openPane('vst.html?embed=1#/n/newp' + (S.ship ? '?ship=' + encodeURIComponent(S.ship) : ''), '＋ NCP 등록 — 시정조치 계획서', S.ship ? shipL(S.ship) : '진행 중인 NC 고르기');
   const bm = $('#bMocNew'); if (bm) bm.onclick = () => { const v = S.ship || 'OFFICE'; try { sessionStorage.setItem('sejul_moc_new', v); } catch (e) { } openPane(toolU('rsk', { attrs: { a: 'newMoC' } }), '＋ MoC 등록', shipL(v) + (S.ship ? '' : ' — 선박 MoC는 위에서 선박을 고른 뒤 등록')); };
   { const bi = $('#bNcImp'); if (bi) bi.onclick = () => openPane('vst.html?embed=1#/n/imp' + (S.ship ? '?ship=' + encodeURIComponent(S.ship) : ''), '📄 보고서에서 NC 가져오기', 'SIRE·CDI·터미널·PSC·심사 보고서 → ✨ AI'); }
@@ -351,19 +363,19 @@ function defGo(ship) { if (window.SJDEF) SJDEF.ready().then(() => SJDEF.newForm(
 let CUR = [];
 /* v97.14: 목록에서 바로 삭제 — 등록 버튼으로 올린 것만 (방선 지적에서 생긴 것은 방선 보고서에서 지적을 지우면 함께 지워짐) */
 const CEOX = () => !!(UI && UI.perm && UI.perm() === 'ceo');
-function canDelRow(k, r) { if (CEOX() || !OFF()) return false;   /* v101.8: 목록 삭제·잠금은 사무실만 — 본선은 출력만 */ if (k === 'nc') return OFF() && !r.rep && !r.rid && r.st !== 'ok' && r.st !== 'x'; if (k === 'def') return !!(r._p && window.SJDEF && SJDEF.canDel && SJDEF.canDel(r.id)); if (k === 'acc') return !!(window.SJACC && SJACC.canDel(r.id)); return false; }
+function canDelRow(k, r) { if (CEOX() || !OFF()) return false;   /* v101.8: 목록 삭제·잠금은 사무실만 — 본선은 출력만 */ if (k === 'nc') return OFF() && !r.rep && !r.rid && r.st !== 'ok' && r.st !== 'x'; if (k === 'def') return !!(r._p && window.SJDEF && SJDEF.canDel && SJDEF.canDel(r.id)); if (k === 'acc') return !!(window.SJACC && SJACC.canDel(r.id)); if (k === 'nm') return !!(window.SJNM && SJNM.canDel(r.id)); return false; }
 /* v101.5: 목록 [🖨 출력] — 확인 후 그 보고서 출력 화면 (부적합 = 보고서 + 시정조치 계획서 + 교육훈련 기록서) */
 const canLk = (k, r) => k === 'nc' && OFF() && !!r && !r.rep && !REG.nc.closed(r) && !REG.nc.cancel(r) && !(window.SJUI && SJUI.perm && SJUI.perm() === 'ceo');
-const canPrt = (k, r) => !!r && (k === 'nc' ? !r.rep && r.st !== 'x' : k === 'def' ? !!r._p : k === 'acc');
-async function prtRow(k, r) { const no = k === 'def' ? dfNo(r) : k === 'acc' ? (r.fno || r.no || '') : (r.no || ''), what = k === 'nc' ? '부적합 보고서' + (r.ncp ? ' · 시정조치 계획서' : '') + (r.edu ? ' · 교육훈련 기록서' : '') : k === 'def' ? '결함 보고서' : '사고 보고서';
+const canPrt = (k, r) => !!r && (k === 'nc' ? !r.rep && r.st !== 'x' : k === 'def' ? !!r._p : k === 'acc' || k === 'nm');
+async function prtRow(k, r) { const no = k === 'def' ? dfNo(r) : k === 'acc' || k === 'nm' ? (r.fno || r.no || '') : (r.no || ''), what = k === 'nm' ? '아차사고 보고서' : k === 'nc' ? '부적합 보고서' + (r.ncp ? ' · 시정조치 계획서' : '') + (r.edu ? ' · 교육훈련 기록서' : '') : k === 'def' ? '결함 보고서' : '사고 보고서';
   let y = false; try { y = await window.SJUI.ask(`${no}\n${what}를 출력할까요?`, { ok: '🖨 출력' }); } catch (e) { } if (!y) return;
-  if (k === 'acc') { await SJACC.ready(); SJACC.report(r.id); return; } if (k === 'def') { await SJDEF.ready(); SJDEF.report(r.id); return; }
+  if (k === 'acc') { await SJACC.ready(); SJACC.report(r.id); return; } if (k === 'nm') { await SJNM.ready(); SJNM.report(r.id); return; } if (k === 'def') { await SJDEF.ready(); SJDEF.report(r.id); return; }
   openPane('vst.html?embed=1#/n/' + encodeURIComponent(r.id) + '/print', `🖨 ${no}`, what); }
-async function delRow(k, r) { if (k === 'acc') { await SJACC.ready(); await SJACC.del(r.id); render(); return; } if (k === 'def') { await SJDEF.ready(); await SJDEF.del(r.id); render(); return; } try { sessionStorage.setItem('sejul_ncdel', r.id); } catch (e) { } openPane('vst.html?embed=1#/n/' + encodeURIComponent(r.id), `${r.no || ''} 삭제`, r.ship || ''); }
+async function delRow(k, r) { if (k === 'nm') { await SJNM.ready(); await SJNM.del(r.id); render(); return; } if (k === 'acc') { await SJACC.ready(); await SJACC.del(r.id); render(); return; } if (k === 'def') { await SJDEF.ready(); await SJDEF.del(r.id); render(); return; } try { sessionStorage.setItem('sejul_ncdel', r.id); } catch (e) { } openPane('vst.html?embed=1#/n/' + encodeURIComponent(r.id), `${r.no || ''} 삭제`, r.ship || ''); }
 /* v101.4: 장기 조치 — 보고일(없으면 발행일)과 기한 차이가 고른 개월 수보다 길면 (미결만) → 개월 수, 아니면 0 */
 function LNG(r, k) { return k === 'nc' && r && r.lk && !REG.nc.closed(r) && !REG.nc.cancel(r) ? Math.max(1, r.mo || 0) : 0; }   /* v101.5: 관리대장에서 고른 장기 조치(🔒)만 */
 function openRow(r, go) { if (S.tab === 'def' && r._p && r.rid && r.fid && PH()) { fcSet(r.fid); openPane('vst.html?embed=1#/r/' + encodeURIComponent(r.rid) + '/F', `${dfNo(r)} ${r.t || ''}`.trim(), `${r.ship || ''} · 방선 보고서 지적`); return; }   /* v97.15: 휴대폰 — 외항선 방선 결함은 지적에서 조치 (결함 보고서는 PC) */
-  if (S.tab === 'def' && r._p && window.SJDEF) { SJDEF.ready().then(() => SJDEF.open(r.id)); return; } if (S.tab === 'acc') { if (window.SJACC) SJACC.ready().then(() => SJACC.open(r.id)); return; } const D = REG[S.tab], o = D.pane(r); if (o.fc) fcSet(o.fc); if (go && S.tab === 'nc' && /#\/n\//.test(o.u)) o.u += '/' + go; openPane(o.u, `${S.tab === 'def' ? dfNo(r) : (r.no || '')} ${r.t || ''}`.trim(), `${r.ship || ''}${r.date ? ' · ' + dot(r.date) : ''}${o.fc ? ' · 방선 보고서 지적' : ''}`); }
+  if (S.tab === 'def' && r._p && window.SJDEF) { SJDEF.ready().then(() => SJDEF.open(r.id)); return; } if (S.tab === 'acc') { if (window.SJACC) SJACC.ready().then(() => SJACC.open(r.id)); return; } if (S.tab === 'nm') { if (window.SJNM) SJNM.ready().then(() => SJNM.open(r.id)); return; } const D = REG[S.tab], o = D.pane(r); if (o.fc) fcSet(o.fc); if (go && S.tab === 'nc' && /#\/n\//.test(o.u)) o.u += '/' + go; openPane(o.u, `${S.tab === 'def' ? dfNo(r) : (r.no || '')} ${r.t || ''}`.trim(), `${r.ship || ''}${r.date ? ' · ' + dot(r.date) : ''}${o.fc ? ' · 방선 보고서 지적' : ''}`); }
 function openPane(u, title, sub) { const P = $('#pane'); $('#pT').textContent = title || ''; $('#pS').textContent = sub || ''; const fr = $('#pFr');
   /* v94.17: 결함 등록·결함 카드는 다른 도구 화면이 잠깐 비치지 않게 다 그려진 뒤 보여 줌 */ if (/sjRegDefNew|sjDefFlow/.test(decodeURIComponent(u))) { fr.style.visibility = 'hidden'; P.classList.add('ld'); clearTimeout(openPane.t); openPane.t = setTimeout(() => { fr.style.visibility = ''; P.classList.remove('ld'); }, 8000); } else { fr.style.visibility = ''; P.classList.remove('ld'); } fr.src = u; P.hidden = false; document.body.classList.add('pane-on');
   if (!history.state || !history.state.pane) history.pushState({ pane: 1 }, ''); }
@@ -406,7 +418,7 @@ const NCX = [   /* [국문, 영문, 폭, 값, 가운데] */
   ['종결일', 'Closed', 11, r => r.st === 'ok' ? (r.vdate || r.cdate || '') : r.st === 'x' ? '취소' : '미종결', 1],
   ['비고', 'Remarks', 20, r => [r.st !== 'ok' && r.st !== 'x' ? r.stt : '', r.ncp ? (r.ncp === 'ok' ? 'NCP 기한 연장' : 'NCP 확인 대기') : '', r.st === 'ok' && r.vp ? '유효성 검증 대기' : '', r.back ? '반려 ↩' : '', r.edu ? '교육훈련 기록서 첨부' : ''].filter(Boolean).join('\n'), 1]];
 const XC = k => { const D = REG[k]; return k === 'nc' ? NCX : D.xlh.map((h, i) => { const m = /[가-힣]/.test(h) ? h.match(/^(.*?)\s([A-Za-z].*)$/) : null; return [m ? m[1] : h, m ? m[2] : '', /^(결함 내용|사고 경위|변화 내용)/.test(h) ? 44 : /^(결함 기기명|피해 내용)/.test(h) ? 22 : i === 0 ? 18 : 12, r => { const v = D.xl(r)[i]; return v == null ? '' : String(v); }, /^(결함 내용|사고 경위|변화 내용|결함 기기명|피해 내용)/.test(h) ? 0 : 1]; }); };
-const XTT = k => ({ nc: ['부적합 관리대장', 'NON-CONFORMITY REGISTER'], def: ['결함 관리대장', 'DEFECT REGISTER'], acc: ['사고 관리대장', 'ACCIDENT REGISTER'], moc: ['변화관리대장', 'MANAGEMENT OF CHANGE REGISTER'] }[k] || [REG[k].ko, REG[k].en || '']);   /* v102.18: 대장마다 제목 */
+const XTT = k => ({ nc: ['부적합 관리대장', 'NON-CONFORMITY REGISTER'], def: ['결함 관리대장', 'DEFECT REGISTER'], nm: ['아차사고 관리대장', 'NEAR-MISS REGISTER'], acc: ['사고 관리대장', 'ACCIDENT REGISTER'], moc: ['변화관리대장', 'MANAGEMENT OF CHANGE REGISTER'] }[k] || [REG[k].ko, REG[k].en || '']);   /* v102.18: 대장마다 제목 */
 const XTY = k => ({ nc: '①부적합사항 (NC)', def: '③결함 (DEFECT)', moc: '변화관리 (MoC)' }[k] || REG[k].ko);
 const XROWS = k => (SRT[k] && SRT[k].c >= 0) ? srtRows(k, rows(k).slice()) : rows(k).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.no || '').localeCompare(String(b.no || '')));   /* 화면에서 정렬했으면 출력·엑셀도 그 순서 */
 const XCOND = () => `${S.ship || (OFF() ? '선대 전체' : myShip())} · ${{ open: '미결', closed: '종결', all: '전체' }[S.st]} · ${{ all: '전체 기간', y: '올해', 12: '최근 12개월' }[S.per]}`;
@@ -468,8 +480,9 @@ function toast(m) { if (UI && UI.toast) return UI.toast(m, 2600); alert(m); }
   render(); setTimeout(() => refresh(false), 600); setTimeout(dirtyFlush, 4000);
   /* v95: 결함 관리대장 동기화 (도구 'def') */
   if (window.SJACC) SJACC.ready().then(() => render());
+  if (window.SJNM) SJNM.ready().then(() => render());
   if (window.SJDEF) SJDEF.ready().then(() => { render(); try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(SJDEF.adapter); SJCLOUD.kick && SJCLOUD.kick(800); } } catch (e) { } });
-  try { const g0 = q0.get('go'); if (g0) { const o = JSON.parse(g0) || {}, a = o.attrs || {}; if (a.opsk === 'def' && a.opsid) { S.tab = 'def'; render(); SJDEF.ready().then(() => SJDEF.open(a.opsid)); } else if (a.opsk === 'acc' && a.opsid && window.SJACC) { S.tab = 'acc'; render(); SJACC.ready().then(() => SJACC.open(a.opsid)); } else if (o.t && TABS.includes(o.t)) { S.tab = o.t; render(); } history.replaceState(null, '', location.pathname + '?t=' + S.tab); } } catch (e) { }
+  try { const g0 = q0.get('go'); if (g0) { const o = JSON.parse(g0) || {}, a = o.attrs || {}; if (a.opsk === 'def' && a.opsid) { S.tab = 'def'; render(); SJDEF.ready().then(() => SJDEF.open(a.opsid)); } else if (a.opsk === 'acc' && a.opsid && window.SJACC) { S.tab = 'acc'; render(); SJACC.ready().then(() => SJACC.open(a.opsid)); } else if (a.opsk === 'nm' && a.opsid && window.SJNM && TABS.includes('nm')) { S.tab = 'nm'; render(); SJNM.ready().then(() => SJNM.open(a.opsid)); } else if (o.t && TABS.includes(o.t)) { S.tab = o.t; render(); } history.replaceState(null, '', location.pathname + '?t=' + S.tab); } } catch (e) { }
   if (q0.get('new') === '1' && S.tab === 'def') setTimeout(() => defGo(q0.get('ship') || (OFF() ? '' : myShip())), 300);
   /* v94.15: 다른 도구(계획정비 등)에서 결함을 누르면 관리대장으로 와서 바로 열림 (?t=def&open=<결함 id>) */
   { const oid = q0.get('open'); if (oid && q0.get('edu') === '1') window.__sjEdu = oid; if (oid) { let k = 0; const tryOpen = () => { const r = data(S.tab).R.find(x => x.id === oid) || (S.tab === 'def' && window.SJDEF && SJDEF.get(oid) ? { id: oid, _p: 1 } : null); if (r) { history.replaceState(history.state, '', location.pathname + '?t=' + S.tab); return openRow(r); } if (++k < 20) setTimeout(tryOpen, 500); else toast && toast('결함을 찾지 못했습니다 — 동기화 후 다시 여세요'); }; setTimeout(tryOpen, 350); } }
