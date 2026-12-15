@@ -11,7 +11,15 @@
   const D = {
     /* 공통 */
     '열기': 'Open', '닫기': 'Close', '확인': 'OK', '취소': 'Cancel', '이동': 'Go', '저장': 'Save', '자동 저장': 'Auto-saved', '이력': 'History',
-    '출력': 'Print', '엑셀': 'Excel', '새로 고침': 'Refresh', '서버 오류': 'Server error', 'Master / 이름': 'Master / Name', 'PDF(스캔 포함)·그림 · 출력하면 사진 별지 뒤에 한 쪽씩 붙습니다 · 파일당 20쪽까지': 'PDF (incl. scans) · images · printed one page each after the photo sheet · up to 20 pages per file',
+    '출력': 'Print', '엑셀': 'Excel', '새로 고침': 'Refresh', '서버 오류': 'Server error', '안품': 'SQ', '공무': 'Technical', '해무': 'Marine', '내': 'My', '분기': 'Quarterly', '월간': 'Monthly', '정기': 'Periodical', '특별': 'Special',
+    '분기 점검': 'Quarterly inspection', '월간 점검': 'Monthly inspection', '점검': 'Inspection', '정기 Periodical': 'Periodical', '특별 Special': 'Special', '특별점검': 'Special inspection',
+    '조치 대기 중인 지적이 없습니다.': 'No findings awaiting action.', '현장 확인': 'Verified on site', '🔒 조치완료일을 지우면 사진을 삭제할 수 있습니다': '🔒 Clear the completion date to delete photos',
+    '조치완료일을 지우면 사진을 삭제할 수 있습니다': 'Clear the completion date to delete photos', '5. 본선 및 회사 확인': '5. Ship and company sign-off', '조치 사진·완료일 입력': 'Enter action photo · completion date',
+    '공무팀 특별 점검 사항': 'Technical Team Special Inspection Items', '방선 일자': 'Visit date', '항구': 'Port', '제목': 'Title', '기한': 'Due date', '조치 완료일': 'Date completed',
+    '선박 기기:': 'Ship device:', '(조치 사진·완료일) 입력과': '(action photo · completion date) and', '기관장 확인 서명': 'C/E confirmation signature', '만 할 수 있습니다.': ' only.',
+    '숨기기 ▲': 'Hide ▲', '완료 숨기기 ▲': 'Hide completed ▲', '보이기 ▼': 'Show ▼', '완료 보기 ▼': 'Show completed ▼', '점검 진행': 'Inspection', '지적 사항': 'Findings',
+    '방선 (외항선)': 'Visit (ocean-going)', '방선 (내항선)': 'Visit (domestic)', 'D.P 확인 대기': 'Awaiting D.P confirmation', 'D.P 서명': 'D.P signature', '선장 서명': 'Master signature',
+    '교육': 'Training', '조치 보고됨 · PC 작성 필요': 'Action reported · complete on PC', '회사 절차서': 'Company procedure', '관찰': 'Observation', '부적합': 'Non-conformity', 'Master / 이름': 'Master / Name', 'PDF(스캔 포함)·그림 · 출력하면 사진 별지 뒤에 한 쪽씩 붙습니다 · 파일당 20쪽까지': 'PDF (incl. scans) · images · printed one page each after the photo sheet · up to 20 pages per file',
     '— 기한 내 완료가 어려우면 선장·부서장은 기한 1주일 전까지 「시정조치 계획서」를 D.P에게 제출한다.': '— If it cannot be completed in time, the Master or Head of Dept. submits a Corrective Action Plan to the D.P one week before the due date.',
     '① 보고 · ② 원인·담당자 — 선박 입력': '① Report · ② Cause · P.I.C — entered by ship', '③ 시정조치 결과·D.P 종결 · ④ 유효성 검증': '③ Corrective action result · D.P close-out · ④ Effectiveness verification',
     '결함 원인': 'Cause of Defect', '근본 원인': 'Root Cause', '직접 원인': 'Immediate Cause', '시정조치': 'Corrective Action', '예방조치': 'Preventive Action', '유효성 검증': 'Effectiveness Verification',
@@ -127,9 +135,15 @@
       (m, e) => `NC numbers are given automatically per vessel when a visit finding is saved and are written on the report (e.g. ${e}).`],
     [/^결함 관리대장 \(절차서 GEN-P-01 2\.8 · 2026\.12 결함 보고서 서식\) — .*예: (.+?)\)\.$/, (m, e) => `Defect register (procedure GEN-P-01 2.8 · 2026.12 Defect Report form) — ocean-going vessels only · Ship's report → company review → result of action → closure → effectiveness verification. Numbers are automatic per vessel (e.g. ${e}).`],
     [/^사고 관리대장 \(절차서 GEN-P-01 2\.9 · 2026\.12 사고 보고서 서식\) — .*예: (.+?)\)\.$/, (m, e) => `Accident register (procedure GEN-P-01 2.9 · 2026.12 Accident Report form) — Ship's report (phone within 2 h, report within 24 h) → company review · investigator → cause analysis · action → closure (SQ Team Leader · D.P) → effectiveness verification. Numbers are automatic per vessel (e.g. ${e}).`],
-    [/^(\d+)개$/, (m, n) => n], [/^부적합\(NC\) · (.+)$/, (m, v) => 'Non-conformity (NC) · ' + v], [/^에 있습니다 \(전 (\d+)장 · 후 (\d+)장\)$/, (m, a, b) => `(before ${a} · after ${b})`], [/^세줄선박관리㈜ · (.+) 출력 · (\d+)건$/, (m, d, n) => `SEJUL Ship Management · printed ${d} · ${n} items`], [/^(\S+) 진행$/, (m, d) => d + ' in progress'], [/^(\S+) 완료$/, (m, d) => d + ' completed']
+    [/^(\d+)개$/, (m, n) => n], [/^(.+) \((안품|공무|해무)\)$/, (m, a, t) => `${a} (${F[t]})`],
+    [/^[가-힣 ]+ (Monthly|Quarterly|Periodical|Special) · (.+)$/, (m, e, r) => e + ' · ' + r], [/^[가-힣 ]+ (Monthly|Quarterly|Periodical|Special)$/, (m, e) => e],
+    [/^(.+) 서명 · (.+)$/, (m, n, r) => `${n} signed · ${r}`], [/^(.+?) ✓ (.+)$/, (m, r, n) => `${roles(r)} ✓ ${n}`], [/^선임감사자 (.+)$/, (m, n) => 'Lead auditor ' + n],
+    [/^조치 완료 (\d.+)$/, (m, d) => 'Action completed ' + d], [/^(.+) (\d+\.\d+) · 특별점검 조치 (\d+)건$/, (m, s, d, n) => `${s} ${d} · ${n} special inspection actions`],
+    [/^지적 (\d+)$/, (m, n) => 'Findings ' + n], [/^점검 (\d+)\/(\d+)$/, (m, a, b) => `Checked ${a}/${b}`], [/^부적합 (\d+)$/, (m, n) => 'NC ' + n], [/^관찰 (\d+)$/, (m, n) => 'Obs. ' + n],
+    [/^(안품|공무|해무) 감독 (.+)$/, (m, t, n) => `${F[t]} Supt. ${n}`], [/^✍(\d+) · 남음 (\d+)$/, (m, a, b) => `✍${a} · ${b} left`],
+    [/^공무팀 특별 점검 · 사내용 · (.+)$/, (m, p) => 'Technical team special inspection · internal · ' + p], [/^부적합\(NC\) · (.+)$/, (m, v) => 'Non-conformity (NC) · ' + v], [/^에 있습니다 \(전 (\d+)장 · 후 (\d+)장\)$/, (m, a, b) => `(before ${a} · after ${b})`], [/^세줄선박관리㈜ · (.+) 출력 · (\d+)건$/, (m, d, n) => `SEJUL Ship Management · printed ${d} · ${n} items`], [/^(\S+) 진행$/, (m, d) => d + ' in progress'], [/^(\S+) 완료$/, (m, d) => d + ' completed']
   ];
-  function rx(s) { for (const [re, f] of RX) { const m = s.match(re); if (m) { const v = f(...m); if (v != null && !H.test(v)) return v; } } return null; }
+  function rx(s) { for (const [re, f] of RX) { const m = s.match(re); if (m) { const v = f(...m); if (v != null && v !== s) return v; } } return null; }
 
   /* 방선 보고서 점검 항목 이름 (각 항목의 영문 이름 사용) */
   let IT = null;
@@ -145,7 +159,7 @@
     const k = s.trim(); if (!k || !H.test(k)) return null;
     let v = D[k] ?? rx(k) ?? items()[k] ?? segs(k, ' · ') ?? segs(k, ' — ') ?? (k.includes('\n') ? segs(k, '\n') : null);
     if (v == null) { const m = k.match(/^([^\uAC00-\uD7A3A-Za-z0-9(]+\s*)(.+)$/); if (m) { const r = D[m[2]] ?? F[m[2]] ?? rx(m[2]) ?? items()[m[2]]; if (r != null) v = m[1] + r; } }   /* 📋 방선 보고서 처럼 그림 문자로 시작 */
-    if (v == null || H.test(v)) { miss.add(k); return null; }
+    if (v == null || v === k) { miss.add(k); return null; }
     return s.replace(k, v);
   }
   const HARD = 'script,style,[contenteditable],[data-notr],#print .pv,.pv', SKIP = HARD + ',textarea';

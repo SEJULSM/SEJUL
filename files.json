@@ -1,9 +1,9 @@
 {
- "v": "2026.12.15.1640",
+ "v": "2026.12.15.1730",
  "files": {
   "./cloud.js": "af71ac1f8709",
-  "./common.js": "2f183beb50c4",
-  "./en.js": "5599c15485e0",
+  "./common.js": "318af6bc8c6b",
+  "./en.js": "aed56e11eb12",
   "./fonts/OFL.txt": "f38d14d76f99",
   "./fonts/Pretendard-Bold.subset.woff2": "2d1cd41df640",
   "./fonts/Pretendard-Regular.subset.woff2": "5f473645511d",
