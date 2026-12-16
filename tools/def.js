@@ -509,7 +509,7 @@ table.ncft td .i{width:100%;box-sizing:border-box;margin:0;border:1px solid #C9D
   /* ===== v101.1 ✨ AI 초안·🌐 한↔영 — 사무실 계정만 (부적합 보고서와 같은 방식) =====
      칸마다 [✨ AI 초안] [🌐 한↔영] · 아래 바 [✨ AI 초안] = 지금 보이는 빈 칸만 한꺼번에 · 한글 한 문장 → 바로 아래 같은 문장 영문 */
   const AIC = () => OFF() && !ceo() && !readonly() && window.SJCLOUD && SJCLOUD.ai ? SJCLOUD : null;
-  const aiJson = t => { const m = String(t || '').match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
+  const aiJson = t => { const m = String(t || '').match(/[\[{][\s\S]*[\]}]/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return window.SJUI && SJUI.jsonLoose ? SJUI.jsonLoose(t) : null; } };   /* v102.60: 답이 잘려도 읽을 수 있는 데까지 */
   let AITERMS = `COMPANY TERMINOLOGY — always use exactly these English names (and these Korean names when translating back):
 밀폐구역 (출입) 작업허가서 = Enclosed Space Permit (NEVER "Entry Permit") · 화기작업 허가서 = Hot Work Permit · 고소작업 허가서 = Work Aloft Permit · 작업허가서 = Permit to Work · 위험성평가 = Risk Assessment · 작업 전 회의 = Toolbox Talk
 비상배치표 = Muster List · 비상훈련 = Drill · 비상조타 = Emergency Steering · 구명뗏목 = Liferaft · 소화설비 = FFA · 구명설비 = LSA · 자장식 호흡구 = SCBA · 가스측정기 = Gas Detector
