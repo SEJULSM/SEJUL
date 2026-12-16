@@ -89,7 +89,7 @@ B. LANGUAGE
 - Company terminology: follow the COMPANY GLOSSARY given below exactly; any expression listed there after "NOT:" must be flagged (확인) with the company term.
 - Do NOT comment on the Korean speech level / politeness (…함 vs …했습니다 are both fine).
 Write each issue in Korean, short and concrete, naming the fields involved (e.g. "직접 원인 ↔ 시정조치: …"). Mark each issue "중요" (content / consistency / wrong report type) or "확인" (wording, grammar, translation). In any fixed text keep the numbering and the "Korean line / English line" layout, and change only what is needed.
-${terms || U.GLT || ''}`;
+${terms || U.GLT || ''}${kind === 'nc' || kind === 'edu' ? '\n' + U.NCGUIDE + '\nUse section 6 of this guideline as an extra checklist; only flag what really applies to this report.' : ''}`;
   U.aiRev = async (C, o) => { const r = await C.ai({ model: 'smart', max_tokens: 2500, system: U.revSys(o.kind, o.terms) + `\nReview ONE field: ${o.label}. Return ONLY JSON: {"ok":true|false,"issues":["short Korean point", ...],"fix":"the whole field text corrected (same layout), or \\"\\" when nothing needs fixing"}`, prompt: (o.ctx ? 'REPORT CONTEXT:\n' + o.ctx + '\n\n' : '') + 'FIELD TEXT:\n' + o.text });
     const m = String(r.text || '').match(/\{[\s\S]*\}/); let J = null; try { J = m ? JSON.parse(m[0]) : null; } catch (e) { } if (!J) throw new Error(U.T('AI 답을 읽지 못했습니다 — 다시 해 주세요', 'Could not read the AI answer')); return { ok: !!J.ok && !(J.issues || []).length, issues: U.revIss(J.issues), fix: String(J.fix || '').trim() }; };
   U.aiRevAll = async (C, o) => { const r = await C.ai({ model: 'smart', max_tokens: 4000, system: U.revSys(o.kind, o.terms) + `\nReview the WHOLE report (all the fields given) and how they fit together. Return ONLY JSON: {"general":["short Korean point about the report as a whole", ...],"fields":{"<key>":{"issues":["…"],"fix":"whole corrected field text or \\"\\""}}} — include only fields that have issues.`, prompt: (o.ctx ? 'REPORT CONTEXT:\n' + o.ctx + '\n\n' : '') + 'FIELDS (key — label):\n' + o.fields.map(f => `### ${f.key} — ${f.label}\n${f.text}`).join('\n\n') });
@@ -140,6 +140,50 @@ ${terms || U.GLT || ''}`;
   U.GLT = '';
   U.glossPrompt = async () => { try { U.GLT = U.glossText(await U.gloss()); } catch (e) { } return U.GLT; };
   try { U.glossPrompt(); addEventListener('sejul-tools', () => U.glossPrompt()); } catch (e) { }
+  /* v102.57: 📘 AI 지침 — 업계 SIRE 2.0·CDI 지적 사례 9,245건에서 뽑은 요점 (원본 사례·회사·검사관 이름은 넣지 않음)
+     부적합 AI 초안(전체·칸별) · 부적합 AI 검수 · 교육훈련 기록서 초안에 함께 넘김. 우선순위: 회사 절차서·조항 원문 › 용어집 › 이 지침 */
+  U.NCGUIDE = `NC REPORT GUIDELINE — distilled from about 9,200 SIRE 2.0 and CDI findings of the industry (other companies' records; some of their wording was wrong and is not used as a model). Priority: company procedures and the cited clause text first, then the COMPANY GLOSSARY, then this guideline. It tells what a GOOD report looks like; it never overrides a company procedure.
+1. THREE KINDS OF FINDING (SIRE 2.0 classifies every observation as Human, Process or Hardware; in the data: Human 46%, Process 34%, Hardware 20%). The kind decides where the cause and the actions must point:
+- Human (an officer could not explain / show a procedure, a record was missed): cause = lack of familiarity, habit, careless checking → action = training targeted at that person and that task + how it will be checked.
+- Process (the procedure / checklist has no criteria, interval, responsibility or is wrong): cause = procedure inadequate → action = revise the procedure under management of change + distribute to the fleet + brief the crew.
+- Hardware (leak, missing marking, defect, out of order): cause = maintenance / inspection failure → action = repair or replace AND explain WHY the ship's own inspections did not find it. SIRE 2.0 very often adds that the shipboard safety inspection missed the defect (VIQ 5.8.1 / 5.8.2). A hardware NC that only says "repaired" is incomplete.
+2. WHAT IS FOUND MOST OFTEN (SIRE 2.0 VIQ chapters, most first) and what to look at:
+- Ch.5 Safety management (31%; half of it 5.8 shipboard safety inspections): defects on deck / engine room / forecastle missed by routine inspections, items missing on the Enclosed Space Permit, drill records without lessons learned, gas detectors not calibrated or too few → repair + why the inspection was a formality.
+- Ch.2 Certification, documents, company (2.8.1, 2.4.1): wrong / blank HVPQ data, defect reporting procedure without time limits or interim measures, class conditions due dates, superintendent visit interval and scope → correct the data + who re-checks it and when.
+- Ch.4 Navigation and communications: passage plan briefing record not matching what was done, no record of engine-room watch composition, radar blind sectors / performance check not known → record must match practice; procedure must set the criteria.
+- Ch.3 Crew management: no familiarization record for visitors / contractors, familiarization checklists not fitted to the rank, MOC or navigation audit follow-up missing → right people, rank-specific content.
+- Ch.10 Engineering: emergency generator starting procedure not known, low insulation, bunkering records / samples → can it be demonstrated, are log entries correct.
+- Ch.8 Cargo and ballast: Ship/Shore Safety Checklist items ticked "YES" but not understood, cargo gauge errors → was each "YES" actually verified.
+- Ch.9 Mooring: brake test kit gauge not calibrated, hydraulic leaks → test / calibration records and procedure criteria.
+- Ch.11 Hull / appearance: unclear draft marks, poor photographs. Ch.6 Pollution prevention: 15 ppm alarm calibration, incinerator procedure. Ch.7 Security: visitor log, warning notices, gangway watch knowledge.
+- CDI (chemical): records of advanced cargo training, chemical stowage / segregation, antidotes and MSDS, keeping of work permits, demonstration of emergency equipment.
+3. CAUSES. Immediate cause = what went wrong. Root cause = why it happened and why it was not prevented. In the data the root causes were mostly: procedure (not followed / inadequate), inspection not effective, insufficient resources or checks, lack of familiarity, checklist, maintenance, training, negligence. A good cause:
+- the immediate and the root cause are not the same words repeated; never stop at "negligence" alone;
+- ask "why?" once more — if there is an answer, that is the root cause (e.g. fire door open → tied back with a rope for convenience → the weekly check did not look at it: the inspection was a formality);
+- it fits one of the company root-cause categories;
+- it says clearly whether there was NO procedure or the procedure was NOT FOLLOWED — the actions are completely different.
+4. CORRECTIVE ACTION (what has already been done, past tense, removes the immediate cause): what exactly was fixed (e.g. the rope was removed and the self-closing of the fire door was tested), when (date; "rectified during the inspection" when done on the spot), who (rank; company style "The Master trained the crew on …", records in passive "… was carried out"), the human side too (what training / instruction was given to the person who missed it, even for a hardware finding), and evidence (photo after the action, training record, revised checklist).
+- Bad: "Rectified." / "Crew were educated." Good: "On 15 Dec. 2026 the hold-back rope was removed and the fire door self-closing was tested satisfactorily (photo attached)." / "The Master trained all crew members on the fire door rules and the weekly check, and recorded it in the training record."
+5. PREVENTIVE ACTION (future tense "will …", removes the ROOT cause). Most used in the data: procedure revision, superintendent verification, fleet circulation, training, checklist update. Match it to the root cause:
+- procedure inadequate → revise the procedure (MOC) + distribute to the fleet + train;
+- procedure not followed → Master's periodic check + add as a check item for superintendent visits / internal audits;
+- lack of training / familiarity → familiarization and procedure training + include in the joining familiarization checklist;
+- lack of risk awareness → safety awareness training + stronger toolbox talk before the job;
+- maintenance → add / adjust the PMS job and interval, secure spares;
+- inspection a formality → make the checklist items specific, take photos, Safety Officer verifies.
+"Training only" is right ONLY when the root cause is knowledge / awareness; a procedure gap needs a procedure change and a maintenance gap needs a PMS change. Never write empty promises like "will make continuous efforts".
+For external findings (SIRE, CDI, terminal, PSC) the company normally adds: "This case was shared with the Company's fleet" and a check at the next superintendent visit.
+6. REVIEW CHECKLIST (중요 = must fix, 확인 = check once):
+- 중요: action does not fit the kind of finding (hardware finding without why the inspection missed it);
+- 중요: cause and actions do not connect (cause "no procedure" but action only training);
+- 중요: the cited clause does not cover the finding, or the VIQ number is wrong;
+- 확인: immediate and root cause say the same thing;
+- 확인: tense (corrective past, preventive future);
+- 확인: date, rank and evidence missing;
+- 확인: fleet circulation / superintendent check missing for an external finding;
+- 확인: an action usually taken for this kind of finding is missing (e.g. enclosed space → signs and permit items; gas detector → calibration and quantity);
+- 확인: company glossary "NOT:" terms.
+7. TRAINING RECORD after an NC: the training is about the actual task / procedure behind the finding and its root cause, aimed at the people involved (rank-specific), and the evaluation checks what was taught (oral Q&A + on-site demonstration).`;
   U.glossRe = b => new RegExp((/^[A-Za-z0-9]/.test(b) ? '(^|[^A-Za-z0-9])' : '()') + b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/[A-Za-z0-9]$/.test(b) ? '(?![A-Za-z0-9])' : ''), 'i');
   U.glossBad = (text, rows) => { const out = []; let t = String(text || ''); (rows || []).map(r => r.e).filter(Boolean).sort((a, b) => b.length - a.length).forEach(e => { t = t.replace(new RegExp(e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => ' '.repeat(m.length)); });   /* 회사 용어 자체(예: Hot Work Permit) 안의 글자는 건너뜀 */
     (rows || []).forEach(r => U.glossSplit(r.n).forEach(b => { if (U.glossRe(b).test(t) && !out.some(x => x.b.toLowerCase() === b.toLowerCase())) out.push({ b, e: r.e, k: r.k }); })); return out; };
