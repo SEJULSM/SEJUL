@@ -1753,16 +1753,22 @@ document.addEventListener('click', e => { const im = e.target.closest && e.targe
 async function viewPhoto(id, onDel) {
   const L = PHCTX && PHCTX.id === id && Date.now() - PHCTX.t < 4000 && PHCTX.ids.includes(id) ? PHCTX.ids : [id]; let i = L.indexOf(id);
   const ROT = {};   /* v102.50: 사진마다 돌린 각도 (보기만) */
-  modal(`<h3>사진 Photo <span class="muted" id="pvn" style="font-size:14px;font-weight:700;margin-left:6px"></span><button type="button" class="btn s" id="pvrot" title="90° 돌려 보기 (원본은 그대로)" style="margin-left:auto;margin-right:8px">⟳ 90°</button><button class="x" data-x>✕</button></h3>
+  modal(`<h3>사진 Photo <span class="muted" id="pvn" style="font-size:14px;font-weight:700;margin-left:6px"></span><button type="button" class="btn s" id="pvzm" title="크게 보기 — 확대·이동 (사진을 눌러도 됩니다)" style="margin-left:auto">🔍 확대</button><button type="button" class="btn s" id="pvrot" title="90° 돌려 보기 (원본은 그대로)" style="margin-left:6px;margin-right:8px">⟳ 90°</button><button class="x" data-x>✕</button></h3>
     <div class="pvw" id="pvw">${L.length > 1 ? '<button class="pva l" id="pvl" aria-label="이전 사진">‹</button><button class="pva r" id="pvr" aria-label="다음 사진">›</button>' : ''}<div id="pvi"></div></div>
     ${L.length > 1 ? `<div class="pvd" id="pvd">${L.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div>` : ''}
     <div class="row" style="margin-top:12px">${onDel ? '<button class="btn r" id="pdel">사진 삭제</button>' : ''}<span class="sp"></span><button class="btn p" data-x>닫기</button></div>`, (m, close) => {
+    /* v102.54: 사진 상자 높이 고정 — 세로·가로 사진, 90° 돌리기에도 창 크기와 버튼 위치가 그대로 */
+    const PVH = () => Math.round(Math.max(240, Math.min(innerHeight * (UI && UI.phone && UI.phone() ? 0.56 : 0.64), 760)));
+    const pvH = () => { const box = $('#pvi', m); if (!box) return; box.dataset.fixh = '1'; box.style.cssText = `height:${PVH()}px;position:relative;display:flex;align-items:center;justify-content:center;background:#F3F5F9;border-radius:12px;overflow:hidden`; };
     const show = async k => { i = (k + L.length) % L.length; const n = $('#pvn', m); if (n && L.length > 1) n.textContent = `${i + 1} / ${L.length}`; $$('#pvd i', m).forEach((d, j) => d.classList.toggle('on', j === i));
       const db = $('#pdel', m); if (db) db.style.visibility = L[i] === id ? '' : 'hidden';   /* 삭제는 처음 누른 사진만 */
-      const box = $('#pvi', m), want = L[i]; box.innerHTML = '<div class="muted" style="padding:40px 0;text-align:center">불러오는 중…</div>'; const src = await photo(want); if (L[i] !== want) return;
-      box.innerHTML = src ? `<img src="${src}" style="width:100%;border-radius:12px;display:block" draggable="false">` : '<p class="muted">이 기기에 아직 사진이 없습니다 (동기화 대기)</p>'; box.style.height = ''; const im = box.querySelector('img'); if (im && ROT[i]) UI.rotImg(im, ROT[i], box.clientWidth, innerHeight * 0.68); };
+      const box = $('#pvi', m), want = L[i]; box.innerHTML = '<div class="muted" style="padding:40px 0;text-align:center">불러오는 중…</div>'; pvH(); const src = await photo(want); if (L[i] !== want) return;
+      box.innerHTML = src ? `<img src="${src}" style="max-width:100%;max-height:100%;border-radius:12px;display:block;cursor:zoom-in" draggable="false" title="눌러서 크게 보기">` : '<p class="muted">이 기기에 아직 사진이 없습니다 (동기화 대기)</p>'; pvH(); const im = box.querySelector('img'); if (im && ROT[i]) UI.rotImg(im, ROT[i], box.clientWidth, PVH()); };
     show(i);
-    $('#pvrot', m).onclick = () => { ROT[i] = ((ROT[i] || 0) + 90) % 360; const box = $('#pvi', m), im = box.querySelector('img'); if (im) UI.rotImg(im, ROT[i], box.clientWidth, innerHeight * 0.68); };
+    /* v102.54: 🔍 전체 화면 확대 보기 — 같은 칸 사진을 ‹ › 로 넘기고, 돌린 각도는 서로 이어짐 */
+    const zoom = () => { if (!UI || !UI.zoomView) return; UI.zoomView({ n: L.length, i, rot: ROT[i] || 0, get: k => photo(L[k]), onRot: (k, d) => { ROT[k] = d; }, onIdx: k => { if (k !== i) show(k); }, onClose: () => { const box = $('#pvi', m), im = box && box.querySelector('img'); if (im) UI.rotImg(im, ROT[i] || 0, box.clientWidth, PVH()); } }); };
+    $('#pvzm', m).onclick = zoom; $('#pvi', m).addEventListener('click', e => { if (e.target.tagName === 'IMG') zoom(); });
+    $('#pvrot', m).onclick = () => { ROT[i] = ((ROT[i] || 0) + 90) % 360; const box = $('#pvi', m), im = box.querySelector('img'); if (im) UI.rotImg(im, ROT[i], box.clientWidth, PVH()); };
     const b = $('#pdel', m); if (b) b.onclick = () => ask('이 사진을 삭제할까요?', () => { close(); onDel(); }, '삭제', true);   /* v99.4: 사진 삭제는 항상 한 번 더 확인 */
     if (L.length > 1) { $('#pvl', m).onclick = () => show(i - 1); $('#pvr', m).onclick = () => show(i + 1); $$('#pvd i', m).forEach(d => d.onclick = () => show(+d.dataset.k));
       const w = $('#pvw', m); let x0 = null, y0 = 0; w.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
