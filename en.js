@@ -11,7 +11,7 @@
   const D = {
     /* 공통 */
     '열기': 'Open', '닫기': 'Close', '확인': 'OK', '취소': 'Cancel', '이동': 'Go', '저장': 'Save', '자동 저장': 'Auto-saved', '이력': 'History',
-    '출력': 'Print', '엑셀': 'Excel', '새로 고침': 'Refresh', '서버 오류': 'Server error', '안품': 'SQ', '공무': 'Technical', '해무': 'Marine', '내': 'My', '분기': 'Quarterly', '월간': 'Monthly', '정기': 'Periodical', '특별': 'Special',
+    '출력': 'Print', '엑셀': 'Excel', '새로 고침': 'Refresh', '서버 오류': 'Server error', '안품': 'SQ', '공무': 'Technical', '해무': 'Marine', '내': 'My', 'EN 접기': 'Collapse EN', '지남': 'overdue', 'Due 지남': 'Overdue', 'ISM·MLC 심사': 'ISM·MLC audit', 'ISPS 심사': 'ISPS audit', '경영검토': 'Management review', '가져와 합치기': 'Import and merge', '● 사진 필수 — 미첨부': '● Photo required — not attached', '↓ 다음 미판정': '↓ Next undecided', '분기': 'Quarterly', '월간': 'Monthly', '정기': 'Periodical', '특별': 'Special',
     '분기 점검': 'Quarterly inspection', '월간 점검': 'Monthly inspection', '점검': 'Inspection', '정기 Periodical': 'Periodical', '특별 Special': 'Special', '특별점검': 'Special inspection',
     '조치 대기 중인 지적이 없습니다.': 'No findings awaiting action.', '현장 확인': 'Verified on site', '🔒 조치완료일을 지우면 사진을 삭제할 수 있습니다': '🔒 Clear the completion date to delete photos',
     '조치완료일을 지우면 사진을 삭제할 수 있습니다': 'Clear the completion date to delete photos', '5. 본선 및 회사 확인': '5. Ship and company sign-off', '조치 사진·완료일 입력': 'Enter action photo · completion date',
@@ -135,7 +135,8 @@
       (m, e) => `NC numbers are given automatically per vessel when a visit finding is saved and are written on the report (e.g. ${e}).`],
     [/^결함 관리대장 \(절차서 GEN-P-01 2\.8 · 2026\.12 결함 보고서 서식\) — .*예: (.+?)\)\.$/, (m, e) => `Defect register (procedure GEN-P-01 2.8 · 2026.12 Defect Report form) — ocean-going vessels only · Ship's report → company review → result of action → closure → effectiveness verification. Numbers are automatic per vessel (e.g. ${e}).`],
     [/^사고 관리대장 \(절차서 GEN-P-01 2\.9 · 2026\.12 사고 보고서 서식\) — .*예: (.+?)\)\.$/, (m, e) => `Accident register (procedure GEN-P-01 2.9 · 2026.12 Accident Report form) — Ship's report (phone within 2 h, report within 24 h) → company review · investigator → cause analysis · action → closure (SQ Team Leader · D.P) → effectiveness verification. Numbers are automatic per vessel (e.g. ${e}).`],
-    [/^(\d+)개$/, (m, n) => n], [/^(.+) \((안품|공무|해무)\)$/, (m, a, t) => `${a} (${F[t]})`],
+    [/^(\d+)개$/, (m, n) => n], [/^(\d+)월$/, (m, n) => mo(n)], [/^(\d{4})년$/, (m, y) => y], [/^(\d+)척$/, (m, n) => n], [/^(.+) 방선 보고서 보기$/, (m, v) => `View ${v} visit report`],
+    [/^(\d{4}-\d{2}) (결함|방선 지적|부적합|사고) (\d+)건$/, (m, d, k, n) => `${d} ${{ '결함': 'Defects', '방선 지적': 'Visit findings', '부적합': 'NC', '사고': 'Accidents' }[k]} ${n}`], [/^▲ (\d+) 전기 대비$/, (m, n) => `▲ ${n} vs prev.`], [/^(.+) \((안품|공무|해무)\)$/, (m, a, t) => `${a} (${F[t]})`],
     [/^[가-힣 ]+ (Monthly|Quarterly|Periodical|Special) · (.+)$/, (m, e, r) => e + ' · ' + r], [/^[가-힣 ]+ (Monthly|Quarterly|Periodical|Special)$/, (m, e) => e],
     [/^(.+) 서명 · (.+)$/, (m, n, r) => `${n} signed · ${r}`], [/^(.+?) ✓ (.+)$/, (m, r, n) => `${roles(r)} ✓ ${n}`], [/^선임감사자 (.+)$/, (m, n) => 'Lead auditor ' + n],
     [/^조치 완료 (\d.+)$/, (m, d) => 'Action completed ' + d], [/^(.+) (\d+\.\d+) · 특별점검 조치 (\d+)건$/, (m, s, d, n) => `${s} ${d} · ${n} special inspection actions`],

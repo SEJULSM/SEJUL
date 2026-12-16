@@ -3,7 +3,7 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.16.1410';
+  C.ver = '2026.12.16.1420';
   C.inApp = true;
   /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
   C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
@@ -67,14 +67,14 @@
     if ([...document.querySelectorAll('.modal,#modal,dialog[open],.sjs:not([hidden]),.sjq:not([hidden]),#mback .modal')].some(m => m.offsetParent || (m.getClientRects && m.getClientRects().length))) return false;
     return document.visibilityState !== 'visible' || Date.now() - fresh < 30000 || Date.now() - lastAct > 8000; };
   /* 새 버전 안내 띠 (위쪽) — 서버에 새 버전이 보이면 바로 띄움. [지금 업데이트] = 즉시 적용 (받는 중이면 다 받은 뒤 바로) */
-  C.updBar = function () { if (!(C.updHas || C.updAvail) || !document.body || window.top !== window) return; const en = (C.get('lang') || 'ko') === 'en'; let d = document.getElementById('sjUpd');
+  C.updBar = function () { if (!(C.updHas || C.updAvail) || !document.body || window.top !== window) return; const en = (C.get('lang') || 'ko') !== 'ko'; let d = document.getElementById('sjUpd');
     if (!d) { d = document.createElement('div'); d.id = 'sjUpd'; d.setAttribute('role', 'alert'); document.body.appendChild(d); document.documentElement.classList.add('sj-hasupd'); }
     if (C.updBusy) return; const v = C.updNew ? ' (v' + C.updNew + ')' : '';
     d.innerHTML = '<span class="ic">' + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span><b>' + (en ? 'A new version is available' + v : '새 버전이 있습니다' + v) + '</b><small>' + (en ? 'Save your work, then update. (If you don\'t, it updates by itself when you pause.)' : '입력 중인 내용을 저장한 뒤 누르세요. (누르지 않으면 작업을 멈췄을 때 자동 업데이트)') + '</small><button type="button">' + (en ? 'Update now' : '지금 업데이트') + '</button>';
     d.querySelector('button').onclick = () => C.updNow(); };
   C.updMsg = function (t) { const b = document.querySelector('#sjUpd button'); if (b) { b.disabled = true; b.textContent = t; } const sm = document.querySelector('#sjUpd small'); if (sm) sm.textContent = ''; };
   /* 지금 업데이트: ① 받아 둔 새 버전이 있으면 바로 적용 ② 아직이면 받는 즉시 적용 ③ 그래도 안 되면(서버 연결 확인된 경우만) 보관 파일을 비우고 새로 불러옴. 데이터(작업·기록)는 그대로 */
-  C.updNow = async function () { if (C.updBusy) return true; C.updBusy = true; C.updForce = true; const en = (C.get('lang') || 'ko') === 'en';
+  C.updNow = async function () { if (C.updBusy) return true; C.updBusy = true; C.updForce = true; const en = (C.get('lang') || 'ko') !== 'ko';
     try { sessionStorage.setItem('sejul_upd_done', '1'); } catch (e) { }
     C.updMsg(en ? 'Updating…' : '업데이트 중…');
     let done = false; const fb = async () => { if (done) return; done = true;
@@ -108,7 +108,7 @@
     /* 다른 창이 업데이트를 적용하면: 이 창도 안전할 때 새로 고침 (입력 중이면 기다림) */
     let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl) return; rl = true; const go = () => { if (C.updForce || window.top !== window || C.updSafe() || document.visibilityState !== 'visible') location.reload(); else setTimeout(go, 3000); }; go(); });
     /* 업데이트 직후 한 번 알림 */
-    try { if (sessionStorage.getItem('sejul_upd_done') && window.top === window) { sessionStorage.removeItem('sejul_upd_done'); const show = () => { if (!document.body) return setTimeout(show, 300); const t = document.createElement('div'); t.id = 'sjUpdOk'; t.textContent = ((C.get('lang') || 'ko') === 'en' ? '✅ Updated to v' : '✅ 최신 버전으로 업데이트되었습니다 — v') + C.ver; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:10001;background:var(--sj-navy,#14244A);color:var(--sj-on,#FFFFFF);padding:10px 18px;border-radius:12px;font:600 14px "Noto Sans KR",sans-serif;box-shadow:0 6px 20px #0004'; document.body.appendChild(t); setTimeout(() => t.remove(), 5000); }; setTimeout(show, 800); } } catch (e) { } };
+    try { if (sessionStorage.getItem('sejul_upd_done') && window.top === window) { sessionStorage.removeItem('sejul_upd_done'); const show = () => { if (!document.body) return setTimeout(show, 300); const t = document.createElement('div'); t.id = 'sjUpdOk'; t.textContent = ((C.get('lang') || 'ko') !== 'ko' ? '✅ Updated to v' : '✅ 최신 버전으로 업데이트되었습니다 — v') + C.ver; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:10001;background:var(--sj-navy,#14244A);color:var(--sj-on,#FFFFFF);padding:10px 18px;border-radius:12px;font:600 14px "Noto Sans KR",sans-serif;box-shadow:0 6px 20px #0004'; document.body.appendChild(t); setTimeout(() => t.remove(), 5000); }; setTimeout(show, 800); } } catch (e) { } };
   /* 도구 페이지: 불러온 뒤 연결 */
   if (!C.isHub) { const go = () => { C.hookTools(); if (!C.shell) { C.homeBtn(); setTimeout(C.applyVessel, 1500); } C.watchUpdate(); setTimeout(C.hookTools, 2500); };
     if (document.readyState === 'complete') setTimeout(go, 300); else window.addEventListener('load', () => setTimeout(go, 300)); }

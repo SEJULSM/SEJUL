@@ -4,7 +4,8 @@
   const C = window.SJAPP = window.SJAPP || {}, U = window.SJUI = {};
   /* 화면 들어올 때 한 번만 부드럽게 나타나게 (자료 새로 고침으로 다시 그릴 때는 움직이지 않음) */
   { const de = document.documentElement, on = () => { de.classList.add('sj-anim'); clearTimeout(de._sja); de._sja = setTimeout(() => de.classList.remove('sj-anim'), 900); }; on(); addEventListener('hashchange', on); addEventListener('popstate', on); }
-  const EN = () => (C.get && C.get('lang') || 'ko') === 'en'; U.T = (k, e) => EN() ? (e || k) : k;
+  const LG = () => (C.get && C.get('lang')) || 'ko', EN = () => LG() !== 'ko'; U.LG = LG;   /* v102.58: ko · en · id(인도네시아어 = 영어 화면 위에 id.js 사전) */
+  U.T = (k, e) => { const g = LG(); if (g === 'ko') return k; const v = e || k; return g === 'id' && window.SJ_ID ? SJ_ID.trE(v) : v; };
   document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('a[data-sjnodef]'); if (!x) return; e.preventDefault(); try { U.toast(U.T('결함 관리대장은 외항선(KTS WHITE · SUNNY QUEEN)만 씁니다 — 위쪽에서 외항선이나 선대 전체를 고르세요', 'The defect register is for ocean-going vessels only — choose one, or the whole fleet'), 3200); } catch (e2) { } }, true);
   /* v102.50: 사진 크게 보기 — ⟳ 90° 돌려 보기 (보기만 돌림 · 원본 사진은 그대로) */
   /* v102.54: 🔍 사진 확대 보기 (전체 화면) — PC: 휠로 확대(마우스 위치 기준)·끌어서 이동·두 번 클릭 / 휴대폰: 두 손가락 벌려 확대·끌어서 이동·두 번 탭 · [−][+][⟳ 90°] · 여러 장이면 ‹ › (확대 안 했을 때 밀기)
@@ -195,7 +196,7 @@ For external findings (SIRE, CDI, terminal, PSC) the company normally adds: "Thi
   U.trApply = (P, outs) => P.L.map((l, k) => { const j = P.jobs.findIndex(x => x.i === k); if (j < 0) return l; const tr = String((outs || [])[j] == null ? '' : outs[j]).trim().replace(/^\s*(\d+[).]|[-•·])\s+/, ''); return tr ? l + '\n' + tr : l; }).join('\n');
   U.TRSYS = 'You receive a JSON array of {"to","t"} items (one line of text each). Translate each "t" into the language named in its "to" (English or Korean). Return ONLY a JSON array of the translated strings, same count and order.';
   /* v102.47: 영어 모드 — 화면의 한글 문구를 영어로 바꾸는 사전(en.js)을 바로 불러옴 (외항선 외국인 사관용) */
-  try { if (EN() && !window.SJ_EN && !window.__sjEN) { window.__sjEN = 1; const b = ((document.currentScript && document.currentScript.src) || '').replace(/ui\.js(\?.*)?$/, ''); document.write('<script src="' + b + 'en.js"><\/script>'); } } catch (e) { }
+  try { if (EN() && !window.SJ_EN && !window.__sjEN) { window.__sjEN = 1; const b = ((document.currentScript && document.currentScript.src) || '').replace(/ui\.js(\?.*)?$/, ''); document.write('<script src="' + b + 'en.js"><\/script>' + (LG() === 'id' ? '<script src="' + b + 'id.js"><\/script>' : '')); } } catch (e) { }
   U.esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   U.VES = ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN'];
   /* 기기 종류: 처음 설정에서 정함 (선박 / 사무실). 서버 등록 정보가 있으면 그것을 따름 */

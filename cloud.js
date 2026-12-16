@@ -87,7 +87,7 @@
       if (upErr) throw upErr;
       /* 충돌 알림: 지난 동기화 뒤 이 기기에서 고친 항목을 다른 기기의 더 새 내용이 덮었을 때 */
       try { if (n && pre && pushAt0) { const post = A.track(), lost = []; pre.forEach((v, k) => { if (v[0] > pushAt0) { const q = post.get(k); if (!q || q[0] !== v[0]) lost.push(v[1]); } });
-        if (lost.length && window.SJUI && SJUI.toast) { const en = (SJAPP.get('lang') || 'ko') === 'en', names = lost.slice(0, 3).join(', ') + (lost.length > 3 ? ' …' : '');
+        if (lost.length && window.SJUI && SJUI.toast) { const en = (SJAPP.get('lang') || 'ko') !== 'ko', names = lost.slice(0, 3).join(', ') + (lost.length > 3 ? ' …' : '');
           SJUI.toast(en ? `Another device changed ${lost.length} item(s) after you did — showing the newer version: ${names}` : `다른 기기에서 더 나중에 고친 항목 ${lost.length}건 — 이 기기에서 고친 내용 대신 최신 내용으로 맞췄습니다: ${names}`, 12000); C.state.conf = { at: Date.now(), items: lost }; } } } catch (e) { console.warn('conflict check', e); }
       C.state.last = Date.now(); C.state.err = '';
       setTimeout(() => C.sumPush().catch(() => {}), 2500); setTimeout(() => { try { C.noteFlush && C.noteFlush().catch(() => { }); C.teamPush && C.teamPush().catch(() => { }); } catch (e) { } }, 3500);
