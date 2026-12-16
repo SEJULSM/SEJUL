@@ -112,7 +112,11 @@
   /* 알림(푸시) 켜기·끄기·시험 */
   /* 알림 함수 이름: 대시보드에서 정한 이름이 달라도 찾아서 기억 (sj-push → sg-push → rapid-api) */
   /* v100.39: AI (Claude) — 서버 중계 함수 sj-ai 를 거침 (API 키는 서버 비밀값에만) · 승인된 기기만 */
-  C.ai = async (o, timeout = 120e3) => { if (!navigator.onLine) throw new Error('인터넷 연결이 없습니다'); const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout);
+  /* v102.59: 서버(sj-ai)는 system을 20,000자에서 자름 → 끝에 있는 「Return ONLY JSON」 지시가 잘리면 AI 답을 못 읽음.
+     넘치면 끝부분(답 형식 지시)은 꼭 남기고 가운데(용어집·지침 뒷부분)를 줄임 */
+  const SYSMAX = 19500, sysFit = s => { s = String(s || ''); if (s.length <= SYSMAX) return s; const tail = s.slice(-3500), cut = s.lastIndexOf('\n', s.length - 3500); const t2 = cut > 0 && s.length - cut < 4500 ? s.slice(cut) : tail; return s.slice(0, SYSMAX - t2.length - 40) + '\n[… shortened …]' + t2; };
+  C.sysFit = sysFit;
+  C.ai = async (o, timeout = 120e3) => { if (!navigator.onLine) throw new Error('인터넷 연결이 없습니다'); o = Object.assign({}, o); if (o.system) o.system = sysFit(o.system); const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout);
     try { const r = await fetch(C.url + '/functions/v1/sj-ai', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ p_key: C.devKey() }, o || {})), signal: ac.signal }); const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { j = { error: t }; }
       if (r.ok && j && typeof j.text === 'string') return j;
       const M = { NOT_APPROVED: '승인된 기기에서만 AI를 쓸 수 있습니다', OFFICE_ONLY: 'AI는 사무실 계정에서만 씁니다', NO_KEY: 'AI 연결 준비 중입니다 (서버에 API 키가 아직 없습니다)', NO_CREDIT: '이번 달 AI 사용량을 다 썼습니다', DAY_LIMIT: '오늘 AI 사용 횟수를 다 썼습니다', AI_ERROR: 'AI 응답 오류' };

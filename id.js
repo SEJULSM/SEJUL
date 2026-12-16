@@ -20,7 +20,7 @@
   function tr(s) { const k = s.trim(); if (!k || H.test(k) || !/[A-Za-z]{2}/.test(k)) return null; const v = tr1(k); if (v == null || v === k) { if (k.length < 120) miss.add(k); return null; } return s.replace(k, v); }
   const HARD = 'script,style,[contenteditable],[data-notr],#print .pv,.pv,input,textarea,select option[data-notr]', SKIP = HARD;
   const ATTR = ['title', 'placeholder', 'aria-label'];
-  function el(e) { if (e.closest && e.closest(SKIP)) return; for (const a of ATTR) { const v = e.getAttribute && e.getAttribute(a); if (v) { const t = tr(v); if (t != null) e.setAttribute(a, t); } } if (e.tagName === 'INPUT' && /^(button|submit)$/i.test(e.type) && e.value) { const t = tr(e.value); if (t != null) e.value = t; } }
+  function el(e) { if (e.closest && e.closest('script,style,[contenteditable],[data-notr],#print .pv,.pv')) return; for (const a of ATTR) { const v = e.getAttribute && e.getAttribute(a); if (v) { const t = tr(v); if (t != null) e.setAttribute(a, t); } } if (e.tagName === 'INPUT' && /^(button|submit)$/i.test(e.type) && e.value) { const t = tr(e.value); if (t != null) e.value = t; } }
   function txt(n) { const v = n.nodeValue; if (!v || !/[A-Za-z]/.test(v)) return; const p = n.parentElement; if (p && p.closest(SKIP)) return; const t = tr(v); if (t != null && t !== v) n.nodeValue = t; }
   function walk(root) { if (!root) return; if (root.nodeType === 3) return txt(root); if (root.nodeType !== 1) return; if (root.closest && root.closest(HARD)) return; el(root);
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: n => n.nodeType === 1 && n.matches(HARD) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
