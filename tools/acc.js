@@ -202,7 +202,7 @@
     if (q('acReg')) q('acReg').onclick = async () => { if (await regNew()) { toast(T('등록했습니다 — ', 'Registered — ') + fno(a)); render(); flow(a.id); } };
     q('acBk').onclick = NEW ? () => q('acX').click() : leave; if (q('acSv')) q('acSv').onclick = async () => { await saveDr(); try { window.SJUI.F.dirty.clear(); } catch (e2) { } toast(T('저장했습니다', 'Saved')); };
     if (q('acLg')) q('acLg').onclick = () => window.SJUI.LG.open(a, fno(a));
-    if (UI.aiBind) { const ctx = () => accCtx(a, o); UI.aiBind(o, AAIF, ctx); if (q('acAi')) q('acAi').onclick = async () => { await UI.aiFull(q('acAi'), o, AAIF, ctx, AAIFULL); if (EMB && EMB.__ai) await EMB.__ai(q('acAi')); }; if (host) host.__ai = btn => UI.aiFull(btn, o, AAIF, ctx, AAIFULL); } if (q('acFull')) q('acFull').onclick = () => { keep(); report(a.id); };
+    if (UI.aiBind) { const ctx = () => accCtx(a, o); UI.aiBind(o, AAIF, ctx, 'acc'); if (q('acAi')) { q('acAi').onclick = async () => { await UI.aiFull(q('acAi'), o, AAIF, ctx, AAIFULL); if (EMB && EMB.__ai) await EMB.__ai(q('acAi')); }; if (UI.aiMenuBind) UI.aiMenuBind(q('acAi'), o, AAIF, ctx, 'acc'); } if (host) host.__ai = btn => UI.aiFull(btn, o, AAIF, ctx, AAIFULL); } if (q('acFull')) q('acFull').onclick = () => { keep(); report(a.id); };
     if (!host) window.sjLeave = cb => window.SJUI.F.leave(() => { shut(); cb && cb(); }, saveDr);
     if (host && q('acOpen')) q('acOpen').onclick = () => (window.sjLeave ? window.sjLeave(() => flow(a.id)) : flow(a.id));
     /* 연계 결함 보고서를 아래에 붙임 (PC · 외항선 · 따로 저장) */

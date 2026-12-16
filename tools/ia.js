@@ -48,7 +48,7 @@
   const iaTxt = A => (Array.isArray(A) ? A : []).map(p => typeof p === 'string' ? p : [String(p.ko || '').trim(), String(p.en || '').trim()].filter(Boolean).join('\n')).filter(Boolean).join('\n');
   const iaSet = (ta, t) => { ta.value = t; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true })); };
   function iaAiBind(ta, x) { if (!iaAiC() || ta.dataset.ai) return; ta.dataset.ai = '1'; const w = document.createElement('div'); w.className = 'row'; w.style.cssText = 'gap:6px;margin-top:8px;flex-wrap:wrap';
-    w.innerHTML = `<button type="button" class="btn s" data-ia="d" title="심사 정보·점검 진행·지적 사항으로 종합 의견 초안을 씁니다 (한글 한 줄 → 바로 아래 영문)">✨ AI 초안</button><button type="button" class="btn s" data-ia="t" title="적힌 글을 줄마다 한글↔영문으로">🌐 한↔영</button><span class="muted" style="font-size:12px;align-self:center">초안은 꼭 읽고 고쳐 주세요</span>`;
+    w.innerHTML = `<button type="button" class="btn s" data-ia="t" title="번역이 없는 줄만 바로 아래에 번역을 넣습니다">🌐 한↔영</button><button type="button" class="btn s" data-ia="d" title="심사 정보·점검 진행·지적 사항으로 종합 의견 초안을 씁니다 (한글 한 줄 → 바로 아래 영문)">✨ AI 초안</button><button type="button" class="btn s" data-ia="r">🔍 AI 검수</button><span class="muted" style="font-size:12px;align-self:center">초안은 꼭 읽고 고쳐 주세요</span>`;
     ta.insertAdjacentElement('afterend', w);
     w.querySelector('[data-ia="d"]').onclick = async e => { const btn = e.currentTarget, C2 = iaAiC(); if (!C2) return;
       if (ta.value.trim() && !(await window.SJUI.ask('종합 의견에 적힌 글을 AI 초안으로 바꿀까요?', { ok: '바꾸기' }))) return;
@@ -57,16 +57,17 @@
 Write 3-6 sentences: (1) scope — audit type, vessel, date/place, and ship operations if any; (2) overall result — how the SMS${AU(x) === 'isps' ? ' / Ship Security Plan' : ''} is implemented on board, based only on the facts; (3) the non-conformities and observations by area (summarise, do not copy each one), or that none were found; (4) a closing request — e.g. the Master to take corrective action within the agreed period and report to the company, and continued attention to the areas found.
 Korean: polite formal style (…했습니다 / …확인했습니다 / …바랍니다), never …함 / …임. English: plain audit-report English.
 Do NOT invent facts, names, dates, figures, items or regulations — use only what is given. If the checklist is not finished, do not claim full compliance.
-Terms: 안전관리체제 = SMS · 선박보안계획 = Ship Security Plan (SSP) · 선박보안책임자 = SSO · 부적합 = Non-conformity · 관찰사항 = Observation · 시정조치 = Corrective action · 선장 = Master · 내부심사 = Internal audit.
+${(window.SJUI && SJUI.GLT) || 'Terms: 안전관리체제 = SMS · 선박보안계획 = Ship Security Plan (SSP) · 선박보안책임자 = SSO · 부적합 = Non-conformity · 관찰사항 = Observation · 시정조치 = Corrective action · 선장 = Master · 내부심사 = Internal audit.'}
 Return ONLY a JSON array: [{"ko":"…","en":"…"}, …] — one sentence per item, same meaning in both.`, messages: [{ role: 'user', content: iaCtx(x) }] });
         const A = iaJson(r.text); if (!Array.isArray(A) || !A.length) throw new Error('AI 답을 읽지 못했습니다 — 다시 해 주세요');
         iaSet(ta, iaTxt(A)); toast('✨ 종합 의견 초안을 넣었습니다 — 읽고 고쳐 주세요', 3500); }
       catch (err) { toast('✨ ' + (err.message || err), 5000); } finally { btn.disabled = false; btn.textContent = b0; } };
-    w.querySelector('[data-ia="t"]').onclick = async e => { const btn = e.currentTarget, C2 = iaAiC(); if (!C2) return; const src = ta.value.trim(); if (!src) return toast('번역할 글이 없습니다');
-      const ko = (src.match(/[가-힣]/g) || []).length > (src.match(/[A-Za-z]/g) || []).length / 3, to = ko ? 'English' : 'Korean', b0 = btn.textContent; btn.disabled = true; btn.textContent = '🌐 번역 중…';
-      try { const L = src.split('\n'), r = await C2.ai({ model: 'smart', max_tokens: 3000, system: `You translate shipboard internal audit report text (ISM / ISPS / SMS, tanker operations) between Korean and English for SEJUL Ship Management. Translate each input line into ${to}. Korean: polite formal style. Return ONLY a JSON array of strings, one per input line, same order (empty string for empty lines).`, messages: [{ role: 'user', content: JSON.stringify(L) }] });
+    { const rb = w.querySelector('[data-ia="r"]'), U2 = window.SJUI; if (U2 && U2.revBtn) { U2.revBtn(rb, ta); rb.onclick = () => U2.revRun(rb, ta, w, { C: iaAiC(), kind: 'ia', label: '종합 의견 (Overall comments)', ctx: '' }); } else rb.remove(); }   /* v102.51 */
+    w.querySelector('[data-ia="t"]').onclick = async e => { const btn = e.currentTarget, C2 = iaAiC(); if (!C2) return; const src = ta.value.trim(); if (!src) return toast('번역할 글이 없습니다'); const P = window.SJUI.trPlan(src); if (!P.jobs.length) return toast('🌐 모든 줄에 이미 번역이 있습니다', 3000);
+      const ko = P.ko, b0 = btn.textContent; btn.disabled = true; btn.textContent = '🌐 번역 중…';
+      try { const L = src.split('\n'), r = await C2.ai({ model: 'smart', max_tokens: 3000, system: `You translate shipboard internal audit report text (ISM / ISPS / SMS, tanker operations) between Korean and English for SEJUL Ship Management. Korean: polite formal style.\n${window.SJUI.GLT || ''}\n${window.SJUI.TRSYS}`, messages: [{ role: 'user', content: JSON.stringify(P.items) }] });
         const Tr = iaJson(r.text); if (!Array.isArray(Tr) || !Tr.length) throw new Error('빈 번역');
-        iaSet(ta, L.map((l, k) => { const tr = String(Tr[k] == null ? '' : Tr[k]).trim(); return !l.trim() || !tr ? l : l + '\n' + tr; }).join('\n')); toast(`🌐 줄마다 ${ko ? '영문' : '한글'} 번역을 넣었습니다`, 3000); }
+        iaSet(ta, window.SJUI.trApply(P, Tr)); toast(`🌐 번역이 없던 ${P.jobs.length}줄만 번역해 넣었습니다`, 3000); }
       catch (err) { toast('🌐 ' + (err.message || err), 4000); } finally { btn.disabled = false; btn.textContent = b0; } }; }
 
   const LANG = () => LS.get('sejul_ia_lang') || 'ko';

@@ -172,6 +172,36 @@ body.pane-on{overflow:hidden}
 .warn{background:var(--warnBg);border:1px solid #F0D98A;border-radius:10px;padding:8px 11px;font-size:13px;margin:6px 0}
 .lbadge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:7px;padding:0 6px;background:#EEF1F5;color:var(--mut)}.lbadge.cur{background:var(--okBg);color:#1E7A4E}.lbadge.old{background:#EEF1F5;color:#8A94A6}
 @media(max-width:899px){.lbt{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr}.pconly{display:none!important}.dl .hide-m{display:none}}
+.gx{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.gx-info{font-size:13px;color:var(--mut);background:#F5F8FC;border:1px solid #E3EAF3;border-radius:10px;padding:9px 12px;margin-bottom:12px;line-height:1.6}.gx-info b{color:var(--navy)}
+.gx-top,.gx-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.gx-top .sp,.gx-bar .sp,.gx-ft .sp,.gx-fdr .sp{flex:1}
+.gx-chips{display:flex;gap:6px;flex-wrap:wrap}.gx-chips button{border:1px solid #D5DCE6;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--mut);background:#fff;cursor:pointer}.gx-chips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}.gx-chips i{font-style:normal;font-weight:800;margin-left:5px;opacity:.7}
+#glq{border:1px solid #C9D1DD;border-radius:10px;padding:8px 12px;width:240px;font-size:13.5px}
+.gx-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.gx-t th{background:#F3F5F9;color:#47556A;font-weight:800;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);font-size:12.5px;white-space:nowrap;position:sticky;top:0;z-index:1}.gx-t th small{display:block;font-weight:500;color:#8A96A8;font-size:11px}
+.gx-t td{padding:9px 10px;border-bottom:1px solid #EEF1F5;vertical-align:top}.gx-t tbody tr[data-id]{cursor:pointer}
+.gx-t td.c{color:var(--mut);font-size:12.5px;white-space:nowrap}.gx-t td.ko{font-weight:700;color:#1D2939}.gx-t td.ko small{display:block;font-weight:500;color:var(--mut);font-size:12px;margin-top:2px}.gx-t td.en{font-weight:700;color:#1849A9;font-size:14px}
+.gx-t td.no span{display:inline-block;color:#B42318;font-size:12.5px;margin:0 8px 2px 0}.gx-t td.m{font-size:12px;color:var(--mut)}.gx-t td.empty{text-align:center;color:var(--mut);padding:26px}
+.gx-t .rdel{white-space:nowrap}
+.gx-foot{font-size:12px;color:var(--mut);margin-top:10px;display:flex;gap:18px;flex-wrap:wrap}
+.gx-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:2500;padding:16px}
+.gx-dl{background:#fff;border-radius:16px;width:600px;max-width:100%;max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden}
+.gx-dl h3{margin:0;padding:16px 20px;border-bottom:1px solid var(--line);font-size:17px;display:flex;align-items:baseline;gap:6px}.gx-dl h3 small{font-weight:500;color:var(--mut);font-size:12px}.gx-x{margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer;color:#5B6578}
+.gx-bd{padding:16px 20px;display:grid;grid-template-columns:130px 1fr;gap:12px 14px;align-items:center;font-size:13.5px;overflow:auto}
+.gx-bd label{font-weight:700;color:#344054}.gx-bd label small{display:block;font-weight:500;color:#8A96A8;font-size:11px}
+.gx-bd input,.gx-bd select{border:1px solid #C9D1DD;border-radius:9px;padding:8px 10px;font-size:14px;width:100%;box-sizing:border-box;font-family:inherit}
+.gx-hint{grid-column:2;font-size:12px;color:var(--mut);margin-top:-6px}
+.gx-ft{display:flex;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);background:#FAFBFC}
+.gx-ck{padding:14px 20px;overflow:auto}.gx-ck ul{list-style:none;margin:0;padding:0}.gx-ck li{padding:9px 0;border-bottom:1px solid #EEF1F5;font-size:13.5px}.gx-ck li div{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.gx-okm{font-weight:700;color:#067647}
+.sjlv{font-style:normal;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 7px;background:#F2F4F7;color:#475467}.sjlv.h{background:#FEE4E2;color:#B42318}
+.gx-ask{max-width:560px}.gx-askb{padding:4px 18px 6px;font-size:14px;line-height:1.6}.gx-askb .mut{color:var(--mut);font-size:13px}.gx-askv{flex-direction:column!important;align-items:stretch!important;gap:8px!important}.gx-askv button{height:auto!important;min-height:42px;padding:9px 14px!important;white-space:normal!important;flex:none!important;width:100%!important;line-height:1.35}
+.gx-fd{padding:14px 20px 4px}.gx-fdr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13.5px}
+.gx-pk{border:1px solid #D5DCE6;border-radius:16px;padding:5px 12px;font-weight:700;color:var(--mut);background:#fff;cursor:pointer;font-size:13px}.gx-pk.on{background:var(--navy);color:#fff;border-color:var(--navy)}.gx-pk i{font-style:normal;opacity:.7;margin-left:3px}
+.gx-cw{padding:0 20px;overflow:auto;flex:1;min-height:120px}
+.gx-ct td{vertical-align:middle;padding:6px 8px}.gx-ct td input:not([type=checkbox]){border:1px solid transparent;border-radius:7px;padding:5px 7px;width:100%;box-sizing:border-box;font:inherit;font-weight:700;background:transparent}.gx-ct td input:not([type=checkbox]):hover,.gx-ct td input:not([type=checkbox]):focus{border-color:#C9D1DD;background:#fff}.gx-ct td.en input{color:#1849A9}
+.gx-ct td.bg{font-size:12px;color:#B54708}.gx-lk{color:#2563EB;text-decoration:underline;font-size:12.5px;cursor:pointer}
+.gx-tg{font-size:11.5px;border-radius:6px;padding:2px 7px;white-space:nowrap}.gx-tg.new{background:#ECFDF3;color:#067647}.gx-tg.pub{background:#EEF4FF;color:#3538CD}.gx-tg.diff{background:#FFFAEB;color:#B54708}.gx-tg.have{background:#F2F4F7;color:#667085}.gx-tg.syn{background:#F4F3FF;color:#5925DC}
+.ltab button[data-cat="gl"]{border:0;background:none;padding:13px 16px 11px;font-weight:700;font-size:15px;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}.ltab button[data-cat="gl"].on{color:var(--navy);border-bottom-color:var(--gold)}
 </style></head>
 <body>
 <div class="hd sjt"><span class="sjt-id lib" id="sjtId"><i>📚</i>절차·간행물</span><div class="tt"><b>📚 절차·간행물 <span class="en" style="color:inherit;opacity:.7">Procedures &amp; Publications</span></b><small id="hsub">불러오는 중…</small></div>
@@ -266,7 +296,8 @@ function render() { paintSub(); const r = route();
   if (r[0] === 'up') return EDIT() && PCW() ? viewUp() : (location.hash = '');
   PCW() ? viewPC() : viewHome(); }
 function tabsHTML() { return `<div class="lbt">${CATS.map(([k, ic, ko, en]) => { const n = docsOf(k).length, s = docsOf(k).reduce((a, d) => a + (d.nsec || 0), 0); return `<button data-cat="${k}" class="${S.cat === k ? 'on' : ''}"><b>${ic} ${ko}</b><small>${en} · ${n ? `문서 ${n} · 조항 ${s.toLocaleString()}` : '없음'}</small></button>`; }).join('')}</div>`; }
-function viewHome() { const k = S.cat, L = docsOf(k, S.old), q = S.q.trim();
+function viewHome() { if (S.cat === 'gl') { if (GLON()) return viewGloss(); S.cat = 'dom'; }
+  const k = S.cat, L = docsOf(k, S.old), q = S.q.trim();
   let body;
   if (q) body = searchHTML(q, k);
   else if (!L.length) body = `<div class="card empty">${CATN[k][1]} ${CATN[k][2]}에 올린 문서가 없습니다.${EDIT() && PCW() ? `<div style="margin-top:12px"><button class="btn p" data-go="up">＋ PDF 올리기</button></div>` : EDIT() ? '<br><span class="small">올리기는 PC에서 합니다.</span>' : ''}</div>`;
@@ -278,9 +309,10 @@ function viewHome() { const k = S.cat, L = docsOf(k, S.old), q = S.q.trim();
   bindHome(); }
 /* ---------- v99.2 PC 화면: 위 밑줄 탭 · 왼쪽 문서 목록 · 오른쪽 조항 (한 화면) ---------- */
 function secItems(d, LL) { return LL.map(s => { const k = d.id + '|' + s.s, op = S.open[k]; return `<li id="s${s.s}"><a data-tg="${esc(d.id)}|${s.s}"><span class="no">${esc(s.no)}</span><span class="tt">${esc(s.ko || s.en)}${s.ko && s.en ? `<small>${esc(s.en)}</small>` : ''}</span><span class="pg">${s.p ? 'p.' + s.p : ''}</span></a>${op ? `<div class="bd">${esc(s.b || s.sm || '(본문 없음)')}${OFF() && d.file && s.p ? `\n\n<button class="btn s" data-pdf="${esc(d.file)}" data-pg="${s.p}">📄 원본 p.${s.p} 열기</button>` : ''}</div>` : ''}</li>`; }).join(''); }
-function viewPC() { const k = S.cat, L = docsOf(k), q = S.q.trim(); S.selBy = S.selBy || {};
+function viewPC() { if (S.cat === 'gl') { if (GLON()) return viewGloss(); S.cat = 'dom'; }
+  const k = S.cat, L = docsOf(k), q = S.q.trim(); S.selBy = S.selBy || {};
   if (S.sel && DOCS[S.sel] && DOCS[S.sel].cat === k) S.selBy[k] = S.sel; let d = DOCS[S.selBy[k]]; if (!d || d.cat !== k || d.status !== 'cur') d = L[0]; if (d) S.selBy[k] = d.id; S.sel = d ? d.id : '';
-  const tabs = `<div class="ltab">${CATS.map(([c, ic, ko]) => { const n = docsOf(c).length; return `<button data-cat="${c}" class="${k === c ? 'on' : ''}">${ic} ${ko}${n ? `<span class="ct">${n}</span>` : ''}</button>`; }).join('')}<span class="sp"></span>${EDIT() ? '<button class="btn s p" data-go="up">＋ PDF 올리기</button>' : ''}</div>`;
+  const tabs = `<div class="ltab">${CATS.map(([c, ic, ko]) => { const n = docsOf(c).length; return `<button data-cat="${c}" class="${k === c ? 'on' : ''}">${ic} ${ko}${n ? `<span class="ct">${n}</span>` : ''}</button>`; }).join('')}${GLON() ? '<button data-cat="gl">🔤 AI 용어집</button>' : ''}<span class="sp"></span>${EDIT() ? '<button class="btn s p" data-go="up">＋ PDF 올리기</button>' : ''}</div>`;
   const srch = `<div class="lsr"><input id="q" type="search" placeholder="🔍 번호·제목·내용 검색 (예: 밀폐구역, 6.35, enclosed, 5.2.4)" value="${esc(S.q)}"><label class="small mut"><input type="checkbox" id="qa" ${S.qa ? 'checked' : ''}> 모든 칸에서</label></div>`;
   const left = L.length ? `<ul class="ldl">${L.map(x => `<li data-doc="${esc(x.id)}" class="${d && x.id === d.id && !q ? 'on' : ''}"><b>${esc(x.code)}</b><span class="t">${esc(x.title)}</span><small>${esc(x.rev || '')}${x.rev ? ' · ' : ''}${(x.nsec || 0).toLocaleString()}조항</small></li>`).join('')}</ul>`
     : `<div class="empty small">${CATN[k][2]}에 올린 문서가 없습니다.${EDIT() ? '<br><br><button class="btn s p" data-go="up">＋ PDF 올리기</button>' : ''}</div>`;
@@ -315,6 +347,149 @@ function bindHome() {
   $$('[data-pdf]').forEach(b => b.onclick = e => { e.stopPropagation(); openPdf(b.dataset.pdf, +b.dataset.pg); });
   $$('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); docMenu(DOCS[b.dataset.act]); });
   $$('[data-sec]').forEach(li => li.onclick = () => { const [id, s] = li.dataset.sec.split('|'); S.open = { [id + '|' + s]: 1 }; location.hash = '#/d/' + id + '/' + s; }); }
+/* ---------- v102.53 🔤 AI 용어집 (관리자 PC 전용) ----------
+   AI 초안·한영 번역·AI 검수가 모두 쓰는 회사 공통 용어집. 저장하면 공통 설정(tools.gloss)으로 서버에 올라가 모든 기기(선박 포함)에 반영
+   원칙: 한글 하나에 AI가 쓰는 영어는 하나 — 다른 표현은 「쓰지 말 것」 또는 「같은 뜻 한글」로 정리 · 우선순위 회사 > 협약·간행물 원문 > 참고 사전 */
+const GLON = () => OFF() && PERM() === 'admin' && !(UI && UI.phone && UI.phone());
+const GL = { rows: null, cats: [], c: '', q: '', meta: null };
+const glN = v => String(v || '').replace(/[\s·・]+/g, '').toLowerCase();
+const glSp = v => (UI && UI.glossSplit ? UI.glossSplit(v) : String(v || '').split(/\s*,\s*/).filter(Boolean));
+const glKos = r => [r.k].concat(glSp(r.ks)).map(glN).filter(Boolean);
+const glCat = c => (GL.cats.find(x => x[0] === c) || [c, c || '—'])[1];
+const GLSRC = ['회사', '기존', 'SOLAS', 'MARPOL', 'ISM', 'ISPS', 'ISGOTT', 'MEG4', 'IMO', 'SMCP', '절차서', '간행물'];
+async function glLoad() { GL.cats = UI && UI.glossCats ? await UI.glossCats() : []; const sv = UI && UI.glossSaved ? UI.glossSaved() : null; GL.meta = sv ? { at: sv.at, by: sv.by } : null; GL.rows = JSON.parse(JSON.stringify(UI && UI.gloss ? await UI.gloss() : [])); }
+async function glSave(rows, msg) { const c = C(); if (!c || !c.toolsSet) throw new Error('서버 연결 모듈이 없습니다');
+  if (!navigator.onLine) throw new Error('인터넷 연결이 없습니다 — 연결 후 다시 저장해 주세요');
+  try { await c.toolsLoad(); } catch (e) { }
+  const me = (c.me && c.me()) || {}, o = Object.assign({}, UI.toolCfg()); o.gloss = { v: 1, at: new Date().toISOString(), by: me.name || me.uid || '', rows };
+  await c.toolsSet(o); GL.rows = JSON.parse(JSON.stringify(rows)); GL.meta = { at: o.gloss.at, by: o.gloss.by }; if (UI.glossPrompt) await UI.glossPrompt(); if (msg) toast(msg); }
+const glNewId = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+function glFilter() { const q = GL.q.trim().toLowerCase(); return GL.rows.filter(r => (!GL.c || r.c === GL.c) && (!q || `${r.k} ${r.ks} ${r.e} ${r.n} ${r.m} ${r.s}`.toLowerCase().includes(q))); }
+async function viewGloss() { if (!GL.rows) { $('#app').innerHTML = '<div class="load"><div class="spin"></div>용어집 불러오는 중…</div>'; await glLoad(); }
+  const L = glFilter(), cnt = c => GL.rows.filter(r => r.c === c).length;
+  const tabs = `<div class="ltab">${CATS.map(([c, ic, ko]) => { const n = docsOf(c).length; return `<button data-cat="${c}">${ic} ${ko}${n ? `<span class="ct">${n}</span>` : ''}</button>`; }).join('')}<button data-cat="gl" class="on">🔤 AI 용어집<span class="ct">${GL.rows.length}</span></button><span class="sp"></span></div>`;
+  const st = GL.meta ? `저장된 용어집 · ${esc(String(GL.meta.at || '').slice(0, 16).replace('T', ' ').replace(/-/g, '.'))} · ${esc(GL.meta.by || '')}` : '<b>기본 용어집</b> — 아직 서버에 저장하지 않았습니다. 처음 고치거나 [서버에 저장]하면 모든 기기에 반영됩니다.';
+  $('#app').innerHTML = tabs + `<div class="gx">
+    <div class="gx-info">✨ <b>AI 초안 · 한영 번역 · AI 검수</b>가 이 용어를 그대로 씁니다 — 부적합 · 교육훈련 · 결함 · 사고 · 아차사고 · 내부심사 공통.<br>「쓰지 말 것」에 적은 표현은 AI가 쓰지 않고, 검수 때 보고서에 있으면 회사 용어로 고치라고 알려 줍니다. 한글 하나에 영어는 하나 — 같은 뜻의 다른 한글은 「같은 뜻 한글」에 적습니다. 우선순위: 회사 서식·절차서 › 협약·간행물 원문 › 참고 사전.</div>
+    <div class="gx-top"><div class="gx-chips"><button data-glc="" class="${GL.c ? '' : 'on'}">전체<i>${GL.rows.length}</i></button>${GL.cats.map(([k, ko]) => `<button data-glc="${k}" class="${GL.c === k ? 'on' : ''}">${esc(ko)}<i>${cnt(k)}</i></button>`).join('')}</div><span class="sp"></span>
+      <input type="search" id="glq" placeholder="🔍 한글·영문 검색" value="${esc(GL.q)}"></div>
+    <div class="gx-bar"><button class="btn s" id="glChk">⚠ 겹침 점검</button><button class="btn s" id="glFind">✨ 절차·간행물에서 용어 찾기</button><button class="btn s" id="glXl">⬇ 엑셀 받기</button>${GL.meta ? '' : '<button class="btn s" id="glPub">☁ 서버에 저장</button>'}<span class="sp"></span><button class="btn s p" id="glAdd">＋ 용어 추가</button></div>
+    <table class="gx-t"><thead><tr><th style="width:104px">분류</th><th>한글<small>같은 뜻 한글</small></th><th>English<small>AI가 쓰는 말</small></th><th>쓰지 말 것<small>Do not use</small></th><th style="width:20%">메모</th><th style="width:70px">출처</th><th style="width:62px">수정</th><th style="width:64px"></th></tr></thead>
+    <tbody>${L.map(r => `<tr data-id="${esc(r.i)}"><td class="c">${esc(glCat(r.c))}</td><td class="ko">${esc(r.k)}${glSp(r.ks).length ? `<small>${esc(glSp(r.ks).join(' · '))}</small>` : ''}</td><td class="en">${esc(r.e)}</td><td class="no">${glSp(r.n).map(x => `<span>✕ ${esc(x)}</span>`).join('')}</td><td class="m">${esc(r.m || '')}</td><td class="c">${esc(r.s || '')}</td><td class="c">${esc(r.u ? r.u.slice(5).replace('-', '.') : '')}</td><td><button class="btn s rdel" data-gdel="${esc(r.i)}">삭제</button></td></tr>`).join('') || `<tr><td colspan="8" class="empty">${GL.q ? `"${esc(GL.q)}" — 찾은 용어가 없습니다` : '용어가 없습니다'}</td></tr>`}</tbody></table>
+    <div class="gx-foot"><span>행을 누르면 수정 창이 열립니다</span><span>${st}</span><span>관리자 PC 전용 — 휴대폰·다른 계정에는 이 칸이 보이지 않습니다</span></div></div>`;
+  bindHome();
+  $$('[data-glc]').forEach(b => b.onclick = () => { GL.c = b.dataset.glc; viewGloss(); });
+  const q = $('#glq'); q.oninput = () => { GL.q = q.value; clearTimeout(viewGloss.t); viewGloss.t = setTimeout(() => { viewGloss(); const f = $('#glq'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }, 200); };
+  $$('.gx-t tr[data-id]').forEach(tr => tr.onclick = e => { if (e.target.closest('button')) return; glEdit(GL.rows.find(r => r.i === tr.dataset.id)); });
+  $$('[data-gdel]').forEach(b => b.onclick = async e => { e.stopPropagation(); const r = GL.rows.find(x => x.i === b.dataset.gdel); if (!r) return;
+    if (!(await UI.ask(`「${r.k} = ${r.e}」 용어를 삭제하시겠습니까?\n모든 기기의 AI 용어에서 빠집니다.`, { ok: '삭제', danger: true }))) return;
+    try { await glSave(GL.rows.filter(x => x.i !== r.i), '삭제했습니다'); viewGloss(); } catch (er) { toast('⚠ ' + (er.message || er), 5000); } });
+  $('#glAdd').onclick = () => glEdit(null); $('#glChk').onclick = glCheck; $('#glXl').onclick = glXlsx; $('#glFind').onclick = glFind;
+  const pb = $('#glPub'); if (pb) pb.onclick = async () => { if (!(await UI.ask('기본 용어집을 서버에 저장하시겠습니까?\n저장하면 모든 기기의 AI가 이 용어집을 씁니다.', { ok: '저장' }))) return; try { await glSave(GL.rows, '서버에 저장했습니다 — 다른 기기는 다음 동기화 때(최대 10분) 바뀝니다'); viewGloss(); } catch (er) { toast('⚠ ' + (er.message || er), 5000); } }; }
+/* 버튼 여러 개 확인 창 (확인 창과 같은 모양) */
+function glAskN(title, html, btns) { return new Promise(res => { try { UI._askCss && UI._askCss(); } catch (e) { }
+  const x = document.createElement('div'); x.className = 'sjask'; x.innerHTML = `<div class="sjask-c gx-ask" role="dialog" aria-modal="true"><div class="sjask-h">${esc(title)}<button type="button" data-v="" aria-label="닫기">✕</button></div><div class="gx-askb">${html}</div><div class="sjask-b gx-askv">${btns.map(([v, l, cl]) => `<button type="button" class="${cl || ''}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div></div>`;
+  const end = v => { x.remove(); res(v); }; x.onclick = e => { if (e.target === x) return end(''); const b = e.target.closest('[data-v]'); if (b) end(b.dataset.v); }; document.body.appendChild(x); }); }
+/* 추가·수정 창 */
+function glEdit(r0) { const isNew = !r0, r = Object.assign({ i: '', c: GL.c || (GL.cats[0] || ['form'])[0], k: '', ks: '', e: '', n: '', m: '', s: '회사' }, r0 || {});
+  const F = [['c', '분류', ''], ['k', '한글', 'Korean'], ['ks', '같은 뜻 한글', '쉼표로 여러 개'], ['e', 'English', 'AI가 쓰는 말'], ['n', '쓰지 말 것', 'Do not use'], ['m', '메모', ''], ['s', '출처', '']];
+  const o = document.createElement('div'); o.className = 'gx-ov'; o.innerHTML = `<div class="gx-dl" role="dialog" aria-modal="true"><h3>${isNew ? '용어 추가' : '용어 수정'}<small>${isNew ? 'Add term' : 'Edit term'}</small><button type="button" class="gx-x" aria-label="닫기">✕</button></h3><div class="gx-bd">
+    ${F.map(([k, l, sub]) => `<label for="gf_${k}">${l}${sub ? `<small>${sub}</small>` : ''}</label>${k === 'c' ? `<select id="gf_c">${GL.cats.map(([v, ko]) => `<option value="${v}" ${r.c === v ? 'selected' : ''}>${esc(ko)}</option>`).join('')}</select>` : `<input id="gf_${k}" value="${esc(r[k] || '')}" ${k === 's' ? 'list="gf_sl"' : ''} autocomplete="off">`}${k === 'ks' ? '<div class="gx-hint">예: 비상부서배치표 — 같은 영어(Muster List)로 묶입니다</div>' : k === 'n' ? '<div class="gx-hint">쉼표로 여러 개 · AI가 쓰지 않고, 검수 때 보고서에 있으면 「확인」으로 알려 줍니다</div>' : ''}`).join('')}
+    <datalist id="gf_sl">${GLSRC.map(x => `<option value="${x}">`).join('')}</datalist></div>
+    <div class="gx-ft">${isNew ? '' : '<button type="button" class="btn rdel" id="gfDel">삭제</button>'}<span class="sp"></span><button type="button" class="btn" id="gfNo">취소</button><button type="button" class="btn p" id="gfOk">저장</button></div></div>`;
+  document.body.appendChild(o); const V = () => { const x = {}; F.forEach(([k]) => { x[k] = ($('#gf_' + k, o).value || '').trim(); }); return x; };
+  const changed = () => { const x = V(); return F.some(([k]) => (x[k] || '') !== (r[k] || '')); };
+  const close = () => o.remove();
+  const leave = async () => { if (!changed()) return close(); const v = await glAskN('확인', '<p>바꾼 내용이 있습니다 — 저장하고 목록으로 갑니다.</p>', [['', '계속 수정'], ['drop', '저장 안 함'], ['save', '저장', 'p']]); if (v === 'drop') close(); else if (v === 'save') save(); };
+  o.querySelector('.gx-x').onclick = leave; $('#gfNo', o).onclick = leave; o.addEventListener('click', e => { if (e.target === o) leave(); });
+  setTimeout(() => { const f = $(isNew ? '#gf_k' : '#gf_e', o); f && f.focus(); }, 30);
+  const del = $('#gfDel', o); if (del) del.onclick = async () => { if (!(await UI.ask(`「${r.k} = ${r.e}」 용어를 삭제하시겠습니까?`, { ok: '삭제', danger: true }))) return; try { await glSave(GL.rows.filter(x => x.i !== r.i), '삭제했습니다'); close(); viewGloss(); } catch (er) { toast('⚠ ' + (er.message || er), 5000); } };
+  async function save() { const x = V(); if (!x.k || !x.e) return toast('한글과 English는 꼭 적어 주세요', 3000);
+    if (!isNew) { const ed = F.some(([k]) => (r[k] || '') && x[k] !== (r[k] || '')); if (!changed()) return close(); if (ed && !(await UI.ask('수정하시겠습니까?', { ok: '수정' }))) return; }
+    let rows = GL.rows.map(y => Object.assign({}, y)); const me = Object.assign({}, r, x, { i: r.i || glNewId(), u: ymd() });
+    /* 중복 막기: 같은 한글 → 다른 영어 · 같은 영어 → 다른 한글 */
+    const kos = glKos(me), dupK = rows.find(y => y.i !== me.i && glKos(y).some(k => kos.includes(k))), dupE = rows.find(y => y.i !== me.i && glN(y.e) === glN(me.e));
+    if (dupK) { if (glN(dupK.e) === glN(me.e)) { const v = await glAskN('이미 있는 용어', `<p>이미 있음: <b>${esc(dupK.k)} = ${esc(dupK.e)}</b></p><p class="mut">같은 한글·같은 영어입니다. 두 줄로 두지 말고 하나로 합쳐 주세요.</p>`, [['', '취소'], ['open', '기존 용어 열기', 'p']]); if (v === 'open') { close(); glEdit(dupK); } return; }
+      const v = await glAskN('한글이 겹칩니다', `<p>이미 있음: <b>${esc(dupK.k)} = ${esc(dupK.e)}</b><br>지금 적은 것: <b>${esc(me.k)} = ${esc(me.e)}</b></p><p class="mut">한글 하나에 AI가 쓰는 영어는 하나입니다. 우선순위: 회사 서식·절차서 › 협약·간행물 원문 › 참고 사전.</p>`,
+        [['', '취소'], ['keep', `기존 유지 — "${me.e}"는 쓰지 말 것으로`], ['new', `새 것으로 — "${dupK.e}"는 쓰지 말 것으로`, 'p']]);
+      if (!v) return;
+      const addN = (y, w) => { const L = glSp(y.n); if (!L.some(z => glN(z) === glN(w))) L.push(w); y.n = L.join(', '); };
+      const d = rows.find(y => y.i === dupK.i);
+      if (v === 'keep') { addN(d, me.e); d.u = ymd(); if (!isNew) rows = rows.filter(y => y.i !== me.i); try { await glSave(rows, `기존 「${d.e}」를 유지하고 "${me.e}"를 쓰지 말 것에 넣었습니다`); close(); viewGloss(); } catch (er) { toast('⚠ ' + (er.message || er), 5000); } return; }
+      addN(me, d.e); const ks = glSp(me.ks); [d.k].concat(glSp(d.ks)).forEach(k => { if (glN(k) !== glN(me.k) && !ks.some(z => glN(z) === glN(k))) ks.push(k); }); me.ks = ks.join(', '); glSp(d.n).forEach(w => addN(me, w)); if (!me.m && d.m) me.m = d.m;
+      rows = rows.filter(y => y.i !== d.i); }
+    else if (dupE) { const v = await glAskN('영어가 겹칩니다', `<p>같은 영어가 이미 있습니다: <b>${esc(dupE.k)} = ${esc(dupE.e)}</b><br>지금 적은 것: <b>${esc(me.k)} = ${esc(me.e)}</b></p><p class="mut">같은 뜻이면 기존 용어의 「같은 뜻 한글」에 넣는 것이 좋습니다.</p>`, [['', '취소'], ['sep', '따로 저장'], ['syn', `「${dupE.k}」의 같은 뜻 한글로 넣기`, 'p']]);
+      if (!v) return;
+      if (v === 'syn') { const d = rows.find(y => y.i === dupE.i), ks = glSp(d.ks); [me.k].concat(glSp(me.ks)).forEach(k => { if (glN(k) !== glN(d.k) && !ks.some(z => glN(z) === glN(k))) ks.push(k); }); d.ks = ks.join(', '); d.u = ymd(); if (!isNew) rows = rows.filter(y => y.i !== me.i);
+        try { await glSave(rows, `「${d.k}」의 같은 뜻 한글에 넣었습니다`); close(); viewGloss(); } catch (er) { toast('⚠ ' + (er.message || er), 5000); } return; } }
+    const ix = rows.findIndex(y => y.i === me.i); if (ix >= 0) rows[ix] = me; else rows.push(me);
+    try { await glSave(rows, isNew ? '추가했습니다' : '수정했습니다'); close(); viewGloss(); } catch (er) { toast('⚠ ' + (er.message || er), 5000); } }
+  $('#gfOk', o).onclick = save; }
+/* 겹침 점검 */
+function glConflicts(rows) { const out = [], byK = {}, byE = {};
+  rows.forEach(r => { glKos(r).forEach(k => (byK[k] = byK[k] || []).push(r)); const e = glN(r.e); if (e) (byE[e] = byE[e] || []).push(r); });
+  const seen = new Set(); Object.values(byK).forEach(L => { const U2 = [...new Set(L)]; if (U2.length < 2) return; const key = U2.map(r => r.i).sort().join(); if (seen.has(key)) return; seen.add(key);
+    out.push({ lv: new Set(U2.map(r => glN(r.e))).size > 1 ? '중요' : '확인', t: new Set(U2.map(r => glN(r.e))).size > 1 ? '같은 한글에 다른 영어' : '같은 용어가 두 줄', rs: U2 }); });
+  Object.values(byE).forEach(L => { if (L.length < 2) return; const key = 'e' + L.map(r => r.i).sort().join(); if (seen.has(key)) return; seen.add(key); if (out.some(x => x.rs.length === L.length && L.every(r => x.rs.includes(r)))) return; out.push({ lv: '확인', t: '같은 영어에 다른 한글 — 같은 뜻이면 「같은 뜻 한글」로 합치기', rs: L }); });
+  rows.forEach(a => glSp(a.n).forEach(b => { const re = UI.glossRe ? UI.glossRe(b) : new RegExp(b, 'i'); rows.forEach(r => { if (r.e && re.test(r.e)) out.push({ lv: '중요', t: `「${a.k}」의 쓰지 말 것 "${b}"가 「${r.k}」의 영어 안에 들어 있음`, rs: r === a ? [a] : [a, r] }); }); }));
+  rows.forEach(r => { if (!r.k || !r.e) out.push({ lv: '중요', t: '한글 또는 English가 비어 있음', rs: [r] }); });
+  return out.sort((a, b) => (a.lv === '중요' ? 0 : 1) - (b.lv === '중요' ? 0 : 1)); }
+function glCheck() { const L = glConflicts(GL.rows), o = document.createElement('div'); o.className = 'gx-ov';
+  o.innerHTML = `<div class="gx-dl" style="width:760px"><h3>⚠ 겹침 점검<small>Glossary check</small><button type="button" class="gx-x" aria-label="닫기">✕</button></h3><div class="gx-ck">${L.length ? `<p class="mut">${L.length}건 — 줄을 누르면 그 용어가 열립니다.</p><ul>${L.map((x, i) => `<li><em class="sjlv ${x.lv === '중요' ? 'h' : ''}">${x.lv}</em> ${esc(x.t)}<div>${x.rs.map(r => `<button type="button" class="btn s" data-ck="${esc(r.i)}">${esc(r.k)} = ${esc(r.e)}</button>`).join('')}</div></li>`).join('')}</ul>` : '<p class="gx-okm">✅ 겹치거나 부딪치는 용어가 없습니다.</p>'}</div><div class="gx-ft"><span class="sp"></span><button type="button" class="btn p" data-x>닫기</button></div></div>`;
+  document.body.appendChild(o); const close = () => o.remove(); o.onclick = e => { if (e.target === o || e.target.closest('[data-x],.gx-x')) close(); const b = e.target.closest('[data-ck]'); if (b) { close(); glEdit(GL.rows.find(r => r.i === b.dataset.ck)); } }; }
+/* 엑셀 받기 (저장 폴더 고르기) */
+async function glXlsx() { try { await new Promise((res, rej) => { if (window.ExcelJS) return res(); const s = document.createElement('script'); s.src = '../lib/exceljs.min.js'; s.onload = res; s.onerror = () => rej(new Error('엑셀 모듈을 불러오지 못했습니다 (인터넷 연결 확인)')); document.head.appendChild(s); });
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('AI 용어집'), H = [['분류', 'Category', 14], ['한글', 'Korean', 26], ['같은 뜻 한글', 'Synonyms', 26], ['English (AI가 쓰는 말)', 'Company term', 34], ['쓰지 말 것', 'Do not use', 30], ['메모', 'Note', 34], ['출처', 'Source', 10], ['수정일', 'Updated', 12]];
+    ws.columns = H.map(h => ({ width: h[2] })); ws.addRow(['SEJUL AI 용어집 / COMPANY GLOSSARY']).font = { bold: true, size: 14 }; ws.addRow([`${ymd()} · ${GL.rows.length}개 · 우선순위: 회사 서식·절차서 › 협약·간행물 원문 › 참고 사전`]).font = { size: 10, color: { argb: 'FF667085' } };
+    const hr = ws.addRow(H.map(h => `${h[0]}\n${h[1]}`)); hr.height = 30; hr.eachCell(c => { c.font = { bold: true }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8EDF5' } }; c.border = { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } }; });
+    GL.cats.forEach(([ck, ko]) => GL.rows.filter(r => r.c === ck).forEach(r => { const row = ws.addRow([ko, r.k, glSp(r.ks).join(', '), r.e, glSp(r.n).join(', '), r.m || '', r.s || '', r.u || '']); row.eachCell({ includeEmpty: true }, c => { c.alignment = { vertical: 'middle', wrapText: true }; c.border = { top: { style: 'thin', color: { argb: 'FFD0D5DD' } }, bottom: { style: 'thin', color: { argb: 'FFD0D5DD' } }, left: { style: 'thin', color: { argb: 'FFD0D5DD' } }, right: { style: 'thin', color: { argb: 'FFD0D5DD' } } }; }); row.getCell(4).font = { bold: true, color: { argb: 'FF1849A9' } }; row.getCell(5).font = { color: { argb: 'FFB42318' } }; }));
+    ws.views = [{ state: 'frozen', ySplit: 3 }];
+    const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name = `AI용어집_${ymd()}.xlsx`;
+    if (window.showSaveFilePicker) { try { const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'Excel', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); toast('저장했습니다'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast('다운로드 폴더에 저장했습니다'); }
+  catch (e) { toast('⚠ ' + (e.message || e), 5000); } }
+/* ✨ 절차·간행물에서 용어 찾기 — AI가 후보를 뽑고, 사람이 골라 추가 */
+function glFind() { const c = C(); if (!c || !c.ai) return toast('AI를 쓸 수 없습니다 (서버 연결 확인)', 3500);
+  const pick = new Set(['frn', 'pub']); const o = document.createElement('div'); o.className = 'gx-ov'; let CAND = [], busy = false;
+  const docs = () => Object.values(DOCS).filter(d => d.status === 'cur' && d.code !== 'DEL' && pick.has(d.cat) && (SECS[d.id] || []).length);
+  const paint = msg => { const D = docs(); o.innerHTML = `<div class="gx-dl" style="width:980px"><h3>✨ 절차·간행물에서 용어 찾기<small>Find terms in procedures &amp; publications</small><button type="button" class="gx-x" aria-label="닫기">✕</button></h3>
+    <div class="gx-fd"><div class="gx-fdr"><b>읽을 문서</b>${CATS.map(([k, ic, ko]) => `<button type="button" class="gx-pk ${pick.has(k) ? 'on' : ''}" data-pk="${k}" ${busy ? 'disabled' : ''}>${ic} ${ko} <i>${docsOf(k).length}</i></button>`).join('')}<span class="sp"></span><button type="button" class="btn s p" id="gfGo" ${busy || !D.length ? 'disabled' : ''}>✨ ${CAND.length ? '다시 찾기' : '찾기'} (${D.length}개 문서)</button></div>
+      <div class="gx-info">${msg || (CAND.length ? `AI가 고른 <b>후보 ${CAND.length}개</b>입니다. 맞는 것만 체크하고 [추가]를 누르세요. English 칸은 눌러서 고칠 수 있습니다. 근거를 누르면 그 조항이 열립니다.` : '문서를 고르고 [찾기]를 누르면 AI가 문서를 읽고 한글–English 용어 후보를 뽑습니다 (문서 10개에 1~3분). 간행물은 영문뿐이라 한글은 AI가 붙인 번역입니다 — 확인 후 추가하세요.')}</div></div>
+    ${CAND.length ? `<div class="gx-cw"><table class="gx-t gx-ct"><thead><tr><th style="width:34px"><input type="checkbox" id="gcAll"></th><th style="width:96px">상태</th><th>한글</th><th>English</th><th style="width:150px">근거</th><th style="width:24%">비고</th></tr></thead><tbody>${CAND.map((x, i) => `<tr data-id="c${i}"><td><input type="checkbox" data-ci="${i}" ${x.on ? 'checked' : ''} ${x.st === 'have' || x.st === 'diff' ? 'disabled' : ''}></td><td><b class="gx-tg ${x.st}">${{ new: '신규', pub: '신규·간행물', diff: '다름', have: '있음', syn: '같은 뜻' }[x.st]}</b></td><td class="ko"><input data-ck="${i}" value="${esc(x.k)}"></td><td class="en"><input data-ce="${i}" value="${esc(x.e)}"></td><td>${x.d ? `<a class="gx-lk" data-cd="${esc(x.d)}" data-cs="${x.s || ''}">${esc(x.ref)}</a>` : esc(x.ref || '')}</td><td class="bg">${esc(x.note || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="gx-ft"><span class="mut small">${CAND.length ? `${CAND.filter(x => x.on).length}개 선택 · 「다름」= 용어집과 문서 표현이 다름 (절차서 개정 또는 용어집 수정 — 행의 근거를 확인) · 「같은 뜻」= 같은 영어의 다른 한글` : ''}</span><span class="sp"></span><button type="button" class="btn" data-x>닫기</button>${CAND.length ? `<button type="button" class="btn p" id="gcAdd" ${CAND.some(x => x.on) ? '' : 'disabled'}>선택한 ${CAND.filter(x => x.on).length}개 추가</button>` : ''}</div></div>`; bind(); };
+  const close = async () => { if (CAND.some(x => x.on) && !(await UI.ask('찾은 후보를 추가하지 않고 닫으시겠습니까?', { ok: '닫기' }))) return; o.remove(); };
+  function bind() { o.querySelector('.gx-x').onclick = close; $$('[data-x]', o).forEach(b => b.onclick = close);
+    $$('[data-pk]', o).forEach(b => b.onclick = () => { const k = b.dataset.pk; pick.has(k) ? pick.delete(k) : pick.add(k); paint(); });
+    const go = $('#gfGo', o); if (go) go.onclick = run;
+    $$('[data-ci]', o).forEach(b => b.onchange = () => { CAND[+b.dataset.ci].on = b.checked; paint(); });
+    $$('[data-ce]', o).forEach(b => b.onchange = () => { CAND[+b.dataset.ce].e = b.value.trim(); }); $$('[data-ck]', o).forEach(b => b.onchange = () => { CAND[+b.dataset.ck].k = b.value.trim(); });
+    const all = $('#gcAll', o); if (all) all.onchange = () => { CAND.forEach(x => { if (x.st !== 'have' && x.st !== 'diff') x.on = all.checked; }); paint(); };
+    $$('[data-cd]', o).forEach(a => a.onclick = () => { const d = DOCS[a.dataset.cd]; if (!d) return; window.open(location.pathname + '#/d/' + d.id + (a.dataset.cs ? '/' + a.dataset.cs : ''), '_blank'); });
+    const ad = $('#gcAdd', o); if (ad) ad.onclick = add; }
+  const classify = x => { const kos = [glN(x.k)], e = glN(x.e), r = GL.rows.find(y => glKos(y).some(k => kos.includes(k)));
+    if (r) { if (glN(r.e) === e) return { st: 'have', note: '이미 있음' }; const ban = glSp(r.n).some(b => glN(b) === e); return { st: 'diff', note: `용어집: ${r.e}${ban ? ' — 문서 표현은 쓰지 말 것으로 정함 → 절차서 개정 필요' : ''}`, ri: r.i }; }
+    const re = GL.rows.find(y => glN(y.e) === e); if (re) return { st: 'syn', note: `같은 영어: ${re.k} — 같은 뜻 한글로 넣음`, ri: re.i };
+    return { st: x.ai ? 'pub' : 'new', note: x.ai ? '한글: AI 번역 — 확인' : '' }; };
+  async function run() { const D = docs(); if (!D.length) return; busy = true; CAND = []; const seen = new Set(), batches = [];
+    let cur = [], len = 0; D.forEach(d => (SECS[d.id] || []).forEach(s => { const t = `[${d.id}|${s.s}|${d.code} ${s.no}] ${s.ko || ''}${s.ko && s.en ? ' / ' : ''}${s.en || ''}${s.sm ? ' — ' + String(s.sm).slice(0, 160) : ''}`; if (len + t.length > 14000 && cur.length) { batches.push(cur); cur = []; len = 0; } cur.push(t); len += t.length; })); if (cur.length) batches.push(cur);
+    const known = GL.rows.map(r => `${r.k} = ${r.e}`).join('; ').slice(0, 6000);
+    for (let i = 0; i < batches.length; i++) { paint(`✨ AI가 읽는 중… ${i + 1} / ${batches.length} 묶음 (후보 ${CAND.length}개)`);
+      try { const r = await c.ai({ model: 'smart', max_tokens: 3000, system: `You build a Korean–English maritime company glossary for SEJUL Ship Management (Korean chemical / oil tanker operator). From the procedure / publication section titles and summaries given, extract FIXED TECHNICAL TERMS only — names of documents, records, plans, equipment, systems, roles / ranks, operations, inspections and report terms. NOT sentences, NOT generic words (e.g. "general", "purpose", "responsibility"), NOT vessel names.
+For each term give the Korean term and the English term exactly as the document writes them. If the text has only English, give the standard Korean maritime term and set "ai":true. Each line starts with [doc|sec|code no] — copy it into "ref".
+Terms already in the glossary (skip exact duplicates, but DO report the same Korean written with a different English): ${known}
+Category "c": one of ${GL.cats.map(x => x[0] + '=' + x[2]).join(', ')}.
+Return ONLY a JSON array (max 40): [{"k":"한글","e":"English","c":"form","ref":"doc|sec|code no","ai":false}]`, prompt: batches[i].join('\n') }, 150e3);
+        const m = String(r.text || '').match(/\[[\s\S]*\]/); let A = []; try { A = m ? JSON.parse(m[0]) : []; } catch (e) { }
+        (Array.isArray(A) ? A : []).forEach(x => { if (!x || !x.k || !x.e) return; const key = glN(x.k) + '|' + glN(x.e); if (seen.has(key)) return; seen.add(key); const [d, s, ref] = String(x.ref || '').split('|'); const y = { k: String(x.k).trim(), e: String(x.e).trim(), ai: !!x.ai, c: GL.cats.some(z => z[0] === x.c) ? x.c : '', d: DOCS[d] ? d : '', s: s || '', ref: ref || (DOCS[d] ? DOCS[d].code : '') }; Object.assign(y, classify(y)); y.on = y.st === 'new' || y.st === 'pub' || y.st === 'syn'; CAND.push(y); }); }
+      catch (e) { toast('⚠ ' + (e.message || e), 4000); } }
+    const ord = { diff: 0, new: 1, pub: 2, syn: 3, have: 4 }; CAND.sort((a, b) => ord[a.st] - ord[b.st]); busy = false; paint(CAND.length ? '' : '찾은 후보가 없습니다.'); }
+  async function add() { const L = CAND.filter(x => x.on && x.k && x.e); if (!L.length) return; if (!(await UI.ask(`선택한 ${L.length}개를 용어집에 추가하시겠습니까?\n저장하면 모든 기기의 AI가 이 용어를 씁니다.`, { ok: '추가' }))) return;
+    const rows = GL.rows.map(y => Object.assign({}, y));
+    L.forEach(x => { if (x.st === 'syn') { const d = rows.find(y => y.i === x.ri); if (d) { const ks = glSp(d.ks); if (!ks.some(z => glN(z) === glN(x.k))) ks.push(x.k); d.ks = ks.join(', '); d.u = ymd(); } return; }
+      if (rows.some(y => glKos(y).includes(glN(x.k)))) return; const d = DOCS[x.d], cat = d && d.cat === 'pub' ? 'cargo' : 'form';
+      rows.push({ i: glNewId(), c: x.c || GL.c || cat, k: x.k, ks: '', e: x.e, n: '', m: `${x.ref ? '근거: ' + x.ref : ''}${x.ai ? (x.ref ? ' · ' : '') + '한글은 AI 번역' : ''}`, s: d ? (d.cat === 'pub' ? '간행물' : '절차서') : '절차서', u: ymd() }); });
+    try { await glSave(rows, `${L.length}개를 추가했습니다 — 분류는 목록에서 고쳐 주세요`); o.remove(); viewGloss(); } catch (er) { toast('⚠ ' + (er.message || er), 5000); } }
+  document.body.appendChild(o); o.addEventListener('click', e => { if (e.target === o) close(); }); paint(); }
 /* v98.5: 삭제만 (개정판을 올리면 이전 판은 서버에서 자동 삭제) */
 function docMenu(d) { if (!d) return; const n = (SECS[d.id] || []).length;
   const m = document.createElement('div'); m.className = 'lbm'; m.innerHTML = `<div class="lbp"><b>🗑 문서 삭제</b><p><span class="code">${esc(d.code)}</span> ${esc(d.title)} ${esc(d.rev || '')}${d.status === 'old' ? ' (폐기본)' : ''}<br>조항 ${n.toLocaleString()}개와 함께 서버에서 지웁니다. 모든 기기에서 사라지고 되돌릴 수 없습니다.</p><div class="lbb"><button class="btn" data-x>취소</button><button class="btn p" data-ok style="background:var(--err);border-color:var(--err)">삭제</button></div></div>`;
