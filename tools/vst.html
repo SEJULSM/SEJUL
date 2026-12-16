@@ -1564,7 +1564,15 @@ async function ncRevCtx1() { const base = ncRevCtx0(); try { const id = (locatio
     return base + '\n\n' + (t ? 'CITED REFERENCES — actual text of the cited clauses from the company procedures / publications library:\n' + t : `CITED REFERENCES: "${refs}" — the clause text was not found in the uploaded library, so it cannot be verified (say so; do not guess what the clause says).`); } catch (e) { return base; } }
 /* v102.51: 아래 바 [✨ AI ▾] — 한영 번역 (모든 칸) · AI 검수 (보고서 전체) */
 function ncTrAll(btn) { UI.trAll($$('.trb').filter(b => b.__tr && b.__ta && b.__ta.closest('.ncpap, #app')), btn); }
-function ncRevAll(btn) { const F = $$('textarea[data-nc]').filter(ta => TRK.includes(ta.dataset.nc) && !ta.disabled && ta.value.trim()).map(ta => ({ key: ta.dataset.nc, label: NCLBL[ta.dataset.nc] || ta.dataset.nc, ta })); UI.revAllRun(btn, { C: AIC(), kind: 'nc', terms: NCTERMS, ctx: ncRevCtx(), fields: F }); }
+function ncRevAll(btn) { const F = $$('textarea[data-nc]').filter(ta => TRK.includes(ta.dataset.nc) && !ta.disabled && ta.value.trim()).map(ta => ({ key: ta.dataset.nc, label: NCLBL[ta.dataset.nc] || ta.dataset.nc, ta }));
+  /* v102.61: 방선에서 온 부적합 내용(이 화면에서 못 고침)도 검수 — 고친 글은 복사해서 방선 지적에서 고침 · 관련 기준이 비면 [✨ 관련 기준 AI 추천] 버튼 */
+  const id = (location.hash.match(/#\/n\/([^/?]+)/) || [])[1], y = id && NC[id], acts = [];
+  if (y && !$('textarea[data-nc="h.desc"]')) { const i = ncInfo(y), d = String((typeof i.desc === 'string' && i.desc) || y.h.desc || '').trim(), bx = $('#ncP1 .ncbox'); if (d) F.unshift({ key: 'h.desc', label: NCLBL['h.desc'], text: d, ro: 1, el: bx, note: '방선 지적에서 온 내용입니다 — [바꾸기]를 누르면 방선 보고서의 그 지적 내용도 함께 바뀝니다.',
+      apply: async fix => { const o = ncSrcF(y); if (!o) { toast('방선 지적을 찾지 못했습니다'); return false; } if (!(await UI.ask('부적합 내용을 AI가 고친 글로 수정하시겠습니까?\n방선 보고서의 그 지적 내용도 함께 바뀝니다.', { ok: '수정' }))) return false;
+        o.r.fnd[y.ref.fid] = Object.assign({}, o.f, { desc: fix, u: now() }); await save(o.r, true); toast('부적합 내용을 바꿨습니다 (방선 지적에도 반영)', 3000); try { viewNc(NC[y.id]); } catch (e) { } return true; } }); }
+  const rf = $('[data-nc="h.refs"]'), rf2 = $('[data-nc="h.refs2"]');
+  if (rf && !rf.disabled && !String(rf.value || '').trim() && !String((rf2 || {}).value || '').trim()) acts.push({ label: '✨ 관련 기준 AI 추천', run: () => { rf.scrollIntoView({ behavior: 'smooth', block: 'center' }); let n = rf, ab = null; for (let k = 0; k < 4 && n && !ab; k++) { n = n.parentElement; ab = n && n.querySelector('.lrai'); } setTimeout(() => ab ? ab.click() : (rf.focus(), toast('관련 기준 칸 아래 ✨ AI 추천 또는 🔍 찾기를 눌러 주세요', 3500)), 400); } });
+  UI.revAllRun(btn, { C: AIC(), kind: 'nc', terms: NCTERMS, ctx: ncRevCtx(), fields: F, acts }); }
 /* ③ 관련 기준 ✨ AI 추천 — 낱말 맞추기 후보 40개 중에서 AI가 가장 맞는 3개를 고름 */
 async function libAi(kind, ship, desc, add, box) { const C = AIC(); if (!C) return toast('AI를 쓸 수 없습니다'); const d0 = String(desc || '').trim(); if (d0.length < 6) return toast('부적합 내용을 먼저 적어 주세요');
   await SJLIB.ready(); const cats = libCats(kind, ship); let cand = lfilt(SJLIB.suggest(d0, cats, 80), ship).slice(0, 40); if (cand.length < 8) { const seen = new Set(cand.map(r => r.d.id + r.s.no)); d0.split(/\s+/).filter(w => w.length >= 3).slice(0, 6).forEach(w => lfilt(SJLIB.search(w, cats, 20), ship).forEach(r => { if (!seen.has(r.d.id + r.s.no) && cand.length < 40) { seen.add(r.d.id + r.s.no); cand.push(r); } })); }
