@@ -263,7 +263,7 @@
   /* 앱 홈·다른 도구: 서버 목록에서 바뀐 방선 보고서만 받아 확인 (로그인한 사무실 기기만) */
   C.vstPoll = async function () { if (window.SJ_VST || C.vstBusy || !navigator.onLine) return; const m = C.me(); if (!m || m.status !== 'approved' || !['office', 'ship'].includes(m.role)) return; const shipV = m.role === 'ship' ? (SJAPP.get('vessel') || m.ship || '') : ''; if (m.role === 'ship' && !shipV) return;
     if (!LS('sejul_vst_dig2')) { try { localStorage.removeItem('sejul_vst_hubseen'); } catch (e) { } LSS('sejul_vst_dig2', '1'); }   /* 요약에 연장 승인 정보 추가 → 한 번 다시 읽음 (알림 없이) */
-    C.vstBusy = true; try { const hcK = 'sejul_vst_hubcur', hc0 = LS('sejul_vst_hubseen') == null ? '' : (LS(hcK) || ''); let list = null;   /* v97.10: 지난번 이후 바뀐 파일 목록만 (2분마다 전체 목록 1,000줄 받던 것) */
+    C.vstBusy = true; try { try { await (window.SJAPP && SJAPP.bigReady); } catch (e) { } const hcK = 'sejul_vst_hubcur', hc0 = LS('sejul_vst_hubseen') == null ? '' : (LS(hcK) || ''); let list = null;   /* v97.10: 지난번 이후 바뀐 파일 목록만 (2분마다 전체 목록 1,000줄 받던 것) */
       if (C.noFast !== true) { try { list = await C.list2('vst', hc0); } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
       if (!list) list = await C.rpc('sj_list', { p_tool: 'vst' }) || []; C.vstMax = list.reduce((a, r) => r.up_at && r.up_at > a ? r.up_at : a, '');
       const first = LS('sejul_vst_hubseen') == null, seen = J('sejul_vst_hubseen', {}), R = J('sejul_vst_hubrep', {});

@@ -477,7 +477,7 @@ function toast(m) { if (UI && UI.toast) return UI.toast(m, 2600); alert(m); }
   $('#pBk').onclick = () => { let w = null; try { w = $('#pFr').contentWindow; if (w && typeof w.sjLeave === 'function') return w.sjLeave(() => closePane()); } catch (e) { } closePane(); };   /* v100.54: NC 화면이면 「저장하고 목록으로 갑니다」 확인 */
   $('#bXl').onclick = exportXL; $('#bPr').onclick = printReg;
   if (UI && UI.toolOn && !UI.toolOn('reg')) { $('#app').innerHTML = '<div class="card empty">관리대장은 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
-  render(); setTimeout(() => refresh(false), 600); setTimeout(dirtyFlush, 4000);
+  render(); const bR = (window.SJAPP && SJAPP.bigReady) || Promise.resolve(); bR.then(() => { render(); setTimeout(() => refresh(false), 300); }); setTimeout(dirtyFlush, 4000);   /* v2026.12.18.1000: 기기 DB의 목록을 다 읽은 뒤 모으기 여부 판단 */
   /* v95: 결함 관리대장 동기화 (도구 'def') */
   if (window.SJACC) SJACC.ready().then(() => render());
   if (window.SJNM) SJNM.ready().then(() => render());

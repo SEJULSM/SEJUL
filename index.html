@@ -756,6 +756,7 @@ addEventListener('hashchange', () => { paint(); if (VIEW === 'devices') devLoad(
 addEventListener('sejul-tools', () => { if (!(document.activeElement && document.activeElement.matches('input,select,textarea'))) paint(); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });
 addEventListener('storage', e => { if (/^sejul_(sum_|common_)/.test(e.key || '')) paint(); });
+addEventListener('sejul-big-ready', () => { try { paint(); } catch (e) { } });   /* v2026.12.18.1000: 관리대장 목록(기기 DB)을 다 읽으면 홈 다시 그림 */
 if (document.prerendering) document.addEventListener('prerenderingchange', () => { try { paint(); } catch (e) { } }, { once: true });
 /* 처음 설정을 오프라인에서 한 선박 기기: 연결되면 자동 등록 */
 async function autoReg(){ /* 아이디·비밀번호 로그인으로 바뀌어 자동 등록(승인 대기)은 하지 않음 */ }

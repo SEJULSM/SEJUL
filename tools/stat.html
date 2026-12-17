@@ -153,6 +153,7 @@ const S = { tab: 'all',   /* v102: 들어올 때는 항상 첫 탭(종합) */ pe
 function loadSrc() { ERR = ''; const f = $('#src'); f.src = 'vst.html?statdata=1&t=' + Date.now(); clearTimeout(loadSrc.t); loadSrc.t = setTimeout(() => { if (!DATA) { ERR = '방선 자료를 받지 못했습니다. 방선 보고서를 한 번 연 뒤 다시 시도하세요.'; render(); } }, 20000); }
 addEventListener('message', e => { if (e.origin !== location.origin) return; const d = e.data; if (!d || d.kind !== 'SEJUL-STAT-VST') return; if (d.err) { ERR = d.err; render(); return; }
   const first = !DATA; DATA = d; paintSub(); if (first || !document.activeElement || !/SELECT/.test(document.activeElement.tagName)) render(); });
+addEventListener('sejul-big-ready', () => { try { if (DATA) render(); } catch (e) { } });   /* v2026.12.18.1000: 관리대장 목록(기기 DB)을 다 읽으면 다시 그림 */
 function paintSub() { const n = DATA ? DATA.reps.length : 0, t = DATA ? new Date(DATA.at) : null; $('#hsub').textContent = DATA ? `방선 보고서 ${n}건 · ${pad(t.getHours())}:${pad(t.getMinutes())} 기준 · ${role() === 'ship' ? esc(APP.get('vessel') || '') + ' 자료만' : '사무실 · 선대 전체'}` : '자료를 불러오는 중…'; }
 
 /* ---------- 기간·필터 ---------- */

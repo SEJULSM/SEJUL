@@ -3,7 +3,7 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.18.0900';
+  C.ver = '2026.12.18.1000';
   C.inApp = true;
   /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
   C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
@@ -33,6 +33,27 @@
   /* 2) 도구가 자기 키를 바꾸면 공통에도 반영 */
   const REV = {}; Object.entries(MAP).forEach(([k, ts]) => ts.forEach(t => REV[t] = k));
   Storage.prototype.setItem = function (k, v) { rawSet.call(this, k, v); if (this === ls && REV[k]) { put('sejul_common_' + REV[k], v); REV[k] && MAP[REV[k]].forEach(t => t !== k && put(t, v)); } };
+  /* v2026.12.18.1000: 큰 목록(관리대장 목록 · 방선 보고서 사본)은 브라우저 메모 칸(localStorage, 약 5MB) 대신 기기 데이터베이스(IndexedDB 'sejul_big')에 저장
+     — 도구 코드는 그대로 localStorage.getItem/setItem 을 쓰고, 여기서 이 키들만 메모리 사본 + 기기 DB로 돌림
+     — 같은 기기의 다른 화면·숨은 화면에는 BroadcastChannel 로 알리고 'storage' 이벤트를 똑같이 일으킴 (기존 화면 갱신 코드 그대로 동작)
+     — 기기 DB를 다 읽으면 SJAPP.bigReady 가 끝나고, 읽은 키마다 'storage' 이벤트 + 'sejul-big-ready' 이벤트 */
+  const BIG = /^sejul_(reg_(nc|vdf|def|acc|nm|moc)|vst_hubrep|vsx_hubrep|vsd_hubrep)$/, M = new Map(), PRE = new Set();
+  const rawRemove = Storage.prototype.removeItem, setP = Storage.prototype.setItem, getP = Storage.prototype.getItem;
+  let bdb = null; const bOpen = () => bdb || (bdb = new Promise(res => { try { const r = indexedDB.open('sejul_big', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } }));
+  const bPut = (k, v) => bOpen().then(db => { if (!db) return; try { const tx = db.transaction('kv', 'readwrite'), o = tx.objectStore('kv'); v == null ? o.delete(k) : o.put(v, k); } catch (e) { console.warn('sejul_big put', k, e); } });
+  let bch = null; try { bch = new BroadcastChannel('sejul_big'); } catch (e) { }
+  const fire = (k, ov, nv) => { try { dispatchEvent(new StorageEvent('storage', { key: k, oldValue: ov, newValue: nv, storageArea: ls, url: location.href })); } catch (e) { } };
+  if (bch) bch.onmessage = e => { const d = e.data || {}; if (!d.k || !BIG.test(d.k)) return; const ov = M.has(d.k) ? M.get(d.k) : null; if (d.v == null) M.delete(d.k); else M.set(d.k, d.v); PRE.add(d.k); fire(d.k, ov, d.v == null ? null : d.v); };
+  const bSet = (k, v, from) => { v = String(v); M.set(k, v); PRE.add(k); bPut(k, v); if (bch && !from) try { bch.postMessage({ k, v }); } catch (e) { } };
+  const bDel = k => { M.delete(k); PRE.add(k); bPut(k, null); if (bch) try { bch.postMessage({ k, v: null }); } catch (e) { } };
+  /* 예전 기기: 메모 칸에 남아 있는 큰 목록을 기기 DB로 옮기고 메모 칸에서는 지움 (바로 읽을 수 있게 메모리에도 둠) */
+  try { const old = []; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && BIG.test(k)) old.push(k); } old.forEach(k => { const v = getP.call(ls, k); if (v != null) { M.set(k, v); PRE.add(k); bPut(k, v); } try { rawRemove.call(ls, k); } catch (e) { } }); } catch (e) { console.warn('sejul_big migrate', e); }
+  Storage.prototype.setItem = function (k, v) { if (this === ls && BIG.test(k)) return bSet(k, v); return setP.call(this, k, v); };
+  Storage.prototype.getItem = function (k) { if (this === ls && BIG.test(k)) return M.has(k) ? M.get(k) : null; return getP.call(this, k); };
+  Storage.prototype.removeItem = function (k) { if (this === ls && BIG.test(k)) return bDel(k); return rawRemove.call(this, k); };
+  C.bigReady = new Promise(res => { const t0 = setTimeout(() => res(0), 4000); bOpen().then(db => { if (!db) { clearTimeout(t0); return res(0); } try { const tx = db.transaction('kv'), st = tx.objectStore('kv'), q = st.getAllKeys(), qv = st.getAll();
+    tx.oncomplete = () => { clearTimeout(t0); const ks = q.result || [], vs = qv.result || []; const got = []; ks.forEach((k, i) => { if (!PRE.has(k) && BIG.test(k) && typeof vs[i] === 'string') { M.set(k, vs[i]); got.push(k); } }); C.bigOn = true; res(got.length); setTimeout(() => { got.forEach(k => fire(k, null, M.get(k))); try { dispatchEvent(new Event('sejul-big-ready')); } catch (e) { } }, 0); };
+    tx.onerror = () => { clearTimeout(t0); res(0); }; } catch (e) { clearTimeout(t0); res(0); } }); });
   /* 3) 데이터 폴더: 한 번 고르면 두 도구에 모두 연결 (같은 주소의 IndexedDB) */
   const idbPut = (db, store, key, val) => new Promise(res => { try { const r = indexedDB.open(db, 1); r.onupgradeneeded = () => r.result.createObjectStore(store); r.onsuccess = () => { try { const tx = r.result.transaction(store, 'readwrite'); val == null ? tx.objectStore(store).delete(key) : tx.objectStore(store).put(val, key); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }; r.onerror = () => res(false); } catch (e) { res(false); } });
   const idbGet = (db, store, key) => new Promise(res => { try { const r = indexedDB.open(db, 1); r.onupgradeneeded = () => r.result.createObjectStore(store); r.onsuccess = () => { try { const q = r.result.transaction(store).objectStore(store).get(key); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }; r.onerror = () => res(null); } catch (e) { res(null); } });
