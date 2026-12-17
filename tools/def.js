@@ -442,7 +442,7 @@ table.ncft td .i{width:100%;box-sizing:border-box;margin:0;border:1px solid #C9D
       for (const x of (DEF.ext || [])) { if (x.kind && x.kind(o)) return x.apply(o, m); }
       if (o.kind !== 'SEJUL-DEF' || !o.d || !o.d.id) return 0; const b = o.d; if (m && m.role === 'ship' && b.ship !== m.ship) return 0;
       const a = D[b.id], r = mergeDef(a, b); r._rx = 1; if (a && JSON.stringify(a) === JSON.stringify(r)) return 0; D[r.id] = r; await IDB.put('d', r); return 1; },
-    async after(n) { await renum(); for (const x of (DEF.ext || [])) { try { await x.after(n); } catch (e) { } } out(); render(); },
+    async after(n) { await renum(); for (const x of (DEF.ext || [])) { try { await x.after(n); } catch (e) { } } out(); if (U.busy && U.busy()) U.whenFree('def', render); else render(); },   /* v102.69: AI 검수 중엔 다시 그리기 미룸 */
     track() { return new Map(); } };
   DEF.adapter = A;
   DEF.sync = async () => { const CL = window.SJCLOUD; if (!CL || !CL.sync) return 0; try { return await (CL.syncWait ? CL.syncWait(A) : CL.sync(A)); } catch (e) { return 0; } };
