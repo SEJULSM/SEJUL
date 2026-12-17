@@ -49,7 +49,7 @@
     if (!A || !navigator.onLine) return 0; let m = C.me();
     try { if (!m || !m.at || Date.now() - m.at > 10 * 60e3) m = await C.refresh(); } catch (e) { C.state.err = e.message; C.badge(); return 0; }
     if (!m || m.status !== 'approved') { C.badge(); return 0; }
-    C.state.busy = true; C.state.t0 = Date.now(); C.badge(); let n = 0;
+    C.state.busy = true; C.state.t0 = Date.now(); C.state.aerr = ''; C.badge(); let n = 0;
     try { const tool = A.tool, pushed = JSON.parse(LS('sejul_cloud_' + tool + '_pushed') || '{}'), seen = JSON.parse(LS('sejul_cloud_' + tool + '_seen') || '{}');
       const files = A.files(m) || [], mine = new Set(files.map(f => f.name)); C.state.up = 0; C.state.down = 0;
       const bg = !!(window.SJAPP && SJAPP.bg);   /* 앱 홈이 요약만 만들려고 연 보이지 않는 창: 올리기·저장 없이 받아서 계산만 (열려 있는 도구 화면의 자료를 덮어쓰지 않게) */
@@ -70,7 +70,7 @@
       /* v94.13: 받을 파일을 동시에 6개씩 내려받고, 합치기(apply)는 차례대로 — 같은 보고서를 두 파일이 동시에 고치지 않게 */
       const dnQ = list.filter(r => !(r.mine || mine.has(r.name))).map(r => [r, new Date(r.saved_at).toISOString()]).filter(([r, at]) => !(bg && /^[A-Z]+P_/.test(r.name)) && !(A.lazy && A.lazy.test(r.name)))   /* v97.11: 사진처럼 큰 파일(A.lazy)은 동기화 때 받지 않고, 볼 때 그 기기에서만 받음 */.filter(([r, at]) => force || !(seen[r.name] && seen[r.name] >= at)).sort((a, b) => (/P_/.test(a[0].name) ? 1 : 0) - (/P_/.test(b[0].name) ? 1 : 0));
       let chain = Promise.resolve();
-      const applyOne = (r, at, b64) => { const step = chain.then(async () => { try { const o = JSON.parse(await C.ungz(b64)); n += (await A.apply(o, r)) || 0; seen[r.name] = at; C.state.down++; } catch (e) { fail++; console.warn('cloud apply', r.name, e); } }); chain = step; return step; };   /* 받기 실패한 파일은 다음 동기화 때 다시 */
+      const applyOne = (r, at, b64) => { const step = chain.then(async () => { try { const o = JSON.parse(await C.ungz(b64)); n += (await A.apply(o, r)) || 0; seen[r.name] = at; C.state.down++; } catch (e) { fail++; console.warn('cloud apply', r.name, e); if (!C.state.aerr) C.state.aerr = `${r.name}: ${(e && (e.name === 'QuotaExceededError' ? '기기 저장 공간 부족 (QuotaExceeded)' : e.message)) || e}`; } }); chain = step; return step; };   /* 받기 실패한 파일은 다음 동기화 때 다시 */
       /* v94.14: 서버에 sj_get_many가 있으면 여러 파일을 한 번에 (최대 25개 · 약 2MB씩) */
       const groups = []; if (C.noMany !== true) { let g = [], sz = 0; for (const q of dnQ) { const z = +q[0].size || 0; if (g.length && (g.length >= 25 || sz + z > 2e6)) { groups.push(g); g = []; sz = 0; } g.push(q); sz += z; } if (g.length) groups.push(g); }
       if (groups.length) { try { await pool(groups, 3, async g => { const rows = await C.rpc('sj_get_many', { p_tool: tool, p_names: g.map(q => q[0].name) }) || [], B = {}; rows.forEach(x => B[x.name] = x.body);
@@ -89,6 +89,8 @@
       try { if (n && pre && pushAt0) { const post = A.track(), lost = []; pre.forEach((v, k) => { if (v[0] > pushAt0) { const q = post.get(k); if (!q || q[0] !== v[0]) lost.push(v[1]); } });
         if (lost.length && window.SJUI && SJUI.toast) { const en = (SJAPP.get('lang') || 'ko') !== 'ko', names = lost.slice(0, 3).join(', ') + (lost.length > 3 ? ' …' : '');
           SJUI.toast(en ? `Another device changed ${lost.length} item(s) after you did — showing the newer version: ${names}` : `다른 기기에서 더 나중에 고친 항목 ${lost.length}건 — 이 기기에서 고친 내용 대신 최신 내용으로 맞췄습니다: ${names}`, 12000); C.state.conf = { at: Date.now(), items: lost }; } } } catch (e) { console.warn('conflict check', e); }
+      /* v102.67: 받은 파일을 합치지 못하면(저장 공간 부족 등) 조용히 넘어가지 않고 오류로 보여 줌 — 이 기기만 옛 자료로 남는 원인 */
+      if (fail && C.state.aerr) { const msg = `받은 파일 ${fail}개를 이 기기에 합치지 못했습니다 — ${C.state.aerr}`; C.state.aerr = ''; throw new Error(msg); }
       C.state.last = Date.now(); C.state.err = '';
       setTimeout(() => C.sumPush().catch(() => {}), 2500); setTimeout(() => { try { C.noteFlush && C.noteFlush().catch(() => { }); C.teamPush && C.teamPush().catch(() => { }); } catch (e) { } }, 3500);
     } catch (e) { C.state.err = e.message; console.warn('cloud', e); }
