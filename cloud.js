@@ -185,6 +185,10 @@
   const T = (k, e) => window.SJUI && SJUI.T ? SJUI.T(k, e) : k;
   const sg = x => !!(x && x.img && !x.cleared);
   const mrg = (a, b) => { if (a == null) return b; if (b == null) return a; if (typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) || Array.isArray(b)) return b;
+  /* v2026.12.18: 방선 보고서 사본(알림 판단용)에서 서명·사진 그림 데이터를 빼고 저장 — 그림이 브라우저 저장 공간(약 5MB)을 채워 NC 관리대장 목록이 사라지던 문제. 알림은 그림이 있는지만 봄 */
+  const SLIM = o => JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 300 && v.slice(0, 5) === 'data:' ? 'data:,' : v);
+  C.slimHub = () => { ['sejul_vst_hubrep', 'sejul_vsx_hubrep', 'sejul_vsd_hubrep'].forEach(k => { try { const v = localStorage.getItem(k); if (v && v.length > 2e4) { const n = SLIM(JSON.parse(v)); if (n.length < v.length) localStorage.setItem(k, n); } } catch (e) { console.warn('slimHub', k, e); } }); };
+  try { C.slimHub(); } catch (e) { }
     if ('u' in a || 'u' in b) return (b.u || 0) > (a.u || 0) ? b : a; const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => o[k] = mrg(a[k], b[k])); return o; };
   C.vstMerge = mrg;
   /* 보고서 요약 (알림 비교용) */
@@ -267,7 +271,7 @@
       const RD = J('sejul_vsd_hubrep', {});
       for (const r of list) { if (/^VSD_/.test(r.name)) { const at = new Date(r.saved_at).toISOString(); if (seen[r.name] && seen[r.name] >= at) continue;
           try { const b64 = await C.rpc('sj_get', { p_tool: 'vst', p_name: r.name }); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.dp && o.dp.id && (!shipV || (o.dp.h || {}).ship === shipV)) { const x = mrg(RD[o.dp.id], o.dp); RD[o.dp.id] = x; C.dpNote(x, first || r.mine); } } } catch (e) { console.warn('vsd poll', r.name, e); }
-          seen[r.name] = at; try { LSS('sejul_vsd_hubrep', JSON.stringify(RD)); } catch (e) { } continue; }
+          seen[r.name] = at; try { LSS('sejul_vsd_hubrep', SLIM(RD)); } catch (e) { } continue; }
         if (/^VSX_/.test(r.name)) { const at = new Date(r.saved_at).toISOString(); if (seen[r.name] && seen[r.name] >= at) continue;
           try { const b64 = await C.rpc('sj_get', { p_tool: 'vst', p_name: r.name }); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.sp && o.sp.id && (!shipV || (o.sp.h || {}).ship === shipV)) { const x = mrg(RX[o.sp.id], o.sp); RX[o.sp.id] = x; C.spNote(x, first || r.mine); } } } catch (e) { console.warn('vsx poll', r.name, e); }
           seen[r.name] = at; continue; }
@@ -275,8 +279,8 @@
         try { const b64 = await C.rpc('sj_get', { p_tool: 'vst', p_name: r.name }); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.rep && o.rep.id && (!shipV || (o.rep.h || {}).ship === shipV)) { const x = mrg(R[o.rep.id], o.rep); R[o.rep.id] = x; C.vstNote(x, first || r.mine); } } } catch (e) { console.warn('vst poll', r.name, e); }
         seen[r.name] = at; }
       /* 오래된 보고서 정리 (200일) */
-      const cut = Date.now() - 200 * 864e5; Object.keys(R).forEach(k => { if ((R[k].lu || 0) < cut) delete R[k]; }); Object.keys(RX).forEach(k => { if ((RX[k].lu || 0) < cut) delete RX[k]; }); try { LSS('sejul_vsx_hubrep', JSON.stringify(RX)); } catch (e) { }
-      LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', JSON.stringify(R)); } catch (e) { } if (C.vstMax) { const t = new Date(new Date(C.vstMax).getTime() - 120e3).toISOString(); if (t > (LS('sejul_vst_hubcur') || '')) LSS('sejul_vst_hubcur', t); } } catch (e) { console.warn('vst poll', e); }
+      const cut = Date.now() - 200 * 864e5; Object.keys(R).forEach(k => { if ((R[k].lu || 0) < cut) delete R[k]; }); Object.keys(RX).forEach(k => { if ((RX[k].lu || 0) < cut) delete RX[k]; }); try { LSS('sejul_vsx_hubrep', SLIM(RX)); } catch (e) { }
+      LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', SLIM(R)); } catch (e) { } if (C.vstMax) { const t = new Date(new Date(C.vstMax).getTime() - 120e3).toISOString(); if (t > (LS('sejul_vst_hubcur') || '')) LSS('sejul_vst_hubcur', t); } } catch (e) { console.warn('vst poll', e); }
     C.vstBusy = false; };
   const tick = () => { if (document.visibilityState === 'hidden' || window.SJ_VST || window.top !== window || (window.SJAPP && SJAPP.bg) || /[?&]bg\b/.test(location.search)) return; C.vstPoll().catch(() => { }); };
   if (document.readyState === 'complete') setTimeout(tick, 6000); else addEventListener('load', () => setTimeout(tick, 6000));
