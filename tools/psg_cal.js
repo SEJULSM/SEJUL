@@ -75,8 +75,8 @@
     return h; }
 
   function html() { const D = data();
-    return `<div class="cl-h"><h2>⚖ ${T('보정계수', 'Speed calibration')}<small>Speed calibration</small></h2></div>
-      <p class="cl-n">${T('ETA 플래너로 작성한 항해계획서의 계산 시간과 「9. 항차 종료」의 실제 ATD·ATA를 비교합니다. 항차 계수 = 그때 쓴 계수 × 계산 시간 ÷ 실제 시간 (실제 거리를 적었으면 거리 차이만큼 바로잡음). 제안값은 쓸 수 있는 항차들의 가운데값이며, 계산과 실제가 25% 넘게 다른 항차(대기·묘박이 섞인 경우)는 뺍니다. 적용하면 선박 제원에 저장되고 ETA 플래너 계산에 바로 쓰입니다.', 'Compares calculated passage time with actual ATD/ATA. Suggested factor = median of usable voyages.')}</p>
+    return `<div class="cl-h"><h2>⏱ ${T('ETA 실측기록', 'ETA records')}<small>ETA records · speed factor</small></h2></div>
+      <p class="cl-n">${T('ETA 플래너로 작성한 항해계획서의 계산 시간과 「9. 항차 종료」의 실제 ATD·ATA를 선박·만재/공선별로 모아 비교하고, 그 결과로 ETA 플래너의 보정계수(속력 보정)를 제안합니다. 항차 계수 = 그때 쓴 계수 × 계산 시간 ÷ 실제 시간 (실제 거리를 적었으면 거리 차이만큼 바로잡음). 제안값은 쓸 수 있는 항차들의 가운데값이며, 계산과 실제가 25% 넘게 다른 항차(대기·묘박이 섞인 경우)는 뺍니다. 적용하면 선박 제원에 저장되고 ETA 플래너 계산에 바로 쓰입니다.', 'Compares calculated passage time with actual ATD/ATA. Suggested factor = median of usable voyages.')}</p>
       <div class="cl-t"><div class="cl-r cl-hd"><span>${T('선박', 'Vessel')}</span><span>${T('상태', 'Loading')}</span><span>${T('지금 계수', 'Current')}</span><span>${T('쓸 수 있는', 'Usable')}</span><span>${T('제안값', 'Suggested')}</span><span></span><span style="text-align:right">${admin() ? T('적용 (관리자)', 'Apply (admin)') : ''}</span></div>
       ${ships().map(v => rows(D[v.n] || { v, L: [], B: [], Ln: 0, Bn: 0, Ls: null, Bs: null })).join('')}</div>`; }
 

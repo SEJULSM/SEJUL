@@ -1076,13 +1076,13 @@ function vfAt(x,y){const F=FB.vf;const gx=x/F.sc,gy=y/F.sc,i=Math.floor(gx),j=Ma
  return sw<0.5?null:[u/sw,v/sw,s/sw]}
 function seaPx(x,y){const M=FB.mk;if(!M)return true;const xi=(x*M.r)|0,yi=(y*M.r)|0;if(xi<0||yi<0||xi>=M.w||yi>=M.h)return false;return M.d[(yi*M.w+xi)*4+3]>0}
 function nParts(){const z=map.getSize();return Math.min(isMobile?1100:2400,Math.max(300,Math.round(z.x*z.y*1.44/(isMobile?600:520))))}
-function drawFlow(){const F=FB.vf;if(!F)return;const n=nParts();while(FB.parts.length<n)FB.parts.push(fNew());if(FB.parts.length>n)FB.parts.length=n;
- const vr=viewRect(),ex=vr.w*0.15,ey=vr.h*0.15;pcx.globalCompositeOperation='destination-in';pcx.fillStyle='rgba(0,0,0,0.9)';pcx.fillRect(vr.x-ex,vr.y-ey,vr.w+2*ex,vr.h+2*ey);pcx.globalCompositeOperation='source-over';
+function drawFlow(){const F=FB.vf;if(!F)return;const n=F.L==='wave'?Math.round(nParts()*0.45):nParts();while(FB.parts.length<n)FB.parts.push(fNew());if(FB.parts.length>n)FB.parts.length=n;
+ const vr=viewRect(),ex=vr.w*0.15,ey=vr.h*0.15;pcx.globalCompositeOperation='destination-in';pcx.fillStyle=F.L==='wave'?'rgba(0,0,0,0.7)':'rgba(0,0,0,0.9)';pcx.fillRect(vr.x-ex,vr.y-ey,vr.w+2*ex,vr.h+2*ey);pcx.globalCompositeOperation='source-over';
  const k=F.L==='wind'?0.055:F.L==='cur'?1.6:0;const P=new Path2D();
  for(const p of FB.parts){if(--p.age<0){Object.assign(p,fNew());continue}const f=F.gl?gvf(p.x+FB.po.x,p.y+FB.po.y):vfAt(p.x+FB.po.x-FB.lo.x,p.y+FB.po.y-FB.lo.y);if(!f){p.age=-1;continue}
-  let dx,dy;if(F.L==='wave'){const sp=0.6+Math.min(5,f[2])*0.32;dx=f[0]*sp;dy=-f[1]*sp}else{dx=f[0]*k;dy=-f[1]*k}
-  const nx=p.x+dx,ny=p.y+dy;if(!(F.gl?gsea(nx+FB.po.x,ny+FB.po.y):seaPx(nx,ny))||nx<vr.x-vr.w*0.1||ny<vr.y-vr.h*0.1||nx>vr.x+vr.w*1.1||ny>vr.y+vr.h*1.1){p.age=-1;continue}P.moveTo(p.x,p.y);P.lineTo(nx,ny);p.x=nx;p.y=ny}
- pcx.lineWidth=isMobile?1.4:1.2;pcx.lineCap='round';pcx.strokeStyle='rgba(255,255,255,.82)';pcx.stroke(P)}
+  let dx,dy;if(F.L==='wave'){const sp=0.22+Math.min(5,f[2])*0.1;dx=f[0]*sp;dy=-f[1]*sp}else{dx=f[0]*k;dy=-f[1]*k}
+  const nx=p.x+dx,ny=p.y+dy;if(!(F.gl?gsea(nx+FB.po.x,ny+FB.po.y):seaPx(nx,ny))||nx<vr.x-vr.w*0.1||ny<vr.y-vr.h*0.1||nx>vr.x+vr.w*1.1||ny>vr.y+vr.h*1.1){p.age=-1;continue}if(F.L==='wave'){/* 파고: Windy처럼 물결 마루(진행 방향에 직각인 짧은 선)가 천천히 밀려감 */const ux=f[0],uy=-f[1],h=3+Math.min(5,f[2])*1.6;P.moveTo(nx+uy*h,ny-ux*h);P.quadraticCurveTo(nx+ux*1.6,ny+uy*1.6,nx-uy*h,ny+ux*h)}else{P.moveTo(p.x,p.y);P.lineTo(nx,ny)}p.x=nx;p.y=ny}
+ pcx.lineWidth=F.L==='wave'?(isMobile?1.5:1.3):F.L==='cur'?(isMobile?1.2:1):(isMobile?1.4:1.2);pcx.lineCap='round';pcx.strokeStyle=F.L==='cur'?'rgba(200,240,255,.85)':F.L==='wave'?'rgba(255,255,255,.7)':'rgba(255,255,255,.82)';pcx.stroke(P)}
 /* wind particles */
 FB.po={x:0,y:0};FB.pw=0;FB.ph=0;
 function placePcv(){const z=map.getSize();if(!z.x||!z.y)return;const d=window.devicePixelRatio||1,mx=Math.round(z.x*0.1),my=Math.round(z.y*0.1),pt=map.containerPointToLayerPoint([-mx,-my]),W=z.x+2*mx,H=z.y+2*my;

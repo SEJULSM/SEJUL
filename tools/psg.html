@@ -45,7 +45,7 @@ html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
 'use strict';
 const UI = window.SJUI || null, $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const role = () => (UI && UI.role ? UI.role() : '') || 'office', phone = () => !!(UI && UI.phone && UI.phone());
-const TABS = () => [['mon', '운항 모니터링', 'Monitoring'], ['plan', '항해계획', 'Passage plans'], ['eta', 'ETA 플래너', 'ETA planner'], ...(role() === 'office' && !phone() ? [['cal', '보정계수', 'Calibration']] : [])];
+const TABS = () => [['mon', '운항 모니터링', 'Monitoring'], ['eta', 'ETA 플래너', 'ETA planner'], ['plan', '항해계획', 'Passage plans'], ...(role() === 'office' && !phone() ? [['cal', 'ETA 실측기록', 'ETA records']] : [])];
 let TAB = (() => { const q = new URLSearchParams(location.search).get('t'); try { return q || localStorage.getItem('sejul_psg_tab') || 'eta'; } catch (e) { return 'eta'; } })();
 const LSg = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, LSs = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 const ships = () => { const R = UI && UI.ships ? UI.ships() : []; const V = UI && UI.VES && UI.VES.length ? UI.VES : R.map(r => r.n); return V.map(n => R.find(r => r.n === n)).filter(Boolean); };
