@@ -2326,13 +2326,18 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  function adv(r,h){const v=Math.min(r.sp||0,16);if(!(v>0.5)||h<=0)return[r.lat,r.lon];let d=v*h;const P=path(r);if(P.length<2)return[r.lat,r.lon];for(let i=0;i<P.length-1;i++){const L=dnm(P[i],P[i+1]);if(d<=L)return lerp(P[i],P[i+1],L?d/L:0);d-=L}const E=P[P.length-1];E.arr=1;return E}
  const hasPath=r=>path(r).length>1;
  const MK={};let lastT=null;
- function place(){if(!MD)return;const F=window.__P.FB(),T=F.T,now=Date.now()/1000;(MD.rows||[]).forEach(r=>{const m=MK[r.ship];if(!m)return;const h=T!=null?(T-r.t/1000)/3600:0,fut=T!=null&&T>now+1800;const ll=fut?adv(r,h):[r.lat,r.lon];m.setLatLng(ll);m.setOpacity(fut?.85:1);const el=m.getElement();if(el){const s=el.querySelector('small');if(s)s.textContent=fut?'+'+((T-now)/3600).toFixed(0)+'h '+(r.sp>0.5?(ll.arr?'도착 예상':hasPath(r)?'예상':'목적지 모름'):'정박'):(r.lbl||'')}})}
+ function place(){if(!MD)return;const F=window.__P.FB(),T=F.T,now=Date.now()/1000;(MD.rows||[]).forEach(r=>{const m=MK[r.ship];if(!m)return;const h=T!=null?(T-r.t/1000)/3600:0,fut=T!=null&&T>now+1800,est=!fut&&h>1&&r.mov&&!r.old&&r.sp>0.5&&hasPath(r);const ll=(fut||est)?adv(r,h):[r.lat,r.lon];m.setLatLng(ll);m.setOpacity(fut||est?.88:1);const el=m.getElement();if(el){const s=el.querySelector('small');if(s)s.textContent=fut?'+'+((T-now)/3600).toFixed(0)+'h '+(r.sp>0.5?(ll.arr?'도착 예상':hasPath(r)?'예상':'목적지 모름'):'정박'):est?('추정 위치 · '+(r.lbl||'')+' 위치 기준'):(r.lbl||'')}})}
  setInterval(()=>{const F=window.__P.FB();if(F.T!==lastT){lastT=F.T;place()}},400);
  window.__monSet=d=>{MD=d;ML.clearLayers();for(const k in MK)delete MK[k];const pts=[];
   (d.plans||[]).forEach(p=>{if(p.w&&p.w.length>1){L.polyline(p.w,{color:'#fff',weight:5,opacity:.7}).addTo(ML);L.polyline(p.w,{color:p.col||'#14244A',weight:2.6,opacity:.95,dashArray:'8 6'}).addTo(ML)}});
   /* 항적: 지난 3일 실제 위치 (실선 + 점, 점에 시각·출처) */
   if(d.trk&&d.trk.length>1){const c=d.trkC||'#14244A',P=d.trk.map(q=>[q[0],q[1]]),SN={app:'본선 앱',vesselapi:'AIS',shipfinder:'AIS',portmis:'Port-MIS',manual:'직접 입력'},kt=t=>{const x=new Date(t+9*3600e3);return(x.getUTCMonth()+1)+'/'+x.getUTCDate()+' '+String(x.getUTCHours()).padStart(2,'0')+':'+String(x.getUTCMinutes()).padStart(2,'0')};
-   L.polyline(P,{color:'#fff',weight:6,opacity:.85}).addTo(ML);L.polyline(P,{color:c,weight:3,opacity:.9}).addTo(ML);
+   /* 위치 사이가 멀면(8 nm 이상) 곧은 선이 육지를 뚫으므로 바다로 돌아가는 추정 경로(점선)로 잇고, 가까운 위치끼리만 실선 */
+   const hv=(x,y)=>{const R=Math.PI/180,dp=(y[0]-x[0])*R,dl=(y[1]-x[1])*R,q=Math.sin(dp/2)**2+Math.cos(x[0]*R)*Math.cos(y[0]*R)*Math.sin(dl/2)**2;return 2*3440.065*Math.asin(Math.sqrt(q))};
+   const TK=window.__trkRt=window.__trkRt||{},rt=(x,y)=>{const k=x.join(',')+'|'+y.join(',');if(k in TK)return TK[k];let w=null;try{const A=window.__P;if(A.smReady()){const R0=A.autoRoute({k:'POS',e:'POS',t:'POS',lat:x[0],lon:x[1]},{k:'POS',e:'POS',t:'POS',lat:y[0],lon:y[1]});if(R0&&R0.length>1)w=R0.map(q=>[q.lat,q.lon])}}catch(e){}if(w||window.__P.smReady())TK[k]=w;return w};
+   let seg=[P[0]];const segs=[],gaps=[];for(let i=1;i<P.length;i++){const a0=P[i-1],b0=P[i];if(hv(a0,b0)<8){seg.push(b0);continue}if(seg.length>1)segs.push(seg);seg=[b0];const w=rt(a0,b0);if(w)gaps.push(w)}if(seg.length>1)segs.push(seg);
+   segs.forEach(g=>{L.polyline(g,{color:'#fff',weight:6,opacity:.85}).addTo(ML);L.polyline(g,{color:c,weight:3,opacity:.9}).addTo(ML)});
+   gaps.forEach(g=>{L.polyline(g,{color:'#fff',weight:5,opacity:.7}).addTo(ML);L.polyline(g,{color:c,weight:2.4,opacity:.8,dashArray:'2 7',lineCap:'round'}).bindTooltip('위치 사이 간격이 커서 바다 경로로 추정한 항적 · Estimated (gap between fixes)',{sticky:true}).addTo(ML)});
    d.trk.forEach((q,i)=>{if(i===d.trk.length-1)return;L.circleMarker([q[0],q[1]],{radius:4,color:'#fff',weight:1.5,fillColor:c,fillOpacity:1}).bindTooltip('항적 '+kt(q[2])+' · '+(SN[q[3]]||q[3]||''),{direction:'top'}).addTo(ML)})}
   (d.rows||[]).forEach(r=>{const old=r.old,mov=r.mov,col=r.col||'#1F64B8',ln=(r.ln&&r.ln!=='#fff')?r.ln:'#0B1630',sel=d.sel===r.ship;
    /* 눈에 띄게: 흰 원판(그림자) 위에 선박 색 표시 · 항해 중이면 선박 색 물결 링이 퍼짐 · 고른 배는 노란 링 */
