@@ -26,10 +26,13 @@
 .pptoc{position:fixed;right:14px;top:132px;width:196px;max-height:calc(100vh - 220px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 6px 18px rgba(20,36,74,.08);z-index:30;font-size:12.5px}
 .pptoc .tth{display:flex;align-items:baseline;justify-content:space-between;font-weight:800;color:var(--navy);padding:4px 6px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.pptoc .tth small{font-weight:700;color:var(--mut)}
 .pptoc a{display:grid;grid-template-columns:1fr 44px;gap:2px 6px;align-items:center;padding:6px 7px;border-radius:9px;color:var(--ink);text-decoration:none}.pptoc a small{grid-column:1/-1;color:var(--mut);font-size:11px}
-.pptoc a .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.pptoc a.on{background:#E8F0FB}.pptoc a.on .tt{color:#1F5FB8}
+.pptoc a .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.pptoc a .tt em{display:block;font-style:normal;font-weight:400;font-size:10.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}.pptoc a.on{background:#E8F0FB}.pptoc a.on .tt{color:#1F5FB8}
 .pptoc .tb{height:6px;border-radius:9px;background:#EEF1F5;overflow:hidden}.pptoc .tb i{display:block;height:100%;border-radius:9px}.pptoc .tb.g i{background:#1E9E5A}.pptoc .tb.y i{background:#E8A317}.pptoc .tb.r i{background:#E0453A}
 @media(hover:hover){.pptoc a:hover{background:#F3F6FB;box-shadow:0 2px 6px rgba(20,36,74,.10)}}
 #p-plan.hastoc{padding-right:224px}
+.ppf .cfm{background:#EAF3FF!important;box-shadow:inset 0 0 0 1.5px #9CC3F5!important}.emplg u{display:inline-block;width:14px;height:14px;border-radius:4px;background:#EAF3FF;box-shadow:inset 0 0 0 1.5px #9CC3F5;margin-left:8px;text-decoration:none}
+.ppf.focus .fhide{display:none!important}.emplg .fseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-right:10px}.emplg .fseg button{border:0;background:#fff;padding:6px 12px;font:700 12.5px inherit;font-family:inherit;color:var(--mut);cursor:pointer}.emplg .fseg button.on{background:var(--navy);color:#fff}.emplg .fcnt{margin-left:auto;font-weight:700;color:var(--navy)}.emplg small{font-size:11px;color:var(--mut);font-weight:500}.emplg .fseg button.on small{color:#C9D3E5}
+@media(hover:hover){.emplg .fseg button:not(.on):hover{background:#F3F6FB}}
 .ppf .emp{background:#FFF7D6!important;box-shadow:inset 0 0 0 1.5px #F0C24B!important}.ppf .emp:focus{background:#fff!important}.emplg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:#5B6578;margin:-4px 0 10px}.emplg i,.emplg b{display:inline-block;width:14px;height:14px;border-radius:4px;background:#FFF7D6;box-shadow:inset 0 0 0 1.5px #F0C24B}.emplg b{background:#fff;box-shadow:inset 0 0 0 1px #D3DAE5;margin-left:8px}
 .ppf small.pmsrc{display:block;font-size:10.5px;color:#6B4BB8;padding:0 6px 3px}
 .ppf .h3a{scroll-margin-top:70px}.ppf h3{scroll-margin-top:70px}
@@ -144,7 +147,7 @@
     <h4>계획 변경 기록<small>Changes to the plan</small></h4>
     <table><tr>${TH('일시', 'Time', '14%')}${TH('변경 내용', 'Change')}${TH('사유', 'Reason', '22%')}${TH('육상 보고', 'Reported', '11%')}${TH('선장', 'Master', '10%')}<th style="width:3%"></th></tr>${(h.chg || []).map((c, i) => `<tr><td>${I(`h.chg.${i}.dt`)}</td><td>${TA(`h.chg.${i}.cont`, 1)}</td><td>${TA(`h.chg.${i}.why`, 1)}</td><td>${I(`h.chg.${i}.rep`)}</td><td>${I(`h.chg.${i}.mst`)}</td>${RM(`h.chg.${i}`)}</tr>`).join('')}</table>${ADD('h.chg', T('변경 기록 추가', 'Add change'))}
     <h3>9. 항차 종료 <small>End of Voyage — plan vs actual</small></h3>
-    <table><tr><th style="width:16%"></th>${TH('계획', 'Plan')}${TH('실적', 'Actual')}${TH('차이', 'Difference', '18%')}</tr>${P.ENDK.map(([k, x, y]) => `<tr>${TH(x, y)}<td>${I(`h.end.${k}.p`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}</td><td>${I(`h.end.${k}.a`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}${(((a.h || {}).end || {})[k] || {}).src ? `<small class="pmsrc">⚓ ${esc(a.h.end[k].src)} ${T('자동', 'auto')}</small>` : ''}</td><td>${I(`h.end.${k}.d`)}</td></tr>`).join('')}</table>
+    <table><tr><th style="width:16%"></th>${TH('계획', 'Plan')}${TH('실적', 'Actual')}${TH('차이', 'Difference', '18%')}</tr>${P.ENDK.map(([k, x, y]) => `<tr>${TH(x, y)}<td>${I(`h.end.${k}.p`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}</td><td>${I(`h.end.${k}.a`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}${(((a.h || {}).end || {})[k] || {}).src ? `<small class="pmsrc">⚓ ${esc(a.h.end[k].src)} 자동 auto</small>` : ''}</td><td>${I(`h.end.${k}.d`)}</td></tr>`).join('')}</table>
     <div class="nt">실제 출항(ATD)·도착(ATA) 시각은 사무실 보정계수 계산에 쓰입니다 — 현지 시각(LT)으로 적습니다.</div>
     <h3>10. 항해 검토 <small>Post-voyage Review (Debrief)</small></h3>
     <table>${[['good', '잘된 점', 'Went well'], ['issue', '문제점·아차사고', 'Issues · near-miss'], ['next', '다음 동일 항차 반영', 'For next same voyage']].map(([k, x, y]) => `<tr>${TH(x, y, '16%')}<td>${TA(`h.dbf.${k}`, 2)}</td></tr>`).join('')}</table>
@@ -220,16 +223,34 @@
     const sec = h => { const out = []; let n = h.nextElementSibling; while (n && n.tagName !== 'H3') { out.push(n); n = n.nextElementSibling; } return out; };
     const calc = () => H.map(h => { let tot = 0, ok = 0, sg = 0, sgOk = 0; sec(h).forEach(el => { el.querySelectorAll('input[data-k]:not([type=checkbox]),textarea[data-k],select[data-k]').forEach(x => { tot++; if (String(x.value || '').trim() && x.value !== '—') ok++; });
         el.querySelectorAll('.sgc').forEach(c => { sg++; if (c.classList.contains('y')) sgOk++; }); if (el.matches && el.matches('.sgc')) { sg++; if (el.classList.contains('y')) sgOk++; } });
-      const t = h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent.trim() : h.textContent.trim(); return { id: h.id, t, tot, ok, sg, sgOk, p: tot ? Math.round(ok / tot * 100) : null }; });
+      const t = (h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent.trim() : h.textContent.trim()) + (h.querySelector('small') ? '\u0001' + h.querySelector('small').textContent.trim() : ''); return { id: h.id, t, tot, ok, sg, sgOk, p: tot ? Math.round(ok / tot * 100) : null }; });
     const emp = () => f.querySelectorAll('input[data-k]:not([type=checkbox]),textarea[data-k],select[data-k]').forEach(x => { const k = x.dataset.k || '', vv = z => String(z.value || '').trim(), m = /^(h\.[a-z]+\.\d+)\./.exec(k), rq = /^h\.req\.([a-z]+)\.t$/.exec(k);
       /* 줄 전체가 빈 표 줄(남는 빈 줄)·「아니오」로 고른 항목의 내용 칸은 노랗게 하지 않음 */
       const rowE = m && ![...f.querySelectorAll(`[data-k^="${m[1]}."]`)].some(z => z.type !== 'checkbox' && vv(z) && vv(z) !== '—'), no = rq && (f.querySelector(`[data-k="h.req.${rq[1]}.y"]`) || {}).value === 'N';
       x.classList.toggle('emp', !rowE && !no && !x.disabled && (!vv(x) || x.value === '—')); });
-    const paint = () => { emp(); const L = calc(), all = L.reduce((x, o) => [x[0] + o.ok, x[1] + o.tot], [0, 0]);
-      nav.innerHTML = `<div class="tth">${T('목차', 'Contents')}<small>${T('칸 채움', 'Filled')} ${all[1] ? Math.round(all[0] / all[1] * 100) : 0}%</small></div>` + L.map(o => { const c = o.p == null ? '' : o.p >= 90 ? 'g' : o.p >= 40 ? 'y' : 'r';
-        return `<a href="#${o.id}" data-toc="${o.id}"><span class="tt">${esc(o.t)}</span><span class="tb ${c}">${o.p == null ? '' : `<i style="width:${o.p}%"></i>`}</span><small>${o.p == null ? '' : o.ok + '/' + o.tot}${o.sg ? ` · ✍ ${o.sgOk}/${o.sg}` : ''}</small></a>`; }).join(''); };
-    { const hd = f.querySelector('.hdr'); if (hd && !f.querySelector('.emplg')) { const g = document.createElement('div'); g.className = 'emplg'; g.innerHTML = `<i></i>${T('노란 칸 = 아직 비어 있는 칸 (본선이 적을 칸)', 'Yellow = still empty')} · <b></b>${T('흰 칸 = 도구가 채운 값 — 확인하고 필요하면 고칩니다', 'White = filled by the tool, check it')}`; hd.after(g); } }
-    paint(); f.parentNode.appendChild(nav); let tm = 0; f.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(paint, 400); }); f.addEventListener('change', () => { clearTimeout(tm); tm = setTimeout(paint, 200); });
+    /* 확인 칸: 도구가 채운 값 중 2/O가 맞는지 봐야 하는 칸 (파란색) */
+    const CFM = /^h\.(reason|req\.[a-z]+\.(t|y)|chk\.\d+\.act|port\.[da]\.\w+|ukc\.\d+\.\w+|wps\.\d+\.(chart|note)|voy)$/;
+    const cfm = () => f.querySelectorAll('input[data-k],textarea[data-k],select[data-k]').forEach(x => x.classList.toggle('cfm', !x.disabled && !x.classList.contains('emp') && CFM.test(x.dataset.k || '') && !!String(x.value || '').trim()));
+    /* 「작성·확인할 칸만」: 노랑(작성)·파랑(확인) 칸이 있는 줄과 서명 칸만 남기고, 도구가 채운 고정 내용 줄은 숨김 (서식 순서 그대로) */
+    const focus = () => { let on = true; try { on = localStorage.getItem('psp_focus') !== '0'; } catch (e) { } f.classList.toggle('focus', on); f.querySelectorAll('.fhide').forEach(x => x.classList.remove('fhide'));
+      const g = f.querySelector('.emplg'); if (g) g.querySelectorAll('[data-fv]').forEach(b => b.classList.toggle('on', (b.dataset.fv === '1') === on));
+      const ne = f.querySelectorAll('.emp').length, nc = f.querySelectorAll('.cfm').length, fc = f.querySelector('.fcnt'); if (fc) fc.textContent = `작성 Fill ${ne} · 확인 Check ${nc}`;
+      if (!on) return;
+      const need = el => !!el.querySelector('.emp,.cfm,.sgc:not(.y),.sgbx') || (el.matches && el.matches('.sgc:not(.y)'));
+      f.querySelectorAll('table').forEach(t => { const rows = [...t.querySelectorAll(':scope > tbody > tr, :scope > tr')]; let any = false;
+        rows.forEach(r => { const hdr = !r.querySelector('td'); if (hdr) return; if (need(r)) any = true; else r.classList.add('fhide'); });
+        if (!any) t.classList.add('fhide'); });
+      const H = [...f.querySelectorAll(':scope > h3')]; H.forEach(h => { const seg = []; let n = h.nextElementSibling; while (n && n.tagName !== 'H3') { seg.push(n); n = n.nextElementSibling; }
+        seg.forEach(el => { if (el.matches('.emplg')) return; if (el.tagName === 'TABLE' || el.querySelector('table')) { if (el.tagName === 'TABLE' ? el.classList.contains('fhide') : ![...el.querySelectorAll('table')].some(t => !t.classList.contains('fhide')) && !need(el)) el.classList.add('fhide'); } else if (!need(el)) el.classList.add('fhide'); });
+        if (seg.every(el => el.classList.contains('fhide'))) h.classList.add('fhide'); }); };
+    const paint = () => { emp(); cfm(); const L = calc(), all = L.reduce((x, o) => [x[0] + o.ok, x[1] + o.tot], [0, 0]);
+      nav.innerHTML = `<div class="tth">목차 Contents<small>채움 Filled ${all[1] ? Math.round(all[0] / all[1] * 100) : 0}%</small></div>` + L.map(o => { const c = o.p == null ? '' : o.p >= 90 ? 'g' : o.p >= 40 ? 'y' : 'r';
+        return `<a href="#${o.id}" data-toc="${o.id}"><span class="tt">${esc(o.t.split('\u0001')[0])}${o.t.includes('\u0001') ? `<em>${esc(o.t.split('\u0001')[1])}</em>` : ''}</span><span class="tb ${c}">${o.p == null ? '' : `<i style="width:${o.p}%"></i>`}</span><small>${o.p == null ? '' : o.ok + '/' + o.tot}${o.sg ? ` · ✍ ${o.sgOk}/${o.sg}` : ''}</small></a>`; }).join(''); };
+    { const hd = f.querySelector('.hdr'); if (hd && !f.querySelector('.emplg')) { const g = document.createElement('div'); g.className = 'emplg';
+        g.innerHTML = `<span class="fseg" role="group"><button type="button" data-fv="1">작성·확인할 칸만 <small>To do</small></button><button type="button" data-fv="0">전체 서식 <small>Full form</small></button></span><i></i>작성 <small>Fill in</small> <u></u>확인 (도구가 채움) <small>Check · auto-filled</small> <span class="fcnt"></span>`; hd.after(g);
+        g.addEventListener('click', e => { const b = e.target.closest('[data-fv]'); if (!b) return; try { localStorage.setItem('psp_focus', b.dataset.fv); } catch (er) { } focus(); }); } }
+    const grow = x => { x.style.height = 'auto'; x.style.height = Math.min(x.scrollHeight + 2, 240) + 'px'; }; f.querySelectorAll('textarea').forEach(grow); f.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); });
+    paint(); focus(); f.parentNode.appendChild(nav); let tm = 0; f.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(paint, 400); }); f.addEventListener('change', () => { clearTimeout(tm); tm = setTimeout(paint, 200); });
     nav.addEventListener('click', e => { const x = e.target.closest('[data-toc]'); if (!x) return; e.preventDefault(); const h = document.getElementById(x.dataset.toc); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     const io = new IntersectionObserver(E => { E.forEach(en => { if (en.isIntersecting) nav.querySelectorAll('[data-toc]').forEach(z => z.classList.toggle('on', z.dataset.toc === en.target.id)); }); }, { rootMargin: '-80px 0px -70% 0px' });
     H.forEach(h => io.observe(h)); }

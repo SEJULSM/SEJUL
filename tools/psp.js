@@ -92,7 +92,8 @@
       h.wps = R.map(r => ({ name: r.name, lat: r.lat, lon: r.lon, chart: r.chart, pos: r.pos, crs: r.crs, dist: r.dist === '' ? '' : String(r.dist), dtg: String(r.dtg), depth: r.depth, ukc: r.ukc, watch: r.watch, pv: r.pv, note: r.note, ukcBad: r.ukcBad ? 1 : 0 }));
       const ck = (s.chk || []).filter(x => x.lv > 0).concat((s.chk || []).filter(x => !(x.lv > 0))).slice(0, 7); h.chk = Array.from({ length: 7 }, (_, i) => ck[i] ? { lv: ck[i].lv === 2 ? '위험 High' : ck[i].lv === 1 ? '주의 Caution' : '정보 Info', t: ck[i].t, act: '' } : { lv: '', t: '', act: '' });
       if ((o.eca || []).length) h.req.eca = { y: 'Y', t: o.eca.map(x => `${x.k} (${x.e}) S≤${x.s}% · ${x.t0} → ${x.t1} · ${x.nm} nm`).join('\n') };
-      h.wx = (o.wx || []).map(x => ({ sec: x.sec, time: x.time, mx: x.mx, lv: x.lv })); if (!h.wx.length && s.mxH != null) h.wx = [{ sec: T('전 구간', 'Whole passage'), time: '', mx: 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn', lv: T('양호', 'Fair') }];
+      const BI = { '전 구간': '전 구간 Whole passage', '양호': '양호 Good', '주의': '주의 Caution', '황천': '황천 Heavy weather', '보통': '보통 Moderate' }, bi = v => BI[String(v || '').trim()] || v;
+      h.wx = (o.wx || []).map(x => ({ sec: bi(x.sec), time: x.time, mx: x.mx, lv: bi(x.lv) })); if (!h.wx.length && s.mxH != null) h.wx = [{ sec: '전 구간 Whole passage', time: '', mx: 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn', lv: '양호 Good' }];
       h.fcAt = o.fcAt || ''; h.hz = (o.hz || []).map(x => ({ h: x.h, pos: x.pos, prev: x.prev, emg: x.emg }));
       const ukR = h.wps.filter(w => w.depth !== '' && w.depth != null); h.ukc = ukR.slice(0, 12).map(w => ({ sec: w.name, wat: ({ P: '입출항 Port', R: '제한 Restricted', C: '연안 Coastal', O: '대양 Ocean' })[(R.find(r => r.name === w.name) || {}).ar] || '', depth: w.depth, dr: h.dr, sq: h.sq, ukc: w.ukc, pol: '', ok: w.ukc === '' ? '' : (w.ukcBad ? 'N' : 'Y') }));
       /* ---- 자동 채움 (2026.12.18): 2/O가 손으로 적던 칸 중 도구가 아는 것은 미리 채움 — 모두 고칠 수 있음 ---- */
@@ -102,35 +103,45 @@
       { const L = Object.values(A).filter(a => live(a) && a.ship === ship && a.h && a.h.voy).sort((x, y) => (y.ct || 0) - (x.ct || 0)); const v0 = L.length ? String(L[0].h.voy) : ''; const m = v0.match(/^(.*?)(\d+)(\D*)$/); if (m) h.voy = m[1] + String(+m[2] + 1).padStart(m[2].length, '0') + m[3]; }
       /* 선정 사유: 고른 코스와 다른 코스 비교 */
       if (sel) { const d = x => { const v = (+x.h || 0) - (+sel.h || 0); return (v >= 0 ? '+' : '') + v.toFixed(1) + ' h'; }, hv = +sel.heavy || 0, ca = +sel.caut || 0;
-        h.reason = `${String(sel.n || sel.via || '').split(' · ')[0]} 선택 — ${sel.dist} nm · ${sel.h} h · ETA ${sel.eta}` + (others.length ? `. 비교: ${others.map(x => `${String(x.n || x.via || '').split(' · ')[0]} ${d(x)}${+x.heavy ? ` (황천 ${x.heavy})` : ''}`).join(', ')}` : '') +
-          (hv ? `. 황천 ${hv} h·주의 ${ca} h 구간은 출항 전 최신 예보로 다시 확인하고, 필요하면 감속·변침 또는 출항 시각 조정` : ca ? `. 주의 구간 ${ca} h — 기상 6시간마다 확인` : '. 황천·주의 구간 없음') + '.'; }
+        h.reason = `${String(sel.n || sel.via || '').split(' · ')[0]} 선택 Selected — ${sel.dist} nm · ${sel.h} h · ETA ${sel.eta}` + (others.length ? `. 비교 Compared: ${others.map(x => `${String(x.n || x.via || '').split(' · ')[0]} ${d(x)}${+x.heavy ? ` (황천 heavy ${x.heavy} h)` : ''}`).join(', ')}` : '') +
+          (hv ? `. 황천 ${hv} h·주의 ${ca} h 구간은 출항 전 최신 예보로 다시 확인하고, 필요하면 감속·변침 또는 출항 시각 조정 / Heavy ${hv} h · caution ${ca} h — re-check the latest forecast before departure; reduce speed, alter course or adjust ETD if needed` : ca ? `. 주의 구간 ${ca} h — 기상 6시간마다 확인 / Caution ${ca} h — check weather every 6 h` : '. 황천·주의 구간 없음 / No heavy-weather or caution legs') + '.'; }
       /* 참고 간행물: 기본 모두 · 전자해도 갱신 주차 = 이번 주 */
       h.pubs = PUBS.map(x => x[0]);   /* 항행통보 번호·전자해도 갱신 주차는 본선이 직접 (자동 아님) */
       /* 특별 요구사항 */
       const HZ = o.hz || [], hk = k => HZ.filter(x => x.k === k), place = x => String(x.pos || '').split('\n').map(l => l.split(' · ')[0].trim()).filter(Boolean), uniq = L => [...new Set(L)];
       const allW = (o.rows || []).filter(r => r.lat != null), inEA = allW.length && allW.every(r => r.lat > 15 && r.lat < 50 && r.lon > 110 && r.lon < 150);
       const YN = (k, y, t) => { h.req[k] = { y, t: t || '' }; };
-      if (+o.zoneNm > 0) YN('tpz', 'Y', `입·출항 구간 ${o.zoneNm} nm — 화물유 1,500 kl 이상 적재 시 입·출항 구간 외 진입 금지`); else YN('tpz', 'N');
-      { const tp = uniq([...hk('traffic'), ...hk('narrow')].flatMap(place)); YN('tss', tp.length ? 'Y' : 'N', tp.length ? tp.join(' · ') + ' — VTS 채널 청취·보고 지점 확인' : ''); }
+      if (+o.zoneNm > 0) YN('tpz', 'Y', `입·출항 구간 ${o.zoneNm} nm — 입·출항 예외 해당 (경계 밖에서 항구까지 최단거리 항로) / ${o.zoneNm} nm on port entry/exit legs — permitted exception (shortest route from the limit to the port)`); else YN('tpz', 'N');
+      { const tp = uniq([...hk('traffic'), ...hk('narrow')].flatMap(place)); YN('tss', tp.length ? 'Y' : 'N', tp.length ? tp.join(' · ') + ' — VTS 채널 청취·보고 지점 확인 / Monitor VTS channels, check reporting points' : ''); }
       YN('air', 'N'); YN('bunk', 'N');
-      YN('mach', 'Y', ((o.eca || []).length ? 'ECA 연료 전환 (저유황유) · ' : '') + '입·출항 기관 스탠바이');
-      YN('loc', fr ? 'Y' : 'N', fr ? '입항국 규정·입항 보고(검역·세관·출입국) — 대리점 통해 확인' : '');
+      YN('mach', 'Y', ((o.eca || []).length ? 'ECA 연료 전환 (저유황유) · ' : '') + '입·출항 기관 스탠바이 / ' + ((o.eca || []).length ? 'ECA fuel change-over (LSFO) · ' : '') + 'Engine stand-by for arrival/departure');
+      YN('loc', fr ? 'Y' : 'N', fr ? '입항국 규정·입항 보고(검역·세관·출입국) — 대리점 통해 확인 / Port-state rules and pre-arrival reports (quarantine, customs, immigration) — confirm via agent' : '');
       if (fr && inEA) { YN('pssa', 'N'); YN('marpol', 'N'); YN('pir', 'N'); }
       /* 4. 입출항·통항 */
-      { const ns = uniq(hk('narrow').flatMap(place)); if (ns.length) h.port.a.str = ns.join(' · '); const pc = (s.chk || []).find(x => /도선점 미등록/.test(x.t || '')); h.port.d.pilot = pc && /출항지/.test(pc.t) ? '도선점 좌표 확인 필요 (도구 미등록)' : ''; if (pc && /도착지|목적지/.test(pc.t)) h.port.a.pilot = '도선점 좌표 확인 필요 (도구 미등록)';
+      { const ns = uniq(hk('narrow').flatMap(place)); if (ns.length) h.port.a.str = ns.join(' · '); const pc = (s.chk || []).find(x => /도선점 미등록/.test(x.t || '')); const PCX = '도선점 좌표 확인 필요 (도구 미등록) / Confirm pilot station position (not in tool)'; h.port.d.pilot = pc && /출항지/.test(pc.t) ? PCX : ''; if (pc && /도착지|목적지/.test(pc.t)) h.port.a.pilot = PCX;
         /* 지난 계획서에서 같은 항구에 적었던 부두·항만 관제 VHF·도선·보고를 그대로 가져옴 (같은 배 우선, 없으면 다른 배) */
         const base = p => String(p || '').toLowerCase().replace(/\(.*?\)/g, '').trim().split(/[\s,]+/)[0], PL = Object.values(A).filter(a => live(a) && a.h && a.h.port).sort((x, y) => (x.ship === ship ? 0 : 1) - (y.ship === ship ? 0 : 1) || (y.ct || 0) - (x.ct || 0));
         const learn = (p, side) => { const b = base(p); if (!b) return; const out = {}; for (const a of PL) { [['d', a.h.dep], ['a', a.h.arr]].forEach(([k, x]) => { if (!x || base(x.p) !== b) return; const q = a.h.port[k] || {}; ['berth', 'vhf', 'pilot', 'rep'].forEach(f => { if (!out[f] && String(q[f] || '').trim() && !/도구 미등록/.test(q[f])) out[f] = q[f]; }); }); } Object.assign(h.port[side], out); };
         learn(h.dep.p, 'd'); learn(h.arr.p, 'a');
-        h.port.d.rep = h.port.d.rep || 'VTS 출항 보고 · 출항 신고'; h.port.a.rep = h.port.a.rep || (fr ? '입항 전 대리점·항만 당국 보고 (ETA 통보)' : 'VTS 입항 보고 · 입항 신고'); }
+        h.port.d.rep = h.port.d.rep || 'VTS 출항 보고 · 출항 신고 / VTS departure report · port clearance'; h.port.a.rep = h.port.a.rep || (fr ? '입항 전 대리점·항만 당국 보고 (ETA 통보) / Pre-arrival report to agent & port authority (ETA notice)' : 'VTS 입항 보고 · 입항 신고 / VTS arrival report · port entry'); }
       /* 5. UKC: 수심 자료가 없으면 입·출항 항내 줄만 만들어 둠 (흘수·저속 침하·회사 기준) */
       if (!h.ukc.length && s.ves && s.ves.draft) { const dr = +s.ves.draft, cb = +s.ves.cb || 0.8, sq = (cb * 36 / 100).toFixed(2), pol = s.ves.ukcP ? (dr * s.ves.ukcP / 100).toFixed(2) + ' m (' + s.ves.ukcP + '%)' : '';
-        h.ukc = [[h.dep.p, '출항'], [h.arr.p, '입항']].map(([p, k]) => ({ sec: `${p} 항내 · ${k}`, wat: '입출항 Port', depth: '', dr: String(dr), sq, ukc: '', pol, ok: '' })); }
+        h.ukc = [[h.dep.p, '출항 Departure'], [h.arr.p, '입항 Arrival']].map(([p, k]) => ({ sec: `${p} 항내 Harbour · ${k}`, wat: '입출항 Port', depth: '', dr: String(dr), sq, ukc: '', pol, ok: '' })); }
       /* 9. 항차 종료 — 계획 칸 */
-      h.end = { atd: { p: h.dep.t }, ata: { p: h.arr.t }, dist: { p: h.arr.dist }, sog: { p: h.arr.spd }, wx: { p: s.mxH != null ? 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn' : '' }, eca: { p: (o.eca || []).map(x => `${x.k} 진입 ${x.t0} 전 전환`).join(' · ') } };
+      h.end = { atd: { p: h.dep.t }, ata: { p: h.arr.t }, dist: { p: h.arr.dist }, sog: { p: h.arr.spd }, wx: { p: s.mxH != null ? 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn' : '' }, eca: { p: (o.eca || []).map(x => `${x.k} 진입 ${x.t0} 전 전환 / change-over before entry`).join(' · ') } };
       /* 항로 점검 「조치·확인」: 아는 항목은 기본 조치를 적어 둠 */
       h.chk.forEach(c => { if (!c.t || c.act) return; const t = c.t;
-        c.act = /배출규제해역|ECA/.test(t) ? '기관부에 진입 시각 통보 · 진입 전 연료 전환 완료 · 전환 시각·위치·잔량 기관일지 기록' : /유조선통항금지/.test(t) ? '입·출항 구간만 통과 · ECDIS에 경계 표시 · 적재량 확인' : /도선점 미등록|Pilot station/.test(t) ? '대리점·항로지로 도선점 위치·VHF 확인 후 WP 수정' : /장거리 구간|위치보고/.test(t) ? '중간 위치보고 지점 설정 · 정오 보고' : /수심|UKC/.test(t) ? '해도 최소 수심 확인 · UKC 계산' : ''; });
+        c.act = /배출규제해역|ECA/.test(t) ? '기관부에 진입 시각 통보 · 진입 전 연료 전환 완료 · 전환 시각·위치·잔량 기관일지 기록 / Inform engine of entry time · complete change-over before entry · log time, position, ROB' : /유조선통항금지/.test(t) ? (/예외|exception/.test(t) ? '경계 밖에서 항구까지 최단거리 항로 유지 · 해도/ECDIS에 경계 표시 / Keep the shortest route from the limit to the port · mark limits on chart/ECDIS' : '회피 항로로 다시 계산 또는 적재량 확인 / Re-plan to avoid, or check cargo quantity') : /도선점 미등록|Pilot station/.test(t) ? '대리점·항로지로 도선점 위치·VHF 확인 후 WP 수정 / Confirm pilot station & VHF via agent/sailing directions, then amend WP' : /장거리 구간|위치보고/.test(t) ? '중간 위치보고 지점 설정 · 정오 보고 / Set intermediate reporting points · noon report' : /수심|UKC/.test(t) ? '해도 최소 수심 확인 · UKC 계산 / Check least charted depth · calculate UKC' : '';
+        if (/유조선통항금지해역 안/.test(t) && !/no-go/i.test(t)) c.t = t + ' / Inside tanker no-go area (entry/exit legs)'; });
+      /* WP표 해도 번호: 해도 카탈로그(서버 sj_chart — 한국해양개발 CATALOG의 한국·BA·일본 종이해도 + 한국해양조사협회 국내 전자해도 셀 범위)에서 WP를 덮는 가장 상세한(축척 큰) 해도 — 내항선 = 한국해도, 외항선 = BA (없으면 일본) */
+      { const CH = P.charts(); if (CH.length) { const ecd = ECDIS.has(ship), pref = ecd ? [] : fr ? [[12], [13]] : [[11]], encM = ecd ? [21, 22, 23, 24] : [];   /* 종이해도선: 종이해도 번호만 · ECDIS선(KTS GREEN·SUNNY QUEEN): 전자해도 셀만 */ h.wps.forEach(w => { if (w.chart || w.lat == null || w.lon == null) return; const la = +w.lat, lo = +w.lon;
+          const best = mk => CH.filter(x => mk.includes(x[3]) && la >= x[4] && la <= x[5] && lo >= x[6] && lo <= x[7]).sort((a, b) => a[2] - b[2])[0]; let v = '';
+          let pc = null; for (const mk of pref) { const c = best(mk); if (c) { pc = c; break; } }
+          /* 외항 종이해도선(KTS WHITE): 한국 항만 안은 한국 항박도(1:30,000 이하)가 더 상세하면 한국해도로 */
+          if (fr && !ecd) { const k = CH.filter(x => x[3] === 11 && x[2] <= 30000 && la >= x[4] && la <= x[5] && lo >= x[6] && lo <= x[7]).sort((a, b) => a[2] - b[2])[0]; if (k && (!pc || k[2] < pc[2])) pc = k; }
+          if (pc) v = pc[0];
+          if (encM.length) { const e = best(encM); if (e) v = e[0]; }
+          if (v) w.chart = v; }); } }
       /* WP표 특별 주의: 위험요인이 걸친 WP 구간에 이름 표시 */
       { const ix = n => h.wps.findIndex(w => w.name === n); HZ.filter(x => x.k !== 'wx' && x.k !== 'port').forEach(x => String(x.pos || '').split('\n').forEach(l => { const m = l.match(/WP (\S+) → (\S+)/); if (!m) return; const a = ix(m[1]), b = ix(m[2]); if (a < 0 || b < 0) return; const nm = l.split(' · ')[0].replace(/\s*\(.*?\)\s*/g, ' ').trim();
           for (let i = a; i <= b; i++) { const w = h.wps[i], cur = String(w.note || ''); if (!cur.includes(nm)) w.note = cur ? cur + ' · ' + nm : nm; } })); }
@@ -217,7 +228,7 @@
 
   READY = (async () => { for (let i = 0; i < 100 && !window.SJDEF; i++) await new Promise(r => setTimeout(r, 50)); if (window.SJDEF) { UI = SJDEF.UI; (SJDEF.ext = SJDEF.ext || []).push(EXTN); }
     try { const L = await IDB.all(); A = {}; (L || []).forEach(a => { if (a && a.id) { A[a.id] = a; SNAP.set(a.id, JSON.stringify(a)); } }); } catch (e) { console.warn('psp load', e); }
-    try { await renum(); } catch (e) { } setTimeout(() => { try { P.autoActual(); } catch (e) { } }, 4000); return true; })();
+    try { await renum(); } catch (e) { } setTimeout(() => { try { P.autoActual(); } catch (e) { } }, 4000); setTimeout(() => { try { P.chartsLoad(); } catch (e) { } }, 2500); return true; })();
   /* 진행 중(승인·항해 중) 항해계획을 서버에 알림 → 서버가 항로 위 파고·이탈·ETA 경보 계산 (배별 1건, 바뀐 것만) */
   let srvT = 0;
   P.srvSync = () => { clearTimeout(srvT); srvT = setTimeout(async () => { const CL = window.SJCLOUD; if (!CL || !CL.rpc || !navigator.onLine) return;
@@ -251,5 +262,10 @@
             const sg = h.end && ((h.end.sog || {}).a); if (!sg && h.arr && +h.arr.dist > 0) { const hh = (r.t - atd) / 3600e3; if (hh > 0.5) en.sog = Object.assign({}, en.sog || {}, { p: (en.sog || {}).p || (h.arr.spd || ''), a: (h.arr.dist / hh).toFixed(1) }); } } }
         if (msg.length) { a.h = Object.assign({}, h, { end: en }); ev(a, 'auto', 'Port-MIS 실측 ' + msg.join(' · ')); await P.put(a); n++; } } }
     if (n) { toast(T(`Port-MIS 입출항 신고로 실측 ATD·ATA ${n}건을 채웠습니다`, `Filled actual ATD/ATA from Port-MIS (${n})`)); try { if (typeof P.onSync === 'function') P.onSync(); } catch (e) { } } return n; };
+  /* 해도 카탈로그 — 서버에서 한 번 받으면 이 기기에 계속 보관 (지우지 않음 · 오프라인에서도 사용). 7일에 한 번만 서버와 비교해 바뀐 게 있을 때만 새로 저장 */
+  const ECDIS = new Set(['KTS GREEN', 'SUNNY QUEEN']);   /* ECDIS 탑재선 — 항해계획서 WP표에 전자해도 셀 번호 */
+  let CHS = null; P.charts = () => { if (CHS) return CHS; try { const o = JSON.parse(localStorage.getItem('sejul_charts') || 'null'); CHS = o && Array.isArray(o.L) ? o.L : []; } catch (e) { CHS = []; } return CHS; };
+  P.chartsLoad = async force => { let o = null; try { o = JSON.parse(localStorage.getItem('sejul_charts') || 'null'); } catch (e) { } if (!force && o && Date.now() - (o.at || 0) < 7 * 86400e3 && (o.L || []).length) return; const CL = window.SJCLOUD; if (!CL || !CL.rpc || !navigator.onLine) return;
+    try { const L = await CL.rpc('sj_charts', {}, 30e3); if (Array.isArray(L) && L.length) { const same = o && JSON.stringify(o.L) === JSON.stringify(L); if (!same) CHS = L; localStorage.setItem('sejul_charts', JSON.stringify({ at: Date.now(), L: same ? o.L : L })); } } catch (e) { } };
   P.UI = () => UI; P.ev = ev; P.kpAt = kpAt; P.myNm = myNm; P.OFF = OFF; P.myShip = myShip; P.ceo = ceo; P.isAdm = isAdm; P.PHN = PHN; P.td = td; P.T = T; P.toast = toast;
 })();
