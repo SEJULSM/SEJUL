@@ -85,7 +85,7 @@ html:not(.sj-phone) .mo-q{display:none}html:not(.sj-phone) .mo-s{flex:none;backg
 .mc-b{display:flex;gap:6px}.mc-b .btn{min-height:30px;padding:0 10px;font-size:12px}
 @media(hover:hover) and (pointer:fine){.mc{transition:transform .12s,box-shadow .12s,border-color .12s}.mc:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(20,36,74,.10);border-color:#9DBCE6}.md-x:hover{background:#E4E9F0}}
 html.sj-phone .mo-g{display:block}html.sj-phone #moMap{height:380px;min-height:0;margin-bottom:10px}html.sj-phone #p-mon{padding:10px}html.sj-phone .mr .nm small{display:none}`;
-  let cssOn = false; const addCss = () => { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); };
+  let cssOn = false; const addCss = () => { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.textContent = css + mlCss; document.head.appendChild(st); };
 
   const COL = { go: '#1F64B8', pt: '#8A94A6', old: '#E07B39', no: '#C62828' };
   function stOf(r) { if (!r) return ['no', T('위치 없음', 'No position')]; if (Date.now() - r.t > STALE) return ['old', T('24시간 초과', '> 24 h')]; if (r.src === 'portmis' && /출항/.test(r.note || '')) return ['go', T('출항 (Port-MIS)', 'Departed')]; return (r.sog || 0) >= 1 ? ['go', T('항해 중', 'Under way')] : ['pt', T('정박·접안', 'At berth / anchor')]; }
@@ -142,9 +142,16 @@ html.sj-phone .mo-g{display:block}html.sj-phone #moMap{height:380px;min-height:0
   addEventListener('resize', () => { try { posD(); } catch (e) { } });
   function fitH() { const p = $('#p-mon'); if (!p || document.documentElement.classList.contains('sj-phone')) return; const top = p.getBoundingClientRect().top + window.scrollY; p.style.setProperty('--moH', Math.max(600, window.innerHeight - top) + 'px'); }
   addEventListener('resize', fitH);
+  /* 휴대폰: 화면을 스크롤하다 지도를 건드리지 않게 — 지도는 잠가 두고 한 번 누르면 조작 (시간바는 바로 사용) · 스크롤하거나 30초 지나면 다시 잠금 */
+  function mlock(host) { if (!phone() || !host || host.querySelector(':scope > .mlk')) return; if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    const o = document.createElement('div'); o.className = 'mlk'; o.innerHTML = `<span>👆 ${T('눌러서 지도 움직이기', 'Tap to use the map')}</span>`; const b = document.createElement('button'); b.type = 'button'; b.className = 'mlkb'; b.textContent = '🔒 ' + T('지도 잠금', 'Lock map'); host.appendChild(o); host.appendChild(b);
+    let tm = 0, y0 = 0; const lock = () => { host.classList.remove('mlon'); clearTimeout(tm); }, arm = () => { clearTimeout(tm); tm = setTimeout(lock, 30e3); };
+    o.addEventListener('click', () => { host.classList.add('mlon'); y0 = window.scrollY; arm(); }); b.addEventListener('click', lock);
+    window.addEventListener('scroll', () => { if (host.classList.contains('mlon') && Math.abs(window.scrollY - y0) > 40) lock(); }, { passive: true });
+    host.addEventListener('touchstart', () => { if (host.classList.contains('mlon')) arm(); }, { passive: true }); }
   function mount() { fitH(); setTimeout(fitH, 300); const slot = $('#moMapSlot'); if (!slot) return; let w = document.getElementById('moMap');
     if (!w) { w = document.createElement('div'); w.id = 'moMap'; w.innerHTML = '<iframe id="moFr" allow="fullscreen" allowfullscreen title="운항 모니터링 지도" src="psg_planner.html?embed=1&mode=mon" style="width:100%;height:100%;border:0;display:block"></iframe>'; }
-    slot.appendChild(w); if (!document.getElementById('moD')) { const d = document.createElement('div'); d.id = 'moD'; d.className = 'md'; d.hidden = true; slot.appendChild(d); } sendMap(); side(); }
+    slot.appendChild(w); if (!document.getElementById('moD')) { const d = document.createElement('div'); d.id = 'moD'; d.className = 'md'; d.hidden = true; slot.appendChild(d); } mlock(w); sendMap(); side(); }
   function mapData(only) { const rows = [], plans = []; ships().filter(v => !only || v.n === only).forEach(v => { const r = latest(v.n); if (!r) return; const st = stOf(r); const a = planOf(v.n), W = a ? ((a.h || {}).wps || []).filter(w => w.lat != null) : [], wl = W.length > 1 ? W.map(w => [w.lat, w.lon]) : null;
       const sp = st[0] === 'go' ? ((r.sog || 0) >= 3 ? r.sog : (+((a && a.h.dep) || {}).spd || +v.vL || 10)) : 0;
       const C3 = shc(v.n); rows.push({ ship: v.n, lat: r.lat, lon: r.lon, cog: r.cog, t: r.t, sp, w: wl, mov: st[0] === 'go', old: st[0] === 'old', lbl: ago(r.t), dest: r.src === 'portmis' ? '' : (r.dest || ''), col: C3[0], fg: C3[1], ln: C3[2] }); if (wl) plans.push({ ship: v.n, w: wl, col: C3[0] === '#FFFFFF' ? '#14244A' : C3[0] }); }); return { rows, plans }; }
@@ -208,20 +215,29 @@ html.sj-phone .mo-g{display:block}html.sj-phone #moMap{height:380px;min-height:0
     const b2 = e.target.closest('[data-mmi]'); if (b2) { e.stopPropagation(); return modal(b2.dataset.mmi, latest(b2.dataset.mmi), false); }
     if (e.target.closest('[data-mdx]')) { S.sel = null; side(); sendMap(); return; } if (e.target.closest('#moD')) return; const c = e.target.closest('[data-ms]'); if (c) { S.sel = S.sel === c.dataset.ms && !c.closest('#moA') ? null : c.dataset.ms; side(); sendMap(); } });
   /* 휴대폰 ETA 플래너 = 보기 전용: 선박 하나 골라 그 배의 항해계획 항로·위치·예상 위치(시간 막대)·예보를 봄 */
-  const peShip = () => { const own = OFF() ? '' : myShip(); if (own) return own; let v = ''; try { v = localStorage.getItem('eta_app_ship') || ''; } catch (e) { } const L = ships().map(x => x.n); return L.includes(v) ? v : (L[0] || ''); };
+  const peShip = () => { const own = OFF() ? '' : myShip(); if (own) return own; let v = ''; try { v = localStorage.getItem('eta_app_ship') || ''; } catch (e) { } const L = ships().map(x => x.n); try { const t = U.phShip && U.phShip(); if (t && L.includes(t)) return t; } catch (e) { } return L.includes(v) ? v : (L[0] || ''); };
   function sendPe() { const f = document.getElementById('peFr'); let cw = null; try { cw = f && f.contentWindow; } catch (e) { } if (!cw || !cw.__monSet) return; const n = peShip(), { rows, plans } = mapData(n);
     const tk = n ? trk(n, sendPe) : null, c3 = n ? shc(n)[0] : '';
     try { cw.__monSet({ rows, plans, sel: n, fit: 1, trk: tk, trkC: c3 === '#FFFFFF' ? '#14244A' : c3 }); } catch (e) { } }
   function peInfo() { const el = $('#peInfo'); if (!el) return; const v = ships().find(x => x.n === peShip()); if (!v) { el.innerHTML = ''; return; } const o = info(v), a = o.a, r = o.r, w = o.w;
     el.innerHTML = `<div class="pe-c">${a ? `<div class="pe-p"><b>${esc(a.no)}</b> ${esc((a.h.dep || {}).p || '')} → ${esc((a.h.arr || {}).p || '')}</div><div class="pe-g"><span>ETD</span><b>${esc((a.h.dep || {}).t || '—')}</b><span>${T('계획 ETA', 'Plan ETA')}</span><b>${o.etaP ? kst(o.etaP) : esc((a.h.arr || {}).t || '—')}</b>${o.etaE ? `<span>${T('예상 ETA', 'Est. ETA')}</span><b class="${o.df > 2 ? 'wn' : 'ok'}">${kst(o.etaE)} (${o.df >= 0 ? '+' : ''}${o.df.toFixed(1)}h)</b>` : ''}${o.rem != null ? `<span>${T('남은 거리', 'DTG')}</span><b>${o.rem.toFixed(0)} nm</b>` : ''}</div>` : `<div class="pe-n">${T('진행 중인 항해계획서가 없습니다 — 위치·예보만 봅니다', 'No active passage plan')}</div>`}
       <div class="pe-g"><span>${T('위치', 'Fix')}</span><b>${r ? `${ago(r.t)} · ${(r.sog ?? 0).toFixed(1)} kn` : '—'}</b><span>${T('파고', 'Hs')}</span><b class="${w && w.hs >= 3 ? 'bad' : ''}">${w && w.hs != null ? w.hs.toFixed(1) + ' m' : '—'}${o.ah && o.ah.hs != null ? ` · ${T('24h 최대', 'max 24h')} ${o.ah.hs.toFixed(1)} m` : ''}</b></div></div>`; }
-  const peCss = `#p-eta.pe{padding:8px 10px}.pe-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.pe-h select{flex:1;height:40px;border:1px solid #C9D1DD;border-radius:10px;padding:0 10px;font:inherit;font-weight:800;background:#fff}.pe-h .own{font-weight:800;font-size:16px;color:var(--navy)}
+  const mlCss = `.mlk{position:absolute;left:0;right:0;top:0;bottom:92px;z-index:5;display:flex;align-items:flex-start;justify-content:center;padding-top:10px;background:transparent}.mlk span{background:rgba(20,36,74,.78);color:#fff;font-size:12.5px;font-weight:700;border-radius:99px;padding:5px 12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.mlon>.mlk{display:none}.mlkb{display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;height:30px;padding:0 12px;border-radius:99px;border:1px solid #C9D6E8;background:#fff;color:#14244A;font:700 12.5px inherit;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.15)}.mlon>.mlkb{display:block}`;
+  const peCss = `#p-eta.pe{padding:8px 10px}.pe-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.pe-h select{flex:1;height:40px;border:1px solid #C9D1DD;border-radius:10px;padding:0 10px;font:inherit;font-weight:800;background:#fff}.pe-h .own{font-weight:800;font-size:16px;color:var(--navy)}.pe-h .own small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
 #peMap{border-radius:12px;overflow:hidden;border:1px solid var(--line)}#peMap iframe{width:100%;height:100%;border:0;display:block}
 .pe-c{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-top:8px;font-size:13px}.pe-p{margin-bottom:4px}.pe-g{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}.pe-g span{color:var(--mut)}.pe-g b.bad{color:#C62828}.pe-g b.wn{color:#C2410C}.pe-g b.ok{color:#1E7A4E}.pe-n{color:var(--mut);margin-bottom:4px}`;
+  /* 휴대폰: 선박은 앱 위쪽 선박 선택으로 (따로 고르는 칸 없음) — 「선대 전체」면 마지막에 본 선박 */
+  function peLbl() { const o = $('#peOwn'); if (!o) return; const n = peShip(), fx = !OFF() || (U.phShip && U.phShip()); o.innerHTML = `🚢 ${esc(n)}${fx ? '' : `<small>${T('위쪽 선박 선택에서 바꿉니다', 'Change with the vessel picker above')}</small>`}`; }
+  window.SJ_PHPICK = n => { if (n) { try { localStorage.setItem('eta_app_ship', n); } catch (e) { } }
+    if (document.getElementById('peFr')) { peLbl(); sendPe(); peInfo(); }
+    if (S.rows && $('#p-mon') && $('#p-mon').classList.contains('on')) { S.sel = n || null; side(); sendMap(); }
+    try { if (window.SJPSPUI && SJPSPUI.redraw) SJPSPUI.redraw(); } catch (e) { } };
   function etaPhone() { const h = $('#p-eta'); if (!h) return; addCss(); if (!document.getElementById('pe-css')) { const st = document.createElement('style'); st.id = 'pe-css'; st.textContent = peCss; document.head.appendChild(st); }
     const own = OFF() ? '' : myShip(), n = peShip();
-    if (!document.getElementById('peFr')) { h.classList.add('pe'); h.innerHTML = `<div class="pe-h">${own ? `<span class="own">🚢 ${esc(own)}</span>` : `<select id="peShip" aria-label="${T('선박', 'Vessel')}">${ships().map(v => `<option ${v.n === n ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select>`}</div><div id="peMap"><iframe id="peFr" title="ETA 플래너" src="psg_planner.html?embed=1&mode=mon"></iframe></div><div id="peInfo"></div>`;
-      const sel = $('#peShip'); if (sel) sel.onchange = () => { try { localStorage.setItem('eta_app_ship', sel.value); } catch (e) { } sendPe(); peInfo(); }; }
+    if (!document.getElementById('peFr')) { h.classList.add('pe'); h.innerHTML = `<div class="pe-h"><span class="own" id="peOwn"></span></div><div id="peMap"><iframe id="peFr" title="ETA 플래너" src="psg_planner.html?embed=1&mode=mon"></iframe></div><div id="peInfo"></div>`;
+    }
+    peLbl(); mlock($('#peMap'));
     const fit = () => { const m = $('#peMap'); if (!m) return; const top = m.getBoundingClientRect().top + window.scrollY; m.style.height = Math.max(300, window.innerHeight - top - 150) + 'px'; }; fit(); setTimeout(fit, 300);
     load().then(() => { peInfo(); sendPe(); }); }
   window.SJMON = { show: () => load().then(draw).then(() => alLoad()), redraw: draw, eta: etaPhone, ready: () => { sendMap(); setTimeout(wxPoll, 3000); setTimeout(peInfo, 3500); }, pick: n => { S.sel = n; side(); sendMap(); const c = document.querySelector(`[data-ms="${CSS.escape(n)}"]`); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
