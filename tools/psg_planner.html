@@ -997,9 +997,12 @@ async function fetchTile(kind,step,i,j){const sz=step*TN,lats=[],lons=[];
 /* mosaic: every point is sampled from the finest cached tile that covers it, so the field never shows holes or tile edges */
 const MZ={M:{mosaic:true,kind:'M',t:[]},W:{mosaic:true,kind:'W',t:[]}};window.__P={map,MZ,sampleAt:(...a)=>sampleAt(...a),autoRoute:(a,b)=>{try{return smC?autoRoute(a,b):null}catch(e){return null}},findPort:v=>{try{return findPort(v)}catch(e){return null}},smReady:()=>!!smC,loadField:()=>loadField(),noRoute:()=>{try{st.wps=[];st.res=null;drawRoute()}catch(e){console.warn('nr1',e)}try{clearRes()}catch(e){}try{optLayer.clearLayers()}catch(e){}},FB:()=>FB,quiet:()=>{try{map.removeLayer(portLayer)}catch(e){}try{map.removeLayer(tpzLayer)}catch(e){}},dbg:()=>({n:st.wps.length,T:FB.T,mt:MZ.M.t.length,wt:MZ.W.t.length})};let FLgen=0,FLwant=1;
 function fAtShow(){let a=0;for(const k in TC){const T=TC[k];if(tFresh(T))a=Math.max(a,T.at)}badgeShow()}
-function badgeShow(){let a=0;for(const k in TC){const T=TC[k];if(tFresh(T))a=Math.max(a,T.fat||T.at)}if(st.res&&!st.res.err)a=Math.max(a,st.res.fcAt||0);const b=$('fcBadge');
- if(!a){b.textContent='🕒 예보 수신 전';b.className='fcbadge none';return}const age=(Date.now()-a)/6e4;
- b.innerHTML='🕒 예보 수신 <b>'+fmtT(a/1000,9)+' KST</b><span>'+(age<1?'방금':Math.round(age)+'분 전')+'</span>';b.className='fcbadge'+(age>60?' old':'')}
+/* 예보 배지: 받은 시각이 아니라 '어느 예보(모델 발표 시각)'를 쓰는지 표시 — 화면에 쓰인 조각 중 가장 오래된 것 기준 */
+function badgeShow(){let a=Infinity,n=0;for(const k in TC){const T=TC[k];if(tFresh(T)){a=Math.min(a,T.fat||T.at);n++}}if(!n&&st.res&&!st.res.err&&st.res.fcAt)a=st.res.fcAt;const b=$('fcBadge');
+ if(!isFinite(a)||!a){b.textContent='🕒 예보 수신 전';b.className='fcbadge none';return}
+ const H=3600e3,run=Math.floor((a-5*H)/(6*H))*6*H,z=new Date(run).getUTCHours(),age=(Date.now()-run)/H,rt=fmtT(a/1000,9);
+ b.innerHTML='🕒 예보 <b>'+fmtT(run/1000,9)+' KST</b> 발표<span>'+String(z).padStart(2,'0')+'Z 모델 · 서버 수신 '+rt.slice(-5)+'</span>';
+ b.title='예보 모델이 발표된 시각입니다 (00·06·12·18Z, 약 5시간 뒤 서버가 받음). 서버는 6시간마다(동남아 12시간) 새 예보를 받습니다. Forecast model run time.';b.className='fcbadge'+(age>18?' old':'')}
 setInterval(badgeShow,60000);
 /* forecast graphics opacity (so the chart underneath stays readable) */
 function setOp(v){v=Math.max(10,Math.min(100,+v||60));$('fOp').value=v;$('fOpV').textContent=v+'%';bcv.style.opacity=v/100;glcv.style.opacity=v/100;pcv.style.opacity=Math.min(1,v/100+0.25);LS.set(/[?&]mode=mon/.test(location.search)?'eta_op_mon':'eta_op2',v)}
@@ -2310,7 +2313,10 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  const lerp=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
  /* 예상 위치 경로: ① 진행 중 항해계획 항로 ② 없으면 AIS 목적지 항구까지 ETA 플래너 자동 항로(육지 피함) ③ 목적지를 모르면 움직이지 않음 */
  const RT={};
- function destPort(d){d=String(d||'').toUpperCase().replace(/\s*(,|\/).*$/,'').replace(/^KR\s+/,'').replace(/#\d+/,'').trim();if(!d||d.length<3)return null;const F=window.__P.findPort;
+ function destPort(d){const raw=String(d||'').toUpperCase();d=raw.replace(/\s*(,|\/).*$/,'').replace(/#\d+/,'').trim();if(!d||d.length<3)return null;const F=window.__P.findPort,W=window.WPI||[];
+  /* UN/LOCODE (예: KR TSN = 대산, KR OSN = 온산, KRUSN) */
+  const lc=raw.match(/\b([A-Z]{2})[\s-]?([A-Z]{3})\b/);if(lc){const L=lc[1]+lc[2],q=W.find(p=>p.lo===L);if(q)return q;const AL={KROSN:'온산',KRTSN:'대산',KRUSN:'울산',KRPUS:'부산',KRKAN:'광양',KRYOS:'여수',KRINC:'인천',KRPTK:'평택·당진'};if(AL[L]){const r=F(AL[L]);if(r)return r}}
+  d=d.replace(/^KR[\s-]+/,'').replace(/^VLSAN$/,'ULSAN');
   return F(d)||F(d.replace(/\s+/g,''))||F(d.split(/\s+/)[0])||null}
  function autoRt(r){const k=r.ship+'|'+(r.dest||'')+'|'+r.lat.toFixed(2)+','+r.lon.toFixed(2);const c0=RT[r.ship];if(c0&&c0.k===k&&(c0.w||Date.now()-c0.at<20000))return c0.w;let w=null;
   try{const P=window.__P;if(P.smReady()&&r.dest){const dp=destPort(r.dest);if(dp&&dnm([r.lat,r.lon],[dp.lat,dp.lon])>3){const R0=P.autoRoute({k:'POS',e:'POS',t:'POS',lat:r.lat,lon:r.lon},dp);if(R0&&R0.length>1)w=R0.map(q=>[q.lat,q.lon])}}}catch(e){}
@@ -2338,6 +2344,10 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  window.__monAhead=()=>{if(!MD)return null;const F=window.__P.FB();if(!F.M)return null;const T0=F.T,now=Math.floor(Date.now()/3600e3)*3600,out={};
   try{(MD.rows||[]).forEach(r=>{if(r.old)return;let mx=null,at=null;for(let k=0;k<=24;k+=2){const t=now+k*3600,ll=adv(r,(t-r.t/1000)/3600);F.T=t;const a=sampleAt(F.M,ll[0],ll[1],['H']),h=a&&a[0];if(h!=null&&isFinite(h)&&(mx==null||h>mx)){mx=h;at=t}}out[r.ship]={hs:mx,at}})}finally{F.T=T0}return out};
  window.__monFocus=(lat,lon)=>{map.setView([lat,lon],Math.max(map.getZoom(),8))};
+ /* 고른 배의 예상 위치를 따라 앞으로 48시간 파고·풍속 (서랍의 기상 그래프) */
+ window.__monSeries=(ship,hrs,step)=>{if(!MD)return null;const r=(MD.rows||[]).find(x=>x.ship===ship);if(!r)return null;const F=window.__P.FB(),T0=F.T,now=Math.floor(Date.now()/3600e3)*3600,out=[];hrs=hrs||48;step=step||3;
+  try{for(let k=0;k<=hrs;k+=step){const t=now+k*3600,ll=r.old?[r.lat,r.lon]:adv(r,(t-r.t/1000)/3600);F.T=t;const a=F.M?sampleAt(F.M,ll[0],ll[1],['H']):null,w=F.W?sampleAt(F.W,ll[0],ll[1],['U','V']):null,h=a&&a[0],u=w&&w[0],v=w&&w[1];
+   out.push({t,lat:ll[0],lon:ll[1],hs:h!=null&&isFinite(h)?h:null,ws:u!=null&&v!=null&&isFinite(u)&&isFinite(v)?Math.hypot(u,v):null})}}catch(e){}finally{F.T=T0}return out};
  window.__monWx=(lat,lon)=>{const F=window.__P.FB(),T0=F.T;try{F.T=Math.floor(Date.now()/3600e3)*3600;const a=F.M?sampleAt(F.M,lat,lon,['H']):null,w=F.W?sampleAt(F.W,lat,lon,['U','V']):null,h=a&&a[0],u=w&&w[0],v=w&&w[1];return{hs:h!=null&&isFinite(h)?h:null,ws:u!=null&&v!=null&&isFinite(u)&&isFinite(v)?Math.hypot(u,v):null}}catch(e){return null}finally{F.T=T0}};
  const nr=()=>{try{window.__P.noRoute()}catch(e){}};nr();setTimeout(nr,800);setTimeout(nr,2500);
  setTimeout(()=>{try{map.invalidateSize();loadField()}catch(e){}},300);

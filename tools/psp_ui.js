@@ -299,6 +299,6 @@
     if (e.target.closest('#plNew')) { try { window.psgGo('eta'); } catch (er) { } } });
   document.addEventListener('change', e => { if (e.target.id === 'plShip') { S.ship = e.target.value; draw(); } });
   window.sjLeave = go => S.view === 'form' ? leave(go) : go();
-  P.draw = draw; P.view = () => S.view;
+  P.draw = draw; P.view = () => S.view; P.open = id => { S.view = 'form'; openForm(id); };
   P.ready().then(() => draw());
 })();
