@@ -8,6 +8,10 @@
   const OFF = () => (U.role ? U.role() : (C.get('role') || '')) !== 'ship', myShip = () => String(C.get('vessel') || '').trim();
   const ceo = () => { try { return U.perm && U.perm() === 'ceo'; } catch (e) { return false; } };
   const SRC = { app: ['본선 앱', 'Ship app', '#1F64B8', '#E8F0FB'], vesselapi: ['AIS · VesselAPI', 'AIS', '#0E7C66', '#E3F5EF'], shipfinder: ['AIS · ShipFinder', 'AIS', '#0E7C66', '#E3F5EF'], portmis: ['Port-MIS', 'Port-MIS', '#6B4BB8', '#EFEAFB'], manual: ['직접 입력', 'Manual', '#8A6100', '#FFF6D6'], sfcheck: ['ShipFinder 확인 입력', 'Manual (ShipFinder)', '#8A6100', '#FFF6D6'] };
+  /* 선박마다 고정 색 (지도 표시·항로·카드가 같은 색) — [채움, 글자, 테두리] */
+  const SHC = { 'KTS BLUE': ['#1F5FD1', '#fff', '#fff'], 'KTS GOLD': ['#D9A10B', '#1B2A4A', '#fff'], 'KTS GREEN': ['#15904F', '#fff', '#fff'], 'KTS RED': ['#D12F2F', '#fff', '#fff'],
+    'KTS SILVER': ['#8C99AB', '#fff', '#fff'], 'SKY ROYAL': ['#7B3FC4', '#fff', '#fff'], 'KTS WHITE': ['#FFFFFF', '#14244A', '#14244A'], 'SUNNY QUEEN': ['#EE6A1F', '#fff', '#fff'] };
+  const shc = n => SHC[n] || ['#14244A', '#fff', '#fff'];
   const STALE = 24 * 3600e3;
   const S = { rows: null, at: 0, sel: null, map: null, layer: null, src: '', quota: null };
   const ships = () => { const R = U.ships ? U.ships() : []; const V = U.VES && U.VES.length ? U.VES : R.map(r => r.n); return V.map(n => R.find(r => r.n === n) || { n }).filter(r => OFF() || r.n === myShip()); };
@@ -50,21 +54,27 @@
 .mi-c input,.mi-c textarea,.mi-c select{width:100%;height:40px;border:1px solid #C9D1DD;border-radius:10px;padding:0 10px;font:inherit}.mi-c textarea{height:60px;padding:8px 10px}.mi-c .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mi-c .res{background:#F6F8FB;border:1px solid #E1E6EE;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7}.mi-c .res b{color:var(--navy)}.mi-c .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 @media(hover:hover) and (pointer:fine){.mr{transition:background .12s,box-shadow .12s}.mr:hover{background:#F7FAFE;box-shadow:inset 3px 0 0 #9DBCE6,0 2px 8px rgba(20,36,74,.06)}.mo-a button{transition:transform .12s,box-shadow .12s}.mo-a button:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(180,35,24,.15)}}
-/* PC: 지도가 가로 전체 · 그 아래 선박 카드 */
-html:not(.sj-phone) .mo-g{display:block}
-html:not(.sj-phone) #moMap{height:var(--moH,calc(100vh - 230px));min-height:460px;position:static;margin-bottom:12px}
-html:not(.sj-phone) .mo-s{background:none;border:0;border-radius:0;overflow:visible}
-.mc-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
-.mc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;cursor:pointer;display:flex;flex-direction:column;gap:8px}
-.mc.al{box-shadow:inset 3px 0 0 #E07B39}.mc.on{border-color:var(--blu);box-shadow:0 0 0 2px rgba(31,100,184,.18)}
-.mc-h{display:flex;align-items:center;gap:7px}.mc-h i{width:10px;height:10px;border-radius:50%;flex:none}.mc-h b{font-size:15px;color:var(--navy)}.mc-h small{font-size:11.5px;color:var(--mut)}.mc-h .chip2{margin-left:auto}
-.mc-k{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#F6F8FB;border-radius:10px;padding:7px 8px}.mc-k div{display:flex;flex-direction:column;gap:1px;min-width:0}.mc-k span{font-size:10.5px;color:var(--mut);white-space:nowrap}.mc-k b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mc-k b.bad,.mc-g em.bad,.mc-p .bad{color:#C62828}.mc-k b.wn{color:#C2410C}.mc-k b.ok{color:#1E7A4E}
+/* PC: 한 화면 — 위 머리줄·경보 / 지도(남는 높이 전부) / 아래 작은 선박 카드 4×2 · 자세한 정보는 지도 위 판 */
+html:not(.sj-phone) #p-mon.on{display:flex;flex-direction:column;box-sizing:border-box;height:var(--moH,calc(100vh - 120px));padding:8px 14px 10px}
+html:not(.sj-phone) #p-mon .mo-h{margin-bottom:6px;flex:none}html:not(.sj-phone) #p-mon .mo-a{margin:0 0 6px;flex:none}
+html:not(.sj-phone) .mo-g{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+html:not(.sj-phone) #moMapSlot{flex:1;min-height:260px;position:relative}html:not(.sj-phone) #moMap{height:100%;min-height:0;position:static}
+html:not(.sj-phone) .mo-q{display:none}html:not(.sj-phone) .mo-s{flex:none;background:none;border:0;border-radius:0;overflow:visible}
+.mc-w{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mc.al{box-shadow:inset 3px 0 0 #E07B39}.mc.on{border-color:var(--blu);box-shadow:0 0 0 2px rgba(31,100,184,.2)}
+.mc-h{display:flex;align-items:center;gap:6px;min-width:0}.mc-h i{width:12px;height:12px;border-radius:4px;flex:none;border:1.5px solid transparent}.mc-h b{font-size:13.5px;color:var(--navy);white-space:nowrap}.mc-h small{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mc-h .chip2{margin-left:auto;white-space:nowrap}
+.mc-k{display:flex;gap:12px;flex-wrap:nowrap;overflow:hidden}.mc-k div{display:flex;align-items:baseline;gap:4px;flex:none}.mc-k span{font-size:10.5px;color:var(--mut);white-space:nowrap}.mc-k b{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mc-k b.bad,.md-c .mc-k b.bad,.mc-g em.bad,.mc-p .bad{color:#C62828}.mc-k b.wn{color:#C2410C}.mc-k b.ok{color:#1E7A4E}
+.mc-h small.stw,.mr .nm small.stw{color:#C2410C;font-weight:700}.mc-l{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md{position:absolute;top:58px;right:12px;z-index:900;width:340px;max-height:calc(100% - 110px);overflow:auto}
+.md-c{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 10px 28px rgba(15,23,42,.18);display:flex;flex-direction:column;gap:8px}
+.md-c .mc-h b{font-size:15px}.md-c .mc-h{padding-right:26px}.md-c .mc-k{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#F6F8FB;border-radius:10px;padding:7px 8px}.md-c .mc-k div{flex-direction:column;align-items:flex-start;gap:1px}.md-c .mc-k b{font-size:14px}
+.md-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:8px;background:#F1F4F8;color:var(--ink);cursor:pointer;font-size:13px}
 .mc-g{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px}.mc-g span{color:var(--mut)}.mc-g em{font-style:normal;overflow-wrap:anywhere}.mc-g em.bad{font-weight:800}
 .mc-n{font-size:12.5px;color:var(--mut)}.mc-p{font-size:12.5px;background:#F2F6FC;border-radius:10px;padding:6px 9px;line-height:1.5}.mc-p small{color:var(--mut)}
-.mc-b{display:flex;gap:6px;margin-top:auto}.mc-b .btn{min-height:30px;padding:0 10px;font-size:12px}
-html:not(.sj-phone) .mo-q{margin-top:10px;border:1px solid var(--line);border-radius:12px}
-@media(hover:hover) and (pointer:fine){.mc{transition:transform .12s,box-shadow .12s,border-color .12s}.mc:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,36,74,.10);border-color:#9DBCE6}}
+.mc-b{display:flex;gap:6px}.mc-b .btn{min-height:30px;padding:0 10px;font-size:12px}
+@media(hover:hover) and (pointer:fine){.mc{transition:transform .12s,box-shadow .12s,border-color .12s}.mc:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(20,36,74,.10);border-color:#9DBCE6}.md-x:hover{background:#E4E9F0}}
 html.sj-phone .mo-g{display:block}html.sj-phone #moMap{height:380px;min-height:0;margin-bottom:10px}html.sj-phone #p-mon{padding:10px}html.sj-phone .mr .nm small{display:none}`;
   let cssOn = false; const addCss = () => { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); };
 
@@ -81,18 +91,25 @@ html.sj-phone .mo-g{display:block}html.sj-phone #moMap{height:380px;min-height:0
     if (o.df != null && o.df > 2) o.al.push(['o', 'ETA +' + o.df.toFixed(1) + 'h']); return o; }
   const WX = {}, AH = {};
   function rowHTML(o) { const { v, r, st, a, w } = o, sc = r ? SRC[r.src] || SRC.manual : null, on = S.sel === v.n, hsBad = w && w.hs != null && w.hs >= 3;
-    let h = `<div class="mr${on ? ' on' : ''}" data-ms="${esc(v.n)}"><div class="l1"><div class="nm"><i style="background:${COL[st[0]]}"></i><b>${esc(v.n)}</b><small>${esc(st[1])}</small></div>
+    let h = `<div class="mr${on ? ' on' : ''}" data-ms="${esc(v.n)}"><div class="l1"><div class="nm"><i style="background:${shc(v.n)[0]};border:1.5px solid ${shc(v.n)[2] === '#fff' ? shc(v.n)[0] : shc(v.n)[2]};border-radius:3px"></i><b>${esc(v.n)}</b><small class="${st[0] === 'old' || st[0] === 'no' ? 'stw' : ''}">${esc(st[1])}</small></div>
       <div class="c ${!r ? 'bad' : st[0] === 'old' ? 'wn' : 'mu'}">${r ? ago(r.t) : '—'}</div><div class="c ${hsBad ? 'bad' : ''}">${w && w.hs != null ? w.hs.toFixed(1) + ' m' : '—'}</div>
       <div class="c ${o.df == null ? 'mu' : o.df > 2 ? 'wn' : 'ok'}">${o.df != null ? (o.df >= 0 ? '+' : '') + o.df.toFixed(1) + 'h' : a ? '…' : '—'}</div></div>`;
     if (on) { h += `<div class="dt">${r ? `<div class="g"><span>${T('위치', 'Pos.')}</span><em>${fmtLL(r.lat, 1)} ${fmtLL(r.lon, 0)}</em><span>${T('시각', 'Time')}</span><em>${kst(r.t)} KST<span class="chip2" style="color:${sc[2]};background:${sc[3]}">${T(sc[0], sc[1])}</span></em><span>${T('속력·침로', 'SOG·COG')}</span><em>${(r.sog ?? 0).toFixed(1)} kn · ${r.cog != null ? String(Math.round(r.cog)).padStart(3, '0') + '°' : '—'}</em>${r.dest || r.port ? `<span>${r.port || r.src === 'portmis' ? T('항만', 'Port') : T('목적지', 'Dest.')}</span><em>${esc(r.port || r.dest)}</em>` : ''}<span>${T('현재 해상', 'Sea now')}</span><em>${w ? `${T('파고', 'Hs')} ${w.hs != null ? w.hs.toFixed(1) + ' m' : '—'} · ${T('풍속', 'wind')} ${w.ws != null ? w.ws.toFixed(0) + ' kn' : '—'}` : T('예보 불러오는 중…', 'loading…')}</em>${o.ah && o.ah.hs != null ? `<span>${T('24시간 최대', 'Max 24 h')}</span><em class="${o.ah.hs >= 3 ? 'bad' : ''}">${T('파고', 'Hs')} ${o.ah.hs.toFixed(1)} m · ${kst(o.ah.at * 1000)} ${T('예상 위치', 'est. pos.')}</em>` : ''}</div>` : `<div style="color:var(--mut)">${T('받은 위치가 없습니다', 'No position received')}</div>`}
       ${a ? `<div class="pl"><span>${T('항해계획', 'Plan')}</span><em><b>${esc(a.no)}</b> ${esc((a.h.dep || {}).p || '')} → ${esc((a.h.arr || {}).p || '')}</em>${o.rem != null ? `<span>${T('남은 거리', 'DTG')}</span><em>${o.rem.toFixed(0)} nm${o.xt != null ? ` · ${T('항로에서', 'XTD')} ${o.xt.toFixed(1)} nm` : ''}</em>` : ''}${o.etaP ? `<span>${T('계획 ETA', 'Plan ETA')}</span><em>${kst(o.etaP)}</em>` : ''}${o.etaE ? `<span>${T('예상 ETA', 'Est. ETA')}</span><em>${kst(o.etaE)} <span class="${o.df > 2 ? 'late' : 'ok'}">${o.df >= 0 ? '+' : ''}${o.df.toFixed(1)}h</span></em>` : ''}</div>` : ''}
       ${OFF() && !ceo() && !phone() ? `<div class="bt"><button type="button" class="btn" data-msf="${esc(v.n)}">🛰 ${T('ShipFinder 보기 · 입력', 'ShipFinder')}</button><button type="button" class="btn" data-mmi="${esc(v.n)}">✏ ${T('직접 입력', 'Manual')}</button></div>` : ''}</div>`; }
     return h + '</div>'; }
-  /* PC: 지도 아래 선박 카드 (카드마다 핵심 정보를 다 펼쳐 보임 · 누르면 지도가 그 배로) */
-  function cardHTML(o) { const { v, r, st, a, w } = o, sc = r ? SRC[r.src] || SRC.manual : null, on = S.sel === v.n, hsBad = w && w.hs != null && w.hs >= 3, al = o.al.length;
+  /* PC: 지도 아래 작은 선박 카드 (한 화면에 지도+8척) · 누르면 지도가 그 배로 가고 자세한 정보는 지도 위 판에 */
+  function cardHTML(o) { const { v, r, st, w } = o, sc = r ? SRC[r.src] || SRC.manual : null, on = S.sel === v.n, hsBad = w && w.hs != null && w.hs >= 3, al = o.al.length;
+    const where = r ? (r.port || r.dest || `${fmtLL(r.lat, 1)} ${fmtLL(r.lon, 0)}`) : T('받은 위치가 없습니다', 'No position');
+    return `<div class="mc${on ? ' on' : ''}${al ? ' al' : ''}" data-ms="${esc(v.n)}" title="${al ? esc(o.al.map(x => x[1]).join(' · ')) : ''}">
+      <div class="mc-h"><i class="sq" style="background:${shc(v.n)[0]};border-color:${shc(v.n)[2] === '#fff' ? shc(v.n)[0] : shc(v.n)[2]}"></i><b>${esc(v.n)}</b><small class="${st[0] === 'old' || st[0] === 'no' ? 'stw' : ''}">${esc(st[1])}</small>${sc ? `<span class="chip2" style="color:${sc[2]};background:${sc[3]}">${T(sc[0], sc[1])}</span>` : ''}</div>
+      <div class="mc-k"><div><span>${T('위치', 'Fix')}</span><b class="${!r ? 'bad' : st[0] === 'old' ? 'wn' : ''}">${r ? ago(r.t) : '—'}</b></div><div><span>${T('파고', 'Hs')}</span><b class="${hsBad ? 'bad' : ''}">${w && w.hs != null ? w.hs.toFixed(1) + ' m' : '—'}</b></div><div><span>${T('24h 최대', 'Max 24h')}</span><b class="${o.ah && o.ah.hs >= 3 ? 'bad' : ''}">${o.ah && o.ah.hs != null ? o.ah.hs.toFixed(1) + ' m' : '—'}</b></div><div><span>ETA</span><b class="${o.df == null ? '' : o.df > 2 ? 'wn' : 'ok'}">${o.df != null ? (o.df >= 0 ? '+' : '') + o.df.toFixed(1) + 'h' : '—'}</b></div></div>
+      <div class="mc-l">${esc(where)}${r ? ` · ${(r.sog ?? 0).toFixed(1)} kn` : ''}</div></div>`; }
+  /* PC: 고른 배의 자세한 정보 — 지도 오른쪽 위에 떠 있는 판 */
+  function detHTML(o) { const { v, r, st, a, w } = o, sc = r ? SRC[r.src] || SRC.manual : null, on = S.sel === v.n, hsBad = w && w.hs != null && w.hs >= 3, al = o.al.length;
     const ln = (k, val, cls) => `<span>${k}</span><em class="${cls || ''}">${val}</em>`;
-    return `<div class="mc${on ? ' on' : ''}${al ? ' al' : ''}" data-ms="${esc(v.n)}">
-      <div class="mc-h"><i style="background:${COL[st[0]]}"></i><b>${esc(v.n)}</b><small>${esc(st[1])}</small>${sc ? `<span class="chip2" style="color:${sc[2]};background:${sc[3]}">${T(sc[0], sc[1])}</span>` : ''}</div>
+    return `<div class="md-c"><button type="button" class="md-x" data-mdx aria-label="${T('닫기', 'Close')}">✕</button>
+      <div class="mc-h"><i class="sq" style="background:${shc(v.n)[0]};border-color:${shc(v.n)[2] === '#fff' ? shc(v.n)[0] : shc(v.n)[2]}"></i><b>${esc(v.n)}</b><small class="${st[0] === 'old' || st[0] === 'no' ? 'stw' : ''}">${esc(st[1])}</small>${sc ? `<span class="chip2" style="color:${sc[2]};background:${sc[3]}">${T(sc[0], sc[1])}</span>` : ''}</div>
       <div class="mc-k"><div><span>${T('위치 받은 지', 'Fix age')}</span><b class="${!r ? 'bad' : st[0] === 'old' ? 'wn' : ''}">${r ? ago(r.t) : '—'}</b></div><div><span>${T('지금 파고', 'Hs now')}</span><b class="${hsBad ? 'bad' : ''}">${w && w.hs != null ? w.hs.toFixed(1) + ' m' : '—'}</b></div><div><span>${T('24시간 최대', 'Max 24 h')}</span><b class="${o.ah && o.ah.hs >= 3 ? 'bad' : ''}">${o.ah && o.ah.hs != null ? o.ah.hs.toFixed(1) + ' m' : '—'}</b></div><div><span>ETA</span><b class="${o.df == null ? '' : o.df > 2 ? 'wn' : 'ok'}">${o.df != null ? (o.df >= 0 ? '+' : '') + o.df.toFixed(1) + 'h' : '—'}</b></div></div>
       ${r ? `<div class="mc-g">${ln(T('위치', 'Pos.'), `${fmtLL(r.lat, 1)} ${fmtLL(r.lon, 0)}`)}${ln(T('시각', 'Time'), kst(r.t) + ' KST')}${ln(T('속력·침로', 'SOG·COG'), `${(r.sog ?? 0).toFixed(1)} kn · ${r.cog != null ? String(Math.round(r.cog)).padStart(3, '0') + '°' : '—'}`)}${r.dest || r.port ? ln(r.port || r.src === 'portmis' ? T('항만', 'Port') : T('목적지', 'Dest.'), esc(r.port || r.dest)) : ''}${w && w.ws != null ? ln(T('풍속', 'Wind'), w.ws.toFixed(0) + ' kn') : ''}${o.ah && o.ah.hs != null && o.ah.hs >= 3 ? ln(T('높은 파고', 'High seas'), `${kst(o.ah.at * 1000)} ${T('예상 위치', 'est. pos.')}`, 'bad') : ''}</div>` : `<div class="mc-n">${T('받은 위치가 없습니다', 'No position received')}</div>`}
       ${a ? `<div class="mc-p"><b>${esc(a.no)}</b> ${esc((a.h.dep || {}).p || '')} → ${esc((a.h.arr || {}).p || '')}${o.rem != null ? ` · ${T('남은', 'DTG')} ${o.rem.toFixed(0)} nm` : ''}${o.xt != null ? ` · ${T('항로에서', 'XTD')} <span class="${o.xt > 5 ? 'bad' : ''}">${o.xt.toFixed(1)} nm</span>` : ''}${o.etaE ? `<br>ETA ${kst(o.etaE)}${o.etaP ? ` <small>(${T('계획', 'plan')} ${kst(o.etaP)})</small>` : ''}` : ''}</div>` : ''}
@@ -107,18 +124,18 @@ html.sj-phone .mo-g{display:block}html.sj-phone #moMap{height:380px;min-height:0
       side: (phone() ? `<div class="hd2"><span>${T('선박', 'Vessel')}</span><span>${T('위치', 'Fix')}</span><span>${T('파고', 'Hs')}</span><span>ETA</span></div>${I.map(rowHTML).join('')}` : `<div class="mc-w">${I.map(cardHTML).join('')}</div>`) + `<div class="mo-q">${T('위치', 'Sources')}: ① ${T('본선 앱', 'app')} → ② VesselAPI → ShipFinder → ③ Port-MIS → ④ ${T('직접 입력', 'manual')} · ${qtxt}<br>${T('경보 기준: 위치 24시간 초과 · 파고 3 m 이상(지금 또는 앞으로 24시간 예상 위치) · 항로 이탈 5 nm 초과 · ETA 2시간 이상 지연. 참고용 · 항해용 아님.', 'Alerts: stale > 24 h, Hs ≥ 3 m, off-track > 5 nm, ETA late > 2 h.')}</div>` }; }
   function html() { return `<div class="mo-h"><h2>🛰 ${T('운항 모니터링', 'Fleet monitoring')}<small>Fleet monitoring</small></h2><div class="mo-k" id="moK"></div><span class="sp"></span><span class="mu" id="moAt" title="${T('새 위치·예보가 들어오면 2분 안에 저절로 바뀝니다', 'Updates automatically every 2 min')}">${T('자동 갱신', 'Auto-updated')} ${S.at ? kst(S.at) : '—'}</span></div>
      <div class="mo-a" id="moA"></div><div class="mo-g"><div id="moMapSlot"></div><div class="mo-s" id="moS"></div></div>`; }
-  function side() { const x = sideHTML(), k = $('#moK'), al = $('#moA'), sd = $('#moS'); if (k) k.innerHTML = x.kpi; if (al) al.innerHTML = x.al; if (sd) sd.innerHTML = x.side; }
+  function side() { const x = sideHTML(), k = $('#moK'), al = $('#moA'), sd = $('#moS'); if (k) k.innerHTML = x.kpi; if (al) al.innerHTML = x.al; if (sd) sd.innerHTML = x.side; const md = $('#moD'); if (md) { const v = S.sel && !phone() ? ships().find(z => z.n === S.sel) : null; md.innerHTML = v ? detHTML(info(v)) : ''; md.hidden = !v; } }
   const FR = () => document.getElementById('moFr');
-  function fitH() { const p = $('#p-mon'), sl = $('#moMapSlot'); if (!p || !sl || document.documentElement.classList.contains('sj-phone')) return; const top = sl.getBoundingClientRect().top + window.scrollY; p.style.setProperty('--moH', Math.max(460, window.innerHeight - top - 16) + 'px'); }
+  function fitH() { const p = $('#p-mon'); if (!p || document.documentElement.classList.contains('sj-phone')) return; const top = p.getBoundingClientRect().top + window.scrollY; p.style.setProperty('--moH', Math.max(600, window.innerHeight - top) + 'px'); }
   addEventListener('resize', fitH);
   function mount() { fitH(); setTimeout(fitH, 300); const slot = $('#moMapSlot'); if (!slot) return; let w = document.getElementById('moMap');
     if (!w) { w = document.createElement('div'); w.id = 'moMap'; w.innerHTML = '<iframe id="moFr" title="운항 모니터링 지도" src="psg_planner.html?embed=1&mode=mon" style="width:100%;height:100%;border:0;display:block"></iframe>'; }
-    slot.appendChild(w); sendMap(); }
+    slot.appendChild(w); if (!document.getElementById('moD')) { const d = document.createElement('div'); d.id = 'moD'; d.className = 'md'; d.hidden = true; slot.appendChild(d); } sendMap(); side(); }
   function sendMap() { const f = FR(); let cw = null; try { cw = f && f.contentWindow; } catch (e) { } if (!cw || !cw.__monSet) return;
     const rows = [], plans = []; ships().forEach(v => { const r = latest(v.n); if (!r) return; const st = stOf(r); const a = planOf(v.n), W = a ? ((a.h || {}).wps || []).filter(w => w.lat != null) : [], wl = W.length > 1 ? W.map(w => [w.lat, w.lon]) : null;
       const sp = st[0] === 'go' ? ((r.sog || 0) >= 3 ? r.sog : (+((a && a.h.dep) || {}).spd || +v.vL || 10)) : 0;
-      rows.push({ ship: v.n, lat: r.lat, lon: r.lon, cog: r.cog, t: r.t, sp, w: wl, mov: st[0] === 'go', old: st[0] === 'old', lbl: ago(r.t) }); if (wl) plans.push({ ship: v.n, w: wl }); });
-    try { cw.__monSet({ rows, plans }); if (S.sel) { const r = latest(S.sel); if (r) cw.__monFocus(r.lat, r.lon); } } catch (e) { } }
+      const C3 = shc(v.n); rows.push({ ship: v.n, lat: r.lat, lon: r.lon, cog: r.cog, t: r.t, sp, w: wl, mov: st[0] === 'go', old: st[0] === 'old', lbl: ago(r.t), col: C3[0], fg: C3[1], ln: C3[2] }); if (wl) plans.push({ ship: v.n, w: wl, col: C3[0] === '#FFFFFF' ? '#14244A' : C3[0] }); });
+    try { cw.__monSet({ rows, plans, sel: S.sel }); if (S.sel) { const r = latest(S.sel); if (r) cw.__monFocus(r.lat, r.lon); } } catch (e) { } }
   function wxPoll() { const f = FR(); let cw = null; try { cw = f && f.contentWindow; } catch (e) { } if (!cw || !cw.__monWx) return; let n = 0;
     ships().forEach(v => { const r = latest(v.n); if (!r) return; const w = cw.__monWx(r.lat, r.lon); if (w && (w.hs != null || w.ws != null)) { const o = WX[v.n]; if (!o || o.hs !== w.hs || o.ws !== w.ws) { WX[v.n] = w; n++; } } }); try { const A = cw.__monAhead && cw.__monAhead(); if (A) for (const k in A) { const o = AH[k], x = A[k]; if (!o || o.hs !== x.hs) { AH[k] = x; n++; } } } catch (e) { } if (n) side(); return n; }
   setInterval(() => { if ($('#p-mon.on') || ($('#p-mon') && $('#p-mon').classList.contains('on'))) wxPoll(); }, 4000);
@@ -159,6 +176,6 @@ html.sj-phone .mo-g{display:block}html.sj-phone #moMap{height:380px;min-height:0
   document.addEventListener('click', e => { const el = $('#p-mon'); if (!el || !el.contains(e.target)) return;
     const b1 = e.target.closest('[data-msf]'); if (b1) { e.stopPropagation(); return modal(b1.dataset.msf, null, true); }
     const b2 = e.target.closest('[data-mmi]'); if (b2) { e.stopPropagation(); return modal(b2.dataset.mmi, latest(b2.dataset.mmi), false); }
-    const c = e.target.closest('[data-ms]'); if (c) { S.sel = S.sel === c.dataset.ms && !c.closest('#moA') ? null : c.dataset.ms; side(); sendMap(); if (S.sel && c.classList.contains('mc')) { const m = $('#moMap'); if (m && m.getBoundingClientRect().top < 60) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
+    if (e.target.closest('[data-mdx]')) { S.sel = null; side(); sendMap(); return; } if (e.target.closest('#moD')) return; const c = e.target.closest('[data-ms]'); if (c) { S.sel = S.sel === c.dataset.ms && !c.closest('#moA') ? null : c.dataset.ms; side(); sendMap(); } });
   window.SJMON = { show: () => load().then(draw), redraw: draw, ready: () => { sendMap(); setTimeout(wxPoll, 3000); }, pick: n => { S.sel = n; side(); sendMap(); const c = document.querySelector(`[data-ms="${CSS.escape(n)}"]`); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
 })();

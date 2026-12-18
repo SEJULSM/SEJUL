@@ -42,7 +42,7 @@
 .ppf .sgb{border:1px solid #B5CDEE;background:#E8F0FB;color:#1F4E9E;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12.5px;margin-top:auto;transition:box-shadow .12s,transform .12s}.ppf .sgb.x{background:#fff;border-color:#E1E6EE;color:var(--mut);font-weight:600}.ppf .sgb:disabled{opacity:.45;cursor:default}
 .ppf .flow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.ppf .flow span{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:#EEF1F5;color:#5B6578}.ppf .flow span.on{background:var(--navy);color:#fff}.ppf .flow span.dn{background:#E6F5EC;color:#1E7A4E}
 .ppf .wpt td input{padding:5px 5px;font-size:12.5px}
-.lgln{max-width:1180px;margin:0 auto 10px}
+.pm .pm-bk{min-height:36px;height:36px;padding:0 14px;font-weight:800;margin:0 0 10px;border-radius:999px}.lgln{max-width:1180px;margin:0 auto 10px;position:sticky;top:0;z-index:30}.lgln .pp-bk{min-height:30px;height:30px;padding:0 12px;font-size:13px;font-weight:800;margin-right:4px}@media(hover:hover){.lgln .pp-bk{transition:box-shadow .12s,transform .12s}.lgln .pp-bk:hover{box-shadow:0 3px 8px rgba(15,23,42,.12);transform:translateY(-1px)}}
 .sjbar{max-width:1180px;margin-left:auto;margin-right:auto}
 /* 휴대폰 */
 .pc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.pc .r1{display:flex;gap:8px;align-items:center}.pc .r1 b{color:var(--navy)}.pc .r1 .sp{flex:1}
@@ -86,7 +86,7 @@
   function formHTML() { const a = S.W, h = a.h, tn = P.turn(a), fr = h.trade === 'for', NEW = !!a._new;
     RO = !(NEW || P.canEdit(a.id));
     const fl = [1, 2, 3, 4, 5, 6].map(i => `<span class="${tn === i ? 'on' : tn > i ? 'dn' : ''}">${['', '① 2/O', '② 선장', '③ 감독', '④ D.P', '⑤ 항해', '⑥ 검토'][i]}</span>`).join('');
-    let s = `<div class="lgln"><b>${esc(a.ship)}</b><span>${esc(a.no)}</span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span><span class="sp"></span>${NEW ? `<span>${T('새 항해계획서 — 저장하면 번호가 정해집니다', 'New — saved on 저장')}</span>` : `<span>${T('마지막 저장', 'Saved')} ${esc(fmtD(a.upd))}</span>`}</div>
+    let s = `<div class="lgln"><button type="button" class="btn pp-bk" id="ppBk" title="${T('목록으로', 'Back to list')}">‹ ${T('목록', 'List')}</button><b>${esc(a.ship)}</b><span>${esc(a.no)}</span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span><span class="sp"></span>${NEW ? `<span>${T('새 항해계획서 — 저장하면 번호가 정해집니다', 'New — saved on 저장')}</span>` : `<span>${T('마지막 저장', 'Saved')} ${esc(fmtD(a.upd))}</span>`}</div>
     <div class="ppf" id="ppF"><div class="hdr"><div><b>항해계획서</b> <i>PASSAGE PLAN</i></div><span class="sp"></span><div class="flow">${fl}</div></div>
     <table><tr>${TH('선박명', 'Vessel', '11%')}<td class="t"><b>${esc(a.ship)}</b></td>${TH('항차', 'Voy. No.', '9%')}<td>${I('h.voy')}</td>${TH('구분', 'Trade', '9%')}<td>${SE('h.trade', [['dom', '내항 Domestic'], ['for', '외항 Foreign']])}</td></tr></table>
     <h3>1. 항해 개요 <small>Voyage Summary</small></h3>
@@ -147,7 +147,7 @@
   /* ---------- 휴대폰: 요약 · 서명 · 출력 ---------- */
   function mobView(id) { const a = P.get(id); if (!a) return; const h = a.h || {}, g = a.sigs || {}; const o = document.createElement('div'); o.className = 'pm';
     const sg = k => { const x = g[k], who = P.sgWho(k); return `<div class="sgr"><b>${P.SG[k][0]}<small>${x ? esc(x.name || '') + ' · ' + esc(fmtD(x.at0 || x.at)) : esc(P.sgNeed(a, k) || T('서명 전', 'Not signed'))}</small></b>${x && x.img ? `<img src="${x.img}" alt="">` : ''}${who ? `<button class="btn${x ? '' : ' pri'}" data-msg="${k}">${x ? T('다시', 'Re-sign') : '✍ ' + T('서명', 'Sign')}</button>` : ''}</div>`; };
-    o.innerHTML = `<div class="pc"><div class="r1"><b>${esc(a.ship)}</b><span class="mu">${esc(a.no)}</span><span class="sp"></span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span></div>
+    o.innerHTML = `<button type="button" class="btn pm-bk" data-mx>‹ ${T('목록', 'List')}</button><div class="pc"><div class="r1"><b>${esc(a.ship)}</b><span class="mu">${esc(a.no)}</span><span class="sp"></span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span></div>
       <div class="rt">${esc(h.dep && h.dep.p || '—')} → ${esc(h.arr && h.arr.p || '—')}</div>
       <dl><dt>항차 Voy.</dt><dd>${esc(h.voy || '—')}</dd><dt>ETD</dt><dd>${esc(h.dep && h.dep.t || '—')}</dd><dt>ETA</dt><dd>${esc(h.arr && h.arr.t || '—')}</dd><dt>거리 Dist.</dt><dd>${esc(h.arr && h.arr.dist || '—')} nm</dd><dt>적재</dt><dd>${h.load === 'B' ? '공선 Ballast' : '만재 Laden'}${h.cargo ? ' · ' + esc(h.cargo) : ''}</dd><dt>WP</dt><dd>${(h.wps || []).length}개</dd>${h.cmt ? `<dt>검토 의견</dt><dd style="font-weight:400">${esc(h.cmt)}</dd>` : ''}</dl></div>
       <div class="pc"><b>✍ ${T('승인 서명', 'Approval')}</b>${['o2', 'ms', 'sp', 'dp'].map(sg).join('')}</div>
@@ -155,7 +155,7 @@
       <div class="mu" style="margin:0 4px 10px">${T('서식 작성·수정은 PC에서 합니다.', 'Write and edit the form on a PC.')}</div>
       <div class="bt"><button class="btn" data-mx>${T('닫기', 'Close')}</button><button class="btn" data-mp>📄 ${T('출력', 'Print')}</button></div>`;
     document.body.appendChild(o);
-    o.querySelector('[data-mx]').onclick = () => o.remove(); o.querySelector('[data-mp]').onclick = () => printIt(a);
+    o.querySelectorAll('[data-mx]').forEach(b => b.onclick = () => o.remove()); o.querySelector('[data-mp]').onclick = () => printIt(a);
     o.querySelectorAll('[data-msg]').forEach(b => b.onclick = async () => { const ok = await doSign(a, b.dataset.msg); if (ok) { o.remove(); mobView(id); } }); }
 
   /* ---------- 동작 ---------- */
@@ -198,6 +198,7 @@
     const q = id => $('#' + id);
     if (q('ppSv')) q('ppSv').onclick = () => save(false);
     q('ppLs').onclick = () => leave(() => { S.view = 'list'; S.W = null; draw(); });
+    if (q('ppBk')) q('ppBk').onclick = () => q('ppLs').click();
     if (q('ppPr')) q('ppPr').onclick = () => { if (!W._new) printIt(P.get(W.id) || W); };
     if (q('ppLg')) q('ppLg').onclick = () => { try { U.LG.open(P.get(W.id), P.no(W)); } catch (e) { } };
     if (q('ppDel')) q('ppDel').onclick = async () => { if (await P.del(W.id)) { S.view = 'list'; S.W = null; try { U.F.dirty.clear(); } catch (e) { } draw(); } };

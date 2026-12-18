@@ -164,18 +164,25 @@
     addEventListener('online', () => { off = false; open(); });
     if (!/[?&]bg(def)?=1\b/.test(location.search)) setTimeout(open, 1500);
     return { open, close, on: () => !!ws && ws.readyState === 1 }; })();
-  /* 「항해」 위치 — 본선 기기는 앱을 열 때 하루 1번 자기 위치(GPS)를 서버에 올림 (정확도 2 km 안쪽만 · 알림 없음)
-     · 위치 권한을 거절하면 다음 날 다시 묻지 않고 조용히 건너뜀 */
-  C.posTick = async function () { try { const m = C.me(), u = m && m.status === 'approved' && m.user, A = window.SJAPP;
-      const ship = m && m.role === 'ship' ? (m.ship || (A && A.get && A.get('vessel')) || '') : ''; if (!m || m.status !== 'approved' || !navigator.onLine || !('geolocation' in navigator)) return;
-      if (m.role !== 'ship' || !ship) return;
-      const last = +LS('sejul_pos_last') || 0; if (Date.now() - last < 22 * 3600e3) return;
+  /* 「항해」 위치 — 본선 기기는 세줄앱이 열려 있을 때 6시간마다(하루 4번) 자기 위치(GPS)를 서버에 올림
+     · 정확도 2 km 안쪽만 · 알림 없음 · 앱을 켤 때·화면으로 돌아올 때·켜 둔 동안 30분마다 확인
+     · 인터넷이 끊겨 있으면 이 기기에 모아 두었다가(최근 4건) 연결되면 올림 · 위치 권한을 거절하면 조용히 건너뜀 */
+  const POS_GAP = 6 * 3600e3 - 10 * 60e3;
+  C.posFlush = async function () { let Q = []; try { Q = JSON.parse(LS('sejul_pos_q') || '[]'); } catch (e) { } if (!Q.length || !navigator.onLine) return;
+    while (Q.length) { try { await C.rpc('sj_pos_put', { p_row: Q[0] }, 20e3); } catch (e) { if (!/does not exist|Could not find the function|wrong ship|bad /i.test(e.message)) break; } Q.shift(); LSS('sejul_pos_q', JSON.stringify(Q)); } };
+  C.posTick = async function () { try { const m = C.me(), A = window.SJAPP; if (!m || m.status !== 'approved' || m.role !== 'ship' || !('geolocation' in navigator)) return;
+      const ship = m.ship || (A && A.get && A.get('vessel')) || ''; if (!ship) return;
+      C.posFlush().catch(() => { });
+      const last = +LS('sejul_pos_last') || 0; if (Date.now() - last < POS_GAP || C.posBusy) return; C.posBusy = true;
       try { if (navigator.permissions) { const p = await navigator.permissions.query({ name: 'geolocation' }); if (p.state === 'denied') return; } } catch (e) { }
-      const g = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 30e3, maximumAge: 10 * 60e3 }));
-      const c = g.coords; LSS('sejul_pos_last', String(Date.now())); if (!c || !(c.accuracy <= 2000)) return;
+      const g = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 60e3, maximumAge: 10 * 60e3 }));
+      const c = g.coords; if (!c || !(c.accuracy <= 2000)) return; LSS('sejul_pos_last', String(Date.now()));
       const sp = c.speed != null && isFinite(c.speed) ? c.speed * 1.94384 : null;
-      await C.rpc('sj_pos_put', { p_row: { ship, lat: +c.latitude.toFixed(5), lon: +c.longitude.toFixed(5), t: g.timestamp || Date.now(), sog: sp != null ? +sp.toFixed(1) : null, cog: c.heading != null && isFinite(c.heading) && sp >= 1 ? Math.round(c.heading) : null, src: 'app', note: `GPS ±${Math.round(c.accuracy)} m` } }, 20e3);
-    } catch (e) { if (e && e.code === 1) LSS('sejul_pos_last', String(Date.now())); } };
+      const row = { ship, lat: +c.latitude.toFixed(5), lon: +c.longitude.toFixed(5), t: g.timestamp || Date.now(), sog: sp != null ? +sp.toFixed(1) : null, cog: c.heading != null && isFinite(c.heading) && sp >= 1 ? Math.round(c.heading) : null, src: 'app', note: `GPS ±${Math.round(c.accuracy)} m` };
+      let Q = []; try { Q = JSON.parse(LS('sejul_pos_q') || '[]'); } catch (e) { } Q.push(row); LSS('sejul_pos_q', JSON.stringify(Q.slice(-4)));
+      await C.posFlush();
+    } catch (e) { if (e && e.code === 1) LSS('sejul_pos_last', String(Date.now())); } finally { C.posBusy = false; } };
+  if (!C.posOn) { C.posOn = true; setInterval(() => C.posTick(), 30 * 60e3); addEventListener('online', () => C.posTick()); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') C.posTick(); }); }
   C.start = function (A) { if (!C.url || /__CLOUD/.test(C.url)) return; C.A = A; let t; setTimeout(() => C.posTick(), 9000);
     let due = 0; const kick = (d) => { const at = Date.now() + d; if (due && due > Date.now() && due <= at) return; clearTimeout(t); due = at; t = setTimeout(() => { due = 0; C.sync(A); }, d); };   /* 이미 더 빨리 잡힌 동기화가 있으면 미루지 않음 (계속 고쳐도 첫 저장 뒤 바로 올림) */
     kick(A.tool === 'vst' ? 800 : 5000); setInterval(() => { if (document.visibilityState === 'visible' || LS('sejul_cloud_' + A.tool + '_dirty')) C.sync(A); }, 2 * 60e3);   /* v97.10: 화면을 안 볼 때는 쉼 */ addEventListener('online', () => kick(3000)); addEventListener('focus', () => kick(2000));

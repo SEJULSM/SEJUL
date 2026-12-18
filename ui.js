@@ -1194,7 +1194,7 @@ html.sj-phone .yg .vcr{grid-template-columns:84px minmax(0,1fr) 34px;gap:5px}htm
   U.phBack = base => { const b = U.back(); return b ? `<a class="sjm-bk" href="${U.esc(b.h)}" data-sjback aria-label="${U.esc(b.l)}">${U.ic('m15 18-6-6 6-6', 20)}<span>${U.esc(b.l)}</span></a>` : `<a class="sjm-bk" href="${base}index.html" aria-label="${U.T('앱 홈', 'App home')}">${U.ic('m15 18-6-6 6-6', 20)}<span>${U.T('홈', 'Home')}</span></a>`; };
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-sjback]')) { try { sessionStorage.removeItem('sejul_back'); } catch (x) { } } }, true);
   /* 도구 색 (PC 왼쪽 메뉴와 같은 색) — [바탕, 글자·아이콘] */
-  U.PHC = { pms: ['#E0F7FA', '#00838F'], rsk: ['#FFF0E0', '#C25E00'], inv: ['#F0EAFF', '#6A3FB5'], cert: ['#FFF6D6', '#8A6400'], vst: ['#E3F6EC', '#1E7A4E'], stat: ['#FFE6F1', '#B0306A'], reg: ['#E8EAFE', '#3949AB'], cmp: ['#FFF0E6', '#C2410C'] };
+  U.PHC = { pms: ['#E0F7FA', '#00838F'], rsk: ['#FFF0E0', '#C25E00'], inv: ['#F0EAFF', '#6A3FB5'], cert: ['#FFF6D6', '#8A6400'], vst: ['#E3F6EC', '#1E7A4E'], stat: ['#FFE6F1', '#B0306A'], psg: ['#E6F0FB', '#1F5FB8'], reg: ['#E8EAFE', '#3949AB'], cmp: ['#FFF0E6', '#C2410C'] };
   /* 휴대폰 아래 탭: 할 일(선대) · 승인 · 검색 · 기록(선박만) · 더보기 — 작성·편집은 PC·태블릿에서 */
   U.mobPhone = function (act, base, o) { const T = U.T, { off } = o, B = U.toolBadges(off, C.get('vessel') || '');
     const t = (on, attrs, label, ic, bd) => `<a class="${on ? 'on' : ''}" ${attrs}>${U.ic(ic, 22)}<span>${label}</span>${bd || ''}</a>`;

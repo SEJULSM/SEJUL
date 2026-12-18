@@ -553,10 +553,16 @@ input,select{border-color:var(--line)}
 
 
 body.emb header.top .brand{display:none}body.emb header.top{padding-left:14px}
-body.emb [data-view=rv]{display:none!important}.pspcta{display:flex;gap:10px;align-items:center;width:100%;margin:10px 0 4px;padding:12px 14px;border:0;border-radius:12px;background:#14244A;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:0 2px 8px rgba(20,36,74,.18)}.pspcta small{font-weight:400;opacity:.8;margin-left:auto}.pspcta:hover{filter:brightness(1.12);transform:translateY(-1px)}body:not(.emb) .pspcta{display:none}
+body.emb [data-view=rv]{display:none!important}body.emb .mvtabs,body.emb header.top .vtabs{display:none!important}.pspcta{display:flex;gap:10px;align-items:center;width:100%;margin:10px 0 4px;padding:12px 14px;border:0;border-radius:12px;background:#14244A;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:0 2px 8px rgba(20,36,74,.18)}.pspcta small{font-weight:400;opacity:.8;margin-left:auto}.pspcta:hover{filter:brightness(1.12);transform:translateY(-1px)}body:not(.emb) .pspcta{display:none}
 body.mon header.top,body.mon .mvtabs,body.mon #topbar,body.mon #right,body.mon #legend,body.mon #addhint,body.mon #mapnote{display:none!important}
 body.mon #fieldbar .opr,body.mon #fLeg,body.mon #fStat{display:none!important}body.mon main{display:block!important;height:100vh!important;padding:0!important}body.mon #mapwrap{height:100vh!important;display:block!important;margin:0!important;position:relative!important}body.mon #map{position:absolute!important;inset:0!important;height:auto!important}
-.mpin{width:26px;height:26px;margin:-13px 0 0 -13px}.mpin svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}.mpl{background:#14244A;color:#fff;font:700 11px Pretendard,sans-serif;padding:1px 6px;border-radius:6px;white-space:nowrap;transform:translate(16px,-22px);display:inline-block;box-shadow:0 1px 3px rgba(0,0,0,.3)}.mpl.old{background:#C2410C}.mpl small{font-weight:400;opacity:.85;margin-left:4px}
+.mpin{position:relative;width:40px;height:40px;margin:-20px 0 0 -20px}.mpin svg{position:relative;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}.mpin.old{opacity:.6}
+.mpin .pz{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid var(--c);opacity:0;animation:mpz 2.4s ease-out infinite}.mpin .pz.p2{animation-delay:1.2s}
+@keyframes mpz{0%{transform:scale(.8);opacity:.75}100%{transform:scale(2.1);opacity:0}}
+.mpin.sel svg{filter:drop-shadow(0 0 6px #FFC400) drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.mpl{display:inline-flex;align-items:baseline;gap:5px;background:#fff;color:#0B1630;font:800 12.5px Pretendard,sans-serif;padding:3px 9px 3px 8px;border-radius:8px;border-left:5px solid var(--c);white-space:nowrap;transform:translate(24px,-36px);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.mpl b{font-weight:800}.mpl small{font-weight:600;color:#5B6578;font-size:10.5px}.mpl.old{border-left-style:dashed;opacity:.85}.mpl.old small{color:#C2410C}
+.mpl.sel{font-size:14px;box-shadow:0 0 0 3px #FFC400,0 3px 10px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -2244,10 +2250,12 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  function place(){if(!MD)return;const F=window.__P.FB(),T=F.T,now=Date.now()/1000;(MD.rows||[]).forEach(r=>{const m=MK[r.ship];if(!m)return;const h=T!=null?(T-r.t/1000)/3600:0,fut=T!=null&&T>now+1800;const ll=fut?adv(r,h):[r.lat,r.lon];m.setLatLng(ll);m.setOpacity(fut?.85:1);const el=m.getElement();if(el){const s=el.querySelector('small');if(s)s.textContent=fut?'+'+((T-now)/3600).toFixed(0)+'h '+(r.sp>0.5?'예상':'정박'):(r.lbl||'')}})}
  setInterval(()=>{const F=window.__P.FB();if(F.T!==lastT){lastT=F.T;place()}},400);
  window.__monSet=d=>{MD=d;ML.clearLayers();for(const k in MK)delete MK[k];const pts=[];
-  (d.plans||[]).forEach(p=>{if(p.w&&p.w.length>1)L.polyline(p.w,{color:'#14244A',weight:2.4,opacity:.75,dashArray:'7 6'}).addTo(ML)});
-  (d.rows||[]).forEach(r=>{const old=r.old,mov=r.mov,col=old?'#C2410C':mov?'#1F64B8':'#5B6578';
-   const ic=L.divIcon({className:'',iconSize:[0,0],html:'<div class="mpin"><svg width="26" height="26" viewBox="0 0 26 26">'+(mov?'<path d="M13 2 L20 22 L13 18 L6 22 Z" fill="'+col+'" stroke="#fff" stroke-width="1.6" transform="rotate('+(r.cog||0)+' 13 13)"/>':'<circle cx="13" cy="13" r="7" fill="'+col+'" stroke="#fff" stroke-width="2"/>')+'</svg></div><span class="mpl'+(old?' old':'')+'">'+esc2(r.ship)+'<small>'+esc2(r.lbl||'')+'</small></span>'});
-   MK[r.ship]=L.marker([r.lat,r.lon],{icon:ic,zIndexOffset:1000}).addTo(ML).on('click',()=>{try{parent.SJMON&&parent.SJMON.pick(r.ship)}catch(e){}});pts.push([r.lat,r.lon])});
+  (d.plans||[]).forEach(p=>{if(p.w&&p.w.length>1){L.polyline(p.w,{color:'#fff',weight:5,opacity:.7}).addTo(ML);L.polyline(p.w,{color:p.col||'#14244A',weight:2.6,opacity:.95,dashArray:'8 6'}).addTo(ML)}});
+  (d.rows||[]).forEach(r=>{const old=r.old,mov=r.mov,col=r.col||'#1F64B8',ln=(r.ln&&r.ln!=='#fff')?r.ln:'#0B1630',sel=d.sel===r.ship;
+   /* 눈에 띄게: 흰 원판(그림자) 위에 선박 색 표시 · 항해 중이면 선박 색 물결 링이 퍼짐 · 고른 배는 노란 링 */
+   const shape=mov?'<path d="M20 7 L27 31 L20 26.5 L13 31 Z" fill="'+col+'" stroke="'+ln+'" stroke-width="1.6" stroke-linejoin="round" transform="rotate('+(r.cog||0)+' 20 20)"/>':'<rect x="12" y="12" width="16" height="16" rx="4" fill="'+col+'" stroke="'+ln+'" stroke-width="1.6"/>';
+   const ic=L.divIcon({className:'',iconSize:[0,0],html:'<div class="mpin'+(sel?' sel':'')+(old?' old':'')+(mov?' mov':'')+'" style="--c:'+col+'">'+(mov&&!old?'<i class="pz"></i><i class="pz p2"></i>':'')+'<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#fff" stroke="'+(sel?'#FFC400':col==='#FFFFFF'?'#14244A':col)+'" stroke-width="'+(sel?4:2.5)+'"'+(old?' stroke-dasharray="4 3"':'')+'/>'+shape+'</svg></div><span class="mpl'+(sel?' sel':'')+(old?' old':'')+'" style="--c:'+(col==='#FFFFFF'?'#14244A':col)+'"><b>'+esc2(r.ship)+'</b><small>'+esc2(r.lbl||'')+'</small></span>'});
+   MK[r.ship]=L.marker([r.lat,r.lon],{icon:ic,zIndexOffset:sel?3000:1000}).addTo(ML).on('click',()=>{try{parent.SJMON&&parent.SJMON.pick(r.ship)}catch(e){}});pts.push([r.lat,r.lon])});
   if(!fitted&&pts.length){map.fitBounds(pts,{padding:[50,50],maxZoom:8});fitted=true}place()};
  /* 앞으로 24시간 예상 위치의 최대 파고 (예보 시각별) */
  window.__monAhead=()=>{if(!MD)return null;const F=window.__P.FB();if(!F.M)return null;const T0=F.T,now=Math.floor(Date.now()/3600e3)*3600,out={};
