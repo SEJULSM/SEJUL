@@ -723,10 +723,11 @@ async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY =
       /* v100.47: 지운 NC는 조치가 있어도 번호를 풀어 줌 (옛 번호는 rel에 남김) — 번호가 이어지도록 */
       const lock = x => !!(x.v.cdate || x.v.vdate || x.v.dp || x.s.rep || x.s.done || (() => { try { return ncInfo(x).done; } catch (e) { return ''; } })());
       for (const x of Object.values(NC)) { if (!x.no || ncLive(x)) continue; x.rel = x.no; x.no = ''; x.rn = now(); await saveN(x); n++; }
-      /* v94.10 (v100.47: 조치 보고·종결 전이면 초안이 있어도): 빈 번호가 생기면 NC를 앞 번호로 당김 (선박·연도마다, 번호 순서대로) — 예: 007~012가 비면 013·014 → 007·008 */
-      const RX = /^(.*) (NC|DF)-(\d{4})-(\d+)$/, held = {}; Object.values(NC).forEach(x => { const m = RX.exec(x.no || ''); if (m) (held[m[1] + '|' + m[2] + '|' + m[3]] = held[m[1] + '|' + m[2] + '|' + m[3]] || new Set()).add(+m[4]); });
-      const C2 = Object.values(NC).filter(x => x.no && ncLive(x) && !lock(x)).map(x => [x, RX.exec(x.no)]).filter(a => a[1]).sort((a, b) => (+a[1][4]) - (+b[1][4]) || String(a[0].id).localeCompare(String(b[0].id)));
-      for (const [x, m] of C2) { const H = held[m[1] + '|' + m[2] + '|' + m[3]]; let f = 1; while (H.has(f)) f++; if (f < +m[4]) { H.delete(+m[4]); H.add(f); x.no = `${m[1]} ${m[2]}-${m[3]}-${String(f).padStart(3, '0')}`; x.rn = now(); await saveN(x); n++; } } }
+      /* v2026.12.18.1200: 빈 번호가 생기면 선박·종류·연도마다 살아 있는 NC를 지금 번호 순서 그대로 1번부터 빈틈없이 다시 매김 (종결·조치 보고된 NC 포함)
+         — 순서(작성·날짜 순)는 바뀌지 않음 · 바뀐 번호는 변경 이력(NC 번호 옛→새)에 남음 · 예전 규칙은 조치 전 NC만 빈 번호로 끌어와 순서가 뒤바뀌던 문제 */
+      const RX = /^(.*) (NC|DF)-(\d{4})-(\d+)$/, G = {}; Object.values(NC).forEach(x => { if (!x.no || !ncLive(x)) return; const m = RX.exec(x.no); if (m) (G[m[1] + '|' + m[2] + '|' + m[3]] = G[m[1] + '|' + m[2] + '|' + m[3]] || []).push([x, m]); });
+      for (const L of Object.values(G)) { L.sort((p, q) => (+p[1][4]) - (+q[1][4]) || (p[0].nt || 0) - (q[0].nt || 0) || String(p[0].id).localeCompare(String(q[0].id)));
+        for (let i = 0; i < L.length; i++) { const [x, m] = L[i], w = i + 1; if (+m[4] !== w) { x.no = `${m[1]} ${m[2]}-${m[3]}-${String(w).padStart(3, '0')}`; x.rn = now(); await saveN(x); n++; } } } }
     /* 같은 번호가 두 개 (두 기기가 동시에 등록) → 늦게 매긴 쪽에 새 번호 */
     const by = {}; Object.values(NC).forEach(x => { if (x.no) (by[x.no] = by[x.no] || []).push(x); });
     for (const L of Object.values(by)) { if (L.length < 2) continue; L.sort((a, b) => (a.nt || 0) - (b.nt || 0) || String(a.id).localeCompare(String(b.id))); for (const x of L.slice(1)) { x.no = nextNo(x.ty, x.h.ship, String(x.h.date || ymd()).slice(0, 4)); x.rn = now(); await saveN(x); n++; } }
