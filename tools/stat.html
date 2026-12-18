@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
 <title>통계·분석 | Sejul Ship Management</title>
 <script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true; window.SJ_VST = window.SJ_VST || { stat: 1 }; /* 서버 연결은 숨은 방선 화면이 맡음 */</script>
-<script src="../ui.js"></script><script src="../cloud.js"></script><script src="def.js"></script><script src="acc.js"></script><script src="cmp.js"></script><script src="psp.js"></script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="def.js"></script><script src="acc.js"></script><script src="cmp.js"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
@@ -218,11 +218,11 @@ function bindTrend() { const el = $('#trend'), tip = $('#tip'); if (!el) return;
 
 /* ---------- 화면 ---------- */
 /* 탭 아이콘 — 도구 색과 같게 (부적합 = 방선 초록 · 결함 = 빨강 · 계획정비 = 청록 · 종합 = 통계 분홍) */
-const TABIC = { nc: ['M4 21V4M4 4h12l-2 4 2 4H4', '#1E7A4E'], df: ['M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#C62828'], pm: ['pms', '#00838F'], cp: ['M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M18.4 5.6a9 9 0 0 1 0 12.8', '#C2410C'], all: ['M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z', '#B0306A'], psg: ['M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 5v17M5 12H2a10 10 0 0 0 20 0h-3', '#1F5FB8'] };
+const TABIC = { nc: ['M4 21V4M4 4h12l-2 4 2 4H4', '#1E7A4E'], df: ['M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', '#C62828'], pm: ['pms', '#00838F'], cp: ['M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M18.4 5.6a9 9 0 0 1 0 12.8', '#C2410C'], all: ['M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z', '#B0306A'] };
 const tabIc = k => { const [p, c] = TABIC[k] || []; try { return p && UI && UI.ic ? `<i class="tic" style="--tc:${c}">${UI.ic(p, 16)}</i>` : ''; } catch (e) { return ''; } };
 const ADM = () => !!(UI && UI.perm && UI.perm() === 'admin');   /* v90: 결함·계획정비 탭은 준비 중 — 관리자만 보임 */
 const CPON = () => !!(window.SJCMP && (!UI || !UI.toolOn || UI.toolOn('cmp')));   /* v97: 캠페인 탭 = 안전 캠페인이 공개된 계정만 */
-function tabsHTML() { const T = [['all', '종합', '경영검토'], ['nc', '방선', '방선 지적'], ...(REGON() ? [['ncr', '부적합', '관리대장'], ['df', '결함', '관리대장'], ['ac', '사고', '관리대장'], ['nm', '아차사고', '준비 중', 1]] : []), ...(CPON() ? [['cp', '캠페인', '안전 캠페인']] : []), ...(PSGON() ? [['psg', '항해', '운항 요약']] : []), ...(PMON() ? [['pm', '계획정비', '관리자만']] : [])];   /* v102: 휴식 중인 도구 탭은 관리자에게도 숨김 */
+function tabsHTML() { const T = [['all', '종합', '경영검토'], ['nc', '방선', '방선 지적'], ...(REGON() ? [['ncr', '부적합', '관리대장'], ['df', '결함', '관리대장'], ['ac', '사고', '관리대장'], ['nm', '아차사고', '준비 중', 1]] : []), ...(CPON() ? [['cp', '캠페인', '안전 캠페인']] : []), ...(PMON() ? [['pm', '계획정비', '관리자만']] : [])];   /* v102: 휴식 중인 도구 탭은 관리자에게도 숨김 */
   return T.map(([k, a, b, dis]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" ${dis ? 'disabled title="해당 도구 완성 후 추가됩니다"' : ''}>${tabIc(k)}${a}<small>${b}</small></button>`).join(''); }
 function fleetOpts() { const o = (v, t) => `<option value="${esc(v)}" ${(S.ship ? S.ship === v : S.kind === v) ? 'selected' : ''}>${t}</option>`, F = VES().filter(isFV), D = VES().filter(v => !isFV(v));
   return o('all', '전체 선대') + o('f', `외항선단 (${F.length}척)`) + o('d', `내항선단 (${D.length}척)`) + `<optgroup label="외항선">${F.map(v => o(v, esc(v))).join('')}</optgroup><optgroup label="내항선">${D.map(v => o(v, esc(v))).join('')}</optgroup>`; }
@@ -475,13 +475,12 @@ function exportDF(add) { const R = defRows().filter(r => fOk(r.ship)); add('결�
 function render() { $('#tabs').innerHTML = tabsHTML(); $('#ptabs').innerHTML = tabsHTML();
   if (role() && role() !== 'office' && !(UI && UI.toolOn && UI.toolOn('stat'))) { $('#app').innerHTML = `<div class="card empty">통계·분석은 <b>사무실 전용</b>입니다.</div>`; return; }
   if (role() === 'ship') S.ship = APP.get('vessel') || S.ship;   /* v88: 선박 기기 = 자기 선박만 */
-  const ok = k => ({ ncr: REGON(), df: REGON(), ac: REGON(), nm: REGON(), cp: CPON(), pm: PMON(), psg: PSGON() })[k] !== false;
-  if (!ok(S.tab) || !['all', 'nc', 'ncr', 'df', 'ac', 'nm', 'cp', 'pm', 'psg'].includes(S.tab)) S.tab = 'all';
+  const ok = k => ({ ncr: REGON(), df: REGON(), ac: REGON(), nm: REGON(), cp: CPON(), pm: PMON() })[k] !== false;
+  if (!ok(S.tab) || !['all', 'nc', 'ncr', 'df', 'ac', 'nm', 'cp', 'pm'].includes(S.tab)) S.tab = 'all';
   if (S.tab === 'pm') { $('#app').innerHTML = viewPM(); bind(); return; }   /* 계획정비 — 방선 자료와 따로 (앱 요약 사용) */
   if (S.tab === 'df') { $('#app').innerHTML = DCSS + viewDF() + sumBox('df'); bind(); return; }   /* v97 결함 — 관리대장 결함 자료 */
   if (S.tab === 'cp') { $('#app').innerHTML = DCSS + viewCP() + (role() === 'ship' ? '' : sumBox('cp')); bind(); return; }   /* v97 안전 캠페인 */
   if (S.tab === 'nm') { $('#app').innerHTML = viewNM(); bind(); return; }
-  if (S.tab === 'psg') { $('#app').innerHTML = (PH() ? fltPhone() : fltHTML()) + viewPSG(); bind(); return; }   /* 2026.12.18 항해 — 월간 운항 요약 */
   if (S.tab === 'ncr' || S.tab === 'ac') { $('#app').innerHTML = (PH() ? fltPhone() : fltHTML()) + (S.tab === 'ncr' ? viewNCR() : viewAC()); bind(); return; }   /* v102 부적합·사고 — 관리대장 자료 */
   if (!DATA) { $('#app').innerHTML = ERR ? `<div class="card empty">${esc(ERR)}<br><br><button class="lnk" id="bTry">다시 시도</button></div>` : `<div class="load"><div class="spin"></div>방선 자료를 불러오는 중…</div>`; const b = $('#bTry'); if (b) b.onclick = () => { $('#app').innerHTML = '<div class="load"><div class="spin"></div>다시 불러오는 중…</div>'; loadSrc(); }; return; }
   $('#app').innerHTML = PH() ? fltPhone() + (S.tab === 'all' ? viewAllm() : viewNCm()) : fltHTML() + (S.tab === 'all' ? viewAll() : viewNC());
@@ -511,7 +510,6 @@ const inM = (d, M) => !!(d && M && M.length && d.slice(0, 7) >= M[0] && d.slice(
 const fOk = v => v === 'OFFICE' ? (!S.ship && S.kind === 'all') : !!v && (S.kind === 'all' || (S.kind === 'f') === isFV(v)) && (!S.ship || v === S.ship) && (role() !== 'ship' || v === (APP.get('vessel') || ''));
 const regRows = k => { try { const o = JSON.parse(LS.get('sejul_reg_' + k) || 'null'); return (o && o.rows) || []; } catch (e) { return []; } };
 const REGON = () => !UI || !UI.toolOn || UI.toolOn('reg');
-const PSGON = () => !!(window.SJPSP && UI && UI.toolOn && UI.toolOn('psg'));
 const PMON = () => ADM() && !!(UI && UI.toolOn && UI.toolOn('pms'));   /* 휴식이면 관리자에게도 숨김 */
 const NCSRC2 = { vst: '방선 (내항선)', vstF: '방선 (외항선)', dpa: 'D.P.A 방선', int: '내부심사', ext: '외부심사 (선급·기국)', sire: 'SIRE', cdi: 'CDI', term: '터미널', psc: 'PSC', fsc: 'FSC', mso: '해사안전감독관', self: '자체 발견', oth: '기타' };
 const ACCT = { inj: '인명 사상', fire: '화재·폭발', col: '충돌·접촉', grd: '좌초', pol: '오염', mach: '기관 손상', cgo: '화물 사고', oth: '기타' };
@@ -647,33 +645,6 @@ function viewAC() { const M = months(), P = prevMonths(), d = accData(M), p = P 
   h += `<div class="g2"><div class="card"><h2>선박별</h2>${hbars(ships().map(v => [v, d.R.filter(r => r.ship === v).length, CL.purple, '', `data-ship="${esc(v)}"`]).filter(x => x[1]).sort((a, b) => b[1] - a[1]))}</div>
     <div class="card" id="sec-acl"><h2>사고 목록 <span class="en">기간 안 · 최신 순</span></h2>${d.R.length ? `<ul class="ol">${d.R.map(r => `<li data-go2="reg.html?t=acc&open=${encodeURIComponent(r.id)}"><span class="t1">${esc(r.no || '—')} · ${esc(r.ship)}</span><span class="t2">${dot(r.date)} · ${esc((r.type || []).map(k => ACCT[k] || k).join(', '))}${r.place ? ' · ' + esc(r.place) : ''} · ${esc((r.t || '').slice(0, 80))}</span><span class="st">${r.st === 'closed' ? '<span class="tag ok">종결</span>' : '<span class="tag warn">진행</span>'}</span></li>`).join('')}</ul>` : '<div class="mut small">기간 안에 사고가 없습니다.</div>'}</div></div>`;
   return h + sumBox('ac'); }
-/* ---------- 항해 · 월간 운항 요약 (배별 항차 · 평균 ETA 오차 · 경보) ----------
-   항차 = Port-MIS 출항 신고(서버 sj_pm_evt, 수집 시작 뒤부터) · 항해계획서 = 항해 › 항해계획 · ETA 오차 = 실측 ATA − 계획 ETA · 경보 = 서버 sj_psg_alert (최근 90일까지) */
-const PG = { at: 0, busy: 0, ev: {}, al: [] };
-async function pgLoad() { if (PG.busy || Date.now() - PG.at < 300e3) return; PG.busy = 1; const CL = window.SJCLOUD, M = months(), from = new Date(M[0] + '-01T00:00:00+09:00').toISOString();
-  try { if (window.SJPSP) await SJPSP.ready(); } catch (e) { }
-  for (const v of VES()) { let E = null; try { if (CL && CL.rpc) E = await CL.rpc('sj_pm_events', { p_ship: v, p_from: from }, 20e3); } catch (e) { } if (!Array.isArray(E) && window.__pmDemo) E = window.__pmDemo[v] || null; PG.ev[v] = Array.isArray(E) ? E : []; }
-  let A = null; try { if (CL && CL.rpc) A = await CL.rpc('sj_psg_alerts', { p_days: 90 }, 20e3); } catch (e) { } if (!Array.isArray(A) && window.__alDemo) A = window.__alDemo; PG.al = Array.isArray(A) ? A : [];
-  PG.at = Date.now(); PG.busy = 0; if (S.tab === 'psg') render(); }
-const kym = t => { const d = new Date(t + 9 * 3600e3); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`; };
-const pgT = s => { const m = String(s || '').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 9, +m[5]) : null; };
-function psgData(M) { const inm = t => t && M.includes(kym(t)), SH = ships(), P = (window.SJPSP ? SJPSP.list() : []).filter(a => SH.includes(a.ship));
-  const rows = SH.map(v => { const E = (PG.ev[v] || []).filter(e => inm(e.t)), pl = P.filter(a => a.ship === v && inm(pgT(((a.h || {}).dep || {}).t))), er = [];
-    pl.forEach(a => { const h = a.h || {}, en = h.end || {}, ata = pgT((en.ata || {}).a), eta = pgT((en.ata || {}).p) || pgT((h.arr || {}).t); if (ata && eta) er.push((ata - eta) / 3600e3); });
-    const al = PG.al.filter(x => x.ship === v && inm(x.at)); const mae = er.length ? er.reduce((x, y) => x + Math.abs(y), 0) / er.length : null, bias = er.length ? er.reduce((x, y) => x + y, 0) / er.length : null;
-    return { v, dep: E.filter(e => e.kind === 'dep').length, arr: E.filter(e => e.kind === 'arr').length, pl: pl.length, apv: pl.filter(a => (a.sigs || {}).dp).length, n: er.length, mae, bias, al: al.length, open: al.filter(x => !x.ack_by).length, E, pl0: pl, alL: al }; });
-  const all = rows.flatMap(r => r.pl0.map(a => { const h = a.h || {}, en = h.end || {}, ata = pgT((en.ata || {}).a), eta = pgT((en.ata || {}).p) || pgT((h.arr || {}).t); return ata && eta ? (ata - eta) / 3600e3 : null; }).filter(x => x != null));
-  return { rows, dep: rows.reduce((x, r) => x + r.dep, 0), pl: rows.reduce((x, r) => x + r.pl, 0), apv: rows.reduce((x, r) => x + r.apv, 0), al: rows.reduce((x, r) => x + r.al, 0), open: rows.reduce((x, r) => x + r.open, 0), mae: all.length ? all.reduce((x, y) => x + Math.abs(y), 0) / all.length : null, nE: all.length }; }
-function viewPSG() { pgLoad(); const M = months(), d = psgData(M), f1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1), sg = v => v == null ? '—' : (v > 0 ? '+' : '') + f1(v) + ' h';
-  const note = `<p class="sub">항차 = Port-MIS 출항 신고 (서버 수집을 시작한 2026.12 뒤부터) · ETA 오차 = 실측 ATA − 계획 ETA (항해계획서 「9. 항차 종료」) · 경보는 최근 90일까지 남습니다.</p>`;
-  let h = DCSS + prHead('항해 · 월간 운항 요약 · Passage') + `<div class="kpi k6">${kpd('항차', d.dep, '회', 'Port-MIS 출항 신고')}${kpd('항해계획서', d.pl, '건', `D.P 승인 ${d.apv}건`)}${kpd('평균 ETA 오차', f1(d.mae), 'h', d.nE ? `실측 ${d.nE}항차 · 절댓값 평균` : '실측 ATA 없음', '', d.mae != null && d.mae > 3 ? 'err' : d.mae != null ? 'ok' : '')}${kpd('경보', d.al, '건', `미확인 ${d.open}건`, '', d.open ? 'err' : '')}</div>`;
-  if (PH()) return h + `<div class="card"><h2>선박별</h2><ul class="ml">${d.rows.map(r => `<li data-ship="${esc(r.v)}"><span class="nm">${esc(r.v)}</span><span class="small mut">항차 ${r.dep} · 계획서 ${r.pl} · ETA 오차 ${r.mae == null ? '—' : f1(r.mae) + ' h'} · 경보 ${r.al}${r.open ? ` <b style="color:var(--err)">(미확인 ${r.open})</b>` : ''}</span></li>`).join('')}</ul></div>`;
-  if (PG.busy && !PG.at) h += `<div class="load"><div class="spin"></div>Port-MIS 입출항·경보를 불러오는 중…</div>`;
-  h += `<div class="g2"><div class="card"><h2>월별 항차 <span class="en">Voyages by month</span></h2>${lineSVG(M, [{ nm: '항차 (Port-MIS 출항)', c: CL.blue, v: M.map(m => d.rows.reduce((x, r) => x + r.E.filter(e => e.kind === 'dep' && kym(e.t) === m).length, 0)) }, { nm: '항해계획서', c: CL.teal, v: M.map(m => d.rows.reduce((x, r) => x + r.pl0.filter(a => kym(pgT(((a.h || {}).dep || {}).t)) === m).length, 0)) }, { nm: '경보', c: CL.red, v: M.map(m => d.rows.reduce((x, r) => x + r.alL.filter(a => kym(a.at) === m).length, 0)) }])}</div>
-    <div class="card"><h2>선박별 평균 ETA 오차 <span class="en">|ATA − ETA| · h</span></h2>${hbars(d.rows.filter(r => r.mae != null).map(r => [r.v, Math.round(r.mae * 10) / 10, r.mae > 3 ? CL.red : r.mae > 1 ? CL.amber : CL.teal, '', `data-ship="${esc(r.v)}"`]))}</div></div>`;
-  h += `<div class="card"><h2>선박별 운항 요약 <span class="en">By vessel</span></h2>${note}<div class="tw"><table class="t"><tr><th>선박</th><th class="n">항차<br><small>출항</small></th><th class="n">입항</th><th class="n">항해계획서</th><th class="n">D.P 승인</th><th class="n">ETA 실측</th><th class="n">평균 ETA 오차</th><th class="n">늦음(+)·빠름(−)</th><th class="n">경보</th><th class="n">미확인</th></tr>
-    ${d.rows.map(r => `<tr data-ship="${esc(r.v)}"><td><b>${esc(r.v)}</b></td><td class="n">${r.dep}</td><td class="n">${r.arr}</td><td class="n">${r.pl}</td><td class="n">${r.apv}</td><td class="n">${r.n}</td><td class="n"${r.mae != null && r.mae > 3 ? ' style="color:var(--err);font-weight:700"' : ''}>${r.mae == null ? '—' : f1(r.mae) + ' h'}</td><td class="n">${sg(r.bias)}</td><td class="n">${r.al}</td><td class="n"${r.open ? ' style="color:var(--err);font-weight:700"' : ''}>${r.open}</td></tr>`).join('')}</table></div></div>`;
-  return h; }
 function viewNM() { return DCSS + `<div class="card empty"><b>아차사고 통계 — 준비 중</b><br><br><span class="small mut">아차사고 관리대장·서식을 개정한 뒤 이 탭에 발생 추세, 유형·선박별 분석, AI 총평이 들어갑니다. (아차사고 보고는 외항선만)</span></div>`; }
 
 /* ---------- 엑셀 (저장 위치 고르기) ---------- */
