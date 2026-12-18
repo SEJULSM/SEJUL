@@ -127,9 +127,9 @@
         const learn = (p, side) => { const b = base(p); if (!b) return; const out = {}; for (const a of PL) { [['d', a.h.dep], ['a', a.h.arr]].forEach(([k, x]) => { if (!x || base(x.p) !== b) return; const q = a.h.port[k] || {}; ['berth', 'vhf', 'pilot', 'rep'].forEach(f => { if (!out[f] && String(q[f] || '').trim() && !/도구 미등록/.test(q[f])) out[f] = q[f]; }); }); } Object.assign(h.port[side], out); };
         learn(h.dep.p, 'd'); learn(h.arr.p, 'a');
         /* 한국 무역항 관제(VTS) 채널 — 해양경찰청 「전국VTS센터」 통신망 표 기준 (2026-12 확인). 외국 항구는 지난 계획서에 적은 값만 가져옴 */
-        const v = VTS(h.dep.p), w = VTS(h.arr.p), vt = x => `${x[1]} · VHF CH ${x[2]} (호출·비상 Call · emergency CH 16)`;
-        if (v) { h.port.d.vhf = vt(v); if (v[3] && !h.port.d.pilot) h.port.d.pilot = `도선 VHF CH ${v[3]} / Pilot VHF CH ${v[3]}`; if (!h.port.d.rep) h.port.d.rep = `${v[1]} CH ${v[2]} — 항행 시작 신고 (선박명·호출부호·시각) · 관제구역 벗어날 때까지 CH ${v[2]} 청취 / Report on getting under way (name, call sign, time) · keep watch on CH ${v[2]} until clear of VTS area`; }
-        if (w) { h.port.a.vhf = vt(w); if (w[3] && !h.port.a.pilot) h.port.a.pilot = `도선 VHF CH ${w[3]} / Pilot VHF CH ${w[3]}`; if (!h.port.a.rep) h.port.a.rep = `${w[1]} CH ${w[2]} — 관제구역 진입 시 항행신고 (선박명·위치·목적지·ETA) · 정박·계류 시 신고 / On entering VTS area report name, position, destination, ETA · report on anchoring/berthing`; }
+        const v = VTS(h.dep.p), w = VTS(h.arr.p), vt = x => `${x[1]} · VHF CH ${x[2]}` + (/\b16\b/.test(x[2]) ? '' : ' (호출·비상 Call · emergency CH 16)');
+        if (v) { h.port.d.vhf = vt(v); if (v[3] && !h.port.d.pilot) h.port.d.pilot = `도선 VHF CH ${v[3]} / Pilot VHF CH ${v[3]}`; if (!h.port.d.rep && !v[4]) h.port.d.rep = `${v[1]} CH ${v[2]} — 항행 시작 신고 (선박명·호출부호·시각) · 관제구역 벗어날 때까지 CH ${v[2]} 청취 / Report on getting under way (name, call sign, time) · keep watch on CH ${v[2]} until clear of VTS area`; }
+        if (w) { h.port.a.vhf = vt(w); if (w[3] && !h.port.a.pilot) h.port.a.pilot = `도선 VHF CH ${w[3]} / Pilot VHF CH ${w[3]}`; if (!h.port.a.rep && w[4]) h.port.a.rep = `입항 전 대리점·항만 당국 ETA 통보 · ${w[1]} 구역 진입 시 해당 채널 청취·보고 / ETA notice to agent & port authority · on entering ${w[1]} area keep watch and report on the sector channel`; if (!h.port.a.rep) h.port.a.rep = `${w[1]} CH ${w[2]} — 관제구역 진입 시 항행신고 (선박명·위치·목적지·ETA) · 정박·계류 시 신고 / On entering VTS area report name, position, destination, ETA · report on anchoring/berthing`; }
         h.port.d.rep = h.port.d.rep || 'VTS 출항 보고 · 출항 신고 / VTS departure report · port clearance'; h.port.a.rep = h.port.a.rep || (fr ? '입항 전 대리점·항만 당국 보고 (ETA 통보) / Pre-arrival report to agent & port authority (ETA notice)' : 'VTS 입항 보고 · 입항 신고 / VTS arrival report · port entry'); }
       /* 5. UKC: 수심 자료가 없으면 입·출항 항내 줄만 만들어 둠 (흘수·저속 침하·회사 기준) */
       if (!h.ukc.length && s.ves && s.ves.draft) { const dr = +s.ves.draft, cb = +s.ves.cb || 0.8, sq = (cb * 36 / 100).toFixed(2), pol = s.ves.ukcP ? (dr * s.ves.ukcP / 100).toFixed(2) + ' m (' + s.ves.ukcP + '%)' : '';
@@ -275,7 +275,20 @@
     [/목포|mokpo/i, '목포 VTS Mokpo VTS', '14', '12'], [/군산|장항|gunsan|janghang/i, '군산 VTS Gunsan VTS', '12', '12'], [/대산|daesan/i, '대산 VTS Daesan VTS', '12'], [/보령|boryeong/i, '보령 VTS Boryeong VTS', '69'], [/평택|당진|pyeongtaek|dangjin/i, '평택 VTS Pyeongtaek VTS', '10', '77'],
     [/경인|아라|gyeongin/i, '경인 VTS Gyeongin VTS', '09'], [/인천|incheon/i, '인천 VTS Incheon VTS', '14 · 68'], [/동해|묵호|donghae|mukho/i, '동해 VTS Donghae VTS', '12'], [/호산|hosan/i, '호산 VTS Hosan VTS', '14'], [/속초|sokcho/i, '속초 VTS Sokcho VTS', '14'],
     [/포항|pohang/i, '포항 VTS Pohang VTS', '12 · 10'], [/서귀포|seogwipo/i, '서귀포 VTS Seogwipo VTS', '14'], [/제주|애월|jeju|aewol/i, '제주 VTS Jeju VTS', '12 (입출항 port) · 09 (북부 통과 transit)']];
-  const VTS = p => { const t = String(p || ''); if (!t || /\((JP|CN|TW|HK|VN|PH|TH|MY|SG|ID|RU)\b/i.test(t)) return null; const x = KVTS.find(r => r[0].test(t)); return x ? [null, x[1], x[2], x[3]] : null; };
+  /* 외국 — 각국 관제기관 공식 안내서 기준 (2026-12 확인): 일본 해상보안청 MARTIS 이용자 매뉴얼, 중국 해사국 VTS 이용자 안내서, 홍콩 해사처, 싱가포르 MPA STRAITREP. 일본 MARTIS는 해상교통센터(교통정보) — 항내 입출항 절차는 대리점에 확인 */
+  const MJ = '16 · 13 (호출 call) / 14 · 66 (통화 working)';
+  const FVTS = [[/tokyo|yokohama|kawasaki|chiba|keihin|kisarazu|yokosuka|도쿄|요코하마|가와사키|지바|게이힌/i, 'Tokyo MARTIS (도쿄만 해상교통센터)', '16 · 13 (호출 call) / 12 · 13 · 14 · 66 · 69 (통화 working)'],
+    [/nagoya|yokkaichi|kinuura|나고야|욧카이치/i, 'Ise-Wan MARTIS (이세만 해상교통센터)', MJ], [/osaka|kobe|sakai(?!de)|senboku|amagasaki|nishinomiya|hanshin|오사카|고베|사카이|한신/i, 'Osaka MARTIS (오사카만 해상교통센터)', MJ],
+    [/mizushima|sakaide|marugame|\buno\b|미즈시마|사카이데/i, 'Bisan MARTIS (비산세토 해상교통센터)', MJ], [/imabari|이마바리/i, 'Kurushima MARTIS (구루시마 해상교통센터)', MJ],
+    [/moji|shimonoseki|kitakyushu|wakamatsu|kanmon|모지|시모노세키|기타큐슈|간몬/i, 'Kanmon MARTIS (간몬 해상교통센터)', '16 · 13 (호출 call) / 14 · 66 (통화 working)'],
+    [/dalian|다롄|대련/i, 'Dalian VTS', '06 (다롄만 Dalian Wan) · 10 (라오톄산 Laotieshan)', '12'], [/tianjin|톈진|천진/i, 'Tianjin VTS', '09 · 65'], [/qingdao|칭다오|청도/i, 'Qingdao VTS', '08', '09'], [/yingkou|잉커우|영구/i, 'Yingkou VTS', '69'],
+    [/yangshan|lingang|jinshan|양산|린강/i, 'Yangshan VTS', '13 (양산 Yangshan) · 14 (진산·린강 Jinshan · Lingang)', '63'], [/shanghai|wusong|waigaoqiao|baoshan|상하이|상해/i, 'Wusong VTS (Shanghai)', '08 (장강구 Changjiangkou) · 09 (심수로 Deepwater Ch.) · 71 (우쑹커우 Wusongkou) · 11 (황푸강 Huangpu R.)', '69'],
+    [/ningbo|beilun|zhenhai|닝보|영파/i, 'Ningbo VTS', '06 (1구역 Zone 1) · 08 (2구역 Zone 2)'], [/zhoushan|저우산|주산/i, 'Zhoushan VTS', '11 · 12'], [/xiamen|샤먼|하문/i, 'Xiamen VTS', '67 (외항 outer) · 08 (내항 inner)', '06'],
+    [/shenzhen|shekou|chiwan|yantian|da\s*chan|선전|심천|서커우|옌톈/i, 'Shenzhen VTS (Shenzhen VTC)', '74 (동부 Eastern) · 69 (서부 Western, 화물선 cargo)'], [/guangzhou|nansha|huangpu|광저우|광주|난사/i, 'Guangzhou VTS', '08 (후먼교 안 inside Humen Br.) · 09 (밖 outside)'],
+    [/hong\s*kong|홍콩/i, 'Hong Kong VTC (Mardep)', '12 (동부 East) · 02 (항내 동 Harbour E) · 14 (항내 Harbour) · 67 (서부 West) · 63 (란터우 남 Lantau S)'],
+    [/singapore|jurong|pasir\s*panjang|sembawang|싱가포르/i, 'Singapore VTIS', '73 (Sector 7) · 14 (Sector 8) · 10 (Sector 9) / 항내 이동 in port: Keppel 05 · Pasir Panjang 18 · Jurong 22 · Sembawang 21'],
+    [/klang|westport|northport|클랑/i, 'Klang VTS (STRAITREP)', '66 (Sector 1) · 88 (Sector 2·5) · 84 (Sector 3) · 61 (Sector 4)'], [/pasir\s*gudang|tanjung\s*pelepas|johor|조호르/i, 'Johor VTS (STRAITREP)', '88 (Sector 6)']];
+  const VTS = p => { const t = String(p || ''); if (!t) return null; const fo = /\((JP|CN|TW|HK|VN|PH|TH|MY|SG|ID|RU)\b/i.test(t), x = (!fo && KVTS.find(r => r[0].test(t))) || FVTS.find(r => r[0].test(t)); return x ? [null, x[1], x[2], x[3], FVTS.includes(x)] : null; };
   const ECDIS = new Set(['KTS GREEN', 'SUNNY QUEEN']);   /* ECDIS 탑재선 — 항해계획서 WP표에 전자해도 셀 번호 */
   P.isEcd = sh => ECDIS.has(sh);
   let CHS = null; P.charts = () => { if (CHS) return CHS; try { const o = JSON.parse(localStorage.getItem('sejul_charts') || 'null'); CHS = o && Array.isArray(o.L) ? o.L : []; } catch (e) { CHS = []; } return CHS; };
