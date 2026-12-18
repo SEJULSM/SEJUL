@@ -63,9 +63,9 @@
     let h = `<div class="pl-bar"><h2>📋 ${T('항해계획 관리대장', 'Passage plan register')}<small>Passage plans</small></h2><span class="sp"></span>
       ${own ? '' : `<select id="plShip" aria-label="선박"><option value="">${T('전체 선박', 'All vessels')}</option>${V.map(v => `<option ${v === S.ship ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`}
       <span class="seg" id="plSt">${[['all', '전체', 'All'], ['open', '진행', 'Open'], ['closed', '종결', 'Closed']].map(([k, a, b]) => `<button data-st="${k}" class="${S.stf === k ? 'on' : ''}">${T(a, b)}</button>`).join('')}</span>
-      ${!phone() && !P.ceo() ? `<button class="btn pri" id="plNew">＋ ${T('항해계획서 작성', 'Write passage plan')}</button>` : ''}</div>`;
+      ${!phone() && !P.ceo() ? `<button class="btn" id="plNew" title="${T('항해계획서는 ETA 플래너에서 항로(파일·코스)를 넣고 계산한 뒤 [📋 이 계산으로 항해계획서 작성]으로 만듭니다', 'Create passage plans from the ETA planner')}">⚓ ${T('ETA 플래너에서 작성', 'Create in ETA planner')} ›</button>` : ''}</div>`;
     if (!phone()) h += `<div class="pl-k"><div><b>${n(1) + n(2)}</b><span>${T('본선 작성·확인 중', 'On board (draft · Master)')}</span></div><div><b>${n(3) + n(4)}</b><span>${T('육상 검토·승인 대기', 'Awaiting shore approval')}</span></div><div><b>${n(5)}</b><span>${T('승인 · 항해 중', 'Approved · on passage')}</span></div><div><b>${n(6)}</b><span>${T('항해 검토 대기', 'Post-voyage review')}</span></div></div>`;
-    if (!R.length) return h + `<div class="pl-e">${T('항해계획서가 없습니다.', 'No passage plans yet.')}<br><small>${T('ETA 플래너에서 계산한 뒤 「이 계산으로 항해계획서 작성」을 누르거나, 위 「＋ 항해계획서 작성」으로 빈 서식에 작성합니다.', 'Calculate in the ETA planner and press “Write passage plan”, or start a blank form.')}</small></div>`;
+    if (!R.length) return h + `<div class="pl-e">${T('항해계획서가 없습니다.', 'No passage plans yet.')}<br><small>${T('ETA 플래너에서 항로(파일·코스)를 넣고 계산한 뒤 「📋 이 계산으로 항해계획서 작성」을 누르면 여기에 생깁니다.', 'Calculate in the ETA planner, then press "Write passage plan from this calculation".')}</small></div>`;
     if (phone()) return h + R.map(a => { const x = a.h || {}; return `<div class="pc" data-open="${a.id}"><div class="r1"><b>${esc(a.ship)}</b><span class="mu">${esc(a.no)}</span><span class="sp"></span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span></div>
       <div class="rt">${esc(x.dep && x.dep.p || '—')} → ${esc(x.arr && x.arr.p || '—')}</div><div class="mu">ETD ${esc(x.dep && x.dep.t || '—')} · ETA ${esc(x.arr && x.arr.t || '—')}${x.voy ? ' · V.' + esc(x.voy) : ''}</div></div>`; }).join('');
     return h + `<table class="pl-t"><thead><tr><th>${T('번호', 'No.')}<small>No.</small></th><th>${T('선박', 'Vessel')}<small>Vessel</small></th><th>${T('항차', 'Voy.')}<small>Voy.</small></th><th>${T('출항지 → 도착지', 'From → To')}<small>Departure → Arrival</small></th><th>ETD<small>LT</small></th><th>ETA<small>LT</small></th><th>${T('거리', 'Dist.')}<small>nm</small></th><th>${T('서명', 'Signs')}<small>2/O·선장·감독·D.P</small></th><th>${T('상태', 'Status')}<small>Status</small></th><th>${T('실적 ATA', 'ATA')}<small>Actual</small></th></tr></thead><tbody>
@@ -206,7 +206,7 @@
   document.addEventListener('click', e => { const el = host(); if (!el || !el.contains(e.target)) return;
     const o = e.target.closest('[data-open]'); if (o && S.view === 'list') return openForm(o.dataset.open);
     const st = e.target.closest('[data-st]'); if (st) { S.stf = st.dataset.st; draw(); return; }
-    if (e.target.closest('#plNew')) newBlank(); });
+    if (e.target.closest('#plNew')) { try { window.psgGo('eta'); } catch (er) { } } });
   document.addEventListener('change', e => { if (e.target.id === 'plShip') { S.ship = e.target.value; draw(); } });
   window.sjLeave = go => S.view === 'form' ? leave(go) : go();
   P.draw = draw; P.view = () => S.view;
