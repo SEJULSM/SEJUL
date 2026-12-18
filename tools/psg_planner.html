@@ -1044,7 +1044,7 @@ async function loadField(){if(!anyOn())return;const gen=++FLgen,b=FB.w?padBounds
  kinds.forEach(kd=>{const coarse=STEPS[Math.max(0,STEPS.indexOf(want)-2)];
   const hasAny=STEPS.some(stp=>{const tl=tilesFor(b,stp);return tl.length<=16&&tl.every(([i,j])=>tFresh(TC[tKey(kd,stp,i,j)]))});
   (hasAny?[want]:[coarse,want]).forEach(stp=>tilesFor(b,stp).forEach(([i,j])=>{if(!tFresh(TC[tKey(kd,stp,i,j)])&&!jobs.some(x=>x.join()===[kd,stp,i,j].join()))jobs.push([kd,stp,i,j])}))});
- if(jobs.length&&window.__srvFilter)jobs=await window.__srvFilter(jobs);if(gen!==FLgen)return;
+ if(jobs.length&&window.__srvFilter){const kp=await window.__srvFilter(jobs);jobs.length=0;jobs.push(...kp)}if(gen!==FLgen)return;
  if(!jobs.length){fStat('');return}
  fStat('예보 지도 불러오는 중…');let fail=null;
  for(const[kd,stp,i,j]of jobs){if(gen!==FLgen)return;const key=tKey(kd,stp,i,j);if(TQ.has(key))continue;TQ.add(key);

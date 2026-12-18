@@ -49,7 +49,7 @@
 .ppf td.bad input{color:#C62828;font-weight:800}.ppf .cks{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 9px}.ppf .cks label{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}.ppf .cks label small{color:var(--mut)}
 #ppF .cks input{width:auto;min-height:0}.ppf .nt{font-size:12px;color:var(--mut);margin:2px 0 8px}
 .ppf .ad{border:1px dashed #B5C2D6;background:#FAFBFD;border-radius:9px;padding:5px 12px;font-size:12.5px;font-weight:700;color:var(--blu);margin:0 0 8px}.ppf .rm{border:0;background:none;color:#B0B8C6;font-size:15px;width:100%;height:32px}.ppf .rm:hover{color:#C62828}
-.ppf .sgw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0}.ppf .sgw.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ppf .sgw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0}.ppf .sgw.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.ppf .sgw.n5{grid-template-columns:repeat(5,minmax(0,1fr))}html.sj-phone .ppf .sgw.n5{grid-template-columns:repeat(2,minmax(0,1fr))}.ppf .sgc.off{opacity:.5}.ppf .rkb select{font-weight:800;font-size:14px;border:1px solid #D5DCE6;border-radius:8px;padding:3px 6px;min-height:0;width:auto;max-width:100%;background:#fff}.ppf td.na{color:#8A93A3;text-align:center;font-size:12.5px;background:#F6F8FB}.ppf td.na small{display:block;font-size:11px}#ppF input.auto{background:#F1F4F8;color:#1F2A3C;font-weight:700;cursor:default}.ppf .ukp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 4px;font-size:13px}#ppF .ukp input{width:72px!important;flex:0 0 72px}
 .ppf .sgc{border:1px solid #D3DAE5;border-radius:12px;padding:8px 10px;text-align:center;min-height:104px;display:flex;flex-direction:column;gap:4px}.ppf .sgc b{font-size:13px}.ppf .sgc b small{display:block;font-weight:400;color:var(--mut);font-size:11px}
 .ppf .sgc img{max-height:38px;max-width:100%;margin:0 auto;display:block}.ppf .sgc .nm{font-size:12px;color:var(--mut)}.ppf .sgc.y{background:#F6FBF8;border-color:#BFE3CF}
 .ppf .sgb{border:1px solid #B5CDEE;background:#E8F0FB;color:#1F4E9E;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12.5px;margin-top:auto;transition:box-shadow .12s,transform .12s}.ppf .sgb.x{background:#fff;border-color:#E1E6EE;color:var(--mut);font-weight:600}.ppf .sgb:disabled{opacity:.45;cursor:default}
@@ -93,10 +93,22 @@
   const TH = (a, b, w) => `<th${w ? ` style="width:${w}"` : ''}>${a}${b ? `<small>${b}</small>` : ''}</th>`;
   const ADD = (k, lbl) => RO ? '' : `<button type="button" class="ad" data-add="${k}">＋ ${lbl}</button>`;
   const RM = k => RO ? '<td></td>' : `<td><button type="button" class="rm" data-rm="${k}" title="${T('줄 삭제', 'Delete row')}">✕</button></td>`;
-  function sgBox(k) { const a = S.W, g = (a.sigs || {})[k], L = P.SG[k], who = P.sgWho(k), need = P.sgNeed(a, k);
-    return `<div class="sgc${g ? ' y' : ''}"><b>${L[0]}<small>${L[1]}</small></b>${g ? `${g.img ? `<img src="${g.img}" alt="">` : ''}<span class="nm">${esc(g.name || '')} · ${esc(fmtD(g.at0 || g.at))}</span>` : `<span class="nm">${need ? esc(need) : T('서명 전', 'Not signed')}</span>`}
+  function sgBox(k) { const a = S.W, g = (a.sigs || {})[k], who = P.sgWho(k), need = P.sgNeed(a, k), rk = P.RKDEF[k] != null, rv = rk ? P.rkOf(a.h, k) : '', L = rk ? P.rkLbl(rv) : P.SG[k];
+    const head = rk ? `<b class="rkb"><select data-rk="${k}"${RO ? ' disabled' : ''} aria-label="${T('직책', 'Rank')}">${P.RANKS.map(([v, x]) => `<option value="${v}"${v === rv ? ' selected' : ''}>${x}${v === '-' ? ' None' : ' · ' + v}</option>`).join('')}</select></b>` : `<b>${L[0]}<small>${L[1]}</small></b>`;
+    if (rk && rv === '-') return `<div class="sgc off">${head}<span class="nm">${T('칸 없음', 'Not used')}</span></div>`;
+    return `<div class="sgc${g ? ' y' : ''}">${head}${g ? `${g.img ? `<img src="${g.img}" alt="">` : ''}<span class="nm">${esc(g.name || '')} · ${esc(fmtD(g.at0 || g.at))}</span>` : `<span class="nm">${need ? esc(need) : T('서명 전', 'Not signed')}</span>`}
       ${who ? `<button type="button" class="sgb" data-sg="${k}">${g ? T('다시 서명', 'Re-sign') : '✍ ' + T('서명', 'Sign')}</button>${g ? `<button type="button" class="sgb x" data-sgx="${k}">${T('서명 취소', 'Cancel')}</button>` : ''}` : ''}</div>`; }
-  function formHTML() { const a = S.W, h = a.h, tn = P.turn(a), fr = h.trade === 'for', NEW = !!a._new;
+  /* 옛 계획서 기본값: 브리핑 장소 선교 · 서명란 직책 · 적합 표시 글자 */
+  function nrm(a) { const h = a.h = a.h || {}; h.brf = h.brf || { dt: '', c: [] }; if (h.brf.pl == null) h.brf.pl = '선교 Bridge'; h.brf.rk = Object.assign({}, P.RKDEF, h.brf.rk || {}); (h.ukc || []).forEach(u => { if (u.okt == null) u.okt = u.ok === 'Y' ? '적합 OK' : u.ok === 'N' ? '미달 NG' : ''; }); }
+  /* UKC 자동 계산: 수심만 넣으면 UKC = 수심 − 흘수 − 침하, 회사 기준(항내·협수로 %, 연안 m)과 비교 */
+  function ukcCalc(W) { const h = W.h || {}, n = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : null; };
+    const dr = n(h.dr), cb = n(h.cb), v = n(h.spd); if (cb != null && v != null) h.sq = (cb * v * v / 100).toFixed(2); const sq = n(h.sq) || 0, pP = n(h.ukcP), pC = n(h.ukcC);
+    (h.wps || []).forEach(w => { const d = n(w.depth); if (d == null || dr == null) { if (d == null) { w.ukc = ''; w.ukcBad = 0; } return; } const u = d - dr - sq; w.ukc = u.toFixed(2); const req = /^[PR]/.test(w.ar || '') ? (pP != null ? dr * pP / 100 : null) : pC; w.ukcBad = req != null && u < req ? 1 : 0; });
+    (h.ukc || []).forEach(u => { const d = n(u.depth), r = n(u.dr) != null ? n(u.dr) : dr, q = n(u.sq) != null ? n(u.sq) : sq; if (d == null || r == null) { u.ukc = ''; u.ok = ''; u.okt = ''; return; } const x = d - r - q; u.ukc = x.toFixed(2); const p = n(u.pol); u.ok = p == null ? '' : x >= p ? 'Y' : 'N'; u.okt = u.ok === 'Y' ? '적합 OK' : u.ok === 'N' ? '미달 NG' : ''; }); }
+  function ukcShow(f, W) { { const x = f.querySelector('[data-k="h.sq"]'); if (x && document.activeElement !== x) x.value = W.h.sq == null ? '' : W.h.sq; } f.querySelectorAll('input[readonly][data-k]').forEach(x => { const v = P.gp(W, x.dataset.k); x.value = v == null ? '' : v; });
+    (W.h.wps || []).forEach((w, i) => { const x = f.querySelector(`[data-k="h.wps.${i}.ukc"]`); if (x) x.closest('td').classList.toggle('bad', !!w.ukcBad); });
+    (W.h.ukc || []).forEach((u, i) => ['ukc', 'okt'].forEach(k => { const x = f.querySelector(`[data-k="h.ukc.${i}.${k}"]`); if (x) x.closest('td').classList.toggle('bad', u.ok === 'N'); })); }
+  function formHTML() { nrm(S.W); const a = S.W, h = a.h, tn = P.turn(a), fr = h.trade === 'for', NEW = !!a._new;
     RO = !(NEW || P.canEdit(a.id));
     const fl = [1, 2, 3, 4, 5, 6].map(i => `<span class="${tn === i ? 'on' : tn > i ? 'dn' : ''}">${['', '① 2/O', '② 선장', '③ 감독', '④ D.P', '⑤ 항해', '⑥ 검토'][i]}</span>`).join('');
     let s = `<div class="lgln"><button type="button" class="btn pp-bk" id="ppBk" title="${T('목록으로', 'Back to list')}">‹ ${T('목록', 'List')}</button><b>${esc(a.ship)}</b><span>${esc(a.no)}</span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span><span class="sp"></span>${NEW ? `<span>${T('새 항해계획서 — 저장하면 번호가 정해집니다', 'New — saved on 저장')}</span>` : `<span>${T('마지막 저장', 'Saved')} ${esc(fmtD(a.upd))}</span>`}</div>
@@ -110,16 +122,17 @@
     <table><tr>${TH('코스', 'Option', '7%')}${TH('경유·특징', 'Via · remarks')}${TH('거리', 'NM', '7%')}${TH('시간', 'h', '6%')}${TH('ETA', 'LT', '14%')}${TH('황천', 'Heavy h', '7%')}${TH('주의', 'Caution h', '7%')}${TH('최대 파고·풍속', 'Max Hs · wind', '15%')}${TH('선택', 'Sel.', '6%')}</tr>
     ${[0, 1, 2].map(i => `<tr>${TH(i + 1 + '안', 'Option ' + (i + 1))}<td>${I(`h.opts.${i}.via`)}</td><td>${I(`h.opts.${i}.dist`)}</td><td>${I(`h.opts.${i}.h`)}</td><td>${I(`h.opts.${i}.eta`)}</td><td>${I(`h.opts.${i}.heavy`)}</td><td>${I(`h.opts.${i}.caut`)}</td><td>${I(`h.opts.${i}.mx`)}</td><td class="c"><input type="checkbox" data-sel="${i}" ${gv(`h.opts.${i}.sel`) ? 'checked' : ''}${RO ? ' disabled' : ''} style="width:auto;min-height:0"></td></tr>`).join('')}
     <tr>${TH('선정 사유', 'Reason')}<td colspan="8">${TA('h.reason', 2)}</td></tr></table>
-    <h4>참고 간행물·정보<small>Publications consulted</small></h4><table><tr><td>${CK('h.pubs', P.PUBS)}</td></tr><tr><td><div class="cks" style="gap:6px 10px"><span style="font-size:13px;align-self:center">해도·간행물 소개정 완료 항행통보 No.</span><span style="width:150px">${I('h.ntm')}</span><span style="font-size:13px;align-self:center">전자해도 갱신 주차 ENC week</span><span style="width:120px">${I('h.enc')}</span></div></td></tr></table>
+    <h4>참고 간행물·정보<small>Publications consulted</small></h4><table><tr><td>${CK('h.pubs', P.PUBS)}</td></tr></table><table><tr>${TH('소개정 완료 항행통보 No.', 'Charts & pubs corrected up to NtM No.', '24%')}<td>${I('h.ntm')}</td>${P.isEcd && P.isEcd(a.ship) ? `${TH('전자해도 갱신 주차', 'ENC updated to week', '20%')}<td style="width:22%">${I('h.enc')}</td>` : ''}</tr></table>
     ${fr ? '' : `<div class="nt">※ 「외항」 표시 항목은 외항선만 작성합니다. Items marked 「외항」 are for foreign-going vessels only.</div>`}
     <h3>2. 항로 WP표 <small>Route and Distance Table</small></h3>
     <table><tr>${TH('자이로 오차', 'Gyro error', '11%')}<td style="width:16%">${I('h.gyro')}</td>${TH('WP 출처', 'WP source', '10%')}<td>${SE('h.src', [['', '—'], ['ecdis', 'ECDIS 항로 파일 · ECDIS route'], ['tool', '도구 자동 코스 · Tool route'], ['paper', '종이해도·엑셀 · Paper chart · Excel']])}</td></tr>
-     <tr>${TH('흘수·침하', 'Draft · Squat')}<td colspan="3"><div class="cks" style="gap:4px 8px"><span>흘수 m</span><span style="width:80px">${I('h.dr')}</span><span>속력 kn</span><span style="width:80px">${I('h.spd')}</span><span>Cb</span><span style="width:80px">${I('h.cb')}</span><span>침하 Squat (Cb × V² ÷ 100) m</span><span style="width:80px">${I('h.sq')}</span></div></td></tr>
-     <tr>${TH('UKC 기준', 'UKC policy')}<td colspan="3"><div class="cks" style="gap:4px 8px"><span>항내·협수로 Port · restricted %</span><span style="width:80px">${I('h.ukcP')}</span><span>연안 Coastal m</span><span style="width:80px">${I('h.ukcC')}</span><span class="nt" style="margin:0">(회사 기준 company policy)</span></div></td></tr></table>
+     </table>
+    <table><tr>${TH('출항 흘수', 'Draft m', '11%')}<td>${I('h.dr')}</td>${TH('속력', 'Speed kn', '9%')}<td>${I('h.spd')}</td>${TH('방형계수', 'Cb', '9%')}<td>${I('h.cb')}</td>${TH('침하', 'Squat m (Cb×V²÷100)', '13%')}<td>${I('h.sq', '', ' class="auto" title="Cb·속력이 있으면 자동 계산 Auto when Cb & speed are given"')}</td></tr>
+     <tr>${TH('UKC 기준', 'UKC policy', '11%')}<td colspan="5"><div class="ukp"><span>항내·협수로 Port · restricted</span>${I('h.ukcP')}<span>% of draft · 연안 Coastal</span>${I('h.ukcC')}<span>m</span></div></td><td colspan="2" class="t"><small style="color:var(--mut)">수심만 넣으면 UKC = 수심 − 흘수 − 침하 자동 계산 · Enter depth only — UKC is calculated</small></td></tr></table>
     <table class="wpt"><tr>${TH('No.', '', '4%')}${TH('WP 이름', 'WP name', '11%')}${TH('해도 번호', 'Chart / ENC', '9%')}${TH('위치', 'Position', '15%')}${TH('침로', 'CRS °', '5%')}${TH('거리', 'Dist.', '6%')}${TH('잔여', 'DTG', '6%')}${TH('수심', 'Depth m', '6%')}${TH('UKC', 'm', '5%')}${TH('당직', 'Watch', '5%')}${TH('P.V', '', '6%')}${TH('특별 주의', 'Special caution')}<th style="width:3%"></th></tr>
-     ${(h.wps || []).map((w, i) => `<tr><td class="t c">${i}</td><td>${I(`h.wps.${i}.name`)}</td><td>${I(`h.wps.${i}.chart`)}</td><td>${I(`h.wps.${i}.pos`)}</td><td>${I(`h.wps.${i}.crs`)}</td><td>${I(`h.wps.${i}.dist`)}</td><td>${I(`h.wps.${i}.dtg`)}</td><td>${I(`h.wps.${i}.depth`)}</td><td class="${w.ukcBad ? 'bad' : ''}">${I(`h.wps.${i}.ukc`)}</td><td>${I(`h.wps.${i}.watch`)}</td><td>${I(`h.wps.${i}.pv`)}</td><td>${I(`h.wps.${i}.note`)}</td>${RM(`h.wps.${i}`)}</tr>`).join('')}</table>
+     ${(h.wps || []).map((w, i) => `<tr><td class="t c">${i}</td><td>${I(`h.wps.${i}.name`)}</td><td>${I(`h.wps.${i}.chart`)}</td><td>${I(`h.wps.${i}.pos`)}</td>${i === 0 && !String(w.crs || '').trim() && !String(w.dist || '').trim() ? `<td colspan="2" class="na">출발점 Start<small>침로·거리 없음 N/A</small></td>` : `<td>${I(`h.wps.${i}.crs`)}</td><td>${I(`h.wps.${i}.dist`)}</td>`}<td>${I(`h.wps.${i}.dtg`)}</td><td>${I(`h.wps.${i}.depth`)}</td><td class="${w.ukcBad ? 'bad' : ''}">${I(`h.wps.${i}.ukc`, '', ' readonly class="auto" title="자동 계산 Auto (수심 − 흘수 − 침하)"')}</td><td>${I(`h.wps.${i}.watch`)}</td><td>${I(`h.wps.${i}.pv`)}</td><td>${I(`h.wps.${i}.note`)}</td>${RM(`h.wps.${i}`)}</tr>`).join('')}</table>
     ${ADD('h.wps', T('WP 줄 추가', 'Add WP'))}
-    <div class="nt">당직 단계·P.V는 도구가 제안한 값입니다 — 2/O가 확인하고 고칩니다. 당직 단계 기준표(선장 상비명령)는 출력물에 함께 찍힙니다. 빨간 UKC는 회사 기준 미달.</div>
+    <div class="nt">당직 단계·P.V는 도구가 제안한 값입니다 — 2/O가 확인하고 고칩니다. 당직 단계 기준표(선장 상비명령)는 출력물에 함께 찍힙니다. 수심(해도 최소 수심)만 넣으면 UKC가 자동 계산되고, 빨간 UKC는 회사 기준 미달입니다. Enter least charted depth — UKC is calculated; red = below company policy.</div>
     <h3>3. 항로 검토 <small>Route Appraisal</small></h3><h4>항로 점검 결과<small>Route check</small></h4>
     <table><tr>${TH('구분', 'Level', '12%')}${TH('내용', 'Finding')}${TH('조치·확인', 'Action', '34%')}</tr>${(h.chk || []).map((c, i) => `<tr><td>${I(`h.chk.${i}.lv`)}</td><td>${TA(`h.chk.${i}.t`, 1)}</td><td>${TA(`h.chk.${i}.act`, 1)}</td></tr>`).join('')}</table>
     <h4>특별 요구사항<small>Specific requirements for voyage</small></h4>
@@ -133,11 +146,12 @@
     <table><tr><th style="width:16%"></th>${TH('출항', 'Departure')}${TH('도착', 'Arrival')}</tr>${P.PORTK.map(([k, x, y]) => `<tr>${TH(x, y)}<td>${TA(`h.port.d.${k}`, 1)}</td><td>${TA(`h.port.a.${k}`, 1)}</td></tr>`).join('')}</table>
     <h3>5. UKC·조석·조류 <small>UKC · Tide · Current</small></h3>
     <table><tr>${TH('구간', 'From · to')}${TH('수역', 'Waters', '13%')}${TH('최소 수심', 'Depth m', '9%')}${TH('흘수', 'Draft m', '8%')}${TH('침하', 'Squat m', '8%')}${TH('UKC', 'm', '8%')}${TH('회사 기준', 'Policy', '10%')}${TH('적합', 'OK', '9%')}<th style="width:3%"></th></tr>
-     ${(h.ukc || []).map((u, i) => `<tr><td>${I(`h.ukc.${i}.sec`)}</td><td>${I(`h.ukc.${i}.wat`)}</td><td>${I(`h.ukc.${i}.depth`)}</td><td>${I(`h.ukc.${i}.dr`)}</td><td>${I(`h.ukc.${i}.sq`)}</td><td class="${u.ok === 'N' ? 'bad' : ''}">${I(`h.ukc.${i}.ukc`)}</td><td>${I(`h.ukc.${i}.pol`)}</td><td>${SE(`h.ukc.${i}.ok`, [['', '—'], ['Y', '적합 OK'], ['N', '미달 NG']])}</td>${RM(`h.ukc.${i}`)}</tr>`).join('')}</table>${ADD('h.ukc', T('UKC 구간 추가', 'Add section'))}
+     ${(h.ukc || []).map((u, i) => `<tr><td>${I(`h.ukc.${i}.sec`)}</td><td>${I(`h.ukc.${i}.wat`)}</td><td>${I(`h.ukc.${i}.depth`)}</td><td>${I(`h.ukc.${i}.dr`)}</td><td>${I(`h.ukc.${i}.sq`)}</td><td class="${u.ok === 'N' ? 'bad' : ''}">${I(`h.ukc.${i}.ukc`, '', ' readonly class="auto" title="자동 계산 Auto"')}</td><td>${I(`h.ukc.${i}.pol`)}</td><td class="${u.ok === 'N' ? 'bad' : ''}">${I(`h.ukc.${i}.okt`, '', ' readonly class="auto"')}</td>${RM(`h.ukc.${i}`)}</tr>`).join('')}</table>${ADD('h.ukc', T('UKC 구간 추가', 'Add section'))}
     <div class="nt">조석·조류 상세 계산은 항해계획 계산표(엑셀) 부록 E UKC · F 조석 · G 조류를 사용합니다.</div>
     <h3>6. 브리핑 <small>Bridge Team Briefing</small></h3>
-    <table><tr>${TH('일시·장소', 'Date · place', '16%')}<td>${I('h.brf.dt')}</td></tr><tr><td colspan="2">${CK('h.brf.c', P.BRF)}</td></tr></table>
-    <div class="sgw">${['bm', 'bc', 'b2', 'b3'].map(sgBox).join('')}</div>
+    <table><tr>${TH('일시', 'Date · time', '16%')}<td>${I('h.brf.dt', 'YYYY-MM-DD HH:MM')}</td>${TH('장소', 'Place', '10%')}<td style="width:28%">${I('h.brf.pl')}</td></tr><tr><td colspan="4">${CK('h.brf.c', P.BRF)}</td></tr></table>
+    <div class="sgw n5">${P.BSG.map(sgBox).join('')}</div>
+    <div class="nt">서명란 직책은 배에 맞게 바꿀 수 있습니다 (예: 2항사 A·B, 3항사) — 「없음」을 고르면 칸이 빠집니다. Ranks can be changed per ship; choose 「없음 None」 to drop a box.</div>
     <h3>7. 육상 검토·승인 <small>Shore Review and Approval</small></h3>
     <table><tr>${TH('검토 의견', 'Comments', '16%')}<td><textarea data-k="h.cmt" rows="3"${(P.ceo() || (!P.OFF() && RO)) ? ' disabled' : ''}>${esc(gv('h.cmt'))}</textarea></td></tr></table>
     <div class="sgw">${['o2', 'ms', 'sp', 'dp'].map(sgBox).join('')}</div>
@@ -201,6 +215,7 @@
       h.arr = Object.assign({}, h.arr || {}, { t: n.arr.t, dist: n.arr.dist, spd: n.arr.spd, tz: n.arr.tz || (h.arr || {}).tz, dr: n.arr.dr || (h.arr || {}).dr, p: (h.arr || {}).p || n.arr.p });
       ['opts', 'wps', 'chk', 'wx', 'fcAt', 'hz', 'ukc', 'dr', 'spd', 'cb', 'sq', 'src'].forEach(k => { if (n[k] != null && !(Array.isArray(n[k]) && !n[k].length)) h[k] = n[k]; });
       if (n.req && n.req.eca) h.req = Object.assign({}, h.req || {}, { eca: n.req.eca });
+      h.port = Object.assign({ d: {}, a: {} }, h.port || {}); ['d', 'a'].forEach(sd => { h.port[sd] = Object.assign({}, h.port[sd] || {}); Object.entries(((n.port || {})[sd]) || {}).forEach(([f, v]) => { if (v && !String(h.port[sd][f] || '').trim()) h.port[sd][f] = v; }); });
       const d = new Date(Date.now() + 9 * 3600e3), z = v => String(v).padStart(2, '0'), now = `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`;
       h.chg = [...(h.chg || []), { dt: now, cont: T(`ETA 플래너 재계산 — ETA ${oldEta || '—'} → ${n.arr.t || '—'} · 거리 ${oldD || '—'} → ${n.arr.dist || '—'} nm`, `Re-calculated — ETA ${oldEta || '—'} → ${n.arr.t || '—'}`), why: '', rep: '', mst: '' }];
       a.snap = Object.assign({}, a.snap || {}, pf.snap); P.ev(a, 'upd', 'ETA 플래너 재계산으로 갱신'); await P.put(a); go(); openForm(a.id);
@@ -227,9 +242,9 @@
     const emp = () => f.querySelectorAll('input[data-k]:not([type=checkbox]),textarea[data-k],select[data-k]').forEach(x => { const k = x.dataset.k || '', vv = z => String(z.value || '').trim(), m = /^(h\.[a-z]+\.\d+)\./.exec(k), rq = /^h\.req\.([a-z]+)\.t$/.exec(k);
       /* 줄 전체가 빈 표 줄(남는 빈 줄)·「아니오」로 고른 항목의 내용 칸은 노랗게 하지 않음 */
       const rowE = m && ![...f.querySelectorAll(`[data-k^="${m[1]}."]`)].some(z => z.type !== 'checkbox' && vv(z) && vv(z) !== '—'), no = rq && (f.querySelector(`[data-k="h.req.${rq[1]}.y"]`) || {}).value === 'N';
-      x.classList.toggle('emp', !rowE && !no && !x.disabled && (!vv(x) || x.value === '—')); });
+      x.classList.toggle('emp', !rowE && !no && !x.disabled && !x.readOnly && (!vv(x) || x.value === '—')); });
     /* 확인 칸: 도구가 채운 값 중 2/O가 맞는지 봐야 하는 칸 (파란색) */
-    const CFM = /^h\.(reason|req\.[a-z]+\.(t|y)|chk\.\d+\.act|port\.[da]\.\w+|ukc\.\d+\.\w+|wps\.\d+\.(chart|note)|voy)$/;
+    const CFM = /^h\.(dr|dep\.dr|arr\.dr|brf\.pl|reason|req\.[a-z]+\.(t|y)|chk\.\d+\.act|port\.[da]\.\w+|ukc\.\d+\.\w+|wps\.\d+\.(chart|note)|voy)$/;
     const cfm = () => f.querySelectorAll('input[data-k],textarea[data-k],select[data-k]').forEach(x => x.classList.toggle('cfm', !x.disabled && !x.classList.contains('emp') && CFM.test(x.dataset.k || '') && !!String(x.value || '').trim()));
     /* 「작성·확인할 칸만」: 노랑(작성)·파랑(확인) 칸이 있는 줄과 서명 칸만 남기고, 도구가 채운 고정 내용 줄은 숨김 (서식 순서 그대로) */
     const focus = () => { let on = true; try { on = localStorage.getItem('psp_focus') !== '0'; } catch (e) { } f.classList.toggle('focus', on); f.querySelectorAll('.fhide').forEach(x => x.classList.remove('fhide'));
@@ -256,9 +271,12 @@
     H.forEach(h => io.observe(h)); }
   function bindForm() { const f = $('#ppF'); if (!f) return; const W = S.W;
     try { if (U.F && U.F.guard) U.F.guard({ zone: el => !!el.closest('#ppF') }); if (U.F && U.F.track) U.F.track({ zone: el => !!el.closest('#ppF') }); } catch (e) { }
-    f.addEventListener('input', e => { const t = e.target; if (t.dataset.k) P.sp(W, t.dataset.k, t.value); });
+    f.addEventListener('input', e => { const t = e.target; if (!t.dataset.k) return; const k = t.dataset.k; P.sp(W, k, t.value);
+      if (k === 'h.dep.dr' || k === 'h.dr') { const o = k === 'h.dr' ? 'h.dep.dr' : 'h.dr'; P.sp(W, o, t.value); const y = f.querySelector(`[data-k="${o}"]`); if (y) y.value = t.value; }
+      if (/^h\.(dr|dep\.dr|spd|cb|ukcP|ukcC|wps\.\d+\.depth|ukc\.\d+\.(depth|dr|sq|pol))$/.test(k)) { ukcCalc(W); ukcShow(f, W); } });
     f.addEventListener('change', e => { const t = e.target; if (t.dataset.k) { P.sp(W, t.dataset.k, t.value); if (t.dataset.k === 'h.trade') { draw(); } }
       if (t.dataset.ck) { const k = t.dataset.ck, L = new Set(P.gp(W, k) || []); t.checked ? L.add(t.value) : L.delete(t.value); P.sp(W, k, [...L]); }
+      if (t.dataset.rk) { W.h.brf = W.h.brf || {}; W.h.brf.rk = Object.assign({}, P.RKDEF, W.h.brf.rk || {}, { [t.dataset.rk]: t.value }); try { U.F.dirty.set(); } catch (er) { } draw(); return; }
       if (t.dataset.sel != null) { const i = +t.dataset.sel; (W.h.opts || []).forEach((o, j) => { if (o) o.sel = t.checked && j === i ? 1 : 0; }); f.querySelectorAll('[data-sel]').forEach(x => { if (+x.dataset.sel !== i) x.checked = false; }); } });
     f.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.add) { const k = b.dataset.add, L = P.gp(W, k) || []; L.push({}); P.sp(W, k, L); try { U.F.dirty.set(); } catch (er) { } draw(); return; }
