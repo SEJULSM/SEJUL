@@ -174,11 +174,11 @@
   const EXTN = { kind: o => o && o.kind === 'SEJUL-PSP',
     files(m) { const ship = m && m.role === 'ship' ? m.ship : null; return Object.values(A).filter(a => a.ship && (!ship || a.ship === ship)).map(a => ({ name: `PSP_${a.id}_${DEV}.json`, ship: a.ship, core: a, obj: { kind: 'SEJUL-PSP', v: 1, a } })); },
     async apply(o, m) { const b = o.a; if (!b || !b.id) return 0; if (m && m.role === 'ship' && b.ship !== m.ship) return 0; const x = A[b.id], r = mergeP(x, b); r._rx = 1; if (x && JSON.stringify(x) === JSON.stringify(r)) return 0; A[r.id] = r; await IDB.put(r); SNAP.set(r.id, JSON.stringify(r)); return 1; },
-    async after() { await renum(); try { if (typeof P.onSync === 'function') P.onSync(); } catch (e) { } try { P.srvSync(); } catch (e) { } } };
+    async after() { await renum(); try { if (typeof P.onSync === 'function') P.onSync(); } catch (e) { } try { P.srvSync(); } catch (e) { } try { P.autoActual(); } catch (e) { } } };
 
   READY = (async () => { for (let i = 0; i < 100 && !window.SJDEF; i++) await new Promise(r => setTimeout(r, 50)); if (window.SJDEF) { UI = SJDEF.UI; (SJDEF.ext = SJDEF.ext || []).push(EXTN); }
     try { const L = await IDB.all(); A = {}; (L || []).forEach(a => { if (a && a.id) { A[a.id] = a; SNAP.set(a.id, JSON.stringify(a)); } }); } catch (e) { console.warn('psp load', e); }
-    try { await renum(); } catch (e) { } return true; })();
+    try { await renum(); } catch (e) { } setTimeout(() => { try { P.autoActual(); } catch (e) { } }, 4000); return true; })();
   /* 진행 중(승인·항해 중) 항해계획을 서버에 알림 → 서버가 항로 위 파고·이탈·ETA 경보 계산 (배별 1건, 바뀐 것만) */
   let srvT = 0;
   P.srvSync = () => { clearTimeout(srvT); srvT = setTimeout(async () => { const CL = window.SJCLOUD; if (!CL || !CL.rpc || !navigator.onLine) return;
@@ -190,5 +190,27 @@
         const hv = JSON.stringify(plan); if (H[ship] === hv) continue;
         try { await CL.rpc('sj_pos_plan_put', { p_ship: ship, p_plan: plan }, 20e3); H[ship] = hv; } catch (e) { if (/does not exist|Could not find the function/i.test(e.message)) break; } }
       try { localStorage.setItem('sejul_psp_srv', JSON.stringify(H)); } catch (e) { } }, 1500); };
+  /* 실측 ATD·ATA 자동 기록: Port-MIS 입출항 신고(서버 sj_pm_evt) → 승인된 항해계획서 「9. 항차 종료」 실적 빈칸만 채움 (30분마다 · 이미 적은 값은 안 건드림) */
+  const PAL = { '여천': ['여천', '여수', 'yeosu', 'yeocheon'], '여수': ['여수', 'yeosu'], '광양': ['광양', 'gwangyang'], '울산': ['울산', '온산', 'ulsan', 'onsan'], '대산': ['대산', 'daesan'], '평택': ['평택', '당진', 'pyeongtaek', 'dangjin'],
+    '인천': ['인천', 'incheon'], '경인': ['경인', '김포', 'gyeongin'], '부산': ['부산', 'busan', 'pusan'], '목포': ['목포', 'mokpo'], '군산': ['군산', 'gunsan'], '포항': ['포항', 'pohang'], '마산': ['마산', 'masan'], '제주': ['제주', 'jeju'], '보령': ['보령', 'boryeong'] };
+  const pMatch = (nm, p) => { p = String(p || '').toLowerCase(); if (!p || !nm) return false; return (PAL[nm] || [String(nm).toLowerCase()]).some(k => p.includes(k)); };
+  const pT = s => { const m = String(s || '').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 9, +m[5]) : null; };   /* 계획서 시각 = 한국 시각(LT)으로 봄 */
+  const fT = t => { const d = new Date(t + 9 * 3600e3), z = n => String(n).padStart(2, '0'); return `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
+  const dH = (a, b) => { const h = (a - b) / 3600e3; return (h >= 0 ? '+' : '') + h.toFixed(1) + ' h'; };
+  let actT = 0;
+  P.autoActual = async force => { if (!force && Date.now() - actT < 30 * 60e3) return 0; actT = Date.now(); const CL = window.SJCLOUD; if (ceo()) return 0;
+    const L = Object.values(A).filter(a => live(a) && a.st !== 'closed' && (a.sigs || {}).dp && canEdit(a) && !(((a.h || {}).end || {}).ata || {}).a);
+    let n = 0; const byShip = {}; for (const a of L) (byShip[a.ship] = byShip[a.ship] || []).push(a);
+    for (const ship of Object.keys(byShip)) { let E = null; try { if (CL && CL.rpc && navigator.onLine) E = await CL.rpc('sj_pm_events', { p_ship: ship, p_from: new Date(Date.now() - 40 * 86400e3).toISOString() }, 20e3); } catch (e) { }
+      if (!Array.isArray(E) && window.__pmDemo) E = window.__pmDemo[ship] || null; if (!Array.isArray(E) || !E.length) continue;
+      for (const a of byShip[ship]) { const h = a.h || {}, en = h.end = Object.assign({}, h.end || {}), etd = pT((h.dep || {}).t), eta = pT((h.arr || {}).t); if (!etd) continue; const msg = [];
+        let atd = pT((en.atd || {}).a);
+        if (!atd) { const d = E.find(e => e.kind === 'dep' && pMatch(e.port, (h.dep || {}).p) && e.t >= etd - 6 * 3600e3 && e.t <= etd + 72 * 3600e3);
+          if (d) { atd = d.t; en.atd = Object.assign({}, en.atd || {}, { p: (en.atd || {}).p || fT(etd), a: fT(d.t), d: dH(d.t, etd), src: 'Port-MIS' }); msg.push('ATD ' + fT(d.t)); } }
+        if (atd) { const r = E.find(e => e.kind === 'arr' && pMatch(e.port, (h.arr || {}).p) && e.t > atd);
+          if (r) { en.ata = Object.assign({}, en.ata || {}, { p: (en.ata || {}).p || (eta ? fT(eta) : ''), a: fT(r.t), d: eta ? dH(r.t, eta) : '', src: 'Port-MIS' }); msg.push('ATA ' + fT(r.t) + (r.berth ? ' · ' + r.berth : ''));
+            const sg = h.end && ((h.end.sog || {}).a); if (!sg && h.arr && +h.arr.dist > 0) { const hh = (r.t - atd) / 3600e3; if (hh > 0.5) en.sog = Object.assign({}, en.sog || {}, { p: (en.sog || {}).p || (h.arr.spd || ''), a: (h.arr.dist / hh).toFixed(1) }); } } }
+        if (msg.length) { a.h = Object.assign({}, h, { end: en }); ev(a, 'auto', 'Port-MIS 실측 ' + msg.join(' · ')); await P.put(a); n++; } } }
+    if (n) { toast(T(`Port-MIS 입출항 신고로 실측 ATD·ATA ${n}건을 채웠습니다`, `Filled actual ATD/ATA from Port-MIS (${n})`)); try { if (typeof P.onSync === 'function') P.onSync(); } catch (e) { } } return n; };
   P.UI = () => UI; P.ev = ev; P.kpAt = kpAt; P.myNm = myNm; P.OFF = OFF; P.myShip = myShip; P.ceo = ceo; P.isAdm = isAdm; P.PHN = PHN; P.td = td; P.T = T; P.toast = toast;
 })();

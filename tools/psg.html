@@ -32,13 +32,13 @@ body.rail .hd.sjt .sjt-id.psg i{background:#E7EEF9;color:#1F4E9E}
 html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
 </style></head>
 <body>
-<div class="hd sjt"><span class="sjt-id psg" id="sjtId"><i>⚓</i>항해</span><nav class="sjt-p" id="psgTabs"></nav><div class="tt"><b>⚓ 항해 <span class="en" style="color:inherit;opacity:.7">Passage</span></b><small id="hsub">ETA 플래너 · 항해계획 · 운항 모니터링</small></div>
+<div class="hd sjt"><span class="sjt-id psg" id="sjtId"><i>⚓</i>항해<span class="sj-beta">BETA</span></span><nav class="sjt-p" id="psgTabs"></nav><div class="tt"><b>⚓ 항해 <span class="en" style="color:inherit;opacity:.7">Passage</span></b><small id="hsub">ETA 플래너 · 항해계획 · 운항 모니터링</small></div>
  <div class="vsel" id="vsel"></div></div>
 <nav class="tabs" id="tabsM"></nav>
 <main>
  <section class="pane" id="p-mon"></section>
  <section class="pane" id="p-plan"></section>
- <section class="pane" id="p-eta"><iframe id="fr" title="ETA 플래너" src="psg_planner.html?embed=1"></iframe></section>
+ <section class="pane" id="p-eta"><iframe id="fr" allow="fullscreen" allowfullscreen title="ETA 플래너" data-src="psg_planner.html?embed=1"></iframe></section>
  <section class="pane" id="p-cal"></section>
 </main>
 <script>
@@ -57,14 +57,14 @@ function vselHTML() { if (TAB !== 'eta') return ''; const own = role() === 'ship
 function render() { const T = TABS(); if (!T.some(x => x[0] === TAB)) TAB = 'eta';
   const h = T.map(([k, a, b]) => `<button data-t="${k}" class="${k === TAB ? 'on' : ''}">${a}${phone() ? '' : ` <small>${b}</small>`}</button>`).join('');
   $("#psgTabs").innerHTML = h; $('#tabsM').innerHTML = h; $('#vsel').innerHTML = vselHTML();
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + TAB)); $('#hsub').textContent = (T.find(x => x[0] === TAB) || [])[1] || ''; fit(); if (TAB === 'mon' && window.SJMON) SJMON.show(); if (TAB === 'cal' && window.SJCAL) { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); } }
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + TAB)); $('#hsub').textContent = (T.find(x => x[0] === TAB) || [])[1] || ''; fit(); if (TAB === 'mon' && window.SJMON) SJMON.show(); if (TAB === 'eta' && phone() && window.SJMON) SJMON.eta(); if (TAB === 'cal' && window.SJCAL) { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); } }
 async function ask(m) { return UI && UI.ask ? UI.ask(m) : confirm(m); }
 window.psgGo = t => { TAB = t; LSs('sejul_psg_tab', TAB); render(); window.scrollTo(0, 0); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-t]'); if (!b || b.closest('#p-plan')) return; const go = () => psgGo(b.dataset.t); if (TAB === 'plan' && b.dataset.t !== 'plan' && typeof window.sjLeave === 'function') return window.sjLeave(go); go(); });
-document.addEventListener('change', async e => { const t = e.target, fw = $('#fr').contentWindow;
+document.addEventListener('change', async e => { const t = e.target, fw = ($('#fr') || {}).contentWindow || {};
   if (t.id === 'sSh') { const old = LSg('eta_app_ship'); if (old && !(await ask('수정하시겠습니까?\n' + old + ' → ' + (t.value || '선택 안 함')))) { t.value = old; return; } LSs('eta_app_ship', t.value); render(); try { fw.__psgShip(); } catch (er) { } }
   if (t.id === 'sLd') { const old = LSg('eta_app_load') === 'B' ? 'B' : 'L'; if (!(await ask('수정하시겠습니까?\n' + (old === 'B' ? '공선' : '만재') + ' → ' + (t.value === 'B' ? '공선' : '만재')))) { t.value = old; return; } LSs('eta_app_load', t.value); try { fw.__psgShip(); } catch (er) { } } });
-function fit() { const f = $('#fr'); if (!f || TAB !== 'eta') return; const top = f.getBoundingClientRect().top + window.scrollY; f.style.height = Math.max(420, window.innerHeight - top) + 'px'; }
+function fit() { const f = $('#fr'); if (!f || TAB !== 'eta' || phone()) return; if (!f.getAttribute('src') && f.dataset.src) f.setAttribute('src', f.dataset.src); const top = f.getBoundingClientRect().top + window.scrollY; f.style.height = Math.max(420, window.innerHeight - top) + 'px'; }
 addEventListener('resize', fit); setTimeout(fit, 300); setTimeout(fit, 1200);
 (function boot() {
   try { if (UI && UI.css) { const st = document.createElement('style'); st.textContent = UI.css; document.head.appendChild(st); const w = document.createElement('div');

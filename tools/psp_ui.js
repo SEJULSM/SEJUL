@@ -23,6 +23,15 @@
  .pl-k div,.pc{transition:transform .12s,box-shadow .12s}.pl-k div:hover,.pc:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(20,36,74,.10)}.seg button:hover:not(.on){background:#F3F5F9}
  .ppf .sgb:hover,.ppf .ad:hover{box-shadow:0 3px 10px rgba(20,36,74,.12);transform:translateY(-1px)}.ppf td.e:hover{background:#FAFCFF}}
 /* 서식 */
+.pptoc{position:fixed;right:14px;top:132px;width:196px;max-height:calc(100vh - 220px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 6px 18px rgba(20,36,74,.08);z-index:30;font-size:12.5px}
+.pptoc .tth{display:flex;align-items:baseline;justify-content:space-between;font-weight:800;color:var(--navy);padding:4px 6px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.pptoc .tth small{font-weight:700;color:var(--mut)}
+.pptoc a{display:grid;grid-template-columns:1fr 44px;gap:2px 6px;align-items:center;padding:6px 7px;border-radius:9px;color:var(--ink);text-decoration:none}.pptoc a small{grid-column:1/-1;color:var(--mut);font-size:11px}
+.pptoc a .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.pptoc a.on{background:#E8F0FB}.pptoc a.on .tt{color:#1F5FB8}
+.pptoc .tb{height:6px;border-radius:9px;background:#EEF1F5;overflow:hidden}.pptoc .tb i{display:block;height:100%;border-radius:9px}.pptoc .tb.g i{background:#1E9E5A}.pptoc .tb.y i{background:#E8A317}.pptoc .tb.r i{background:#E0453A}
+@media(hover:hover){.pptoc a:hover{background:#F3F6FB;box-shadow:0 2px 6px rgba(20,36,74,.10)}}
+#p-plan.hastoc{padding-right:224px}
+.ppf small.pmsrc{display:block;font-size:10.5px;color:#6B4BB8;padding:0 6px 3px}
+.ppf .h3a{scroll-margin-top:70px}.ppf h3{scroll-margin-top:70px}
 .ppf{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px 8px;max-width:1180px;margin:0 auto}
 .ppf .hdr{display:flex;align-items:flex-end;gap:12px;border-bottom:2px solid var(--navy);padding-bottom:8px;margin-bottom:10px}.ppf .hdr b{font-size:20px;color:var(--navy)}.ppf .hdr i{font-style:normal;color:var(--mut);font-size:13px}.ppf .hdr .sp{flex:1}
 .ppf h3{display:flex;align-items:center;gap:8px;margin:18px 0 6px;padding:7px 12px;background:var(--navy);color:#fff;border-radius:8px;font-size:15px}.ppf h3 small{font-weight:400;opacity:.75}
@@ -134,7 +143,7 @@
     <h4>계획 변경 기록<small>Changes to the plan</small></h4>
     <table><tr>${TH('일시', 'Time', '14%')}${TH('변경 내용', 'Change')}${TH('사유', 'Reason', '22%')}${TH('육상 보고', 'Reported', '11%')}${TH('선장', 'Master', '10%')}<th style="width:3%"></th></tr>${(h.chg || []).map((c, i) => `<tr><td>${I(`h.chg.${i}.dt`)}</td><td>${TA(`h.chg.${i}.cont`, 1)}</td><td>${TA(`h.chg.${i}.why`, 1)}</td><td>${I(`h.chg.${i}.rep`)}</td><td>${I(`h.chg.${i}.mst`)}</td>${RM(`h.chg.${i}`)}</tr>`).join('')}</table>${ADD('h.chg', T('변경 기록 추가', 'Add change'))}
     <h3>9. 항차 종료 <small>End of Voyage — plan vs actual</small></h3>
-    <table><tr><th style="width:16%"></th>${TH('계획', 'Plan')}${TH('실적', 'Actual')}${TH('차이', 'Difference', '18%')}</tr>${P.ENDK.map(([k, x, y]) => `<tr>${TH(x, y)}<td>${I(`h.end.${k}.p`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}</td><td>${I(`h.end.${k}.a`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}</td><td>${I(`h.end.${k}.d`)}</td></tr>`).join('')}</table>
+    <table><tr><th style="width:16%"></th>${TH('계획', 'Plan')}${TH('실적', 'Actual')}${TH('차이', 'Difference', '18%')}</tr>${P.ENDK.map(([k, x, y]) => `<tr>${TH(x, y)}<td>${I(`h.end.${k}.p`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}</td><td>${I(`h.end.${k}.a`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}${(((a.h || {}).end || {})[k] || {}).src ? `<small class="pmsrc">⚓ ${esc(a.h.end[k].src)} ${T('자동', 'auto')}</small>` : ''}</td><td>${I(`h.end.${k}.d`)}</td></tr>`).join('')}</table>
     <div class="nt">실제 출항(ATD)·도착(ATA) 시각은 사무실 보정계수 계산에 쓰입니다 — 현지 시각(LT)으로 적습니다.</div>
     <h3>10. 항해 검토 <small>Post-voyage Review (Debrief)</small></h3>
     <table>${[['good', '잘된 점', 'Went well'], ['issue', '문제점·아차사고', 'Issues · near-miss'], ['next', '다음 동일 항차 반영', 'For next same voyage']].map(([k, x, y]) => `<tr>${TH(x, y, '16%')}<td>${TA(`h.dbf.${k}`, 2)}</td></tr>`).join('')}</table>
@@ -177,11 +186,47 @@
   P.onPlanner = o => { const own = !P.OFF() ? P.myShip() : '', ship = own || o.ship; if (!ship) { toast(T('ETA 플래너 위에서 선박을 먼저 고르세요', 'Choose the vessel first')); return; }
     if (own && o.ship && o.ship !== own) { toast(T('본선 계정은 자기 선박 계획서만 작성합니다', 'Own vessel only')); return; }
     if (phone()) { toast(T('항해계획서 작성은 PC에서 합니다', 'Write on a PC')); return; }
-    const pf = P.prefill(ship, o), a = P.make(ship, pf.h); a.snap = pf.snap; a._new = 1;
-    try { if (typeof window.psgGo === 'function') window.psgGo('plan'); } catch (e) { } openForm(null, a); toast(T('ETA 계산 결과를 서식에 옮겼습니다 — 확인하고 저장하세요', 'Filled from the ETA calculation — check and save')); };
+    const pf = P.prefill(ship, o), go = () => { try { if (typeof window.psgGo === 'function') window.psgGo('plan'); } catch (e) { } };
+    /* 계획이 바뀌면: 이 배의 열린 계획서(도착 전)가 있으면 그것을 갱신할지 먼저 물음 — 흐름이 끊기지 않게 */
+    const cur = P.list().filter(x => x.ship === ship && x.st !== 'closed' && P.turn(x) <= 5 && P.canEdit(x.id)).sort((x, y) => (y.ct || 0) - (x.ct || 0))[0];
+    const fresh = () => { const a = P.make(ship, pf.h); a.snap = pf.snap; a._new = 1; go(); openForm(null, a); toast(T('ETA 계산 결과를 서식에 옮겼습니다 — 확인하고 저장하세요', 'Filled from the ETA calculation — check and save')); };
+    if (!cur) return fresh();
+    choose(cur, pf).then(async k => { if (k === 'new') return fresh(); if (k !== 'upd') return;
+      const a = P.clone(cur), h = a.h = Object.assign({}, a.h || {}), n = pf.h, oldEta = (h.arr || {}).t || '', oldD = (h.arr || {}).dist || '';
+      h.dep = Object.assign({}, h.dep || {}, { t: n.dep.t || (h.dep || {}).t, spd: n.dep.spd || (h.dep || {}).spd, tz: n.dep.tz || (h.dep || {}).tz, dr: n.dep.dr || (h.dep || {}).dr, p: (h.dep || {}).p || n.dep.p });
+      h.arr = Object.assign({}, h.arr || {}, { t: n.arr.t, dist: n.arr.dist, spd: n.arr.spd, tz: n.arr.tz || (h.arr || {}).tz, dr: n.arr.dr || (h.arr || {}).dr, p: (h.arr || {}).p || n.arr.p });
+      ['opts', 'wps', 'chk', 'wx', 'fcAt', 'hz', 'ukc', 'dr', 'spd', 'cb', 'sq', 'src'].forEach(k => { if (n[k] != null && !(Array.isArray(n[k]) && !n[k].length)) h[k] = n[k]; });
+      if (n.req && n.req.eca) h.req = Object.assign({}, h.req || {}, { eca: n.req.eca });
+      const d = new Date(Date.now() + 9 * 3600e3), z = v => String(v).padStart(2, '0'), now = `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`;
+      h.chg = [...(h.chg || []), { dt: now, cont: T(`ETA 플래너 재계산 — ETA ${oldEta || '—'} → ${n.arr.t || '—'} · 거리 ${oldD || '—'} → ${n.arr.dist || '—'} nm`, `Re-calculated — ETA ${oldEta || '—'} → ${n.arr.t || '—'}`), why: '', rep: '', mst: '' }];
+      a.snap = Object.assign({}, a.snap || {}, pf.snap); P.ev(a, 'upd', 'ETA 플래너 재계산으로 갱신'); await P.put(a); go(); openForm(a.id);
+      toast(T('기존 항해계획서를 새 계산으로 갱신했습니다 — 「8. 계획 변경 기록」에 사유를 적으세요', 'Updated the open passage plan — add the reason in 8. Changes')); }); };
+  /* 기존 계획서 갱신 / 새로 작성 / 취소 (앱 확인 창과 같은 모양) */
+  function choose(cur, pf) { return new Promise(res => { try { U._askCss && U._askCss(); } catch (e) { } const h = cur.h || {}, sg = Object.keys(cur.sigs || {}).length, x = document.createElement('div'); x.className = 'sjask';
+    x.innerHTML = `<div class="sjask-c" role="dialog" aria-modal="true"><div class="sjask-h">${T('계획 변경', 'Plan changed')}<button type="button" data-c aria-label="닫기">✕</button></div>
+      <p>${esc(cur.ship)} · <b>${esc(cur.no)}</b> (${esc(P.tLbl(cur))}) ${T('계획서가 열려 있습니다.', 'is open.')}<br>${esc((h.dep || {}).p || '')} → ${esc((h.arr || {}).p || '')} · ETA ${esc((h.arr || {}).t || '—')} → <b>${esc(pf.h.arr.t || '—')}</b></p>
+      <p style="font-size:13px;color:#5B6578">${T('갱신하면 개요·코스·WP표·기상·위험요인을 새 계산으로 바꾸고, 「8. 계획 변경 기록」에 한 줄 남깁니다.', 'Update replaces summary, options, WPs, weather and hazards and logs a line in 8. Changes.')}${sg ? '<br>' + T(`서명 ${sg}개는 그대로 둡니다 (변경 이력에 남음).`, `${sg} signatures are kept.`) : ''}</p>
+      <div class="sjask-b"><button type="button" data-c>${T('취소', 'Cancel')}</button><button type="button" data-k="new">${T('새로 작성', 'New plan')}</button><button type="button" class="p" data-k="upd">${T('이 계획서 갱신', 'Update this plan')}</button></div></div>`;
+    const end = v => { x.remove(); document.removeEventListener('keydown', kd, true); res(v); }, kd = e => { if (e.key === 'Escape') { e.preventDefault(); end(null); } };
+    x.onclick = e => { if (e.target === x || e.target.closest('[data-c]')) return end(null); const b = e.target.closest('[data-k]'); if (b) end(b.dataset.k); }; document.addEventListener('keydown', kd, true); document.body.appendChild(x); try { x.querySelector('[data-k=upd]').focus(); } catch (e) { } }); }
   P.onSync = () => { if (S.view === 'list') draw(); };
 
-  function draw() { addCss(); const el = host(); if (!el) return; if (S.view === 'form' && S.W) { el.innerHTML = formHTML(); bindForm(); return; } S.view = 'list'; el.innerHTML = listHTML(); }
+  function draw() { addCss(); const el = host(); if (!el) return; if (S.view === 'form' && S.W) { el.innerHTML = formHTML(); bindForm(); tocMake(); return; } { const o = document.getElementById('ppToc'); if (o) o.remove(); el.classList.remove('hastoc'); } S.view = 'list'; el.innerHTML = listHTML(); }
+  /* PC: 서식 오른쪽에 목차 + 칸 채움 표시 (거의 자동으로 들어가므로 어디가 비었는지만 보이게) · 누르면 그 절로 이동 */
+  function tocMake() { const f = $('#ppF'), old = document.getElementById('ppToc'); if (old) old.remove(); if (!f || phone()) return;
+    const H = [...f.querySelectorAll(':scope > h3')]; if (!H.length) return; const hp = f.closest('#p-plan'); if (hp) hp.classList.add('hastoc'); H.forEach((h, i) => { h.id = 'pps' + (i + 1); });
+    const nav = document.createElement('nav'); nav.id = 'ppToc'; nav.className = 'pptoc'; nav.setAttribute('aria-label', T('목차', 'Contents'));
+    const sec = h => { const out = []; let n = h.nextElementSibling; while (n && n.tagName !== 'H3') { out.push(n); n = n.nextElementSibling; } return out; };
+    const calc = () => H.map(h => { let tot = 0, ok = 0, sg = 0, sgOk = 0; sec(h).forEach(el => { el.querySelectorAll('input[data-k]:not([type=checkbox]),textarea[data-k],select[data-k]').forEach(x => { tot++; if (String(x.value || '').trim() && x.value !== '—') ok++; });
+        el.querySelectorAll('.sgc').forEach(c => { sg++; if (c.classList.contains('y')) sgOk++; }); if (el.matches && el.matches('.sgc')) { sg++; if (el.classList.contains('y')) sgOk++; } });
+      const t = h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent.trim() : h.textContent.trim(); return { id: h.id, t, tot, ok, sg, sgOk, p: tot ? Math.round(ok / tot * 100) : null }; });
+    const paint = () => { const L = calc(), all = L.reduce((x, o) => [x[0] + o.ok, x[1] + o.tot], [0, 0]);
+      nav.innerHTML = `<div class="tth">${T('목차', 'Contents')}<small>${T('칸 채움', 'Filled')} ${all[1] ? Math.round(all[0] / all[1] * 100) : 0}%</small></div>` + L.map(o => { const c = o.p == null ? '' : o.p >= 90 ? 'g' : o.p >= 40 ? 'y' : 'r';
+        return `<a href="#${o.id}" data-toc="${o.id}"><span class="tt">${esc(o.t)}</span><span class="tb ${c}">${o.p == null ? '' : `<i style="width:${o.p}%"></i>`}</span><small>${o.p == null ? '' : o.ok + '/' + o.tot}${o.sg ? ` · ✍ ${o.sgOk}/${o.sg}` : ''}</small></a>`; }).join(''); };
+    paint(); f.parentNode.appendChild(nav); let tm = 0; f.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(paint, 400); }); f.addEventListener('change', () => { clearTimeout(tm); tm = setTimeout(paint, 200); });
+    nav.addEventListener('click', e => { const x = e.target.closest('[data-toc]'); if (!x) return; e.preventDefault(); const h = document.getElementById(x.dataset.toc); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const io = new IntersectionObserver(E => { E.forEach(en => { if (en.isIntersecting) nav.querySelectorAll('[data-toc]').forEach(z => z.classList.toggle('on', z.dataset.toc === en.target.id)); }); }, { rootMargin: '-80px 0px -70% 0px' });
+    H.forEach(h => io.observe(h)); }
   function bindForm() { const f = $('#ppF'); if (!f) return; const W = S.W;
     try { if (U.F && U.F.guard) U.F.guard({ zone: el => !!el.closest('#ppF') }); if (U.F && U.F.track) U.F.track({ zone: el => !!el.closest('#ppF') }); } catch (e) { }
     f.addEventListener('input', e => { const t = e.target; if (t.dataset.k) P.sp(W, t.dataset.k, t.value); });
