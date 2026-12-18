@@ -616,7 +616,7 @@ function settingsHTML(){ const role = U.role(), off = role === 'office', m = CL.
       <div class="row"><label>DPA · SQ</label><div class="gr2"><div><label>${T('DPA 성명', 'DPA name')}</label><input class="i" data-co="dpaName" value="${esc(co.dpaName)}"></div><div><label>${T('DPA 연락처', 'DPA phone')}</label><input class="i" data-co="dpaPhone" value="${esc(co.dpaPhone)}"></div><div><label>${T('DPA 메일', 'DPA e-mail')}</label><input class="i" data-co="dpaEmail" value="${esc(co.dpaEmail)}"></div><div><label>${T('안전품질팀 메일', 'SQ e-mail')}</label><input class="i" data-co="sqEmail" value="${esc(co.sqEmail)}"></div></div></div></section>
     ${vstSetHTML()}
     <section class="card sec" id="s-sync"><h2>${T('동기화·백업', 'Sync & backup')}</h2><p>${T('인터넷이 되면 회사 서버로 자동으로 주고받습니다 (도구를 열어 둔 동안 2분마다, 저장할 때).', 'Syncs through the company server when online.')}</p>
-      <div class="row"><label>${T('서버 동기화', 'Server sync')}</label><div><div style="padding-top:8px">${sync}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn s" data-act="refresh">${T('상태 새로 고침', 'Refresh')}</button>${off && m && m.status === 'approved' && U.can('admin') ? `<button class="btn s" data-act="backup">${T('서버 자료 백업 받기', 'Download server backup')}</button>` : ''}</div>${ERR ? `<div class="err">⚠ ${esc(ERR)}</div>` : ''}</div></div>
+      <div class="row"><label>${T('서버 동기화', 'Server sync')}</label><div><div style="padding-top:8px">${sync}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn s" data-act="refresh">${T('상태 새로 고침', 'Refresh')}</button>${off && m && m.status === 'approved' && U.can('admin') ? `<button class="btn s" data-act="backup"${BKP ? ' disabled' : ''}>${T('서버 자료 백업 받기', 'Download server backup')}</button>` : ''}</div>${BKP ? `<div id="bkSt" style="margin-top:6px;font-size:12px;color:var(--sj-mut,#64748B)">${esc(BKP)}</div>` : ''}${ERR ? `<div class="err">⚠ ${esc(ERR)}</div>` : ''}</div></div>
       <div class="row phx"><label>${T('자료 복구', 'Recover data')}</label><div><button class="btn s" data-act="restore">${T('서버·기본 자료에서 다시 받기', 'Re-download from server and built-in data')}</button><div class="h">${T('자료가 사라졌을 때 누르세요. 서버에 있는 이 기기·다른 기기 자료와 앱에 들어 있는 기본 선박 자료(SUNNY QUEEN·KTS WHITE)를 다시 받아 합칩니다. 이 기기의 지금 자료는 지우지 않습니다.', 'Re-downloads server copies and built-in vessel data and merges them. Nothing on this device is deleted.')}</div></div></div>
       <div class="row phx"><label>${T('백업 폴더 (선택)', 'Backup folder (optional)')}</label><div><div style="padding-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="dirSt"></span><button class="btn s" data-act="dir">${T('폴더 선택', 'Choose')}</button><button class="btn s" id="dirOk" data-act="dirOk" hidden>${T('이번에 허용', 'Allow')}</button><button class="btn s" id="dirX" data-act="dirX" hidden>${T('연결 해제', 'Disconnect')}</button></div><div class="h">${T('고르면 도구 자료 파일을 이 폴더에도 저장합니다 — 인터넷이 없을 때 같은 선박 PC끼리 공유 폴더로 주고받거나 PC 백업용. 서버 동기화를 쓰면 없어도 됩니다.', 'Also saves data files here — for sharing without internet or as a PC backup.')}</div></div></div></section>
     <section class="card sec" id="s-push"><h2>${T('알림', 'Notifications')}</h2><p>${T('앱을 닫아 두어도 이 기기로 알림이 옵니다 (인터넷 연결 시). 노트북·태블릿·휴대폰 각각 켜야 합니다.', 'Arrive even when the app is closed (when online). Turn on for each device.')}</p>
@@ -674,6 +674,33 @@ async function pwChange(){ const o = prompt(T('지금 비밀번호', 'Current pa
 let DPUSH = null;   /* v102: 기기별 알림(푸시) 켜짐 */
 async function devLoad(){ if (U.role() !== 'office' || !U.officeOK() || !U.can('admin')) return; try { DEV = await CL.rpc('sj_devices_list'); DEVERR = ''; try { const pr = await CL.rpc('sj_devices_push'); DPUSH = {}; (pr || []).forEach(r => DPUSH[r.id] = r.push); } catch (e) { DPUSH = null; } try { localStorage.removeItem('sejul_pend_dev'); U.inb.read(x => /^dev:/.test(x.k)); } catch (e) { } } catch (e) { DEVERR = clErr(e); } if (VIEW === 'devices' || VIEW === 'home') paint(); else pendBadge(); }
 async function lstLoad(){ if (U.role() !== 'office' || !U.officeOK()) return; if (CL.vstPoll) CL.vstPoll().catch(() => {}); try { const a = await CL.rpc('sj_list', { p_tool: 'pms' }), b = await CL.rpc('sj_list', { p_tool: 'rsk' }); LST = [...(a || []), ...(b || [])]; if (VIEW === 'home') paint(); } catch (e) {} }
+/* v2026.12.18.1100: 서버 자료 백업 — 서버 자료가 많아져(약 200MB) 한 번에 꺼내는 sj_backup 이 서버 시간 제한에 걸림
+   → 도구별 목록(sj_list2, 1000개씩)을 받고 25개·약 2MB씩 나눠 받아(sj_get_many) 고른 파일에 바로바로 써 넣음 (파일 형식은 예전과 같음) */
+var BKP = '';   /* var: 화면이 먼저 그려져도 오류 없게 */
+async function serverBackup(){ if (!U.can('admin')) return toast(T('서버 자료 백업은 관리자 계정만 할 수 있습니다', 'Admin account only'));   /* 버튼도 관리자에게만 보임 */
+  const t = new Date(), d8 = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0'), name = `SEJUL_SERVER_BACKUP_${d8}.json`;
+  let w = null, parts = null;
+  if (window.showSaveFilePicker){ try { const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] }); w = await h.createWritable(); } catch (e) { if (e.name === 'AbortError') return; } }
+  if (!w) parts = [];
+  const put = async s => { if (w) await w.write(s); else parts.push(s); };
+  const prog = m => { BKP = m; const e = document.getElementById('bkSt'); if (e) e.textContent = m; else paint(); };
+  try {
+    prog(T('서버 목록 받는 중…', 'Listing server files…'));
+    const lists = []; for (const tool of ['vst', 'pms', 'def', 'rsk', 'cmp', 'inv']) { const l = await CL.list2(tool, null); if (l.length) lists.push([tool, l]); }
+    const total = lists.reduce((a, [, l]) => a + l.length, 0); let n = 0, fail = 0, first = true;
+    await put(`{"kind":"SEJUL-SERVER-BACKUP","at":${JSON.stringify(t.toISOString())},"files":[`);
+    for (const [tool, l] of lists){ const groups = []; let g = [], sz = 0;
+      for (const r of l){ const z = +r.size || 0; if (g.length && (g.length >= 25 || sz + z > 2e6)) { groups.push(g); g = []; sz = 0; } g.push(r); sz += z; } if (g.length) groups.push(g);
+      for (const grp of groups){ let rows = null;
+        for (let k = 0; k < 3 && !rows; k++) { try { rows = await CL.rpc('sj_get_many', { p_tool: tool, p_names: grp.map(r => r.name) }, 120e3) || []; } catch (e) { if (k === 2) throw e; await new Promise(r => setTimeout(r, 1500)); } }
+        const B = {}; rows.forEach(x => B[x.name] = x.body);
+        for (const r of grp){ let data = null; if (B[r.name]) { try { data = JSON.parse(await CL.ungz(B[r.name])); } catch (er) { fail++; } } else fail++;
+          await put((first ? '' : ',') + JSON.stringify({ tool, name: r.name, ship: r.ship, pc: r.pc_name, savedAt: r.saved_at, data })); first = false; n++; }
+        prog(T(`서버 자료 백업 중… ${n} / ${total}`, `Backing up… ${n} / ${total}`)); } }
+    await put(']}');
+    if (w) await w.close(); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }
+    BKP = ''; paint(); toast(T(`서버 자료 백업 완료 — ${n}개 파일` + (fail ? ` (받지 못한 파일 ${fail}개)` : ''), `Backup done — ${n} files` + (fail ? ` (${fail} failed)` : '')));
+  } catch (e) { try { if (w) await w.abort(); } catch (er) { } throw e; } }
 async function saveFile(name, text){ const blob = new Blob([text], { type: 'application/json' });
   if (window.showSaveFilePicker){ try { const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true; }
@@ -733,8 +760,7 @@ document.addEventListener('click', async e => { const sv = e.target.closest('[da
     case 'refresh': ERR = ''; try { await CL.refresh(); } catch (er) { ERR = clErr(er); } devLoad(); return paint();
     case 'devload': DEV = null; paint(); return devLoad();
     case 'pcSave': { const v = $('#pcIn').value.trim(); if (!v) return; C.set('pcname', v); try { const m = CL.me(); if (m && m.status !== 'none' && navigator.onLine) await CL.rpc('sj_device_name', { p_pc: v }); } catch (er) {} toast(T('저장했습니다', 'Saved')); return paint(); }
-    case 'backup': try { const rows = await CL.rpc('sj_backup', {}, 300e3) || [], out = []; for (const r of rows){ let data = null; try { data = JSON.parse(await CL.ungz(r.body)); } catch (er) {} out.push({ tool: r.tool, name: r.name, ship: r.ship, pc: r.pc_name, savedAt: r.saved_at, data }); }
-        const t = new Date(), d8 = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0'); await saveFile(`SEJUL_SERVER_BACKUP_${d8}.json`, JSON.stringify({ kind: 'SEJUL-SERVER-BACKUP', at: t.toISOString(), files: out })); } catch (er) { ERR = clErr(er); paint(); } return;
+    case 'backup': try { await serverBackup(); } catch (er) { BKP = ''; ERR = clErr(er); paint(); } return;
     case 'dir': if (!window.showDirectoryPicker) return; try { const h = await showDirectoryPicker({ id: 'sejul', mode: 'readwrite' }); await h.requestPermission({ mode: 'readwrite' }); await C.dirSet(h); toast(T('백업 폴더를 연결했습니다', 'Folder connected')); } catch (er) {} return dirLoad();
     case 'dirOk': try { await DIRH.requestPermission({ mode: 'readwrite' }); } catch (er) {} return dirLoad();
     case 'dirX': if (confirm(T('백업 폴더 연결을 해제할까요? (폴더의 파일은 그대로 남습니다)', 'Disconnect the folder? (files stay)'))){ await C.dirSet(null); dirLoad(); } return;

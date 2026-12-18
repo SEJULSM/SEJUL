@@ -3,7 +3,7 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.18.1000';
+  C.ver = '2026.12.18.1100';
   C.inApp = true;
   /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
   C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
@@ -33,7 +33,7 @@
   /* 2) 도구가 자기 키를 바꾸면 공통에도 반영 */
   const REV = {}; Object.entries(MAP).forEach(([k, ts]) => ts.forEach(t => REV[t] = k));
   Storage.prototype.setItem = function (k, v) { rawSet.call(this, k, v); if (this === ls && REV[k]) { put('sejul_common_' + REV[k], v); REV[k] && MAP[REV[k]].forEach(t => t !== k && put(t, v)); } };
-  /* v2026.12.18.1000: 큰 목록(관리대장 목록 · 방선 보고서 사본)은 브라우저 메모 칸(localStorage, 약 5MB) 대신 기기 데이터베이스(IndexedDB 'sejul_big')에 저장
+  /* v2026.12.18.1100: 큰 목록(관리대장 목록 · 방선 보고서 사본)은 브라우저 메모 칸(localStorage, 약 5MB) 대신 기기 데이터베이스(IndexedDB 'sejul_big')에 저장
      — 도구 코드는 그대로 localStorage.getItem/setItem 을 쓰고, 여기서 이 키들만 메모리 사본 + 기기 DB로 돌림
      — 같은 기기의 다른 화면·숨은 화면에는 BroadcastChannel 로 알리고 'storage' 이벤트를 똑같이 일으킴 (기존 화면 갱신 코드 그대로 동작)
      — 기기 DB를 다 읽으면 SJAPP.bigReady 가 끝나고, 읽은 키마다 'storage' 이벤트 + 'sejul-big-ready' 이벤트 */
