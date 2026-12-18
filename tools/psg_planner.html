@@ -1729,11 +1729,11 @@ $('btnPaste').onclick=async()=>{if(!(await confirmLeave()))return;['psTxt','psDe
 $('psTxt').addEventListener('input',()=>{const w=parseRouteText($('psTxt').value);$('psInfo').textContent='읽은 WP: '+w.length+'개'+(w.length?' · 첫 '+fmtC(w[0].lat,true)+' '+fmtC(w[0].lon,false)+' → 마지막 '+fmtC(w[w.length-1].lat,true)+' '+fmtC(w[w.length-1].lon,false):'')});
 $('psX').onclick=async()=>{if($('psTxt').value.trim()&&!(await ask('WP 붙여넣기','입력한 내용을 버리고 닫으시겠습니까?')))return;$('pasteP').classList.add('hidden')};
 $('psOk').onclick=async()=>{const w=parseRouteText($('psTxt').value);if(w.length<2){toast('WP를 2개 이상 읽지 못했습니다');return}
- const d=$('psDep').value.trim(),a=$('psDst').value.trim();$('pasteP').classList.add('hidden');w.forEach((p,i)=>{if(!p.name)p.name='WP'+i});
+ const d=$('psDep').value.trim(),a=$('psDst').value.trim();$('pasteP').classList.add('hidden');w.forEach((p,i)=>{if(!p.name)p.name='WP'+i});st.impSrc='paper';
  await importRoute(w,d&&a?d+' TO '+a:'PASTED ROUTE')};
 $('btnOpen').onclick=async()=>{if(!(await confirmLeave()))return;$('file').click()};
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let wps=[],name=f.name.replace(/\.[^.]+$/,'');
- if(/\.xlsx$/i.test(f.name)){try{const t=tmplFromRows(await readXlsxRows(await f.arrayBuffer()));wps=t.wps;if(t.name)name=t.name}catch(err){console.warn(err);wps=[]}await importRoute(wps,name);return}
+ if(/\.xlsx$/i.test(f.name)){st.impSrc='paper';try{const t=tmplFromRows(await readXlsxRows(await f.arrayBuffer()));wps=t.wps;if(t.name)name=t.name}catch(err){console.warn(err);wps=[]}await importRoute(wps,name);return}
  const txt=await f.text();
  try{if(/LAT_DEG|위도\s*도/i.test(txt.slice(0,2000))){const t=tmplFromRows(csvRows(txt));wps=t.wps;if(t.name)name=t.name}else if(/\.(rtz|xml)$/i.test(f.name)){const doc=new DOMParser().parseFromString(txt,'application/xml');const rn=doc.getElementsByTagNameNS('*','routeInfo')[0];if(rn&&rn.getAttribute('routeName'))name=rn.getAttribute('routeName');
    for(const w of doc.getElementsByTagNameNS('*','waypoint')){const p=w.getElementsByTagNameNS('*','position')[0];if(!p)continue;wps.push({name:w.getAttribute('name')||'',lat:+p.getAttribute('lat'),lon:+p.getAttribute('lon')})}}
@@ -1771,7 +1771,7 @@ async function importRoute(wps,name){
  await learnPorts(wps,name);
  {const d=PORTS.find(q=>nearPt(q,wps[0])),a=PORTS.find(q=>nearPt(q,wps[wps.length-1]));if(d&&a)name=d.k+' → '+a.k}
  if(routes[name]&&!(await ask('항로 덮어쓰기','"'+name+'" 항로가 이미 있습니다. 새 파일로 바꾸시겠습니까?'))){let n=2;while(routes[name+' ('+n+')'])n++;name=name+' ('+n+')'}
- routes[name]={wps:wps.map(p=>({...p}))};LS.set('eta_routes',routes);LS.set('eta_lastRoute',name);
+ routes[name]={wps:wps.map(p=>({...p})),src:st.impSrc||'ecdis'};st.impSrc=null;LS.set('eta_routes',routes);LS.set('eta_lastRoute',name);
  st.route=name;st.wps=wps;st.dirty=false;clearRes();syncPorts();renderWps();drawRoute();fitRoute();fillRouteSel();toast('WP '+wps.length+'개를 불러와 항로로 저장했습니다')}
 /* CSV/TXT from ECDIS or a passage-plan sheet: finds lat/lon in each row whatever the column layout */
 function parseRouteText(txt){const out=[];const SEP='[\\s,;\\t°º\\-]+';
@@ -1970,8 +1970,8 @@ function toPsp(){const r=st.res;if(!r){toast('먼저 ETA를 계산하세요');re
  const hz=HZ.filter(h=>det[h.k]).map(h=>({k:h.k,h:h.n+' · '+h.e,pos:det[h.k].where,prev:h.p,emg:h.m}));
  const eca=(r.eca||[]).map(x=>({k:x.z.k,e:x.z.e,s:x.z.s,t0:fmtT(x.t0,tz),t1:fmtT(x.t1,tz),nm:+x.nm.toFixed(1)}));
  const wx=(r.hw||[]).map(x=>({sec:x.cum0.toFixed(0)+'–'+x.cum1.toFixed(0)+' nm · WP '+st.wps[x.leg].name+' → '+st.wps[(x.leg2??x.leg)+1].name,time:rngT(x.t0,x.t1,tz),mx:'Hs '+x.mh.toFixed(1)+' m · '+x.mw.toFixed(0)+' kn (Bft '+bft(x.mw)+')',lv:x.lv===2?'황천 Heavy':'주의 Caution'}));
- const src=st.route&&routes[st.route]&&routes[st.route].src==='import'?'paper':(st.optPicked!=null?'tool':'ecdis');
- P.SJPSP.fromPlanner({ship:v?v.n:'',load:appLoad(),snap:Object.assign({},s,{cal:+cfg().calib||1}),rows:pspRows(s,v?v.n:''),hz,eca,wx,src,tzN:tzName(tz),tzD:tzName(r.tzEtd),etd:lt(r.start,r.tzEtd),eta:lt(r.full.end,tz),fcAt:s.fcAt?fmtT(s.fcAt>1e11?s.fcAt/1000:s.fcAt,9)+' KST':'',
+ /* WP 출처: 고른 코스가 본선 계획이면 불러온 파일 종류(ECDIS 파일 = ecdis, 엑셀·붙여넣기 = paper), 도구가 만든 코스면 tool */const ro=st.route&&routes[st.route],selO=(s.opts||[]).find(o=>o.sel),src=selO&&selO.n!==3?'tool':(ro&&ro.src)?ro.src:(ro&&!/\(자동\)/.test(st.route)?'ecdis':'tool');
+ P.SJPSP.fromPlanner({zoneNm:+(r.zoneNm||0).toFixed(1),ship:v?v.n:'',load:appLoad(),snap:Object.assign({},s,{cal:+cfg().calib||1}),rows:pspRows(s,v?v.n:''),hz,eca,wx,src,tzN:tzName(tz),tzD:tzName(r.tzEtd),etd:lt(r.start,r.tzEtd),eta:lt(r.full.end,tz),fcAt:s.fcAt?fmtT(s.fcAt>1e11?s.fcAt/1000:s.fcAt,9)+' KST':'',
   opts:(s.opts||[]).map(o=>({n:onm(o.n),dist:+o.dist.toFixed(1),h:+o.dur.toFixed(1),eta:lt(o.end,tz),e2:+(o.e2||0).toFixed(1),e1:+(o.e1||0).toFixed(1),mx:'Hs '+(o.mh||0).toFixed(1)+' m · '+(o.mw||0).toFixed(0)+' kn',sel:!!o.sel,why:o.why||''}))})}
 
 /* ================= 항해계획 검토·승인 · Passage plan review & approval ================= */

@@ -95,6 +95,45 @@
       h.wx = (o.wx || []).map(x => ({ sec: x.sec, time: x.time, mx: x.mx, lv: x.lv })); if (!h.wx.length && s.mxH != null) h.wx = [{ sec: T('전 구간', 'Whole passage'), time: '', mx: 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn', lv: T('양호', 'Fair') }];
       h.fcAt = o.fcAt || ''; h.hz = (o.hz || []).map(x => ({ h: x.h, pos: x.pos, prev: x.prev, emg: x.emg }));
       const ukR = h.wps.filter(w => w.depth !== '' && w.depth != null); h.ukc = ukR.slice(0, 12).map(w => ({ sec: w.name, wat: ({ P: '입출항 Port', R: '제한 Restricted', C: '연안 Coastal', O: '대양 Ocean' })[(R.find(r => r.name === w.name) || {}).ar] || '', depth: w.depth, dr: h.dr, sq: h.sq, ukc: w.ukc, pol: '', ok: w.ukc === '' ? '' : (w.ukcBad ? 'N' : 'Y') }));
+      /* ---- 자동 채움 (2026.12.18): 2/O가 손으로 적던 칸 중 도구가 아는 것은 미리 채움 — 모두 고칠 수 있음 ---- */
+      if (!h.dep.dist) h.dep.dist = '0';
+      const fr = h.trade === 'for', sel = (o.opts || []).find(x => x.sel) || (o.opts || [])[0], others = (o.opts || []).filter(x => x !== sel);
+      /* 항차: 같은 배 지난 계획서 항차 + 1 */
+      { const L = Object.values(A).filter(a => live(a) && a.ship === ship && a.h && a.h.voy).sort((x, y) => (y.ct || 0) - (x.ct || 0)); const v0 = L.length ? String(L[0].h.voy) : ''; const m = v0.match(/^(.*?)(\d+)(\D*)$/); if (m) h.voy = m[1] + String(+m[2] + 1).padStart(m[2].length, '0') + m[3]; }
+      /* 선정 사유: 고른 코스와 다른 코스 비교 */
+      if (sel) { const d = x => { const v = (+x.h || 0) - (+sel.h || 0); return (v >= 0 ? '+' : '') + v.toFixed(1) + ' h'; }, hv = +sel.heavy || 0, ca = +sel.caut || 0;
+        h.reason = `${String(sel.n || sel.via || '').split(' · ')[0]} 선택 — ${sel.dist} nm · ${sel.h} h · ETA ${sel.eta}` + (others.length ? `. 비교: ${others.map(x => `${String(x.n || x.via || '').split(' · ')[0]} ${d(x)}${+x.heavy ? ` (황천 ${x.heavy})` : ''}`).join(', ')}` : '') +
+          (hv ? `. 황천 ${hv} h·주의 ${ca} h 구간은 출항 전 최신 예보로 다시 확인하고, 필요하면 감속·변침 또는 출항 시각 조정` : ca ? `. 주의 구간 ${ca} h — 기상 6시간마다 확인` : '. 황천·주의 구간 없음') + '.'; }
+      /* 참고 간행물: 기본 모두 · 전자해도 갱신 주차 = 이번 주 */
+      h.pubs = PUBS.map(x => x[0]);   /* 항행통보 번호·전자해도 갱신 주차는 본선이 직접 (자동 아님) */
+      /* 특별 요구사항 */
+      const HZ = o.hz || [], hk = k => HZ.filter(x => x.k === k), place = x => String(x.pos || '').split('\n').map(l => l.split(' · ')[0].trim()).filter(Boolean), uniq = L => [...new Set(L)];
+      const allW = (o.rows || []).filter(r => r.lat != null), inEA = allW.length && allW.every(r => r.lat > 15 && r.lat < 50 && r.lon > 110 && r.lon < 150);
+      const YN = (k, y, t) => { h.req[k] = { y, t: t || '' }; };
+      if (+o.zoneNm > 0) YN('tpz', 'Y', `입·출항 구간 ${o.zoneNm} nm — 화물유 1,500 kl 이상 적재 시 입·출항 구간 외 진입 금지`); else YN('tpz', 'N');
+      { const tp = uniq([...hk('traffic'), ...hk('narrow')].flatMap(place)); YN('tss', tp.length ? 'Y' : 'N', tp.length ? tp.join(' · ') + ' — VTS 채널 청취·보고 지점 확인' : ''); }
+      YN('air', 'N'); YN('bunk', 'N');
+      YN('mach', 'Y', ((o.eca || []).length ? 'ECA 연료 전환 (저유황유) · ' : '') + '입·출항 기관 스탠바이');
+      YN('loc', fr ? 'Y' : 'N', fr ? '입항국 규정·입항 보고(검역·세관·출입국) — 대리점 통해 확인' : '');
+      if (fr && inEA) { YN('pssa', 'N'); YN('marpol', 'N'); YN('pir', 'N'); }
+      /* 4. 입출항·통항 */
+      { const ns = uniq(hk('narrow').flatMap(place)); if (ns.length) h.port.a.str = ns.join(' · '); const pc = (s.chk || []).find(x => /도선점 미등록/.test(x.t || '')); h.port.d.pilot = pc && /출항지/.test(pc.t) ? '도선점 좌표 확인 필요 (도구 미등록)' : ''; if (pc && /도착지|목적지/.test(pc.t)) h.port.a.pilot = '도선점 좌표 확인 필요 (도구 미등록)';
+        /* 지난 계획서에서 같은 항구에 적었던 부두·항만 관제 VHF·도선·보고를 그대로 가져옴 (같은 배 우선, 없으면 다른 배) */
+        const base = p => String(p || '').toLowerCase().replace(/\(.*?\)/g, '').trim().split(/[\s,]+/)[0], PL = Object.values(A).filter(a => live(a) && a.h && a.h.port).sort((x, y) => (x.ship === ship ? 0 : 1) - (y.ship === ship ? 0 : 1) || (y.ct || 0) - (x.ct || 0));
+        const learn = (p, side) => { const b = base(p); if (!b) return; const out = {}; for (const a of PL) { [['d', a.h.dep], ['a', a.h.arr]].forEach(([k, x]) => { if (!x || base(x.p) !== b) return; const q = a.h.port[k] || {}; ['berth', 'vhf', 'pilot', 'rep'].forEach(f => { if (!out[f] && String(q[f] || '').trim() && !/도구 미등록/.test(q[f])) out[f] = q[f]; }); }); } Object.assign(h.port[side], out); };
+        learn(h.dep.p, 'd'); learn(h.arr.p, 'a');
+        h.port.d.rep = h.port.d.rep || 'VTS 출항 보고 · 출항 신고'; h.port.a.rep = h.port.a.rep || (fr ? '입항 전 대리점·항만 당국 보고 (ETA 통보)' : 'VTS 입항 보고 · 입항 신고'); }
+      /* 5. UKC: 수심 자료가 없으면 입·출항 항내 줄만 만들어 둠 (흘수·저속 침하·회사 기준) */
+      if (!h.ukc.length && s.ves && s.ves.draft) { const dr = +s.ves.draft, cb = +s.ves.cb || 0.8, sq = (cb * 36 / 100).toFixed(2), pol = s.ves.ukcP ? (dr * s.ves.ukcP / 100).toFixed(2) + ' m (' + s.ves.ukcP + '%)' : '';
+        h.ukc = [[h.dep.p, '출항'], [h.arr.p, '입항']].map(([p, k]) => ({ sec: `${p} 항내 · ${k}`, wat: '입출항 Port', depth: '', dr: String(dr), sq, ukc: '', pol, ok: '' })); }
+      /* 9. 항차 종료 — 계획 칸 */
+      h.end = { atd: { p: h.dep.t }, ata: { p: h.arr.t }, dist: { p: h.arr.dist }, sog: { p: h.arr.spd }, wx: { p: s.mxH != null ? 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn' : '' }, eca: { p: (o.eca || []).map(x => `${x.k} 진입 ${x.t0} 전 전환`).join(' · ') } };
+      /* 항로 점검 「조치·확인」: 아는 항목은 기본 조치를 적어 둠 */
+      h.chk.forEach(c => { if (!c.t || c.act) return; const t = c.t;
+        c.act = /배출규제해역|ECA/.test(t) ? '기관부에 진입 시각 통보 · 진입 전 연료 전환 완료 · 전환 시각·위치·잔량 기관일지 기록' : /유조선통항금지/.test(t) ? '입·출항 구간만 통과 · ECDIS에 경계 표시 · 적재량 확인' : /도선점 미등록|Pilot station/.test(t) ? '대리점·항로지로 도선점 위치·VHF 확인 후 WP 수정' : /장거리 구간|위치보고/.test(t) ? '중간 위치보고 지점 설정 · 정오 보고' : /수심|UKC/.test(t) ? '해도 최소 수심 확인 · UKC 계산' : ''; });
+      /* WP표 특별 주의: 위험요인이 걸친 WP 구간에 이름 표시 */
+      { const ix = n => h.wps.findIndex(w => w.name === n); HZ.filter(x => x.k !== 'wx' && x.k !== 'port').forEach(x => String(x.pos || '').split('\n').forEach(l => { const m = l.match(/WP (\S+) → (\S+)/); if (!m) return; const a = ix(m[1]), b = ix(m[2]); if (a < 0 || b < 0) return; const nm = l.split(' · ')[0].replace(/\s*\(.*?\)\s*/g, ' ').trim();
+          for (let i = a; i <= b; i++) { const w = h.wps[i], cur = String(w.note || ''); if (!cur.includes(nm)) w.note = cur ? cur + ' · ' + nm : nm; } })); }
       return { h, snap: { start: s.start, end: s.end, dist: s.dist, dur: s.dur, stw: s.stw, wEff: s.wEff, cEff: s.cEff, fcAt: s.fcAt, route: s.route, load: h.load, cal: +s.cal || 1 } }; } };
 
   /* ---- 출력 (항해계획서 서식 · A4, 2쪽 WP표는 가로) ---- */
@@ -116,7 +155,7 @@
     <h2>1. 항해 개요<i>Voyage Summary</i></h2><table><col style="width:12%"><col><col style="width:10%"><col style="width:12%"><col style="width:10%"><col style="width:16%"><col style="width:9%">
     <tr><th></th><th>${B('항구·지점', 'Port · Point')}</th><th>${B('거리', 'Dist. (nm)')}</th><th>${B('시간대', 'TZ')}</th><th>${B('계획 속력', 'Speed (kn)')}</th><th>${B('ETD·ETA', 'LT')}</th><th>${B('흘수', 'Draft (m)')}</th></tr>
     ${[['dep', '출항', 'Departure'], ['arr', '도착', 'Arrival']].map(([k, a1, b1]) => { const x = h[k] || {}; return `<tr><th>${B(a1, b1)}</th><td>${pe(x.p)}</td><td class="r">${pe(x.dist)}</td><td class="c">${pe(x.tz)}</td><td class="r">${pe(x.spd)}</td><td class="c">${pe(x.t)}</td><td class="r">${pe(x.dr)}</td></tr>`; }).join('')}</table>
-    <table><col style="width:12%"><col style="width:38%"><col style="width:12%"><col><tr><th>${B('적재 상태', 'Loading')}</th><td>${bx(h.load !== 'B')} 만재 Laden &nbsp; ${bx(h.load === 'B')} 공선 Ballast</td><th>${B('화물', 'Cargo')}</th><td>${pe(h.cargo)}</td></tr></table>
+    <table><col style="width:12%"><col><tr><th>${B('적재 상태', 'Loading')}</th><td>${bx(h.load !== 'B')} 만재 Laden &nbsp; ${bx(h.load === 'B')} 공선 Ballast</td></tr></table>
     <h3>코스 선정<i>Route selection</i></h3><table><col style="width:8%"><col><col style="width:8%"><col style="width:7%"><col style="width:14%"><col style="width:7%"><col style="width:7%"><col style="width:16%"><col style="width:6%">
     <tr><th>${B('코스', 'Option')}</th><th>${B('경유·특징', 'Via · remarks')}</th><th>${B('거리', 'NM')}</th><th>${B('시간', 'h')}</th><th>${B('ETA', 'LT')}</th><th>${B('황천', 'Heavy h')}</th><th>${B('주의', 'Caution h')}</th><th>${B('최대 파고·풍속', 'Max Hs · wind')}</th><th>${B('선택', 'Sel.')}</th></tr>
     ${[0, 1, 2].map(i => { const o = (h.opts || [])[i] || {}; return `<tr><th>${B(i + 1 + '안', 'Option ' + (i + 1))}</th><td>${pe(o.via)}</td><td class="r">${pe(o.dist)}</td><td class="r">${pe(o.h)}</td><td class="c">${pe(o.eta)}</td><td class="r">${pe(o.heavy)}</td><td class="r">${pe(o.caut)}</td><td class="c">${pe(o.mx)}</td><td class="c">${bx(o.sel)}</td></tr>`; }).join('')}

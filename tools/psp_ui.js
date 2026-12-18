@@ -30,6 +30,7 @@
 .pptoc .tb{height:6px;border-radius:9px;background:#EEF1F5;overflow:hidden}.pptoc .tb i{display:block;height:100%;border-radius:9px}.pptoc .tb.g i{background:#1E9E5A}.pptoc .tb.y i{background:#E8A317}.pptoc .tb.r i{background:#E0453A}
 @media(hover:hover){.pptoc a:hover{background:#F3F6FB;box-shadow:0 2px 6px rgba(20,36,74,.10)}}
 #p-plan.hastoc{padding-right:224px}
+.ppf .emp{background:#FFF7D6!important;box-shadow:inset 0 0 0 1.5px #F0C24B!important}.ppf .emp:focus{background:#fff!important}.emplg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:#5B6578;margin:-4px 0 10px}.emplg i,.emplg b{display:inline-block;width:14px;height:14px;border-radius:4px;background:#FFF7D6;box-shadow:inset 0 0 0 1.5px #F0C24B}.emplg b{background:#fff;box-shadow:inset 0 0 0 1px #D3DAE5;margin-left:8px}
 .ppf small.pmsrc{display:block;font-size:10.5px;color:#6B4BB8;padding:0 6px 3px}
 .ppf .h3a{scroll-margin-top:70px}.ppf h3{scroll-margin-top:70px}
 .ppf{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px 8px;max-width:1180px;margin:0 auto}
@@ -101,7 +102,7 @@
     <h3>1. 항해 개요 <small>Voyage Summary</small></h3>
     <table><tr><th style="width:9%"></th>${TH('항구·지점', 'Port · Point')}${TH('거리', 'Dist. (nm)', '9%')}${TH('시간대', 'TZ', '10%')}${TH('계획 속력', 'Speed (kn)', '9%')}${TH('ETD·ETA', 'LT', '17%')}${TH('흘수', 'Draft (m)', '8%')}</tr>
     ${[['dep', '출항', 'Departure'], ['arr', '도착', 'Arrival']].map(([k, x, y]) => `<tr>${TH(x, y)}<td>${I(`h.${k}.p`)}</td><td>${I(`h.${k}.dist`)}</td><td>${I(`h.${k}.tz`, 'UTC+9')}</td><td>${I(`h.${k}.spd`)}</td><td>${I(`h.${k}.t`, 'YYYY-MM-DD HH:MM')}</td><td>${I(`h.${k}.dr`)}</td></tr>`).join('')}</table>
-    <table><tr>${TH('적재 상태', 'Loading', '11%')}<td style="width:30%">${SE('h.load', [['L', '만재 Laden'], ['B', '공선 Ballast']])}</td>${TH('화물', 'Cargo', '9%')}<td>${I('h.cargo')}</td></tr></table>
+    <table><tr>${TH('적재 상태', 'Loading', '11%')}<td>${SE('h.load', [['L', '만재 Laden'], ['B', '공선 Ballast']])}</td></tr></table>
     <h4>코스 선정<small>Route selection — 검토한 코스만 적습니다 (예: 최단 거리, 관문해협 경유, 기상 회피)</small></h4>
     <table><tr>${TH('코스', 'Option', '7%')}${TH('경유·특징', 'Via · remarks')}${TH('거리', 'NM', '7%')}${TH('시간', 'h', '6%')}${TH('ETA', 'LT', '14%')}${TH('황천', 'Heavy h', '7%')}${TH('주의', 'Caution h', '7%')}${TH('최대 파고·풍속', 'Max Hs · wind', '15%')}${TH('선택', 'Sel.', '6%')}</tr>
     ${[0, 1, 2].map(i => `<tr>${TH(i + 1 + '안', 'Option ' + (i + 1))}<td>${I(`h.opts.${i}.via`)}</td><td>${I(`h.opts.${i}.dist`)}</td><td>${I(`h.opts.${i}.h`)}</td><td>${I(`h.opts.${i}.eta`)}</td><td>${I(`h.opts.${i}.heavy`)}</td><td>${I(`h.opts.${i}.caut`)}</td><td>${I(`h.opts.${i}.mx`)}</td><td class="c"><input type="checkbox" data-sel="${i}" ${gv(`h.opts.${i}.sel`) ? 'checked' : ''}${RO ? ' disabled' : ''} style="width:auto;min-height:0"></td></tr>`).join('')}
@@ -220,9 +221,14 @@
     const calc = () => H.map(h => { let tot = 0, ok = 0, sg = 0, sgOk = 0; sec(h).forEach(el => { el.querySelectorAll('input[data-k]:not([type=checkbox]),textarea[data-k],select[data-k]').forEach(x => { tot++; if (String(x.value || '').trim() && x.value !== '—') ok++; });
         el.querySelectorAll('.sgc').forEach(c => { sg++; if (c.classList.contains('y')) sgOk++; }); if (el.matches && el.matches('.sgc')) { sg++; if (el.classList.contains('y')) sgOk++; } });
       const t = h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent.trim() : h.textContent.trim(); return { id: h.id, t, tot, ok, sg, sgOk, p: tot ? Math.round(ok / tot * 100) : null }; });
-    const paint = () => { const L = calc(), all = L.reduce((x, o) => [x[0] + o.ok, x[1] + o.tot], [0, 0]);
+    const emp = () => f.querySelectorAll('input[data-k]:not([type=checkbox]),textarea[data-k],select[data-k]').forEach(x => { const k = x.dataset.k || '', vv = z => String(z.value || '').trim(), m = /^(h\.[a-z]+\.\d+)\./.exec(k), rq = /^h\.req\.([a-z]+)\.t$/.exec(k);
+      /* 줄 전체가 빈 표 줄(남는 빈 줄)·「아니오」로 고른 항목의 내용 칸은 노랗게 하지 않음 */
+      const rowE = m && ![...f.querySelectorAll(`[data-k^="${m[1]}."]`)].some(z => z.type !== 'checkbox' && vv(z) && vv(z) !== '—'), no = rq && (f.querySelector(`[data-k="h.req.${rq[1]}.y"]`) || {}).value === 'N';
+      x.classList.toggle('emp', !rowE && !no && !x.disabled && (!vv(x) || x.value === '—')); });
+    const paint = () => { emp(); const L = calc(), all = L.reduce((x, o) => [x[0] + o.ok, x[1] + o.tot], [0, 0]);
       nav.innerHTML = `<div class="tth">${T('목차', 'Contents')}<small>${T('칸 채움', 'Filled')} ${all[1] ? Math.round(all[0] / all[1] * 100) : 0}%</small></div>` + L.map(o => { const c = o.p == null ? '' : o.p >= 90 ? 'g' : o.p >= 40 ? 'y' : 'r';
         return `<a href="#${o.id}" data-toc="${o.id}"><span class="tt">${esc(o.t)}</span><span class="tb ${c}">${o.p == null ? '' : `<i style="width:${o.p}%"></i>`}</span><small>${o.p == null ? '' : o.ok + '/' + o.tot}${o.sg ? ` · ✍ ${o.sgOk}/${o.sg}` : ''}</small></a>`; }).join(''); };
+    { const hd = f.querySelector('.hdr'); if (hd && !f.querySelector('.emplg')) { const g = document.createElement('div'); g.className = 'emplg'; g.innerHTML = `<i></i>${T('노란 칸 = 아직 비어 있는 칸 (본선이 적을 칸)', 'Yellow = still empty')} · <b></b>${T('흰 칸 = 도구가 채운 값 — 확인하고 필요하면 고칩니다', 'White = filled by the tool, check it')}`; hd.after(g); } }
     paint(); f.parentNode.appendChild(nav); let tm = 0; f.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(paint, 400); }); f.addEventListener('change', () => { clearTimeout(tm); tm = setTimeout(paint, 200); });
     nav.addEventListener('click', e => { const x = e.target.closest('[data-toc]'); if (!x) return; e.preventDefault(); const h = document.getElementById(x.dataset.toc); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     const io = new IntersectionObserver(E => { E.forEach(en => { if (en.isIntersecting) nav.querySelectorAll('[data-toc]').forEach(z => z.classList.toggle('on', z.dataset.toc === en.target.id)); }); }, { rootMargin: '-80px 0px -70% 0px' });
