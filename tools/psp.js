@@ -1,0 +1,194 @@
+/* =====================================================================
+   항해계획 관리대장 (항해 PASSAGE › 항해계획) — 2026.12 항해계획서 PASSAGE PLAN 서식 (10개 항목)
+   · 저장: 이 기기 IndexedDB 'sejul_psp' · 서버: 결함 관리대장(def.js) 동기화에 얹혀 감 (계획서 하나 = 파일 하나 PSP_<id>_<기기>.json)
+   · 차례: ① 작성 2/O → ② 확인 선장 → ③ 검토 감독 → ④ 승인 D.P (매 항차 출항 전) → ⑤ 항해 중 기록·항차 종료 → ⑥ 항해 검토(2/O·선장·감독) → 종결
+   · 번호: 선박명-PP-연도-순번 · ETA 플래너의 계산 결과로 바로 작성 (SJPSP.fromPlanner)
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.SJPSP) return;
+  const C = window.SJAPP || { get: () => null, set: () => { } }, U = window.SJUI || {}, T = (k, e) => (U.T ? U.T(k, e) : k);
+  const pad = n => String(n).padStart(2, '0'), td = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = m => { try { if (U.toast) return U.toast(m, 2600); } catch (e) { } alert(m); };
+  const OFF = () => (U.role ? U.role() : (C.get('role') || '')) !== 'ship';
+  const myShip = () => String(C.get('vessel') || '').trim();
+  const perm = () => { try { return (U.perm && U.perm()) || ''; } catch (e) { return ''; } };
+  const ceo = () => perm() === 'ceo', isDpa = () => /^(dpa|admin)$/.test(perm()), isAdm = () => perm() === 'admin';
+  const myNm = () => { try { const m = window.SJCLOUD && SJCLOUD.me && SJCLOUD.me(); return (m && m.user && m.user.name) || ''; } catch (e) { return ''; } };
+  const PHN = () => { try { if (U.phone) return U.phone(); } catch (e) { } return innerWidth < 760; };
+  const DEV = (() => { try { return localStorage.getItem('sejul_def_dev') || 'x'; } catch (e) { return 'x'; } })();
+  const kpAt = (o, r) => (o && o.img && (o.at0 || o.at) && r ? Object.assign(r, { at: o.at0 || o.at, at0: o.at0 || o.at, at1: r.at }) : r);   /* 다시 서명해도 첫 서명 날짜 유지 */
+  const IDB = (() => { let p = null; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('sejul_psp', 1); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('a')) d.createObjectStore('a', { keyPath: 'id' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+    const tx = async (m, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction('a', m), s = t.objectStore('a'); let out; const q = fn(s); if (q) q.onsuccess = () => out = q.result; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }); };
+    return { all: () => tx('readonly', s => s.getAll()), put: v => tx('readwrite', s => s.put(v)) }; })();
+  let A = {}, READY = null, UI = null;
+  const live = a => a && !a.del;
+  const fno = a => a ? `${a.ship}-${a.no || ''}` : '';
+  const nextNo = ship => { const y = td().slice(0, 4), re = new RegExp('^PP-' + y + '-(\\d+)$'); let mx = 0; Object.values(A).forEach(a => { if (a.ship !== ship || !a.no || a.del) return; const m = re.exec(a.no); if (m) mx = Math.max(mx, +m[1]); }); return `PP-${y}-${String(mx + 1).padStart(3, '0')}`; };
+  const foreign = ship => { try { const r = (U.ships ? U.ships() : []).find(x => x.n === ship); return !!(r && r.tr === '외항'); } catch (e) { return false; } };
+
+  /* ---- 서식 항목 ---- */
+  const PUBS = [['sd', '항로지', 'Sailing directions'], ['ntm', '항행통보', 'Notice to mariners'], ['tide', '조석·조류표', 'Tide · current tables'], ['rs', '무선신호서', 'List of radio signals'], ['ll', '등대표', 'Light lists'], ['pg', '항만 안내', 'Port guide'], ['vts', 'VTS 안내서', 'Local VTS manual'], ['dt', '거리표', 'Distance tables'], ['wx', '기상·해상 예보', 'Weather forecast']];
+  const REQ = [['eca', '배출규제해역·연료 전환', 'ECA · fuel change-over'], ['tpz', '유조선통항금지해역', 'Tanker no-go area'], ['tss', '통항분리·VTS 보고', 'TSS · VTS reporting'], ['air', '공중 높이 제한', 'Air draft restriction'], ['mach', '주기관 상태 변경', 'Change in machinery status'], ['bunk', '급유', 'Bunkering'], ['loc', '지역 규정', 'Local requirement'],
+    ['pssa', '특별민감해역', 'PSSA', 1], ['marpol', 'MARPOL 특별해역', 'MARPOL special area', 1], ['bwe', '평형수 교환', 'Ballast water exchange', 1], ['pir', '해적 위험 해역', 'Piracy risk area', 1]];
+  const PORTK = [['berth', '부두', 'Berth'], ['vhf', '항만 관제·VHF', 'Port control · VHF'], ['rep', '보고', 'Reporting'], ['pilot', '도선', 'Pilot'], ['str', '경유 해협·수로', 'Strait · channel']];
+  const BRF = [['route', '항로·WP', 'Route'], ['hz', '위험요인·비상대응', 'Hazards'], ['wx', '기상', 'Weather'], ['ukc', 'UKC', 'UKC'], ['watch', '당직 단계', 'Watch level'], ['comm', '통신·보고', 'Reporting'], ['eca', 'ECA 연료 전환', 'Fuel change-over']];
+  const ENDK = [['atd', '출항', 'ATD'], ['ata', '도착', 'ATA'], ['dist', '거리', 'Distance nm'], ['sog', '평균 속력', 'Average SOG kn'], ['wx', '만난 기상', 'Weather met'], ['eca', 'ECA 연료 전환', 'Fuel change-over']];
+  const SG = { o2: ['작성 · 2/O', 'Prepared'], ms: ['확인 · 선장', 'Confirmed · Master'], sp: ['검토 · 감독', 'Reviewed · Supt.'], dp: ['승인 · D.P', 'Approved · D.P'],
+    bm: ['선장', 'Master'], bc: ['1항사', 'C/O'], b2: ['2항사', '2/O'], b3: ['3항사', '3/O'], e2: ['작성 · 2/O', 'Prepared'], em: ['확인 · 선장', 'Master'], es: ['검토 · 감독', 'Reviewed · Supt.'] };
+  const SGSHIP = new Set(['o2', 'ms', 'bm', 'bc', 'b2', 'b3', 'e2', 'em']);
+  const blank = ship => ({ voy: '', trade: foreign(ship) ? 'for' : 'dom', load: 'L', cargo: '',
+    dep: { p: '', dist: '', tz: '', spd: '', t: '', dr: '' }, arr: { p: '', dist: '', tz: '', spd: '', t: '', dr: '' },
+    opts: [{}, {}, {}], reason: '', pubs: [], ntm: '', enc: '',
+    gyro: '', src: '', dr: '', spd: '', cb: '', sq: '', ukcP: '', ukcC: '', wps: [],
+    chk: Array.from({ length: 7 }, () => ({ lv: '', t: '', act: '' })), req: {}, wx: [], fcAt: '', hz: [],
+    port: { d: {}, a: {} }, ukc: [], brf: { dt: '', c: [] }, cmt: '', nw: [], chg: [], end: {}, dbf: { good: '', issue: '', next: '' } });
+
+  /* ---- 차례 ---- */
+  const nTurn = a => { if (!a) return 0; const g = a.sigs || {}; if (a.st === 'closed') return 7; if (!g.o2) return 1; if (!g.ms) return 2; if (!g.sp) return 3; if (!g.dp) return 4; if (!(a.h && a.h.end && a.h.end.ata && a.h.end.ata.a)) return 5; return 6; };
+  const TL = { 1: ['① 작성 중 · 2/O', 'Draft'], 2: ['② 선장 확인 대기', 'Master to confirm'], 3: ['③ 감독 검토 대기', 'Supt. to review'], 4: ['④ D.P 승인 대기', 'D.P to approve'], 5: ['⑤ 승인 · 항해 중', 'Approved · on passage'], 6: ['⑥ 항해 검토', 'Post-voyage review'], 7: ['종결', 'Closed'] };
+  const tLbl = a => { const x = TL[nTurn(a)] || ['', '']; return T(x[0], x[1]); };
+  const tCls = a => { const n = nTurn(a); return n === 7 ? 'ok' : n === 5 ? 'go' : n === 4 || n === 3 ? 'off' : 'ship'; };
+  const ev = (a, k, msg) => { a.fl = Object.assign({}, a.fl || {}); a.fl.ev = [...(a.fl.ev || []).slice(-29), { k, at: Date.now(), by: myNm() || (OFF() ? 'Office' : 'Ship'), msg: msg || '' }]; };
+  const canEdit = a => !!(a && !ceo() && (isAdm() || (a.st !== 'closed' && (OFF() || a.ship === myShip()))));
+  const canDel = a => !!(a && !a.del && !ceo() && (isAdm() || (a.st !== 'closed' && !(a.sigs || {}).dp && (OFF() || a.ship === myShip()))));
+  const sgNeed = (a, k) => { const g = a.sigs || {}; if (k === 'ms' && !g.o2) return T('2/O 작성 서명이 먼저입니다', '2/O must sign first'); if (k === 'sp' && !g.ms) return T('선장 확인 서명이 먼저입니다', 'Master must sign first');
+    if (k === 'dp' && !(g.ms && g.sp)) return T('선장·감독 서명이 있어야 D.P가 승인합니다', 'Master and Supt. must sign before D.P'); if (k === 'em' && !g.e2) return T('2/O 작성 서명이 먼저입니다', '2/O must sign first'); if (k === 'es' && !g.em) return T('선장 확인 서명이 먼저입니다', 'Master must sign first');
+    if (/^e/.test(k) && !g.dp) return T('D.P 승인 뒤에 항해 검토를 합니다', 'After D.P approval'); return ''; };
+  const sgWho = k => { if (ceo()) return false; if (isAdm()) return true; if (k === 'dp') return isDpa(); if (SGSHIP.has(k)) return !OFF(); return OFF(); };
+
+  /* ---- 경로 값 ---- */
+  const gp = (o, k) => k.split('.').reduce((x, p) => (x == null ? undefined : x[p]), o);
+  const sp = (o, k, v) => { const P = k.split('.'); let x = o; for (let i = 0; i < P.length - 1; i++) { const p = P[i]; if (x[p] == null || typeof x[p] !== 'object') x[p] = /^\d+$/.test(P[i + 1]) ? [] : {}; x = x[p]; } x[P[P.length - 1]] = v; };
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  /* ---- 변경 이력 ---- */
+  const SNAP = new Map();
+  const NLBL = { ship: '선박', no: '번호', st: '상태', del: '삭제', 'h.voy': '항차', 'h.dep.p': '출항지', 'h.arr.p': '도착지', 'h.dep.t': 'ETD', 'h.arr.t': 'ETA', 'h.cmt': '육상 검토 의견', 'h.reason': '선정 사유',
+    'sigs.o2': '2/O 작성 서명', 'sigs.ms': '선장 확인 서명', 'sigs.sp': '감독 검토 서명', 'sigs.dp': 'D.P 승인 서명', 'sigs.e2': '항해 검토 2/O 서명', 'sigs.em': '항해 검토 선장 서명', 'sigs.es': '항해 검토 감독 서명' };
+  const nLog = a => { try { const U2 = window.SJUI; if (!U2 || !U2.LG || !a || !a.id) return; const s0 = SNAP.get(a.id); let o = null; if (s0) { try { o = JSON.parse(s0); } catch (e) { return; } }
+    U2.LG.diff(a, o, { dev: DEV, label: p => NLBL[p] || p, created: T('항해계획서 작성', 'Passage plan created'), createdVal: fno(a), skip: p => /^(fl\.ev|_rx|dr|upd|snap)/.test(p) }); } catch (e) { } };
+  const dirty = () => { try { if (UI && UI.dirty) UI.dirty(); } catch (e) { } };
+
+  const P = window.SJPSP = {
+    ready: () => READY, get: id => A[id] || null, list: () => Object.values(A).filter(live), no: fno, turn: nTurn, tLbl, tCls,
+    make(ship, h) { const t = Date.now(); return { id: 'PP' + t.toString(36) + Math.random().toString(36).slice(2, 6), v: 1, ship, no: nextNo(ship), st: 'open', ct: t, upd: t, cdev: DEV, h: Object.assign(blank(ship), h || {}), sigs: {}, fl: {} }; },
+    async put(a, quiet) { if (!quiet) nLog(a); a.upd = Math.max(Date.now(), (a.upd || 0) + 1); A[a.id] = a; try { await IDB.put(a); SNAP.set(a.id, JSON.stringify(a)); } catch (e) { console.warn('psp put', e); } if (!quiet) dirty(); try { P.srvSync(); } catch (e) { } },
+    async del(id) { const a = A[id]; if (!canDel(a)) { toast(T('이 항해계획서는 지울 수 없습니다 (D.P 승인 뒤·종결)', 'Cannot delete')); return false; }
+      if (!(await U.ask(T(`${fno(a)} 항해계획서를 삭제할까요?\n관리대장에서 사라지고 다른 기기에서도 지워집니다.`, 'Delete this passage plan?'), { ok: T('삭제', 'Delete'), danger: true }))) return false;
+      a.del = Date.now(); await P.put(a); toast(T('항해계획서를 삭제했습니다', 'Deleted')); return true; },
+    canEdit: id => canEdit(A[id]), canDel: id => canDel(A[id]), sgNeed, sgWho, SG, PUBS, REQ, PORTK, BRF, ENDK, blank, gp, sp, clone, esc, foreign,
+    /* ETA 플래너 → 새 계획서 (저장 전 초안) */
+    fromPlanner(o) { try { if (typeof P.onPlanner === 'function') return P.onPlanner(o); } catch (e) { console.warn(e); } toast(T('항해계획 화면을 열 수 없습니다', 'Cannot open passage plans')); },
+    prefill(ship, o) { const h = blank(ship), s = o.snap || {}, R = o.rows || [], cut = v => String(v || '').replace(/\s*\(UTC[^)]*\)/, '');
+      h.load = o.load === 'B' ? 'B' : 'L';
+      h.dep = { p: s.dep || (R[0] || {}).name || '', dist: '', tz: o.tzD || '', spd: s.stw ? String(s.stw) : '', t: cut(o.etd), dr: s.ves && s.ves.draft ? String(s.ves.draft) : '' };
+      h.arr = { p: s.dst || (R[R.length - 1] || {}).name || '', dist: s.dist ? s.dist.toFixed(1) : '', tz: o.tzN || '', spd: s.dur ? (s.dist / s.dur).toFixed(1) : '', t: cut(o.eta), dr: s.ves && s.ves.draft ? String(s.ves.draft) : '' };
+      const OP = (o.opts || []).slice(0, 3); h.opts = [0, 1, 2].map(i => { const x = OP[i]; return x ? { via: x.n + (x.why ? ' · ' + x.why : ''), dist: String(x.dist), h: String(x.h), eta: cut(x.eta), heavy: x.e2 ? x.e2 + ' h' : '0', caut: x.e1 ? x.e1 + ' h' : '0', mx: x.mx, sel: x.sel ? 1 : 0 } : {}; });
+      if (!OP.length) h.opts[0] = { via: T('계산 항로', 'Calculated route'), dist: h.arr.dist, h: s.dur ? s.dur.toFixed(1) : '', eta: h.arr.t, heavy: '', caut: '', mx: s.mxH != null ? 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn' : '', sel: 1 };
+      h.pubs = ['wx']; h.src = o.src || 'tool'; h.dr = h.dep.dr; h.spd = h.dep.spd; h.cb = s.ves && s.ves.cb ? String(s.ves.cb) : '';
+      if (s.ves && s.ves.cb && s.stw) h.sq = (s.ves.cb * s.stw * s.stw / 100).toFixed(2); h.ukcP = s.ves && s.ves.ukcP ? String(s.ves.ukcP) : ''; h.ukcC = s.ves && s.ves.ukcC ? String(s.ves.ukcC) : '';
+      h.wps = R.map(r => ({ name: r.name, lat: r.lat, lon: r.lon, chart: r.chart, pos: r.pos, crs: r.crs, dist: r.dist === '' ? '' : String(r.dist), dtg: String(r.dtg), depth: r.depth, ukc: r.ukc, watch: r.watch, pv: r.pv, note: r.note, ukcBad: r.ukcBad ? 1 : 0 }));
+      const ck = (s.chk || []).filter(x => x.lv > 0).concat((s.chk || []).filter(x => !(x.lv > 0))).slice(0, 7); h.chk = Array.from({ length: 7 }, (_, i) => ck[i] ? { lv: ck[i].lv === 2 ? '위험 High' : ck[i].lv === 1 ? '주의 Caution' : '정보 Info', t: ck[i].t, act: '' } : { lv: '', t: '', act: '' });
+      if ((o.eca || []).length) h.req.eca = { y: 'Y', t: o.eca.map(x => `${x.k} (${x.e}) S≤${x.s}% · ${x.t0} → ${x.t1} · ${x.nm} nm`).join('\n') };
+      h.wx = (o.wx || []).map(x => ({ sec: x.sec, time: x.time, mx: x.mx, lv: x.lv })); if (!h.wx.length && s.mxH != null) h.wx = [{ sec: T('전 구간', 'Whole passage'), time: '', mx: 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn', lv: T('양호', 'Fair') }];
+      h.fcAt = o.fcAt || ''; h.hz = (o.hz || []).map(x => ({ h: x.h, pos: x.pos, prev: x.prev, emg: x.emg }));
+      const ukR = h.wps.filter(w => w.depth !== '' && w.depth != null); h.ukc = ukR.slice(0, 12).map(w => ({ sec: w.name, wat: ({ P: '입출항 Port', R: '제한 Restricted', C: '연안 Coastal', O: '대양 Ocean' })[(R.find(r => r.name === w.name) || {}).ar] || '', depth: w.depth, dr: h.dr, sq: h.sq, ukc: w.ukc, pol: '', ok: w.ukc === '' ? '' : (w.ukcBad ? 'N' : 'Y') }));
+      return { h, snap: { start: s.start, end: s.end, dist: s.dist, dur: s.dur, stw: s.stw, wEff: s.wEff, cEff: s.cEff, fcAt: s.fcAt, route: s.route, load: h.load, cal: +s.cal || 1 } }; } };
+
+  /* ---- 출력 (항해계획서 서식 · A4, 2쪽 WP표는 가로) ---- */
+  const PCSS = `@page{size:A4;margin:12mm 12mm 16mm;@bottom-left{content:'세줄선박관리주식회사 SEJUL SHIP MANAGEMENT CO., LTD. · 보존 3년';font:9pt 'Malgun Gothic',Arial,sans-serif;border-top:1px solid #14244A;vertical-align:top;padding-top:1.5mm}@bottom-right{content:'2026.12.18 · ' counter(page) ' / ' counter(pages);font:9pt Arial,sans-serif;border-top:1px solid #14244A;vertical-align:top;padding-top:1.5mm}
+    @top-left{content:'항해계획서 PASSAGE PLAN';font:700 9.5pt 'Malgun Gothic',Arial,sans-serif;color:#14244A;vertical-align:bottom;padding-bottom:1mm}@top-right{content:'Sejul Ship Management';font:italic 9pt Arial,sans-serif;color:#14244A;vertical-align:bottom;padding-bottom:1mm}}
+    @page wide{size:A4 landscape}.wide{page:wide}
+    body{font:9.5pt/1.3 'Malgun Gothic',Arial,sans-serif;color:#000;margin:0}h2{font-size:11pt;margin:8px 0 4px;padding:3px 6px;background:#14244A;color:#fff;break-after:avoid}h2 i,h3 i{font-weight:400;font-style:normal;font-family:Arial,sans-serif;font-size:.9em;margin-left:6px}h2 i{color:#DDE3EC}
+    h3{font-size:10pt;margin:8px 0 3px;color:#14244A;break-after:avoid}
+    table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:6px}td,th{border:1px solid #555;padding:2px 4px;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}th{background:#EEF1F6;font-weight:700;text-align:center;font-size:9pt}th small,td small{display:block;font-weight:400;font-family:Arial,sans-serif;font-size:7.8pt;color:#333}
+    td.c{text-align:center}td.r{text-align:right}td.v{white-space:pre-wrap}tr{break-inside:avoid}.bx{font-family:'Malgun Gothic',sans-serif}.nt{font-size:8pt;color:#333;margin:2px 0 6px}.nt small{display:block;font-family:Arial,sans-serif}
+    .sg{min-height:40px;text-align:center}.sg img{max-height:32px;max-width:100%;display:block;margin:0 auto}.sg small{font-size:7.5pt}.pb{break-before:page}.bad{color:#C00;font-weight:700}
+    @media screen{body{padding:14px;max-width:900px;margin:0 auto}.wide{max-width:none}}`;
+  const pe = v => esc(v == null ? '' : v), B = (k, e) => `${k}<small>${e}</small>`, bx = on => `<span class="bx">${on ? '☑' : '☐'}</span>`;
+  const sgC = x => x && (x.img || x.name) ? `${x.img ? `<img src="${x.img}" alt="">` : ''}<small>${pe(x.name || '')} ${pe(String(x.at0 || x.at || '').slice(0, 10))}</small>` : '';
+  P.printHTML = a => { const h = a.h || {}, g = a.sigs || {}, fr = h.trade === 'for', rq = h.req || {}, en = h.end || {}, pd = h.port || {};
+    let s = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${pe(fno(a))}</title><style>${PCSS}</style></head><body>
+    <table><col style="width:12%"><col style="width:26%"><col style="width:10%"><col style="width:18%"><col style="width:10%"><col style="width:24%"><tr><th>${B('선박명', 'Vessel')}</th><td>${pe(a.ship)}</td><th>${B('항차', 'Voy. No.')}</th><td>${pe(h.voy)}</td><th>${B('구분', 'Trade')}</th><td>${bx(!fr)} 내항 Domestic &nbsp; ${bx(fr)} 외항 Foreign</td></tr>
+    <tr><th>${B('번호', 'No.')}</th><td colspan="5">${pe(a.no)}</td></tr></table>
+    <h2>1. 항해 개요<i>Voyage Summary</i></h2><table><col style="width:12%"><col><col style="width:10%"><col style="width:12%"><col style="width:10%"><col style="width:16%"><col style="width:9%">
+    <tr><th></th><th>${B('항구·지점', 'Port · Point')}</th><th>${B('거리', 'Dist. (nm)')}</th><th>${B('시간대', 'TZ')}</th><th>${B('계획 속력', 'Speed (kn)')}</th><th>${B('ETD·ETA', 'LT')}</th><th>${B('흘수', 'Draft (m)')}</th></tr>
+    ${[['dep', '출항', 'Departure'], ['arr', '도착', 'Arrival']].map(([k, a1, b1]) => { const x = h[k] || {}; return `<tr><th>${B(a1, b1)}</th><td>${pe(x.p)}</td><td class="r">${pe(x.dist)}</td><td class="c">${pe(x.tz)}</td><td class="r">${pe(x.spd)}</td><td class="c">${pe(x.t)}</td><td class="r">${pe(x.dr)}</td></tr>`; }).join('')}</table>
+    <table><col style="width:12%"><col style="width:38%"><col style="width:12%"><col><tr><th>${B('적재 상태', 'Loading')}</th><td>${bx(h.load !== 'B')} 만재 Laden &nbsp; ${bx(h.load === 'B')} 공선 Ballast</td><th>${B('화물', 'Cargo')}</th><td>${pe(h.cargo)}</td></tr></table>
+    <h3>코스 선정<i>Route selection</i></h3><table><col style="width:8%"><col><col style="width:8%"><col style="width:7%"><col style="width:14%"><col style="width:7%"><col style="width:7%"><col style="width:16%"><col style="width:6%">
+    <tr><th>${B('코스', 'Option')}</th><th>${B('경유·특징', 'Via · remarks')}</th><th>${B('거리', 'NM')}</th><th>${B('시간', 'h')}</th><th>${B('ETA', 'LT')}</th><th>${B('황천', 'Heavy h')}</th><th>${B('주의', 'Caution h')}</th><th>${B('최대 파고·풍속', 'Max Hs · wind')}</th><th>${B('선택', 'Sel.')}</th></tr>
+    ${[0, 1, 2].map(i => { const o = (h.opts || [])[i] || {}; return `<tr><th>${B(i + 1 + '안', 'Option ' + (i + 1))}</th><td>${pe(o.via)}</td><td class="r">${pe(o.dist)}</td><td class="r">${pe(o.h)}</td><td class="c">${pe(o.eta)}</td><td class="r">${pe(o.heavy)}</td><td class="r">${pe(o.caut)}</td><td class="c">${pe(o.mx)}</td><td class="c">${bx(o.sel)}</td></tr>`; }).join('')}
+    <tr><th>${B('선정 사유', 'Reason')}</th><td colspan="8" class="v">${pe(h.reason)}</td></tr></table>
+    <h3>참고 간행물·정보<i>Publications consulted</i></h3><table>${[0, 3, 6].map(i => `<tr>${PUBS.slice(i, i + 3).map(p => `<td>${bx((h.pubs || []).includes(p[0]))} ${p[1]}<small>${p[2]}</small></td>`).join('')}</tr>`).join('')}
+    <tr><td colspan="3">해도·간행물 소개정 완료 항행통보 No. <b>${pe(h.ntm) || '________'}</b> · 전자해도 갱신 주차 <b>${pe(h.enc) || '______'}</b><small>Charts &amp; publications corrected up to NtM No. · ENC updated to week</small></td></tr></table>
+    <div class="nt">※ 「외항」 표시 항목은 외항선만 작성합니다.<small>Items marked 「외항」 are for foreign-going vessels only.</small></div>
+    <div class="wide pb"><h2>2. 항로 WP표<i>Route and Distance Table</i></h2>
+    <table><col style="width:10%"><col style="width:23%"><col style="width:10%"><col><tr><th>${B('자이로 오차', 'Gyro error')}</th><td>${pe(h.gyro)}</td><th>${B('WP 출처', 'WP source')}</th><td>${bx(h.src === 'ecdis')} ECDIS 항로 파일 ECDIS route &nbsp; ${bx(h.src === 'tool')} 도구 자동 코스 Tool route &nbsp; ${bx(h.src === 'paper')} 종이해도·엑셀 Paper chart · Excel</td></tr>
+    <tr><th>${B('흘수·침하', 'Draft · Squat')}</th><td colspan="3">흘수 Draft <b>${pe(h.dr) || '____'}</b> m · 속력 Speed <b>${pe(h.spd) || '____'}</b> kn · 방형계수 Cb <b>${pe(h.cb) || '____'}</b> · 침하 Squat (Cb × V² ÷ 100) <b>${pe(h.sq) || '____'}</b> m</td></tr>
+    <tr><th>${B('UKC 기준', 'UKC policy')}</th><td colspan="3">항내·협수로 Port · restricted waters <b>${pe(h.ukcP) || '____'}</b> % · 연안 Coastal <b>${pe(h.ukcC) || '____'}</b> m (회사 기준 company policy)</td></tr></table>
+    <table><col style="width:3.5%"><col style="width:11%"><col style="width:9%"><col style="width:15%"><col style="width:5%"><col style="width:5.5%"><col style="width:6%"><col style="width:5.5%"><col style="width:5%"><col style="width:5%"><col style="width:6%"><col>
+    <tr><th>No.</th><th>${B('WP 이름', 'WP name')}</th><th>${B('해도 번호', 'Chart / ENC')}</th><th>${B('위치', 'Position')}</th><th>${B('침로', 'CRS °')}</th><th>${B('거리', 'Dist.')}</th><th>${B('잔여', 'DTG')}</th><th>${B('수심', 'Depth m')}</th><th>${B('UKC', 'm')}</th><th>${B('당직', 'Watch')}</th><th>P.V</th><th>${B('특별 주의', 'Special caution')}</th></tr>
+    ${(h.wps || []).map((w, i) => `<tr><td class="c">${i}</td><td>${pe(w.name)}</td><td class="c">${pe(w.chart)}</td><td class="c">${pe(w.pos)}</td><td class="c">${pe(w.crs)}</td><td class="r">${pe(w.dist)}</td><td class="r">${pe(w.dtg)}</td><td class="r">${pe(w.depth)}</td><td class="r${w.ukcBad ? ' bad' : ''}">${pe(w.ukc)}</td><td class="c"><b>${pe(w.watch)}</b></td><td class="c">${pe(w.pv)}</td><td class="v">${pe(w.note)}</td></tr>`).join('') || '<tr><td colspan="12" class="c">—</td></tr>'}</table>
+    <h3>당직 단계 기준<i>Bridge watch level (Master Standing Order)</i></h3><table><col style="width:14%"><col style="width:26%"><col><col><col><col>
+    <tr><th>${B('수역', 'Waters')}</th><th>${B('구분 기준', 'Criteria')}</th><th>${B('양호', 'Clear · good vis.')}</th><th>${B('시계 제한', 'Restricted vis.')}</th><th>${B('황천', 'Bad weather')}</th><th>${B('황천·시계 제한', 'Bad · restricted')}</th></tr>
+    <tr><th>${B('입출항', 'Entering · leaving port')}</th><td>도선점·항계 3 nm 이내<small>Within 3 nm of PS · port limit</small></td><td class="c" colspan="4"><b>D</b></td></tr>
+    <tr><th>${B('제한 수역', 'Restricted waters')}</th><td>해협·통항분리, 육지 3 nm 이내<small>Strait · TSS · land within 3 nm</small></td><td class="c"><b>B1</b></td><td class="c"><b>C</b></td><td class="c"><b>C</b></td><td class="c"><b>D</b></td></tr>
+    <tr><th>${B('연안', 'Coastal waters')}</th><td>육지 20 nm 이내<small>Within 20 nm of land</small></td><td class="c"><b>A</b></td><td class="c"><b>B2</b></td><td class="c"><b>B2</b></td><td class="c"><b>D</b></td></tr>
+    <tr><th>${B('대양 주간 · 야간', 'Ocean · day · night')}</th><td>20 nm 초과<small>Beyond 20 nm</small></td><td class="c"><b>S · A</b></td><td class="c"><b>B1 · B2</b></td><td class="c"><b>B1 · B1</b></td><td class="c"><b>B1 · C</b></td></tr></table>
+    <div class="nt">황천 보퍼트 7 이상 · 시계 제한 3 nm 미만 · 당직·P.V는 도구 제안, 2/O 확인 · P.V: A 육안 · B 레이다 · C 평행방위 · D 오버레이 · E DOP · F SNR · G 기타<small>Bad weather Bft 7+ · restricted vis. under 3 nm · proposed by tool, confirmed by 2/O · A visual · B radar · C PI · D overlay · E DOP · F SNR · G other</small></div></div>
+    <div class="pb"><h2>3. 항로 검토<i>Route Appraisal</i></h2><h3>항로 점검 결과<i>Route check</i></h3><table><col style="width:12%"><col><col style="width:34%"><tr><th>${B('구분', 'Level')}</th><th>${B('내용', 'Finding')}</th><th>${B('조치·확인', 'Action')}</th></tr>
+    ${(h.chk || []).map(c => `<tr><td class="c">${pe(c.lv)}</td><td class="v">${pe(c.t)}</td><td class="v">${pe(c.act)}</td></tr>`).join('')}</table>
+    <h3>특별 요구사항<i>Specific requirements for voyage</i></h3><table><col style="width:30%"><col style="width:17%"><col><tr><th>${B('항목', 'Item')}</th><th>${B('해당', 'Yes · No')}</th><th>${B('내용·위치', 'Details · position')}</th></tr>
+    ${REQ.map(([k, a1, b1, f]) => { const x = rq[k] || {}; return `<tr><td>${a1}${f ? ' (외항)' : ''}<small>${b1}</small></td><td class="c">${bx(x.y === 'Y')} 예 ${bx(x.y === 'N')} 아니오<small>Yes · No</small></td><td class="v">${pe(x.t)}</td></tr>`; }).join('')}</table>
+    <h3>기상·해상<i>Weather and sea</i></h3><table><col><col style="width:24%"><col style="width:22%"><col style="width:13%"><tr><th>${B('구간', 'Section')}</th><th>${B('시각', 'Time')}</th><th>${B('최대 파고·풍속', 'Max Hs · wind')}</th><th>${B('구분', 'Level')}</th></tr>
+    ${(h.wx || []).map(w => `<tr><td>${pe(w.sec)}</td><td class="c">${pe(w.time)}</td><td class="c">${pe(w.mx)}</td><td class="c">${pe(w.lv)}</td></tr>`).join('') || '<tr><td colspan="4">&nbsp;</td></tr>'}
+    <tr><td colspan="4">예보 수신 일시 Forecast received at <b>${pe(h.fcAt) || '____________________'}</b></td></tr></table>
+    <h3>위험요인·예방조치·비상대응<i>Hazards · prevention · emergency response</i></h3><table><col style="width:16%"><col style="width:20%"><col><col><tr><th>${B('위험요인', 'Hazard')}</th><th>${B('위치·시각', 'Position · time')}</th><th>${B('예방조치', 'Prevention')}</th><th>${B('비상대응', 'Emergency response')}</th></tr>
+    ${(h.hz || []).map(z => `<tr><td class="v">${pe(z.h)}</td><td class="v">${pe(z.pos)}</td><td class="v">${pe(String(z.prev || '').replace(/ · /g, '\n'))}</td><td class="v">${pe(String(z.emg || '').replace(/ · /g, '\n'))}</td></tr>`).join('') || '<tr><td colspan="4">&nbsp;</td></tr>'}</table></div>
+    <div class="pb"><h2>4. 입출항·통항 정보<i>Port and Channel</i></h2><table><col style="width:18%"><col><col><tr><th></th><th>${B('출항', 'Departure')}</th><th>${B('도착', 'Arrival')}</th></tr>
+    ${PORTK.map(([k, a1, b1]) => `<tr><th>${B(a1, b1)}</th><td class="v">${pe((pd.d || {})[k])}</td><td class="v">${pe((pd.a || {})[k])}</td></tr>`).join('')}</table>
+    <h2>5. UKC·조석·조류<i>UKC · Tide · Current</i></h2><table><col><col style="width:14%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:11%"><col style="width:7%"><tr><th>${B('구간', 'From · to')}</th><th>${B('수역', 'Waters')}</th><th>${B('최소 수심', 'Depth m')}</th><th>${B('흘수', 'Draft m')}</th><th>${B('침하', 'Squat m')}</th><th>${B('UKC', 'm')}</th><th>${B('회사 기준', 'Policy')}</th><th>${B('적합', 'OK')}</th></tr>
+    ${(h.ukc || []).map(u => `<tr><td>${pe(u.sec)}</td><td class="c">${pe(u.wat)}</td><td class="r">${pe(u.depth)}</td><td class="r">${pe(u.dr)}</td><td class="r">${pe(u.sq)}</td><td class="r${u.ok === 'N' ? ' bad' : ''}">${pe(u.ukc)}</td><td class="c">${pe(u.pol)}</td><td class="c">${u.ok === 'Y' ? '○' : u.ok === 'N' ? '<b class="bad">×</b>' : ''}</td></tr>`).join('') || '<tr><td colspan="8">&nbsp;</td></tr>'}</table>
+    <div class="nt">조석·조류 상세 계산은 항해계획 계산표(엑셀) 부록 E UKC · F 조석 · G 조류를 사용합니다.<small>Detailed calculation: Annex E UKC · F tide · G current (Excel).</small></div>
+    <h2>6. 브리핑<i>Bridge Team Briefing</i></h2><table><col style="width:18%"><col><tr><th>${B('일시·장소', 'Date · place')}</th><td>${pe((h.brf || {}).dt)}</td></tr><tr><td colspan="2">${BRF.map(([k, a1]) => `${bx(((h.brf || {}).c || []).includes(k))} ${a1}`).join(' &nbsp; ')}<small>Route · hazards · weather · UKC · watch level · reporting · fuel change-over</small></td></tr></table>
+    <table><tr>${['bm', 'bc', 'b2', 'b3'].map(k => `<th>${B(SG[k][0], SG[k][1])}</th>`).join('')}</tr><tr>${['bm', 'bc', 'b2', 'b3'].map(k => `<td class="sg">${sgC(g[k])}</td>`).join('')}</tr></table>
+    <h2>7. 육상 검토·승인<i>Shore Review and Approval</i></h2><table><col style="width:18%"><col><tr><th>${B('검토 의견', 'Comments')}</th><td class="v" style="height:46px">${pe(h.cmt)}</td></tr></table>
+    <table><tr>${['o2', 'ms', 'sp', 'dp'].map(k => `<th>${B(SG[k][0], SG[k][1])}</th>`).join('')}</tr><tr>${['o2', 'ms', 'sp', 'dp'].map(k => `<td class="sg">${sgC(g[k])}</td>`).join('')}</tr></table>
+    <div class="nt">매 항차 출항 전 승인. 서명 순서: 2/O → 선장 → 감독 → D.P (D.P는 선장·감독 서명 후 승인)<small>Approval before every departure. Sign order: 2/O → Master → Supt. → D.P</small></div></div>
+    <div class="pb"><h2>8. 항해 중 기록<i>During Voyage</i></h2><h3>항행경보<i>Navigational warnings received</i></h3><table><col style="width:7%"><col style="width:14%"><col><col style="width:12%"><col style="width:22%"><col style="width:11%"><tr><th>No.</th><th>${B('일시', 'Time')}</th><th>${B('내용', 'Detail')}</th><th>${B('적용 해도', 'Chart')}</th><th>${B('조치', 'Measure')}</th><th>${B('서명', 'Sign')}</th></tr>
+    ${(h.nw || []).map(n => `<tr><td class="c">${pe(n.no)}</td><td class="c">${pe(n.dt)}</td><td class="v">${pe(n.cont)}</td><td class="c">${pe(n.chart)}</td><td class="v">${pe(n.meas)}</td><td class="c">${pe(n.sig)}</td></tr>`).join('') || '<tr><td colspan="6">&nbsp;</td></tr><tr><td colspan="6">&nbsp;</td></tr>'}</table>
+    <h3>계획 변경 기록<i>Changes to the plan</i></h3><table><col style="width:14%"><col><col style="width:24%"><col style="width:11%"><col style="width:11%"><tr><th>${B('일시', 'Time')}</th><th>${B('변경 내용', 'Change')}</th><th>${B('사유', 'Reason')}</th><th>${B('육상 보고', 'Reported')}</th><th>${B('선장', 'Master')}</th></tr>
+    ${(h.chg || []).map(c => `<tr><td class="c">${pe(c.dt)}</td><td class="v">${pe(c.cont)}</td><td class="v">${pe(c.why)}</td><td class="c">${pe(c.rep)}</td><td class="c">${pe(c.mst)}</td></tr>`).join('') || '<tr><td colspan="5">&nbsp;</td></tr><tr><td colspan="5">&nbsp;</td></tr>'}</table>
+    <h2>9. 항차 종료<i>End of Voyage plan vs actual</i></h2><table><col style="width:18%"><col><col><col style="width:18%"><tr><th></th><th>${B('계획', 'Plan')}</th><th>${B('실적', 'Actual')}</th><th>${B('차이', 'Difference')}</th></tr>
+    ${ENDK.map(([k, a1, b1]) => { const x = en[k] || {}; return `<tr><th>${B(a1, b1)}</th><td class="c">${pe(x.p)}</td><td class="c">${pe(x.a)}</td><td class="c">${pe(x.d)}</td></tr>`; }).join('')}</table>
+    <h2>10. 항해 검토<i>Post-voyage Review (Debrief)</i></h2><table><col style="width:18%"><col>${[['good', '잘된 점', 'Went well'], ['issue', '문제점·아차사고', 'Issues · near-miss'], ['next', '다음 동일 항차 반영', 'For next same voyage']].map(([k, a1, b1]) => `<tr><th>${B(a1, b1)}</th><td class="v" style="height:40px">${pe((h.dbf || {})[k])}</td></tr>`).join('')}</table>
+    <table><tr>${['e2', 'em', 'es'].map(k => `<th>${B(SG[k][0], SG[k][1])}</th>`).join('')}</tr><tr>${['e2', 'em', 'es'].map(k => `<td class="sg">${sgC(g[k])}</td>`).join('')}</tr></table></div></body></html>`;
+    return s; };
+
+  /* ---- 서버 동기화: 결함 관리대장 동기화에 얹음 (아차사고·사고와 같은 방식) ---- */
+  const renum = async () => { const by = {}; Object.values(A).filter(live).forEach(a => { if (a.no) (by[a.ship + '|' + a.no] = by[a.ship + '|' + a.no] || []).push(a); });
+    for (const L of Object.values(by)) { if (L.length < 2) continue; L.sort((x, y) => (x.ct || 0) - (y.ct || 0) || String(x.id).localeCompare(String(y.id))); for (const a of L.slice(1)) { a.no = nextNo(a.ship); await IDB.put(a); } } };
+  const mergeP = (x, b) => { if (!x) return b; if (UI && UI.merge) { try { return UI.merge(x, b); } catch (e) { } } return (b.upd || 0) >= (x.upd || 0) ? b : x; };
+  const EXTN = { kind: o => o && o.kind === 'SEJUL-PSP',
+    files(m) { const ship = m && m.role === 'ship' ? m.ship : null; return Object.values(A).filter(a => a.ship && (!ship || a.ship === ship)).map(a => ({ name: `PSP_${a.id}_${DEV}.json`, ship: a.ship, core: a, obj: { kind: 'SEJUL-PSP', v: 1, a } })); },
+    async apply(o, m) { const b = o.a; if (!b || !b.id) return 0; if (m && m.role === 'ship' && b.ship !== m.ship) return 0; const x = A[b.id], r = mergeP(x, b); r._rx = 1; if (x && JSON.stringify(x) === JSON.stringify(r)) return 0; A[r.id] = r; await IDB.put(r); SNAP.set(r.id, JSON.stringify(r)); return 1; },
+    async after() { await renum(); try { if (typeof P.onSync === 'function') P.onSync(); } catch (e) { } try { P.srvSync(); } catch (e) { } } };
+
+  READY = (async () => { for (let i = 0; i < 100 && !window.SJDEF; i++) await new Promise(r => setTimeout(r, 50)); if (window.SJDEF) { UI = SJDEF.UI; (SJDEF.ext = SJDEF.ext || []).push(EXTN); }
+    try { const L = await IDB.all(); A = {}; (L || []).forEach(a => { if (a && a.id) { A[a.id] = a; SNAP.set(a.id, JSON.stringify(a)); } }); } catch (e) { console.warn('psp load', e); }
+    try { await renum(); } catch (e) { } return true; })();
+  /* 진행 중(승인·항해 중) 항해계획을 서버에 알림 → 서버가 항로 위 파고·이탈·ETA 경보 계산 (배별 1건, 바뀐 것만) */
+  let srvT = 0;
+  P.srvSync = () => { clearTimeout(srvT); srvT = setTimeout(async () => { const CL = window.SJCLOUD; if (!CL || !CL.rpc || !navigator.onLine) return;
+      const me = CL.me && CL.me(); if (!me || me.status !== 'approved' || ceo()) return; let H = {}; try { H = JSON.parse(localStorage.getItem('sejul_psp_srv') || '{}'); } catch (e) { }
+      const ships = OFF() ? [...new Set(Object.values(A).map(a => a.ship).filter(Boolean))] : [myShip()].filter(Boolean);
+      for (const ship of ships) { const a = Object.values(A).filter(x => live(x) && x.ship === ship && x.st !== 'closed' && nTurn(x) === 5).sort((x, y) => (y.ct || 0) - (x.ct || 0))[0];
+        const W = a ? ((a.h || {}).wps || []).filter(w => w.lat != null && w.lon != null && isFinite(+w.lat) && isFinite(+w.lon)).map(w => [+(+w.lat).toFixed(4), +(+w.lon).toFixed(4)]) : [];
+        const plan = a && W.length > 1 ? { no: a.no || '', w: W.slice(0, 400), sp: +((a.h || {}).dep || {}).spd || +(a.h || {}).spd || 0, eta: a.snap && a.snap.end ? Math.round(a.snap.end * 1000) : 0, from: ((a.h || {}).dep || {}).p || '', to: ((a.h || {}).arr || {}).p || '' } : null;
+        const hv = JSON.stringify(plan); if (H[ship] === hv) continue;
+        try { await CL.rpc('sj_pos_plan_put', { p_ship: ship, p_plan: plan }, 20e3); H[ship] = hv; } catch (e) { if (/does not exist|Could not find the function/i.test(e.message)) break; } }
+      try { localStorage.setItem('sejul_psp_srv', JSON.stringify(H)); } catch (e) { } }, 1500); };
+  P.UI = () => UI; P.ev = ev; P.kpAt = kpAt; P.myNm = myNm; P.OFF = OFF; P.myShip = myShip; P.ceo = ceo; P.isAdm = isAdm; P.PHN = PHN; P.td = td; P.T = T; P.toast = toast;
+})();

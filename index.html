@@ -162,6 +162,13 @@ html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .tdc{border-radiu
 html:not(.sj-phone):not([data-sjt=dark]):not([data-sjt=night]) .vk{border-radius:16px;border-color:#E2E8F0}
 }
 
+/* 선박 제원 */
+.pt{margin-top:16px;overflow:hidden}.pt .ptb{display:flex;gap:8px}.btn.s.p{background:var(--sj-blu,#1F64B8);color:#fff;border-color:var(--sj-blu,#1F64B8)}
+.ptg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:14px 20px}
+.ptc{border:1px solid var(--sj-bd,#E1E6EE);border-radius:12px;padding:10px 14px}.ptc h4{margin:0 0 6px;font-size:13px;color:var(--sj-blu,#1F64B8)}
+.ptr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;padding:5px 0;border-bottom:1px dashed #EEF2F7}.ptr:last-child{border:0}.ptr span{color:var(--mut)}.ptr b{font-variant-numeric:tabular-nums}
+.ptr span{flex:1}.ptr input,.ptr select{width:120px;flex:none;border:1px solid #CBD5E1;border-radius:7px;padding:4px 7px;font:inherit;text-align:right}.ptr em{font-style:normal;color:var(--mut);font-size:12px;width:20px;flex:none}@media (hover:hover){.ptc{transition:box-shadow .15s,transform .15s}.ptc:hover{box-shadow:0 6px 16px rgba(15,23,42,.08);transform:translateY(-1px)}}
+.ptn{font-size:12.5px;color:var(--mut);padding:0 20px 14px}
 </style></head><body>
 <div id="rail"></div>
 <div id="app"></div>
@@ -498,7 +505,43 @@ function vesselHTML(v){ const sp = U.sum('pms'), sr = U.sum('rsk'), s = sp && sp
     <div class="vcol"><div class="vmain"><section class="card" style="overflow:hidden"><div class="lh"><h2>${T('처리할 것', 'To do')} <span>${L.length}${T('건 · 기한 지난 것 먼저', ' · overdue first')}</span></h2><span class="vfg">${vfBtn('todo')}</span></div>${VF('todo') ? '' : L.length ? L.map(offRow).join('') : `<div class="empty">✅ ${T('처리할 항목이 없습니다.', 'Nothing to do.')}</div>`}</section>${doneHTML(v, d, rh)}</div>
       <div class="vsd">${sched}${regS}</div></div>
     ${other ? `<div class="vgrid" style="margin-top:16px">${other}</div>` : ''}
+    ${partHTML(v)}
   </div>`; }
+
+/* ================= 선박 제원 · Ship's Particulars (v2026.12.18 항해 PASSAGE 1단계) =================
+   저장: 공통 설정 tools.ships (관리자 저장 → 모든 기기 동기화) · 없으면 아래 기본값(Q88 2026-10~12). ETA 플래너·항해계획이 이 값을 씀 */
+const shipRows = () => U.ships();
+window.SJSHIPS = shipRows;
+const shipCb = (d, T2, r) => (d > 0 && r && r.lbp > 0 && r.b > 0 && T2 > 0) ? d / (1.025 * r.lbp * r.b * T2) : null;
+let PEDIT = null, PDRAFT = null;
+const PFLD = [
+  ['g', T('기본', 'General'), [['imo', 'IMO No.', '', 'i'], ['mmsi', 'MMSI (AIS)', '', 'i'], ['cs', T('호출부호', 'Call sign'), '', 's'], ['ec', 'ECDIS', '', 'yn'], ['kw', T('주기관 MCR', 'ME output'), 'kW', 0]]],
+  ['d', T('치수', 'Dimensions'), [['loa', 'LOA', 'm', 2], ['lbp', 'LBP', 'm', 2], ['b', T('폭', 'Breadth'), 'm', 2], ['dwt', 'DWT', 't', 1], ['light', T('경하중량', 'Lightship'), 't', 1]]],
+  ['l', T('만재', 'Laden'), [['dL', T('흘수', 'Draft'), 'm', 3], ['dispL', T('배수량', 'Displacement'), 't', 1], ['cbL', T('방형계수', 'Block coeff.') + ' Cb', '', 'cb'], ['vL', T('항해 속력', 'Speed'), 'kn', 1]]],
+  ['b', T('공선', 'Ballast'), [['dB', T('흘수', 'Draft'), 'm', 3], ['dispB', T('배수량', 'Displacement'), 't', 1], ['cbB', T('방형계수', 'Block coeff.') + ' Cb', '', 'cb'], ['vB', T('항해 속력', 'Speed'), 'kn', 1]]]];
+function partVal(r, k, u, f){ if (f === 'cb') { const v = k === 'cbL' ? shipCb(+r.dispL, +r.dL, r) : shipCb(+r.dispB, +r.dB, r); return v == null ? '—' : v.toFixed(3); }
+  const v = r[k]; if (v == null || v === '') return '—'; if (typeof f === 'number') return (+v).toLocaleString('en-US', { minimumFractionDigits: f, maximumFractionDigits: f }) + (u ? ' ' + u : ''); return esc(String(v)); }
+function partHTML(v){ const r = shipRows().find(x => x.n === v); const sv = U.toolCfg().ships, ed = PEDIT === v && PDRAFT, R0 = ed ? PDRAFT : r, adm = isAdmin() && !U.phone();
+  if (!R0) return adm ? `<section class="card pt"><div class="lh"><h2>${T('선박 제원', "Ship's particulars")}</h2><button class="btn s" data-pt="new">${T('＋ 제원 입력', '＋ Add')}</button></div></section>` : '';
+  const cell = (k, l, u, f) => { const lb = `<span>${l}</span>`;
+    if (ed && f !== 'cb') return `<label class="ptr">${lb}${f === 'yn' ? `<select data-pk="${k}"><option${R0[k] === 'Y' ? ' selected' : ''}>Y</option><option${R0[k] !== 'Y' ? ' selected' : ''}>N</option></select>` : `<input data-pk="${k}" value="${esc(R0[k] == null ? '' : String(R0[k]))}" inputmode="${f === 's' ? 'text' : 'decimal'}"><em>${u || ''}</em>`}</label>`;
+    return `<div class="ptr">${lb}<b>${partVal(R0, k, u, f)}</b></div>`; };
+  return `<section class="card pt" id="ptCard"><div class="lh"><h2>${T('선박 제원', "Ship's particulars")} <span>${esc(R0.src || '')}${sv && sv.at ? ' · ' + T('최종 수정', 'updated') + ' ' + new Date(sv.at).toLocaleDateString() + (sv.by ? ' ' + esc(sv.by) : '') : ''}</span></h2>
+    <div class="ptb">${ed ? `<button class="btn s" data-pt="cancel">${T('취소', 'Cancel')}</button><button class="btn s p" data-pt="save">${T('저장', 'Save')}</button>` : adm ? `<button class="btn s" data-pt="edit">${T('수정', 'Edit')}</button>` : ''}</div></div>
+    <div class="ptg">${PFLD.map(([gk, gl, F]) => `<div class="ptc"><h4>${gl}</h4>${F.map(f => cell(...f)).join('')}</div>`).join('')}</div>
+    <div class="ptn">${T('Cb = 배수량 ÷ (1.025 × LBP × 폭 × 흘수) — 자동 계산', 'Cb = displacement ÷ (1.025 × LBP × B × draft) — calculated')}${R0.rm ? ' · ' + T('비고', 'Note') + ': ' + esc(R0.rm) : ''}</div></section>`; }
+document.addEventListener('click', async e => { const a = e.target.closest && e.target.closest('[data-pt]'); if (!a) return; e.preventDefault(); const v = C.get('view') || '', k = a.dataset.pt;
+  if (k === 'edit' || k === 'new') { const r = shipRows().find(x => x.n === v) || { n: v, tr: '' }; PEDIT = v; PDRAFT = JSON.parse(JSON.stringify(r)); paint(); return; }
+  if (k === 'cancel') { const r = shipRows().find(x => x.n === v) || {}; if (JSON.stringify(r) !== JSON.stringify(PDRAFT) && !(await U.ask(T('바꾼 내용을 저장하지 않고 닫습니다', 'Discard changes?')))) return; PEDIT = PDRAFT = null; paint(); return; }
+  if (k === 'save') { try { if (!navigator.onLine) throw new Error(T('인터넷 연결이 없습니다', 'Offline')); try { await CL.toolsLoad(); } catch (er) { }
+      const me = (CL.me && CL.me()) || {}, rows = shipRows().filter(x => x.n !== v).concat([PDRAFT]), o = Object.assign({}, U.toolCfg()); o.ships = { v: 1, at: new Date().toISOString(), by: me.name || me.uid || '', rows };
+      await CL.toolsSet(o); PEDIT = PDRAFT = null; paint(); toast(T('저장했습니다 — 다른 기기는 다음 동기화 때 바뀝니다', 'Saved')); } catch (er) { toast('⚠ ' + (er.message || er)); } } });
+document.addEventListener('change', async e => { const t = e.target; if (!t.dataset || !t.dataset.pk || !PDRAFT) return; const k = t.dataset.pk, old = PDRAFT[k] == null ? '' : String(PDRAFT[k]);
+  let nv = t.value.trim(); if (!['cs', 'ec', 'imo', 'mmsi'].includes(k) && nv !== '') { const n = parseFloat(nv.replace(/,/g, '')); if (!isFinite(n)) { toast(T('숫자로 입력하세요', 'Numbers only')); t.value = old; return; } nv = n; }
+  if (k === 'imo' && nv && !/^\d{7}$/.test(nv)) { toast(T('IMO는 7자리 숫자입니다', 'IMO = 7 digits')); t.value = old; return; }
+  if (k === 'mmsi' && nv && !/^\d{9}$/.test(nv)) { toast(T('MMSI는 9자리 숫자입니다', 'MMSI = 9 digits')); t.value = old; return; }
+  if (old !== '' && String(nv) !== old && !(await U.ask(T('수정하시겠습니까?', 'Change this value?') + '\n' + old + ' → ' + nv))) { t.value = old; return; }
+  PDRAFT[k] = nv; const c = document.getElementById('ptCard'); if (c) c.outerHTML = partHTML(C.get('view') || ''); });
 /* 쓰는 다른 도구 칸 (계획정비·재고·증서·위험성 — 휴식이면 빠짐) */
 function vesselTools(v, s, r, go){ const sp = U.sum('pms'); return `${U.toolOn('pms') ? `<section class="card sc"><h3><i style="background:var(--navy)"></i>${T('계획정비', 'Maintenance')}<a class="sch" href="${go('pms', { hash: '#/home' })}" data-setview="${esc(v)}">${T('홈 →', 'Home →')}</a></h3><div class="g2"><a class="kt r" href="${go('pms', { hash: '#/home' })}" data-setview="${esc(v)}"><b>${s ? s.od : 0}</b><span>${T('기한 초과', 'Overdue')}</span></a><a class="kt y" href="${go('pms', { hash: '#/home' })}" data-setview="${esc(v)}"><b>${s ? s.d7 : 0}</b><span>${T('7일 이내', '≤ 7 days')}</span></a><a class="kt" href="${go('pms', { hash: '#/home' })}" data-setview="${esc(v)}"><b>${s ? s.def : 0}</b><span>${T('미결 결함', 'Open defects')}</span></a><a class="kt" href="${go('pms', { hash: '#/home' })}" data-setview="${esc(v)}"><b>${s ? s.d30 : 0}</b><span>${T('30일 이내', '≤ 30 days')}</span></a></div></section>` : ''}
       ${U.toolOn('inv') ? `<section class="card sc"><h3><i style="background:var(--sj-pur,#7A4FD0)"></i>${T('재고·구매', 'Stores & purchasing')}<a class="sch" href="${go('inv')}" data-setview="${esc(v)}">${T('홈 →', 'Home →')}</a></h3><div class="g2"><a class="kt ${s && s.low ? 'y' : ''}" href="${go('inv')}" data-setview="${esc(v)}"><b>${s ? s.low : 0}</b><span>${T('재고 부족', 'Low stock')}</span></a><a class="kt ${s && s.lawBad ? 'r' : ''}" href="${go('inv')}" data-setview="${esc(v)}"><b>${s && s.lawBad != null ? s.lawBad : '—'}</b><span title="${T('법정 예비품 부족·미등록', 'Statutory spares short or missing')}">${T('법정 예비품 부족', 'Statutory spares short')}</span></a><a class="kt ${s && s.medBad ? 'r' : ''}" href="${go('inv')}" data-setview="${esc(v)}"><b>${s && s.medBad != null ? s.medBad : '—'}</b><span title="${T('법정 의약품 부족·미등록', 'Statutory medicine short or missing')}">${T('법정 의약품 부족', 'Statutory medicine short')}</span></a><a class="kt" href="${go('inv')}" data-setview="${esc(v)}"><b>${s ? s.rqOpen || 0 : 0}</b><span>${T('청구 진행 중', 'Open requisitions')}</span></a></div></section>` : ''}
@@ -569,7 +612,7 @@ async function dirLoad(){ DIRH = await C.dirGet(); DIRP = 'none'; if (DIRH){ try
   s.innerHTML = !window.showDirectoryPicker ? T('이 브라우저는 폴더 저장을 지원하지 않습니다', 'Not supported in this browser') : !DIRH ? T('사용 안 함', 'Not used') : `📁 <b>${esc(DIRH.name)}</b> ${DIRP === 'granted' ? '<span style="color:var(--grn);font-weight:700">✓</span>' : `<span style="color:var(--goldD);font-weight:700">— ${T('이번 실행에서 허용 필요', 'allow for this session')}</span>`}`; }
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 /* 관리자: 도구 공개 설정 — 정한 대로 모든 기기에 적용 (관리자 기기는 항상 전부 보임) */
-const TOOLV = () => [['vst', '📋', T('방선 보고서', 'Visit report')], ['pms', '🔧', T('계획정비', 'Maintenance')], ['rsk', '🛡', T('위험성 관리', 'Risk')], ['inv', '📦', T('재고·구매', 'Stores & purchasing')], ['cert', '📜', T('증서·검사', 'Certificates & surveys')], ['reg', '🗂', T('관리대장 (NC·결함·변화)', 'Registers (NC, defects, MoC)')], ['cmp', '📣', T('안전 캠페인', 'Safety campaign')], ['lib', '📚', T('절차·간행물', 'Procedures & publications')], ['stat', '📊', T('통계·분석', 'Analytics')]];
+const TOOLV = () => [['vst', '📋', T('방선 보고서', 'Visit report')], ['pms', '🔧', T('계획정비', 'Maintenance')], ['rsk', '🛡', T('위험성 관리', 'Risk')], ['inv', '📦', T('재고·구매', 'Stores & purchasing')], ['cert', '📜', T('증서·검사', 'Certificates & surveys')], ['reg', '🗂', T('관리대장 (NC·결함·변화)', 'Registers (NC, defects, MoC)')], ['cmp', '📣', T('안전 캠페인', 'Safety campaign')], ['lib', '📚', T('절차·간행물', 'Procedures & publications')], ['stat', '📊', T('통계·분석', 'Analytics')], ['psg', '⚓', T('항해 (플래너·항해계획·운항 모니터링)', 'Passage (planner, plans, monitoring)')]];
 const TOOLPC = { lib: 1 };   /* v98.4: 스마트폰 홈·메뉴에 없는 도구 (PC 전용) */
 function toolsCardHTML(){ if (!isAdmin()) return ''; const cf = U.toolCfg();
   return `<section class="card sec" id="s-vis"><h2>${T('도구 공개 설정', 'Tool visibility')}</h2><p>${T('공개하지 않은 계정의 메뉴·스마트폰 홈·알림에서 그 도구가 빠집니다. 자료는 지우지 않으며, 다시 공개하면 바로 돌아옵니다. 관리자 기기에는 항상 전부 보입니다 (💤 휴식은 관리자도 안 보임).', 'Tools set to admin-only disappear from menus, home and alerts on other accounts. Data is kept. Admin devices always see everything.')}<br>${T('💻📱 = PC와 스마트폰 모두 · 💻 PC 전용 = 스마트폰 메뉴·홈에는 나오지 않음 (공개해도 PC에서만)', '💻📱 = PC and phone · 💻 PC only = not on phone menus or home')}</p>

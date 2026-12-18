@@ -1,0 +1,213 @@
+/* 항해 › 항해계획 화면 (관리대장 목록 · 서식에 바로 작성 · 휴대폰 요약·서명) — psg.html 안 #p-plan */
+(function () {
+  'use strict';
+  const P = window.SJPSP, U = window.SJUI || {}; if (!P) return;
+  const T = P.T, esc = P.esc, toast = P.toast, $ = s => document.querySelector(s);
+  const S = { view: 'list', id: null, W: null, ship: '', stf: 'all' };
+  const host = () => $('#p-plan');
+  const ves = () => { const R = U.ships ? U.ships() : []; const V = U.VES && U.VES.length ? U.VES : R.map(r => r.n); return V; };
+  const fmtD = t => { if (!t) return ''; const d = new Date(t); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
+  const css = `#p-plan{max-width:1280px;margin:0 auto;padding:14px}
+.pl-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}.pl-bar h2{margin:0;font-size:18px}.pl-bar h2 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:6px}.pl-bar .sp{flex:1}
+.pl-bar select{height:40px;border:1px solid #C9D1DD;border-radius:10px;padding:0 10px;background:#fff;font-weight:700}
+.seg{display:inline-flex;border:1px solid #C9D1DD;border-radius:10px;overflow:hidden;background:#fff}.seg button{border:0;background:none;padding:0 14px;height:38px;font-weight:700;color:var(--mut)}.seg button.on{background:var(--navy);color:#fff}
+.pl-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.pl-k div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.pl-k b{display:block;font-size:22px;color:var(--navy)}.pl-k span{font-size:12.5px;color:var(--mut)}
+.pl-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+.pl-t th{background:#F3F5F9;color:var(--mut);font-size:12.5px;font-weight:700;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}.pl-t th small{display:block;font-weight:400}
+.pl-t td{padding:11px 12px;border-bottom:1px solid #EEF1F5;vertical-align:middle}.pl-t tr:last-child td{border-bottom:0}.pl-t tbody tr{cursor:pointer}
+.pl-t .no{font-weight:800;color:var(--navy);white-space:nowrap}.pl-t .mu{color:var(--mut);font-size:12.5px}
+.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}.chip.ship{background:#FFF6D6;color:#8A6100}.chip.off{background:#E8F0FB;color:#1F4E9E}.chip.go{background:#E6F5EC;color:#1E7A4E}.chip.ok{background:#EEF1F5;color:#5B6578}
+.sgd{display:inline-flex;gap:3px}.sgd i{width:9px;height:9px;border-radius:50%;background:#DDE3EC;display:inline-block}.sgd i.y{background:#2FA36B}
+.pl-e{background:#fff;border:1px solid var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--mut)}
+@media(hover:hover) and (pointer:fine){.pl-t tbody tr{transition:background .12s,box-shadow .12s}.pl-t tbody tr:hover{background:#F5F8FD;box-shadow:inset 3px 0 0 var(--blu),0 2px 8px rgba(20,36,74,.08)}
+ .pl-k div,.pc{transition:transform .12s,box-shadow .12s}.pl-k div:hover,.pc:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(20,36,74,.10)}.seg button:hover:not(.on){background:#F3F5F9}
+ .ppf .sgb:hover,.ppf .ad:hover{box-shadow:0 3px 10px rgba(20,36,74,.12);transform:translateY(-1px)}.ppf td.e:hover{background:#FAFCFF}}
+/* 서식 */
+.ppf{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px 8px;max-width:1180px;margin:0 auto}
+.ppf .hdr{display:flex;align-items:flex-end;gap:12px;border-bottom:2px solid var(--navy);padding-bottom:8px;margin-bottom:10px}.ppf .hdr b{font-size:20px;color:var(--navy)}.ppf .hdr i{font-style:normal;color:var(--mut);font-size:13px}.ppf .hdr .sp{flex:1}
+.ppf h3{display:flex;align-items:center;gap:8px;margin:18px 0 6px;padding:7px 12px;background:var(--navy);color:#fff;border-radius:8px;font-size:15px}.ppf h3 small{font-weight:400;opacity:.75}
+.ppf h4{margin:12px 0 4px;font-size:14px;color:var(--navy)}.ppf h4 small{font-weight:400;color:var(--mut);margin-left:6px}
+.ppf table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:6px}.ppf th,.ppf td{border:1px solid #D3DAE5;padding:0;vertical-align:middle}
+.ppf th{background:#F3F5F9;font-size:12.5px;font-weight:700;padding:5px 6px;text-align:center;line-height:1.25}.ppf th small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.ppf td.t{padding:5px 8px;font-size:13px}.ppf td.t small{display:block;color:var(--mut);font-size:11px}.ppf td.c{text-align:center}
+#ppF input,#ppF textarea,#ppF select{width:100%;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent;padding:6px 7px;font:inherit;font-size:13.5px;color:var(--ink);outline:0;min-height:34px;height:auto}
+#ppF textarea{resize:vertical;display:block;line-height:1.4}#ppF input:focus,#ppF textarea:focus,#ppF select:focus{background:#FFFBEA;box-shadow:inset 0 0 0 2px #F1D27A!important}
+.ppf input:disabled,.ppf textarea:disabled,.ppf select:disabled{color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
+.ppf td.bad input{color:#C62828;font-weight:800}.ppf .cks{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 9px}.ppf .cks label{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}.ppf .cks label small{color:var(--mut)}
+#ppF .cks input{width:auto;min-height:0}.ppf .nt{font-size:12px;color:var(--mut);margin:2px 0 8px}
+.ppf .ad{border:1px dashed #B5C2D6;background:#FAFBFD;border-radius:9px;padding:5px 12px;font-size:12.5px;font-weight:700;color:var(--blu);margin:0 0 8px}.ppf .rm{border:0;background:none;color:#B0B8C6;font-size:15px;width:100%;height:32px}.ppf .rm:hover{color:#C62828}
+.ppf .sgw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0}.ppf .sgw.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ppf .sgc{border:1px solid #D3DAE5;border-radius:12px;padding:8px 10px;text-align:center;min-height:104px;display:flex;flex-direction:column;gap:4px}.ppf .sgc b{font-size:13px}.ppf .sgc b small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.ppf .sgc img{max-height:38px;max-width:100%;margin:0 auto;display:block}.ppf .sgc .nm{font-size:12px;color:var(--mut)}.ppf .sgc.y{background:#F6FBF8;border-color:#BFE3CF}
+.ppf .sgb{border:1px solid #B5CDEE;background:#E8F0FB;color:#1F4E9E;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12.5px;margin-top:auto;transition:box-shadow .12s,transform .12s}.ppf .sgb.x{background:#fff;border-color:#E1E6EE;color:var(--mut);font-weight:600}.ppf .sgb:disabled{opacity:.45;cursor:default}
+.ppf .flow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.ppf .flow span{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:#EEF1F5;color:#5B6578}.ppf .flow span.on{background:var(--navy);color:#fff}.ppf .flow span.dn{background:#E6F5EC;color:#1E7A4E}
+.ppf .wpt td input{padding:5px 5px;font-size:12.5px}
+.lgln{max-width:1180px;margin:0 auto 10px}
+.sjbar{max-width:1180px;margin-left:auto;margin-right:auto}
+/* 휴대폰 */
+.pc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.pc .r1{display:flex;gap:8px;align-items:center}.pc .r1 b{color:var(--navy)}.pc .r1 .sp{flex:1}
+.pc .rt{font-weight:800;font-size:15.5px;margin:4px 0 2px}.pc .mu{color:var(--mut);font-size:12.5px}
+.pm{position:fixed;inset:0;z-index:1500;background:var(--bg);overflow:auto;padding:12px 12px calc(20px + env(safe-area-inset-bottom))}.pm .pc{margin-bottom:12px}.pm dl{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;margin:6px 0 0;font-size:14px}.pm dt{color:var(--mut)}.pm dd{margin:0;font-weight:700}
+.pm .sgr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EEF1F5}.pm .sgr:first-of-type{border-top:0}.pm .sgr b{flex:1;font-size:14px}.pm .sgr b small{display:block;font-weight:400;color:var(--mut);font-size:12px}.pm .sgr img{height:28px}
+.pm .bt{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:10px 0 0}.pm .bt .btn{flex:1;min-height:48px}
+@media(max-width:899px){#p-plan{padding:10px}.pl-k{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
+  let cssOn = false; const addCss = () => { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); try { U.F && U.F.css && U.F.css(); } catch (e) { } };
+  const phone = () => { try { return !!(U.phone && U.phone()); } catch (e) { return false; } };
+
+  /* ---------- 목록 ---------- */
+  function rows() { const ms = P.OFF() ? '' : P.myShip(); return P.list().filter(a => (!ms || a.ship === ms) && (!S.ship || a.ship === S.ship) && (S.stf === 'all' || (S.stf === 'open' ? a.st !== 'closed' : a.st === 'closed')))
+    .sort((x, y) => String((y.h || {}).dep && y.h.dep.t || '').localeCompare(String((x.h || {}).dep && x.h.dep.t || '')) || (y.ct || 0) - (x.ct || 0)); }
+  const sgDots = a => { const g = a.sigs || {}; return `<span class="sgd" title="2/O · 선장 · 감독 · D.P">${['o2', 'ms', 'sp', 'dp'].map(k => `<i class="${g[k] ? 'y' : ''}"></i>`).join('')}</span>`; };
+  function listHTML() { const R = rows(), all = P.list().filter(a => P.OFF() || a.ship === P.myShip()), n = k => all.filter(a => P.turn(a) === k).length;
+    const own = !P.OFF(), V = ves();
+    let h = `<div class="pl-bar"><h2>📋 ${T('항해계획 관리대장', 'Passage plan register')}<small>Passage plans</small></h2><span class="sp"></span>
+      ${own ? '' : `<select id="plShip" aria-label="선박"><option value="">${T('전체 선박', 'All vessels')}</option>${V.map(v => `<option ${v === S.ship ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`}
+      <span class="seg" id="plSt">${[['all', '전체', 'All'], ['open', '진행', 'Open'], ['closed', '종결', 'Closed']].map(([k, a, b]) => `<button data-st="${k}" class="${S.stf === k ? 'on' : ''}">${T(a, b)}</button>`).join('')}</span>
+      ${!phone() && !P.ceo() ? `<button class="btn pri" id="plNew">＋ ${T('항해계획서 작성', 'Write passage plan')}</button>` : ''}</div>`;
+    if (!phone()) h += `<div class="pl-k"><div><b>${n(1) + n(2)}</b><span>${T('본선 작성·확인 중', 'On board (draft · Master)')}</span></div><div><b>${n(3) + n(4)}</b><span>${T('육상 검토·승인 대기', 'Awaiting shore approval')}</span></div><div><b>${n(5)}</b><span>${T('승인 · 항해 중', 'Approved · on passage')}</span></div><div><b>${n(6)}</b><span>${T('항해 검토 대기', 'Post-voyage review')}</span></div></div>`;
+    if (!R.length) return h + `<div class="pl-e">${T('항해계획서가 없습니다.', 'No passage plans yet.')}<br><small>${T('ETA 플래너에서 계산한 뒤 「이 계산으로 항해계획서 작성」을 누르거나, 위 「＋ 항해계획서 작성」으로 빈 서식에 작성합니다.', 'Calculate in the ETA planner and press “Write passage plan”, or start a blank form.')}</small></div>`;
+    if (phone()) return h + R.map(a => { const x = a.h || {}; return `<div class="pc" data-open="${a.id}"><div class="r1"><b>${esc(a.ship)}</b><span class="mu">${esc(a.no)}</span><span class="sp"></span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span></div>
+      <div class="rt">${esc(x.dep && x.dep.p || '—')} → ${esc(x.arr && x.arr.p || '—')}</div><div class="mu">ETD ${esc(x.dep && x.dep.t || '—')} · ETA ${esc(x.arr && x.arr.t || '—')}${x.voy ? ' · V.' + esc(x.voy) : ''}</div></div>`; }).join('');
+    return h + `<table class="pl-t"><thead><tr><th>${T('번호', 'No.')}<small>No.</small></th><th>${T('선박', 'Vessel')}<small>Vessel</small></th><th>${T('항차', 'Voy.')}<small>Voy.</small></th><th>${T('출항지 → 도착지', 'From → To')}<small>Departure → Arrival</small></th><th>ETD<small>LT</small></th><th>ETA<small>LT</small></th><th>${T('거리', 'Dist.')}<small>nm</small></th><th>${T('서명', 'Signs')}<small>2/O·선장·감독·D.P</small></th><th>${T('상태', 'Status')}<small>Status</small></th><th>${T('실적 ATA', 'ATA')}<small>Actual</small></th></tr></thead><tbody>
+      ${R.map(a => { const x = a.h || {}, e = (x.end || {}).ata || {}; return `<tr data-open="${a.id}"><td class="no">${esc(a.no)}</td><td><b>${esc(a.ship)}</b></td><td>${esc(x.voy || '')}</td><td>${esc(x.dep && x.dep.p || '—')} → ${esc(x.arr && x.arr.p || '—')}</td><td>${esc(x.dep && x.dep.t || '')}</td><td>${esc(x.arr && x.arr.t || '')}</td><td>${esc(x.arr && x.arr.dist || '')}</td><td>${sgDots(a)}</td><td><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span></td><td class="mu">${esc(e.a || '')}</td></tr>`; }).join('')}</tbody></table>`; }
+
+  /* ---------- 서식 (PC: 서식에 바로 작성) ---------- */
+  let RO = false; const gv = k => { const v = P.gp(S.W, k); return v == null ? '' : v; };
+  const I = (k, ph, x) => `<input data-k="${k}" value="${esc(gv(k))}"${ph ? ` placeholder="${esc(ph)}"` : ''}${RO ? ' disabled' : ''}${x || ''}>`;
+  const TA = (k, r, ph) => `<textarea data-k="${k}" rows="${r || 2}"${ph ? ` placeholder="${esc(ph)}"` : ''}${RO ? ' disabled' : ''}>${esc(gv(k))}</textarea>`;
+  const SE = (k, L) => `<select data-k="${k}"${RO ? ' disabled' : ''}>${L.map(([v, t]) => `<option value="${v}" ${String(gv(k)) === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const CK = (k, L) => `<div class="cks">${L.map(([v, a, b]) => `<label><input type="checkbox" data-ck="${k}" value="${v}" ${(gv(k) || []).includes(v) ? 'checked' : ''}${RO ? ' disabled' : ''}>${a}<small>${b}</small></label>`).join('')}</div>`;
+  const TH = (a, b, w) => `<th${w ? ` style="width:${w}"` : ''}>${a}${b ? `<small>${b}</small>` : ''}</th>`;
+  const ADD = (k, lbl) => RO ? '' : `<button type="button" class="ad" data-add="${k}">＋ ${lbl}</button>`;
+  const RM = k => RO ? '<td></td>' : `<td><button type="button" class="rm" data-rm="${k}" title="${T('줄 삭제', 'Delete row')}">✕</button></td>`;
+  function sgBox(k) { const a = S.W, g = (a.sigs || {})[k], L = P.SG[k], who = P.sgWho(k), need = P.sgNeed(a, k);
+    return `<div class="sgc${g ? ' y' : ''}"><b>${L[0]}<small>${L[1]}</small></b>${g ? `${g.img ? `<img src="${g.img}" alt="">` : ''}<span class="nm">${esc(g.name || '')} · ${esc(fmtD(g.at0 || g.at))}</span>` : `<span class="nm">${need ? esc(need) : T('서명 전', 'Not signed')}</span>`}
+      ${who ? `<button type="button" class="sgb" data-sg="${k}">${g ? T('다시 서명', 'Re-sign') : '✍ ' + T('서명', 'Sign')}</button>${g ? `<button type="button" class="sgb x" data-sgx="${k}">${T('서명 취소', 'Cancel')}</button>` : ''}` : ''}</div>`; }
+  function formHTML() { const a = S.W, h = a.h, tn = P.turn(a), fr = h.trade === 'for', NEW = !!a._new;
+    RO = !(NEW || P.canEdit(a.id));
+    const fl = [1, 2, 3, 4, 5, 6].map(i => `<span class="${tn === i ? 'on' : tn > i ? 'dn' : ''}">${['', '① 2/O', '② 선장', '③ 감독', '④ D.P', '⑤ 항해', '⑥ 검토'][i]}</span>`).join('');
+    let s = `<div class="lgln"><b>${esc(a.ship)}</b><span>${esc(a.no)}</span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span><span class="sp"></span>${NEW ? `<span>${T('새 항해계획서 — 저장하면 번호가 정해집니다', 'New — saved on 저장')}</span>` : `<span>${T('마지막 저장', 'Saved')} ${esc(fmtD(a.upd))}</span>`}</div>
+    <div class="ppf" id="ppF"><div class="hdr"><div><b>항해계획서</b> <i>PASSAGE PLAN</i></div><span class="sp"></span><div class="flow">${fl}</div></div>
+    <table><tr>${TH('선박명', 'Vessel', '11%')}<td class="t"><b>${esc(a.ship)}</b></td>${TH('항차', 'Voy. No.', '9%')}<td>${I('h.voy')}</td>${TH('구분', 'Trade', '9%')}<td>${SE('h.trade', [['dom', '내항 Domestic'], ['for', '외항 Foreign']])}</td></tr></table>
+    <h3>1. 항해 개요 <small>Voyage Summary</small></h3>
+    <table><tr><th style="width:9%"></th>${TH('항구·지점', 'Port · Point')}${TH('거리', 'Dist. (nm)', '9%')}${TH('시간대', 'TZ', '10%')}${TH('계획 속력', 'Speed (kn)', '9%')}${TH('ETD·ETA', 'LT', '17%')}${TH('흘수', 'Draft (m)', '8%')}</tr>
+    ${[['dep', '출항', 'Departure'], ['arr', '도착', 'Arrival']].map(([k, x, y]) => `<tr>${TH(x, y)}<td>${I(`h.${k}.p`)}</td><td>${I(`h.${k}.dist`)}</td><td>${I(`h.${k}.tz`, 'UTC+9')}</td><td>${I(`h.${k}.spd`)}</td><td>${I(`h.${k}.t`, 'YYYY-MM-DD HH:MM')}</td><td>${I(`h.${k}.dr`)}</td></tr>`).join('')}</table>
+    <table><tr>${TH('적재 상태', 'Loading', '11%')}<td style="width:30%">${SE('h.load', [['L', '만재 Laden'], ['B', '공선 Ballast']])}</td>${TH('화물', 'Cargo', '9%')}<td>${I('h.cargo')}</td></tr></table>
+    <h4>코스 선정<small>Route selection — 검토한 코스만 적습니다 (예: 최단 거리, 관문해협 경유, 기상 회피)</small></h4>
+    <table><tr>${TH('코스', 'Option', '7%')}${TH('경유·특징', 'Via · remarks')}${TH('거리', 'NM', '7%')}${TH('시간', 'h', '6%')}${TH('ETA', 'LT', '14%')}${TH('황천', 'Heavy h', '7%')}${TH('주의', 'Caution h', '7%')}${TH('최대 파고·풍속', 'Max Hs · wind', '15%')}${TH('선택', 'Sel.', '6%')}</tr>
+    ${[0, 1, 2].map(i => `<tr>${TH(i + 1 + '안', 'Option ' + (i + 1))}<td>${I(`h.opts.${i}.via`)}</td><td>${I(`h.opts.${i}.dist`)}</td><td>${I(`h.opts.${i}.h`)}</td><td>${I(`h.opts.${i}.eta`)}</td><td>${I(`h.opts.${i}.heavy`)}</td><td>${I(`h.opts.${i}.caut`)}</td><td>${I(`h.opts.${i}.mx`)}</td><td class="c"><input type="checkbox" data-sel="${i}" ${gv(`h.opts.${i}.sel`) ? 'checked' : ''}${RO ? ' disabled' : ''} style="width:auto;min-height:0"></td></tr>`).join('')}
+    <tr>${TH('선정 사유', 'Reason')}<td colspan="8">${TA('h.reason', 2)}</td></tr></table>
+    <h4>참고 간행물·정보<small>Publications consulted</small></h4><table><tr><td>${CK('h.pubs', P.PUBS)}</td></tr><tr><td><div class="cks" style="gap:6px 10px"><span style="font-size:13px;align-self:center">해도·간행물 소개정 완료 항행통보 No.</span><span style="width:150px">${I('h.ntm')}</span><span style="font-size:13px;align-self:center">전자해도 갱신 주차 ENC week</span><span style="width:120px">${I('h.enc')}</span></div></td></tr></table>
+    ${fr ? '' : `<div class="nt">※ 「외항」 표시 항목은 외항선만 작성합니다. Items marked 「외항」 are for foreign-going vessels only.</div>`}
+    <h3>2. 항로 WP표 <small>Route and Distance Table</small></h3>
+    <table><tr>${TH('자이로 오차', 'Gyro error', '11%')}<td style="width:16%">${I('h.gyro')}</td>${TH('WP 출처', 'WP source', '10%')}<td>${SE('h.src', [['', '—'], ['ecdis', 'ECDIS 항로 파일 · ECDIS route'], ['tool', '도구 자동 코스 · Tool route'], ['paper', '종이해도·엑셀 · Paper chart · Excel']])}</td></tr>
+     <tr>${TH('흘수·침하', 'Draft · Squat')}<td colspan="3"><div class="cks" style="gap:4px 8px"><span>흘수 m</span><span style="width:80px">${I('h.dr')}</span><span>속력 kn</span><span style="width:80px">${I('h.spd')}</span><span>Cb</span><span style="width:80px">${I('h.cb')}</span><span>침하 Squat (Cb × V² ÷ 100) m</span><span style="width:80px">${I('h.sq')}</span></div></td></tr>
+     <tr>${TH('UKC 기준', 'UKC policy')}<td colspan="3"><div class="cks" style="gap:4px 8px"><span>항내·협수로 Port · restricted %</span><span style="width:80px">${I('h.ukcP')}</span><span>연안 Coastal m</span><span style="width:80px">${I('h.ukcC')}</span><span class="nt" style="margin:0">(회사 기준 company policy)</span></div></td></tr></table>
+    <table class="wpt"><tr>${TH('No.', '', '4%')}${TH('WP 이름', 'WP name', '11%')}${TH('해도 번호', 'Chart / ENC', '9%')}${TH('위치', 'Position', '15%')}${TH('침로', 'CRS °', '5%')}${TH('거리', 'Dist.', '6%')}${TH('잔여', 'DTG', '6%')}${TH('수심', 'Depth m', '6%')}${TH('UKC', 'm', '5%')}${TH('당직', 'Watch', '5%')}${TH('P.V', '', '6%')}${TH('특별 주의', 'Special caution')}<th style="width:3%"></th></tr>
+     ${(h.wps || []).map((w, i) => `<tr><td class="t c">${i}</td><td>${I(`h.wps.${i}.name`)}</td><td>${I(`h.wps.${i}.chart`)}</td><td>${I(`h.wps.${i}.pos`)}</td><td>${I(`h.wps.${i}.crs`)}</td><td>${I(`h.wps.${i}.dist`)}</td><td>${I(`h.wps.${i}.dtg`)}</td><td>${I(`h.wps.${i}.depth`)}</td><td class="${w.ukcBad ? 'bad' : ''}">${I(`h.wps.${i}.ukc`)}</td><td>${I(`h.wps.${i}.watch`)}</td><td>${I(`h.wps.${i}.pv`)}</td><td>${I(`h.wps.${i}.note`)}</td>${RM(`h.wps.${i}`)}</tr>`).join('')}</table>
+    ${ADD('h.wps', T('WP 줄 추가', 'Add WP'))}
+    <div class="nt">당직 단계·P.V는 도구가 제안한 값입니다 — 2/O가 확인하고 고칩니다. 당직 단계 기준표(선장 상비명령)는 출력물에 함께 찍힙니다. 빨간 UKC는 회사 기준 미달.</div>
+    <h3>3. 항로 검토 <small>Route Appraisal</small></h3><h4>항로 점검 결과<small>Route check</small></h4>
+    <table><tr>${TH('구분', 'Level', '12%')}${TH('내용', 'Finding')}${TH('조치·확인', 'Action', '34%')}</tr>${(h.chk || []).map((c, i) => `<tr><td>${I(`h.chk.${i}.lv`)}</td><td>${TA(`h.chk.${i}.t`, 1)}</td><td>${TA(`h.chk.${i}.act`, 1)}</td></tr>`).join('')}</table>
+    <h4>특별 요구사항<small>Specific requirements for voyage</small></h4>
+    <table><tr>${TH('항목', 'Item', '28%')}${TH('해당', 'Yes · No', '15%')}${TH('내용·위치', 'Details · position')}</tr>${P.REQ.filter(r => fr || !r[3]).map(([k, x, y, f]) => `<tr><td class="t">${x}${f ? ' (외항)' : ''}<small>${y}</small></td><td>${SE(`h.req.${k}.y`, [['', '—'], ['Y', '예 Yes'], ['N', '아니오 No']])}</td><td>${TA(`h.req.${k}.t`, 1)}</td></tr>`).join('')}</table>
+    <h4>기상·해상<small>Weather and sea</small></h4>
+    <table><tr>${TH('구간', 'Section')}${TH('시각', 'Time', '22%')}${TH('최대 파고·풍속', 'Max Hs · wind', '22%')}${TH('구분', 'Level', '12%')}<th style="width:3%"></th></tr>${(h.wx || []).map((w, i) => `<tr><td>${I(`h.wx.${i}.sec`)}</td><td>${I(`h.wx.${i}.time`)}</td><td>${I(`h.wx.${i}.mx`)}</td><td>${I(`h.wx.${i}.lv`)}</td>${RM(`h.wx.${i}`)}</tr>`).join('')}
+     <tr><td colspan="5"><div class="cks" style="gap:4px 8px"><span>예보 수신 일시 Forecast received at</span><span style="width:240px">${I('h.fcAt')}</span></div></td></tr></table>${ADD('h.wx', T('기상 구간 추가', 'Add section'))}
+    <h4>위험요인·예방조치·비상대응<small>Hazards · prevention · emergency response</small></h4>
+    <table><tr>${TH('위험요인', 'Hazard', '16%')}${TH('위치·시각', 'Position · time', '22%')}${TH('예방조치', 'Prevention')}${TH('비상대응', 'Emergency response')}<th style="width:3%"></th></tr>${(h.hz || []).map((z, i) => `<tr><td>${TA(`h.hz.${i}.h`, 2)}</td><td>${TA(`h.hz.${i}.pos`, 3)}</td><td>${TA(`h.hz.${i}.prev`, 3)}</td><td>${TA(`h.hz.${i}.emg`, 3)}</td>${RM(`h.hz.${i}`)}</tr>`).join('')}</table>${ADD('h.hz', T('위험요인 추가', 'Add hazard'))}
+    <h3>4. 입출항·통항 정보 <small>Port and Channel</small></h3>
+    <table><tr><th style="width:16%"></th>${TH('출항', 'Departure')}${TH('도착', 'Arrival')}</tr>${P.PORTK.map(([k, x, y]) => `<tr>${TH(x, y)}<td>${TA(`h.port.d.${k}`, 1)}</td><td>${TA(`h.port.a.${k}`, 1)}</td></tr>`).join('')}</table>
+    <h3>5. UKC·조석·조류 <small>UKC · Tide · Current</small></h3>
+    <table><tr>${TH('구간', 'From · to')}${TH('수역', 'Waters', '13%')}${TH('최소 수심', 'Depth m', '9%')}${TH('흘수', 'Draft m', '8%')}${TH('침하', 'Squat m', '8%')}${TH('UKC', 'm', '8%')}${TH('회사 기준', 'Policy', '10%')}${TH('적합', 'OK', '9%')}<th style="width:3%"></th></tr>
+     ${(h.ukc || []).map((u, i) => `<tr><td>${I(`h.ukc.${i}.sec`)}</td><td>${I(`h.ukc.${i}.wat`)}</td><td>${I(`h.ukc.${i}.depth`)}</td><td>${I(`h.ukc.${i}.dr`)}</td><td>${I(`h.ukc.${i}.sq`)}</td><td class="${u.ok === 'N' ? 'bad' : ''}">${I(`h.ukc.${i}.ukc`)}</td><td>${I(`h.ukc.${i}.pol`)}</td><td>${SE(`h.ukc.${i}.ok`, [['', '—'], ['Y', '적합 OK'], ['N', '미달 NG']])}</td>${RM(`h.ukc.${i}`)}</tr>`).join('')}</table>${ADD('h.ukc', T('UKC 구간 추가', 'Add section'))}
+    <div class="nt">조석·조류 상세 계산은 항해계획 계산표(엑셀) 부록 E UKC · F 조석 · G 조류를 사용합니다.</div>
+    <h3>6. 브리핑 <small>Bridge Team Briefing</small></h3>
+    <table><tr>${TH('일시·장소', 'Date · place', '16%')}<td>${I('h.brf.dt')}</td></tr><tr><td colspan="2">${CK('h.brf.c', P.BRF)}</td></tr></table>
+    <div class="sgw">${['bm', 'bc', 'b2', 'b3'].map(sgBox).join('')}</div>
+    <h3>7. 육상 검토·승인 <small>Shore Review and Approval</small></h3>
+    <table><tr>${TH('검토 의견', 'Comments', '16%')}<td><textarea data-k="h.cmt" rows="3"${(P.ceo() || (!P.OFF() && RO)) ? ' disabled' : ''}>${esc(gv('h.cmt'))}</textarea></td></tr></table>
+    <div class="sgw">${['o2', 'ms', 'sp', 'dp'].map(sgBox).join('')}</div>
+    <div class="nt">매 항차 출항 전 승인. 서명 순서: 2/O → 선장 → 감독 → D.P (D.P는 선장·감독 서명 후 승인) · Approval before every departure.</div>
+    <h3>8. 항해 중 기록 <small>During Voyage</small></h3><h4>항행경보<small>Navigational warnings received</small></h4>
+    <table><tr>${TH('No.', '', '6%')}${TH('일시', 'Time', '14%')}${TH('내용', 'Detail')}${TH('적용 해도', 'Chart', '11%')}${TH('조치', 'Measure', '20%')}${TH('서명', 'Sign', '10%')}<th style="width:3%"></th></tr>${(h.nw || []).map((n, i) => `<tr><td>${I(`h.nw.${i}.no`)}</td><td>${I(`h.nw.${i}.dt`)}</td><td>${TA(`h.nw.${i}.cont`, 1)}</td><td>${I(`h.nw.${i}.chart`)}</td><td>${TA(`h.nw.${i}.meas`, 1)}</td><td>${I(`h.nw.${i}.sig`)}</td>${RM(`h.nw.${i}`)}</tr>`).join('')}</table>${ADD('h.nw', T('항행경보 추가', 'Add warning'))}
+    <h4>계획 변경 기록<small>Changes to the plan</small></h4>
+    <table><tr>${TH('일시', 'Time', '14%')}${TH('변경 내용', 'Change')}${TH('사유', 'Reason', '22%')}${TH('육상 보고', 'Reported', '11%')}${TH('선장', 'Master', '10%')}<th style="width:3%"></th></tr>${(h.chg || []).map((c, i) => `<tr><td>${I(`h.chg.${i}.dt`)}</td><td>${TA(`h.chg.${i}.cont`, 1)}</td><td>${TA(`h.chg.${i}.why`, 1)}</td><td>${I(`h.chg.${i}.rep`)}</td><td>${I(`h.chg.${i}.mst`)}</td>${RM(`h.chg.${i}`)}</tr>`).join('')}</table>${ADD('h.chg', T('변경 기록 추가', 'Add change'))}
+    <h3>9. 항차 종료 <small>End of Voyage — plan vs actual</small></h3>
+    <table><tr><th style="width:16%"></th>${TH('계획', 'Plan')}${TH('실적', 'Actual')}${TH('차이', 'Difference', '18%')}</tr>${P.ENDK.map(([k, x, y]) => `<tr>${TH(x, y)}<td>${I(`h.end.${k}.p`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}</td><td>${I(`h.end.${k}.a`, k === 'atd' || k === 'ata' ? 'YYYY-MM-DD HH:MM' : '')}</td><td>${I(`h.end.${k}.d`)}</td></tr>`).join('')}</table>
+    <div class="nt">실제 출항(ATD)·도착(ATA) 시각은 사무실 보정계수 계산에 쓰입니다 — 현지 시각(LT)으로 적습니다.</div>
+    <h3>10. 항해 검토 <small>Post-voyage Review (Debrief)</small></h3>
+    <table>${[['good', '잘된 점', 'Went well'], ['issue', '문제점·아차사고', 'Issues · near-miss'], ['next', '다음 동일 항차 반영', 'For next same voyage']].map(([k, x, y]) => `<tr>${TH(x, y, '16%')}<td>${TA(`h.dbf.${k}`, 2)}</td></tr>`).join('')}</table>
+    <div class="sgw n3">${['e2', 'em', 'es'].map(sgBox).join('')}</div></div>
+    <div class="sjbar" id="ppBar">${!NEW && P.canDel(a.id) ? `<button type="button" class="btn dl" id="ppDel" title="${T('이 항해계획서 삭제', 'Delete')}">🗑</button>` : ''}<span class="mu">${NEW ? T('새 항해계획서 — 서식에 바로 작성 · 번호는 저장할 때 자동', 'New — write directly') : RO ? T('보기 전용', 'Read only') : T('칸을 채우고 저장 · 서명은 각 서명 칸에서', 'Fill in and save · sign in each box')}</span><span class="sp"></span>
+      <button type="button" class="btn" id="ppLs">☰ ${T('목록', 'List')}</button><button type="button" class="btn" id="ppPr"${NEW ? ` disabled title="${T('저장한 뒤 출력', 'Save first')}"` : ''}>📄 ${T('출력', 'Print')}</button><button type="button" class="btn" id="ppLg"${NEW ? ' disabled' : ''}>🕘 ${T('이력', 'Log')}</button>${RO && !OFFcmt() ? '' : `<button type="button" class="btn sv" id="ppSv">💾 ${T('저장', 'Save')}</button>`}</div>`;
+    return s; }
+  const OFFcmt = () => P.OFF() && !P.ceo();
+
+  /* ---------- 휴대폰: 요약 · 서명 · 출력 ---------- */
+  function mobView(id) { const a = P.get(id); if (!a) return; const h = a.h || {}, g = a.sigs || {}; const o = document.createElement('div'); o.className = 'pm';
+    const sg = k => { const x = g[k], who = P.sgWho(k); return `<div class="sgr"><b>${P.SG[k][0]}<small>${x ? esc(x.name || '') + ' · ' + esc(fmtD(x.at0 || x.at)) : esc(P.sgNeed(a, k) || T('서명 전', 'Not signed'))}</small></b>${x && x.img ? `<img src="${x.img}" alt="">` : ''}${who ? `<button class="btn${x ? '' : ' pri'}" data-msg="${k}">${x ? T('다시', 'Re-sign') : '✍ ' + T('서명', 'Sign')}</button>` : ''}</div>`; };
+    o.innerHTML = `<div class="pc"><div class="r1"><b>${esc(a.ship)}</b><span class="mu">${esc(a.no)}</span><span class="sp"></span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span></div>
+      <div class="rt">${esc(h.dep && h.dep.p || '—')} → ${esc(h.arr && h.arr.p || '—')}</div>
+      <dl><dt>항차 Voy.</dt><dd>${esc(h.voy || '—')}</dd><dt>ETD</dt><dd>${esc(h.dep && h.dep.t || '—')}</dd><dt>ETA</dt><dd>${esc(h.arr && h.arr.t || '—')}</dd><dt>거리 Dist.</dt><dd>${esc(h.arr && h.arr.dist || '—')} nm</dd><dt>적재</dt><dd>${h.load === 'B' ? '공선 Ballast' : '만재 Laden'}${h.cargo ? ' · ' + esc(h.cargo) : ''}</dd><dt>WP</dt><dd>${(h.wps || []).length}개</dd>${h.cmt ? `<dt>검토 의견</dt><dd style="font-weight:400">${esc(h.cmt)}</dd>` : ''}</dl></div>
+      <div class="pc"><b>✍ ${T('승인 서명', 'Approval')}</b>${['o2', 'ms', 'sp', 'dp'].map(sg).join('')}</div>
+      ${g.dp ? `<div class="pc"><b>✍ ${T('항해 검토 서명', 'Post-voyage review')}</b>${['e2', 'em', 'es'].map(sg).join('')}</div>` : ''}
+      <div class="mu" style="margin:0 4px 10px">${T('서식 작성·수정은 PC에서 합니다.', 'Write and edit the form on a PC.')}</div>
+      <div class="bt"><button class="btn" data-mx>${T('닫기', 'Close')}</button><button class="btn" data-mp>📄 ${T('출력', 'Print')}</button></div>`;
+    document.body.appendChild(o);
+    o.querySelector('[data-mx]').onclick = () => o.remove(); o.querySelector('[data-mp]').onclick = () => printIt(a);
+    o.querySelectorAll('[data-msg]').forEach(b => b.onclick = async () => { const ok = await doSign(a, b.dataset.msg); if (ok) { o.remove(); mobView(id); } }); }
+
+  /* ---------- 동작 ---------- */
+  async function doSign(a, k) { if (!P.sgWho(k)) { toast(T('이 계정은 이 칸에 서명할 수 없습니다', 'Not your signature box')); return false; } const need = P.sgNeed(a, k); if (need) { toast(need); return false; }
+    const UI = P.UI(); if (!UI || !UI.sigPad) { toast(T('잠시 뒤 다시 해 주세요', 'Try again shortly')); return false; }
+    const old = (a.sigs || {})[k], r = await UI.sigPad(P.SG[k][0] + ' · ' + P.SG[k][1], (old || {}).name || P.myNm()); if (!r) return false;
+    a.sigs = Object.assign({}, a.sigs || {}, { [k]: P.kpAt(old, r) }); P.ev(a, 'sg', P.SG[k][0] + (old ? ' (다시 서명)' : ''));
+    if (k === 'es') a.st = 'closed'; await P.put(a); toast(k === 'dp' ? T('D.P 승인 완료 — 출항할 수 있습니다', 'Approved by D.P') : k === 'es' ? T('항해 검토 완료 — 종결', 'Closed') : T('서명했습니다', 'Signed')); return true; }
+  function printIt(a) { const UI = P.UI(), html = P.printHTML(a); if (UI && UI.showForm) return UI.showForm(html, T('항해계획서', 'Passage plan') + ' ' + P.no(a)); const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close(); } }
+  const leave = async go => { if (U.F && U.F.leave) return U.F.leave(go, () => save(true)); go(); };
+  async function save(quiet) { const W = S.W; if (!W) return; if (!W.h.voy && !W.h.dep.p && !quiet) { /* 비어도 저장은 됨 */ }
+    const NEW = !!W._new; delete W._new; const a = NEW ? W : Object.assign(P.get(W.id) || {}, P.clone(W));
+    if (NEW) { a.no = P.make(a.ship).no; P.ev(a, 'create', ''); } else P.ev(a, 'save', '');
+    await P.put(a); S.W = P.clone(a); S.id = a.id; try { U.F && U.F.dirty && U.F.dirty.clear(); } catch (e) { } if (!quiet) { toast(T('저장했습니다', 'Saved') + ' — ' + P.no(a)); draw(); } }
+  function openForm(id, draft) { if (phone() && !draft) return mobView(id); if (phone()) { toast(T('항해계획서 작성은 PC에서 합니다', 'Write on a PC')); return; }
+    S.view = 'form'; S.id = id || null; S.W = draft || P.clone(P.get(id)); try { U.F && U.F.dirty && U.F.dirty.clear(); } catch (e) { } draw(); window.scrollTo(0, 0); }
+  async function newBlank() { const own = !P.OFF() ? P.myShip() : ''; let ship = own || S.ship;
+    if (!ship) { toast(T('위 선박 목록에서 선박을 먼저 고르세요', 'Choose a vessel above first')); const x = $('#plShip'); if (x) { x.focus(); try { x.showPicker(); } catch (e) { } } return; } const a = P.make(ship); a._new = 1; openForm(null, a); }
+  P.onPlanner = o => { const own = !P.OFF() ? P.myShip() : '', ship = own || o.ship; if (!ship) { toast(T('ETA 플래너 위에서 선박을 먼저 고르세요', 'Choose the vessel first')); return; }
+    if (own && o.ship && o.ship !== own) { toast(T('본선 계정은 자기 선박 계획서만 작성합니다', 'Own vessel only')); return; }
+    if (phone()) { toast(T('항해계획서 작성은 PC에서 합니다', 'Write on a PC')); return; }
+    const pf = P.prefill(ship, o), a = P.make(ship, pf.h); a.snap = pf.snap; a._new = 1;
+    try { if (typeof window.psgGo === 'function') window.psgGo('plan'); } catch (e) { } openForm(null, a); toast(T('ETA 계산 결과를 서식에 옮겼습니다 — 확인하고 저장하세요', 'Filled from the ETA calculation — check and save')); };
+  P.onSync = () => { if (S.view === 'list') draw(); };
+
+  function draw() { addCss(); const el = host(); if (!el) return; if (S.view === 'form' && S.W) { el.innerHTML = formHTML(); bindForm(); return; } S.view = 'list'; el.innerHTML = listHTML(); }
+  function bindForm() { const f = $('#ppF'); if (!f) return; const W = S.W;
+    try { if (U.F && U.F.guard) U.F.guard({ zone: el => !!el.closest('#ppF') }); if (U.F && U.F.track) U.F.track({ zone: el => !!el.closest('#ppF') }); } catch (e) { }
+    f.addEventListener('input', e => { const t = e.target; if (t.dataset.k) P.sp(W, t.dataset.k, t.value); });
+    f.addEventListener('change', e => { const t = e.target; if (t.dataset.k) { P.sp(W, t.dataset.k, t.value); if (t.dataset.k === 'h.trade') { draw(); } }
+      if (t.dataset.ck) { const k = t.dataset.ck, L = new Set(P.gp(W, k) || []); t.checked ? L.add(t.value) : L.delete(t.value); P.sp(W, k, [...L]); }
+      if (t.dataset.sel != null) { const i = +t.dataset.sel; (W.h.opts || []).forEach((o, j) => { if (o) o.sel = t.checked && j === i ? 1 : 0; }); f.querySelectorAll('[data-sel]').forEach(x => { if (+x.dataset.sel !== i) x.checked = false; }); } });
+    f.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.add) { const k = b.dataset.add, L = P.gp(W, k) || []; L.push({}); P.sp(W, k, L); try { U.F.dirty.set(); } catch (er) { } draw(); return; }
+      if (b.dataset.rm) { const k = b.dataset.rm, i = +k.split('.').pop(), base = k.split('.').slice(0, -1).join('.'), L = P.gp(W, base) || [];
+        const has = Object.values(L[i] || {}).some(v => String(v || '').trim()); if (has && !(await U.ask(T('이 줄을 삭제할까요?', 'Delete this row?'), { ok: T('삭제', 'Delete'), danger: true }))) return; L.splice(i, 1); try { U.F.dirty.set(); } catch (er) { } draw(); return; }
+      if (b.dataset.sg) { if (W._new) { toast(T('먼저 저장하세요', 'Save first')); return; } await save(true); const a = P.get(W.id); if (await doSign(a, b.dataset.sg)) { S.W = P.clone(a); draw(); } return; }
+      if (b.dataset.sgx) { const k = b.dataset.sgx; if (!(await U.ask(T(`${P.SG[k][0]} 서명을 취소할까요?\n변경 이력에 남습니다.`, 'Cancel this signature?'), { ok: T('서명 취소', 'Cancel signature'), danger: true }))) return;
+        await save(true); const a = P.get(W.id); a.sigs = Object.assign({}, a.sigs); delete a.sigs[k]; if (k === 'es') a.st = 'open'; P.ev(a, 'sgx', P.SG[k][0] + ' 서명 취소'); await P.put(a); S.W = P.clone(a); draw(); toast(T('서명을 취소했습니다', 'Signature cancelled')); } });
+    const q = id => $('#' + id);
+    if (q('ppSv')) q('ppSv').onclick = () => save(false);
+    q('ppLs').onclick = () => leave(() => { S.view = 'list'; S.W = null; draw(); });
+    if (q('ppPr')) q('ppPr').onclick = () => { if (!W._new) printIt(P.get(W.id) || W); };
+    if (q('ppLg')) q('ppLg').onclick = () => { try { U.LG.open(P.get(W.id), P.no(W)); } catch (e) { } };
+    if (q('ppDel')) q('ppDel').onclick = async () => { if (await P.del(W.id)) { S.view = 'list'; S.W = null; try { U.F.dirty.clear(); } catch (e) { } draw(); } };
+    f.querySelectorAll('textarea').forEach(t => { const fit = () => { t.style.height = 'auto'; t.style.height = Math.min(320, t.scrollHeight + 2) + 'px'; }; fit(); t.addEventListener('input', fit); }); }
+  document.addEventListener('click', e => { const el = host(); if (!el || !el.contains(e.target)) return;
+    const o = e.target.closest('[data-open]'); if (o && S.view === 'list') return openForm(o.dataset.open);
+    const st = e.target.closest('[data-st]'); if (st) { S.stf = st.dataset.st; draw(); return; }
+    if (e.target.closest('#plNew')) newBlank(); });
+  document.addEventListener('change', e => { if (e.target.id === 'plShip') { S.ship = e.target.value; draw(); } });
+  window.sjLeave = go => S.view === 'form' ? leave(go) : go();
+  P.draw = draw; P.view = () => S.view;
+  P.ready().then(() => draw());
+})();

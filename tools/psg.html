@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
+<title>항해 | Sejul Ship Management</title>
+<script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true;</script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="def.js"></script><script src="psp.js"></script>
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
+@font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Bold.subset.woff2) format('woff2');font-weight:700}
+:root{--navy:#14244A;--gold:#E0A100;--bg:#F4F6FA;--card:#fff;--ink:#1A2233;--mut:#5B6578;--line:#DDE3EC;--blu:#1F64B8;--bluBg:#E8F0FB;--ok:#2FA36B;--okBg:#E6F5EC;--warn:#E0A100;--warnBg:#FFF6D6;--err:#D93636;--errBg:#FDECEC}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:15px/1.5 'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.en{color:var(--mut);font-size:.82em;font-weight:400;margin-left:.3em}
+.hd{position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+.hd .tt{flex:1;min-width:0}.hd .tt b{display:block;font-size:17px}.hd .tt small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .ib{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;height:38px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}
+.tabs{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:40;background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto}
+.tabs button{flex:1 0 auto;border:0;background:none;padding:13px 16px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}.tabs button.on{color:var(--navy);border-bottom-color:var(--gold)}
+body.rail .hd.sjt .sjt-id.psg i{background:#E7EEF9;color:#1F4E9E}
+.vsel{display:flex;gap:6px;align-items:center}.vsel select{height:36px;border:1px solid #B5CDEE;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink);font-weight:700;font-size:13.5px}
+.vsel .src{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--okBg);color:#1E7A4E;white-space:nowrap}
+.pane{display:none}.pane.on{display:block}
+#fr{display:block;width:100%;border:0;background:#fff}
+.soon{max-width:760px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 28px}.soon h2{margin:0 0 8px;font-size:19px}.soon p{margin:6px 0;color:var(--mut)}
+.soon ol{margin:10px 0 0 0;padding-left:20px;color:var(--ink)}.soon li{margin:4px 0}
+@media(hover:hover){.soon{transition:box-shadow .15s}.soon:hover{box-shadow:0 8px 20px rgba(15,23,42,.08)}}
+@media(min-width:900px){body.rail{padding-left:var(--sjr-w,248px)}body.rail .hd.sjt .tt{display:none}body.rail .hd.sjt .vsel{margin-left:auto}}
+@media(max-width:899px){.hd .vsel{display:none}}
+html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
+</style></head>
+<body>
+<div class="hd sjt"><span class="sjt-id psg" id="sjtId"><i>⚓</i>항해</span><nav class="sjt-p" id="psgTabs"></nav><div class="tt"><b>⚓ 항해 <span class="en" style="color:inherit;opacity:.7">Passage</span></b><small id="hsub">ETA 플래너 · 항해계획 · 운항 모니터링</small></div>
+ <div class="vsel" id="vsel"></div></div>
+<nav class="tabs" id="tabsM"></nav>
+<main>
+ <section class="pane" id="p-mon"></section>
+ <section class="pane" id="p-plan"></section>
+ <section class="pane" id="p-eta"><iframe id="fr" title="ETA 플래너" src="psg_planner.html?embed=1"></iframe></section>
+ <section class="pane" id="p-cal"></section>
+</main>
+<script>
+'use strict';
+const UI = window.SJUI || null, $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const role = () => (UI && UI.role ? UI.role() : '') || 'office', phone = () => !!(UI && UI.phone && UI.phone());
+const TABS = () => [['mon', '운항 모니터링', 'Monitoring'], ['plan', '항해계획', 'Passage plans'], ['eta', 'ETA 플래너', 'ETA planner'], ...(role() === 'office' && !phone() ? [['cal', '보정계수', 'Calibration']] : [])];
+let TAB = (() => { const q = new URLSearchParams(location.search).get('t'); try { return q || localStorage.getItem('sejul_psg_tab') || 'eta'; } catch (e) { return 'eta'; } })();
+const LSg = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, LSs = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+const ships = () => { const R = UI && UI.ships ? UI.ships() : []; const V = UI && UI.VES && UI.VES.length ? UI.VES : R.map(r => r.n); return V.map(n => R.find(r => r.n === n)).filter(Boolean); };
+function vselHTML() { if (TAB !== 'eta') return ''; const own = role() === 'ship' ? (window.SJAPP && SJAPP.get && SJAPP.get('vessel')) || '' : '', cur = own || LSg('eta_app_ship'), ld = LSg('eta_app_load') === 'B' ? 'B' : 'L', R = ships();
+  if (own && cur !== LSg('eta_app_ship')) LSs('eta_app_ship', own);
+  const g = t => R.filter(r => r.tr === t).map(r => `<option ${r.n === cur ? 'selected' : ''}>${esc(r.n)}</option>`).join('');
+  return `<select id="sSh" aria-label="선박" ${own ? 'disabled' : ''}><option value="">선박 선택</option><optgroup label="내항선">${g('내항')}</optgroup><optgroup label="외항선">${g('외항')}</optgroup></select>
+   <select id="sLd" aria-label="적재"><option value="L" ${ld === 'L' ? 'selected' : ''}>만재 Laden</option><option value="B" ${ld === 'B' ? 'selected' : ''}>공선 Ballast</option></select>${cur ? '<span class="src">제원: 세줄앱 선박 정보</span>' : ''}`; }
+function render() { const T = TABS(); if (!T.some(x => x[0] === TAB)) TAB = 'eta';
+  const h = T.map(([k, a, b]) => `<button data-t="${k}" class="${k === TAB ? 'on' : ''}">${a}${phone() ? '' : ` <small>${b}</small>`}</button>`).join('');
+  $("#psgTabs").innerHTML = h; $('#tabsM').innerHTML = h; $('#vsel').innerHTML = vselHTML();
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + TAB)); $('#hsub').textContent = (T.find(x => x[0] === TAB) || [])[1] || ''; fit(); if (TAB === 'mon' && window.SJMON) SJMON.show(); if (TAB === 'cal' && window.SJCAL) { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); } }
+async function ask(m) { return UI && UI.ask ? UI.ask(m) : confirm(m); }
+window.psgGo = t => { TAB = t; LSs('sejul_psg_tab', TAB); render(); window.scrollTo(0, 0); };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-t]'); if (!b || b.closest('#p-plan')) return; const go = () => psgGo(b.dataset.t); if (TAB === 'plan' && b.dataset.t !== 'plan' && typeof window.sjLeave === 'function') return window.sjLeave(go); go(); });
+document.addEventListener('change', async e => { const t = e.target, fw = $('#fr').contentWindow;
+  if (t.id === 'sSh') { const old = LSg('eta_app_ship'); if (old && !(await ask('수정하시겠습니까?\n' + old + ' → ' + (t.value || '선택 안 함')))) { t.value = old; return; } LSs('eta_app_ship', t.value); render(); try { fw.__psgShip(); } catch (er) { } }
+  if (t.id === 'sLd') { const old = LSg('eta_app_load') === 'B' ? 'B' : 'L'; if (!(await ask('수정하시겠습니까?\n' + (old === 'B' ? '공선' : '만재') + ' → ' + (t.value === 'B' ? '공선' : '만재')))) { t.value = old; return; } LSs('eta_app_load', t.value); try { fw.__psgShip(); } catch (er) { } } });
+function fit() { const f = $('#fr'); if (!f || TAB !== 'eta') return; const top = f.getBoundingClientRect().top + window.scrollY; f.style.height = Math.max(420, window.innerHeight - top) + 'px'; }
+addEventListener('resize', fit); setTimeout(fit, 300); setTimeout(fit, 1200);
+(function boot() {
+  try { if (UI && UI.css) { const st = document.createElement('style'); st.textContent = UI.css; document.head.appendChild(st); const w = document.createElement('div');
+      if (UI.rail && !phone()) { w.innerHTML = UI.rail('psg', '../'); document.body.classList.add('rail', 'sjm-on'); }
+      [...w.children].forEach(x => document.body.appendChild(x)); UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
+  try { if (UI && UI.ic && UI.IC_PSG) $('#sjtId i').innerHTML = UI.ic(UI.IC_PSG, 17); } catch (e) { }
+  if (UI && UI.toolOn && !UI.toolOn('psg')) { document.querySelector('main').innerHTML = '<div class="soon">항해는 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
+  render(); setTimeout(fit, 300);
+  if (window.SJDEF) SJDEF.ready().then(() => { try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(SJDEF.adapter); SJCLOUD.kick && SJCLOUD.kick(1500); } } catch (e) { } });
+})();
+</script>
+<script src="psp_ui.js"></script><script src="psg_mon.js"></script><script src="psg_cal.js"></script><script>if (window.SJMON && (localStorage.getItem("sejul_psg_tab") === "mon" || /[?&]t=mon/.test(location.search))) SJMON.show(); if (window.SJCAL && localStorage.getItem("sejul_psg_tab") === "cal") { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); }</script>
+</body></html>
