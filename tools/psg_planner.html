@@ -953,13 +953,31 @@ const IDB={db:null,open(){if(this.p)return this.p;this.p=new Promise(r=>{try{con
  async get(st,k){const d=await this.open();if(!d)return null;return new Promise(r=>{try{const q=d.transaction(st).objectStore(st).get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})},
  async put(st,k,v){const d=await this.open();if(!d)return;try{d.transaction(st,'readwrite').objectStore(st).put(v,k)}catch(e){}},
  async all(st){const d=await this.open();if(!d)return[];return new Promise(r=>{const out=[];try{const q=d.transaction(st,'readwrite').objectStore(st).openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return r(out);if(Date.now()-(c.value.at||0)>6*3600e3)c.delete();else out.push([c.key,c.value]);c.continue()};q.onerror=()=>r(out)}catch(e){r(out)}})}};
-const SRV={miss:new Set(),off:false};
-/* 서버가 6시간마다 받아 두는 조각 목록 (sj_wx_fetch와 같음) — 처음 한 번 모두 한꺼번에 받아 둠 → 지도·계산 때 조각마다 따로 받지 않음 */
-const SRV_KEYS=(()=>{const o=[];['W','M'].forEach(k=>{for(let i=1;i<=2;i++)o.push(k+'|8|'+i+'|0');for(let i=3;i<=4;i++)for(let j=0;j<=1;j++)o.push(k+'|4|'+i+'|'+j);for(let i=7;i<=8;i++)for(let j=1;j<=2;j++)o.push(k+'|2|'+i+'|'+j);for(let i=15;i<=17;i++)for(let j=4;j<=5;j++)o.push(k+'|1|'+i+'|'+j)});return o})();
-SRV.all=null;SRV.allAt=0;
-async function srvAll(C){if(SRV.all&&Date.now()-SRV.allAt<3600e3)return SRV.all;SRV.allAt=Date.now();SRV.all=C.rpc('sj_wx_tiles',{p_keys:SRV_KEYS},90e3).then(r=>r||{}).catch(()=>({}));return SRV.all}
-async function srvTile(k){if(SRV.off||SRV.miss.has(k))return null;try{const P=window.parent&&window.parent!==window?window.parent:window,C=P.SJCLOUD;if(!C||!C.rpc)return null;
-  const A=SRV_KEYS.includes(k)?await srvAll(C):null,r=A&&A[k]?A:await C.rpc('sj_wx_tiles',{p_keys:[k]},20e3),o=r&&r[k];if(!o||!o.body||Date.now()-Date.parse(o.at)>8*3600e3){SRV.miss.add(k);return null}return o}catch(e){if(/function|404|not find/i.test(String(e.message||e)))SRV.off=true;return null}}
+/* 세줄 서버 예보 저장소 (6시간마다 한·중·일·동남아 예보를 받아 둠) — 이 범위 안에서는 예보를 무조건 서버에서만 가져옴.
+   서버 범위 밖을 항해할 때만 예보 사이트에 직접 요청 */
+const SRV={miss:new Set(),off:false,idx:null,idxAt:0};
+const srvC=()=>{try{const P=window.parent&&window.parent!==window?window.parent:window;return P.SJCLOUD&&P.SJCLOUD.rpc?P.SJCLOUD:null}catch(e){return null}};
+async function srvIdx(){const C=srvC();if(!C||SRV.off)return null;if(SRV.idx&&Date.now()-SRV.idxAt<10*60e3)return SRV.idx;SRV.idxAt=Date.now();
+ try{SRV.idx=(await C.rpc('sj_wx_index',{},20e3))||{}}catch(e){if(/function|404|not find/i.test(String(e.message||e)))SRV.off=true;SRV.idx=SRV.idx||{}}return SRV.idx}
+const sBox=k=>{const p=k.split('|'),sz=+p[1]*8;return[+p[3]*sz,(+p[3]+1)*sz,+p[2]*sz,(+p[2]+1)*sz]};
+/* 이 조각 범위를 서버 조각이 덮는가 (같은 종류, 같거나 더 넓은 격자) */
+function srvCovers(kd,stp,i,j){const I=SRV.idx||{},sz=stp*8,s=j*sz,n=s+sz,w=i*sz,e=w+sz;return Object.keys(I).some(k=>k[0]===kd&&Date.now()-Date.parse(I[k])<13*3600e3&&(()=>{const b=sBox(k);return b[0]<=s&&b[1]>=n&&b[2]<=w&&b[3]>=e})())}
+const SRVB={};/* 서버에서 받은 조각 본문 (한꺼번에 받은 것) */
+async function srvPull(keys){const C=srvC();if(!C||!keys.length)return;for(let a=0;a<keys.length;a+=12){try{const r=await C.rpc('sj_wx_tiles',{p_keys:keys.slice(a,a+12)},90e3);for(const k in(r||{}))SRVB[k]=r[k]}catch(e){}}}
+async function srvTile(k){if(SRV.off)return null;const I=await srvIdx();if(!I||!I[k])return null;if(!SRVB[k]||Date.parse(SRVB[k].at)<Date.parse(I[k]))await srvPull([k]);const o=SRVB[k];return o&&o.body?o:null}
+/* 지도·계산 전에: 필요한 서버 조각을 한꺼번에 받아 지도용으로 풀어 둠. 같은 시각 조각을 이미 갖고 있으면 다시 받지 않음 */
+async function srvLoad(keys){const I=await srvIdx();if(!I)return 0;const need=keys.filter(k=>I[k]&&!(TC[k]&&TC[k].fat>=Date.parse(I[k])));
+ keys.forEach(k=>{if(I[k]&&TC[k]&&TC[k].fat>=Date.parse(I[k]))TC[k].at=Date.now()});
+ const pull=need.filter(k=>!SRVB[k]||Date.parse(SRVB[k].at)<Date.parse(I[k]));if(pull.length)await srvPull(pull);
+ let n=0;for(const k of need){if(!SRVB[k])continue;const[kd,st,i,j]=k.split('|');try{await fetchTile(kd,+st,+i,+j);n++}catch(e){}}return n}
+async function srvWarm(pts){const I=await srvIdx();if(!I||!pts||!pts.length)return;let s=90,n=-90,w=999,e=-999;pts.forEach(p=>{s=Math.min(s,p.lat);n=Math.max(n,p.lat);w=Math.min(w,p.lon);e=Math.max(e,p.lon)});s-=1;n+=1;w-=1;e+=1;
+ await srvLoad(Object.keys(I).filter(k=>{const b=sBox(k);return b[0]<n&&b[1]>s&&b[2]<e&&b[3]>w}))}/* 항로가 지나는 범위의 서버 조각만 */
+/* loadField가 예보 사이트에 직접 받으려던 조각 → 서버 범위 안이면 서버 조각으로 대신 (직접 요청 안 함) */
+window.__srvFilter=async jobs=>{const I=await srvIdx();if(!I)return jobs;const keys=[];const out=[];
+ jobs.forEach(([kd,stp,i,j])=>{const k=tKey(kd,stp,i,j);if(I[k])keys.push(k);else if(!srvCovers(kd,stp,i,j))out.push([kd,stp,i,j])});
+ const sk=new Set(keys);Object.keys(I).forEach(k=>{const b=sBox(k);if(jobs.some(([kd,stp,i,j])=>{const sz=stp*8,s=j*sz,w=i*sz;return k[0]===kd&&b[0]<s+sz&&b[1]>s&&b[2]<w+sz&&b[3]>w}))sk.add(k)});
+ if(sk.size){fStat('세줄 서버 예보 받는 중…');await srvLoad([...sk]);['M','W'].forEach(kd=>{try{mzTimes(kd)}catch(e){}});try{pickUse();FB.baseT=null;fSlider();badgeShow()}catch(e){}}
+ return out};
 async function fetchTile(kind,step,i,j){const sz=step*TN,lats=[],lons=[];
  for(let b=0;b<TN;b++)for(let a=0;a<TN;a++){lats.push(j*sz+b*step);lons.push(((i*sz+a*step)%360+540)%360-180)}
  const la=lats.map(v=>+v.toFixed(3)).join(','),lo=lons.map(v=>+v.toFixed(3)).join(',');
@@ -1000,7 +1018,7 @@ const TCN=new Map(),nKey=(kind,step,i,j)=>(kind==='W'?1e9:0)+STEPS.indexOf(step)
 function gapFill(T,k){if(!T||T.gf===2||!k)return T;if(typeof smC==='undefined'||!smC)return T;const[kd,st0,ti,tj]=k.split('|'),step=+st0,sz=step*TN,n=TN;if(!step)return T;
  const sea=new Uint8Array(n*n);for(let b=0;b<n;b++)for(let a=0;a<n;a++){const la=+ti*0+(+tj)*sz+b*step,lo=(((+ti)*sz+a*step)%360+540)%360-180;const c=cellOf(la,lo);sea[b*n+a]=isSea(c[0],c[1])?1:0}
  for(const key in T){const L=T[key];if(!Array.isArray(L)||!L.length||!(L[0] instanceof Float32Array))continue;
-  for(const A of L){for(let pass=0;pass<3;pass++){const B=A.slice();let ch=0;for(let b=0;b<n;b++)for(let a=0;a<n;a++){const q=b*n+a;if(!isNaN(A[q])||!sea[q])continue;let sm=0,c=0;
+  for(const A of L){for(let pass=0;pass<3;pass++){const B=A.slice();let ch=0;for(let b=0;b<n;b++)for(let a=0;a<n;a++){const q=b*n+a;if(!isNaN(A[q])||(!sea[q]&&pass>0))continue;let sm=0,c=0;/* 1회차는 바다 옆 육지 칸도 채움 (해안 보간용 — 그림에서 육지는 지움) */
      for(let db=-1;db<=1;db++)for(let da=-1;da<=1;da++){if(!da&&!db)continue;const bb=b+db,aa=a+da;if(bb<0||aa<0||bb>=n||aa>=n)continue;const v=A[bb*n+aa];if(!isNaN(v)){sm+=v;c++}}
      if(c){B[q]=sm/c;ch=1}}A.set(B);if(!ch)break}}}T.gf=2;return T}
 function tcSet(k,T){gapFill(T,k);TC[k]=T;const[kd,st0,i,j]=k.split('|');TCN.set(nKey(kd,+st0,+i,+j),T)}
@@ -1012,7 +1030,7 @@ function mSample(G,lat,lon,K){const T0=FB.T??(G.t[0]||0),k0=STEPS.indexOf(FB.use
   const wt=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy],out=K.map(()=>0);let sw=0;
   for(let c=0;c<4;c++){const[T,q]=N[c];let tf=(T0-T.t0)/3600;tf=Math.max(0,Math.min(T.nh-1,tf));const h0=Math.min(T.nh-2,Math.floor(tf)),h1=h0+1,a=tf-h0;
    const A0=T[K[0]][h0],A1=T[K[0]][h1];if(!A0||!A1||isNaN(A0[q])||isNaN(A1[q]))continue;sw+=wt[c];K.forEach((kk,n)=>{out[n]+=(T[kk][h0][q]*(1-a)+T[kk][h1][q]*a)*wt[c]})}
-  return sw<0.45?null:out.map(v=>v/sw)}
+  if(sw<0.45)continue;/* 이 축척에서 해안 칸이 비면 더 넓은 축척으로 */return out.map(v=>v/sw)}
  return null}
 async function loadField(){if(!anyOn())return;const gen=++FLgen,b=FB.w?padBounds():map.getBounds(),z=map.getZoom(),kinds=[];
  if(FB.on.wave||FB.on.cur)kinds.push('M');if(FB.on.wind)kinds.push('W');
@@ -1026,6 +1044,7 @@ async function loadField(){if(!anyOn())return;const gen=++FLgen,b=FB.w?padBounds
  kinds.forEach(kd=>{const coarse=STEPS[Math.max(0,STEPS.indexOf(want)-2)];
   const hasAny=STEPS.some(stp=>{const tl=tilesFor(b,stp);return tl.length<=16&&tl.every(([i,j])=>tFresh(TC[tKey(kd,stp,i,j)]))});
   (hasAny?[want]:[coarse,want]).forEach(stp=>tilesFor(b,stp).forEach(([i,j])=>{if(!tFresh(TC[tKey(kd,stp,i,j)])&&!jobs.some(x=>x.join()===[kd,stp,i,j].join()))jobs.push([kd,stp,i,j])}))});
+ if(jobs.length&&window.__srvFilter)jobs=await window.__srvFilter(jobs);if(gen!==FLgen)return;
  if(!jobs.length){fStat('');return}
  fStat('예보 지도 불러오는 중…');let fail=null;
  for(const[kd,stp,i,j]of jobs){if(gen!==FLgen)return;const key=tKey(kd,stp,i,j);if(TQ.has(key))continue;TQ.add(key);
@@ -1842,7 +1861,7 @@ function wxFromTiles(lat,lon){for(let k=STEPS.length-1;k>=0;k--){const step=STEP
   if(o.hs.every(x=>x==null)&&o.ws.every(x=>x==null))continue;
   fcUsedAt=Math.max(fcUsedAt,...M.map(x=>x[0].at));return o}
  return null}
-async function getWxSmart(pts,prog){const out=new Array(pts.length),miss=[];fcUsedAt=0;
+async function getWxSmart(pts,prog){await srvWarm(pts);const out=new Array(pts.length),miss=[];fcUsedAt=0;
  for(let i=0;i<pts.length;i++){const p=pts[i],c=pcNear(p.lat,p.lon);
   if(c){out[i]=c.w;fcUsedAt=Math.max(fcUsedAt,c.at);continue}
   const t=wxFromTiles(p.lat,p.lon);if(t){out[i]=t;continue}miss.push(i)}
