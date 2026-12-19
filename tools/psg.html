@@ -29,7 +29,7 @@ body.rail .hd.sjt .sjt-id.psg i{background:#E7EEF9;color:#1F4E9E}
 @media(hover:hover){.soon{transition:box-shadow .15s}.soon:hover{box-shadow:0 8px 20px rgba(15,23,42,.08)}}
 @media(min-width:900px){body.rail{padding-left:var(--sjr-w,248px)}body.rail .hd.sjt .tt{display:none}body.rail .hd.sjt .vsel{margin-left:auto}}
 @media(max-width:899px){.hd .vsel{display:none}}
-html.sj-phone body.sjm-on .hd{display:none}html.sj-phone body.sjm-on #tabsM{position:static!important}html.sj-phone body.sjm-on main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+html.sj-phone body.sjm-on .hd{display:none}html.sj-phone body.sjm-on #tabsM{position:static!important;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}html.sj-phone #tabsM button{padding:11px 8px;font-size:14.5px}html.sj-phone body.sjm-on main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
 </style></head>
 <body>
@@ -70,7 +70,8 @@ addEventListener('resize', fit); setTimeout(fit, 300); setTimeout(fit, 1200);
 (function boot() {
   try { if (UI && UI.css) { const st = document.createElement('style'); st.textContent = UI.css; document.head.appendChild(st); const w = document.createElement('div');
       if (UI.rail) {   /* 휴대폰도 앱 위·아래 기본 바(홈·선박 선택·알림·설정) */ w.innerHTML = UI.rail('psg', '../'); document.body.classList.add('rail', 'sjm-on'); }
-      [...w.children].forEach(x => document.body.appendChild(x)); UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
+      [...w.children].forEach(x => document.body.appendChild(x)); if (phone()) { const tm = $('#tabsM'), mn = document.querySelector('main'); if (tm && mn) { mn.prepend(tm);   /* 휴대폰: 탭(운항 모니터링·ETA 플래너·항해계획)이 위쪽 고정 바에 가리지 않게 바 높이만큼 내림 */
+        const pad = () => { const hb = document.querySelector('.sjm'); if (!hb) return; mn.style.paddingTop = ''; const d = Math.round(hb.getBoundingClientRect().bottom - mn.getBoundingClientRect().top - window.scrollY * 0); if (d > 0) mn.style.paddingTop = (d + 8) + 'px'; }; pad(); setTimeout(pad, 400); window.addEventListener('resize', pad); } } UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
   try { if (UI && UI.ic && UI.IC_PSG) $('#sjtId i').innerHTML = UI.ic(UI.IC_PSG, 17); } catch (e) { }
   if (UI && UI.toolOn && !UI.toolOn('psg')) { document.querySelector('main').innerHTML = '<div class="soon">항해는 이 계정에 공개되지 않았습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
   render(); setTimeout(fit, 300);

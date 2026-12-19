@@ -2110,7 +2110,7 @@ function detectHz(r){const w=st.wps,tz=r.tzEta,S=r.segs,rec=r.full.rec,o={};
  if(r.zoneNm>0.5)o.tpz={why:'금지해역 통과 '+r.zoneNm.toFixed(1)+' nm · Inside prohibited zone '+r.zoneNm.toFixed(1)+' nm',where:'입·출항 구간 Port approach sections'};
  return o}
 function snapFromRes(){const r=st.res,w=st.wps;
- return{route:st.route||'',dep:$('pDep').value,dst:$('pDst').value,wps:w.map(p=>({name:p.name,lat:p.lat,lon:p.lon,chart:p.chart||'',depth:p.depth??null,note:p.note||''})),ves:(()=>{const c=cfg();return{draft:c.draft,cb:c.cb,ukcP:c.ukcP,ukcC:c.ukcC}})(),start:r.start,end:r.full.end,tzEtd:r.tzEtd,tzEta:r.tzEta,
+ return{route:st.route||'',rtRef:(()=>{try{const r=routes[st.route];if(!r)return null;const m=r.meta||{};return{nm:st.route,id:m.id||'',st:m.st||(m.id?'dr':'local'),ok:m.ok_nm||'',okAt:m.ok_at||'',ms:m.ms_nm||'',msAt:m.ms_at||'',hash:JSON.stringify(r.wps.map(p=>[+(+p.lat).toFixed(4),+(+p.lon).toFixed(4)]))}}catch(e){return null}})(),dep:$('pDep').value,dst:$('pDst').value,wps:w.map(p=>({name:p.name,lat:p.lat,lon:p.lon,chart:p.chart||'',depth:p.depth??null,note:p.note||''})),ves:(()=>{const c=cfg();return{draft:c.draft,cb:c.cb,ukcP:c.ukcP,ukcC:c.ukcC}})(),start:r.start,end:r.full.end,tzEtd:r.tzEtd,tzEta:r.tzEta,
   dist:r.total,dur:(r.full.end-r.start)/3600,stw:r.stw,calm:r.calm/3600,wEff:r.wEff,cEff:r.cEff,fcAt:r.err?null:r.fcAt,err:r.err||null,
   legs:r.legs.map(l=>({f:w[l.i].name,t:w[l.i+1].name,d:l.d,c:l.c,sog:l.sog,mh:l.mh,end:l.end,wl:l.wl,ar:l.ar,mw:l.mw,vmin:l.vmin,dn:l.dn})),
   hw:r.hw.map(x=>({lv:x.lv,t0:x.t0,t1:x.t1,mh:x.mh,mw:x.mw,c0:x.cum0,c1:x.cum1})),chk:routeChecks(r),mxH:r.full.rec.reduce((a,x)=>Math.max(a,x.Hs||0),0),mxW:r.full.rec.reduce((a,x)=>Math.max(a,x.ws||0),0),opts:(st.opts&&!st.opts.busy?st.opts.list.filter(o=>o.ev&&!o.same).map(o=>({n:o.n,dist:o.ev.dist,dur:o.ev.dur,end:o.ev.end,e1:o.ev.e1,e2:o.ev.e2,mh:o.ev.mh,mw:o.ev.mw,rec:!!o.rec,why:o.why||'',sel:wSig(o.wps)===wSig(w)})):[])}}
@@ -2348,7 +2348,9 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  /* 앞으로 24시간 예상 위치의 최대 파고 (예보 시각별) */
  window.__monAhead=()=>{if(!MD)return null;const F=window.__P.FB();if(!F.M)return null;const T0=F.T,now=Math.floor(Date.now()/3600e3)*3600,out={};
   try{(MD.rows||[]).forEach(r=>{if(r.old)return;let mx=null,at=null;for(let k=0;k<=24;k+=2){const t=now+k*3600,ll=adv(r,(t-r.t/1000)/3600);F.T=t;const a=sampleAt(F.M,ll[0],ll[1],['H']),h=a&&a[0];if(h!=null&&isFinite(h)&&(mx==null||h>mx)){mx=h;at=t}}out[r.ship]={hs:mx,at}})}finally{F.T=T0}return out};
- window.__monFocus=(lat,lon)=>{map.setView([lat,lon],Math.max(map.getZoom(),8))};
+ /* 고른 배로 지도 이동 — 지도에 보이는 표시 위치(추정 위치 포함)로, 마지막 실제 위치가 아니라 */
+ window.__monFocus=(lat,lon,ship)=>{const m=ship&&MK[ship];const ll=m?m.getLatLng():L.latLng(lat,lon);map.setView(ll,Math.max(map.getZoom(),8))};
+ window.__monFitAll=()=>{const P3=Object.values(MK).map(m=>m.getLatLng());if(P3.length)map.fitBounds(L.latLngBounds(P3),{padding:[40,40],maxZoom:8})};
  /* 고른 배의 예상 위치를 따라 앞으로 48시간 파고·풍속 (서랍의 기상 그래프) */
  window.__monSeries=(ship,hrs,step)=>{if(!MD)return null;const r=(MD.rows||[]).find(x=>x.ship===ship);if(!r)return null;const F=window.__P.FB(),T0=F.T,now=Math.floor(Date.now()/3600e3)*3600,out=[];hrs=hrs||48;step=step||3;
   try{for(let k=0;k<=hrs;k+=step){const t=now+k*3600,ll=r.old?[r.lat,r.lon]:adv(r,(t-r.t/1000)/3600);F.T=t;const a=F.M?sampleAt(F.M,ll[0],ll[1],['H']):null,w=F.W?sampleAt(F.W,ll[0],ll[1],['U','V']):null,h=a&&a[0],u=w&&w[0],v=w&&w[1];

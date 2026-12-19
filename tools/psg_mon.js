@@ -189,7 +189,7 @@ html:not(.sj-phone) .mob #moD{display:none!important}
       const C3 = shc(v.n); rows.push({ ship: v.n, lat: r.lat, lon: r.lon, cog: r.cog, t: r.t, sp, w: wl, mov: st[0] === 'go', old: st[0] === 'old', lbl: ago(r.t), dest: r.src === 'portmis' ? '' : (r.dest || ''), col: C3[0], fg: C3[1], ln: C3[2] }); if (wl) plans.push({ ship: v.n, w: wl, col: C3[0] === '#FFFFFF' ? '#14244A' : C3[0] }); }); return { rows, plans }; }
   function sendMap() { sendPe(); const f = FR(); let cw = null; try { cw = f && f.contentWindow; } catch (e) { } if (!cw || !cw.__monSet) return; const { rows, plans } = mapData();
     const tk = S.sel ? trk(S.sel, sendMap) : null, c3 = S.sel ? shc(S.sel)[0] : '';
-    try { cw.__monSet({ rows, plans, sel: S.sel, trk: tk, trkC: c3 === '#FFFFFF' ? '#14244A' : c3 }); if (S.sel) { const r = latest(S.sel); if (r) cw.__monFocus(r.lat, r.lon); } } catch (e) { } }
+    try { cw.__monSet({ rows, plans, sel: S.sel, trk: tk, trkC: c3 === '#FFFFFF' ? '#14244A' : c3 }); if (S.sel) { const r = latest(S.sel); if (r) cw.__monFocus(r.lat, r.lon, S.sel); } else if (S.fitAll) { S.fitAll = false; cw.__monFitAll && cw.__monFitAll(); } } catch (e) { } }
   function wxPoll() { const f = FR(); let cw = null; try { cw = f && f.contentWindow; } catch (e) { } if (!cw || !cw.__monWx) return; let n = 0;
     ships().forEach(v => { const r = latest(v.n); if (!r) return; const w = cw.__monWx(r.lat, r.lon); if (w && (w.hs != null || w.ws != null)) { const o = WX[v.n]; if (!o || o.hs !== w.hs || o.ws !== w.ws) { WX[v.n] = w; n++; } } }); try { const A = cw.__monAhead && cw.__monAhead(); if (A) for (const k in A) { const o = AH[k], x = A[k]; if (!o || o.hs !== x.hs) { AH[k] = x; n++; } } } catch (e) { } if (n) side(); return n; }
   setInterval(() => { if ($('#p-mon.on') || ($('#p-mon') && $('#p-mon').classList.contains('on'))) wxPoll(); }, 4000);
@@ -350,7 +350,7 @@ html:not(.sj-phone) .mob #moD{display:none!important}
   function peLbl() { const o = $('#peOwn'); if (!o) return; const n = peShip(), fx = !OFF() || (U.phShip && U.phShip()); o.innerHTML = `🚢 ${esc(n)}${fx ? '' : `<small>${T('위쪽 선박 선택에서 바꿉니다', 'Change with the vessel picker above')}</small>`}`; }
   window.SJ_PHPICK = n => { if (n) { try { localStorage.setItem('eta_app_ship', n); } catch (e) { } }
     if (document.getElementById('peFr')) { peLbl(); sendPe(); peInfo(); }
-    if (S.rows && $('#p-mon') && $('#p-mon').classList.contains('on')) { S.sel = n || null; side(); sendMap(); }
+    if (S.rows && $('#p-mon') && $('#p-mon').classList.contains('on')) { S.sel = n || null; if (!n) S.fitAll = true; side(); sendMap(); }
     try { if (window.SJPSPUI && SJPSPUI.redraw) SJPSPUI.redraw(); } catch (e) { } };
   function etaPhone() { const h = $('#p-eta'); if (!h) return; addCss(); if (!document.getElementById('pe-css')) { const st = document.createElement('style'); st.id = 'pe-css'; st.textContent = peCss; document.head.appendChild(st); }
     const own = OFF() ? '' : myShip(), n = peShip();
