@@ -170,7 +170,8 @@
   const POS_GAP = 6 * 3600e3 - 10 * 60e3;
   C.posFlush = async function () { let Q = []; try { Q = JSON.parse(LS('sejul_pos_q') || '[]'); } catch (e) { } if (!Q.length || !navigator.onLine) return;
     while (Q.length) { try { await C.rpc('sj_pos_put', { p_row: Q[0] }, 20e3); } catch (e) { if (!/does not exist|Could not find the function|wrong ship|bad /i.test(e.message)) break; } Q.shift(); LSS('sejul_pos_q', JSON.stringify(Q)); } };
-  C.posTick = async function () { try { const m = C.me(), A = window.SJAPP; if (!m || m.status !== 'approved' || m.role !== 'ship' || !('geolocation' in navigator)) return;
+  /* 2026.12.19: 본선 앱(폰) GPS 위치는 더 이상 올리지 않음 — 폰이 배 밖에 있으면(시험 로그인·상륙) 선박 위치가 틀어짐. 위치는 AIS·Port-MIS·사무실 입력으로만 */
+  C.posTick = async function () { return; try { const m = C.me(), A = window.SJAPP; if (!m || m.status !== 'approved' || m.role !== 'ship' || !('geolocation' in navigator)) return;
       const ship = m.ship || (A && A.get && A.get('vessel')) || ''; if (!ship) return;
       C.posFlush().catch(() => { });
       const last = +LS('sejul_pos_last') || 0; if (Date.now() - last < POS_GAP || C.posBusy) return; C.posBusy = true;
