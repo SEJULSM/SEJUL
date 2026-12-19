@@ -220,10 +220,12 @@ html:not(.sj-phone) .mob #moD{display:none!important}
     return { k: 'ok', r: row }; }
   /* ShipFinder 일괄 입력 (PC · 사무실): ShipFinder 홈페이지에서 배를 찾아 보이는 위치 정보를 복사 → 줄마다 붙여 넣기 → 한 번에 저장.
      붙여 넣은 글에서 위도·경도·속력·침로·시각·목적지를 읽어 칸을 채움 (고칠 수 있음). API 체험이 남아 있으면 「API로 채우기」(조회 1회)도 씀 */
-  const sfParse = txt => { const s = String(txt || ''), u = s.toUpperCase(), o = {}; const p = parsePair(s); if (p) { o.lat = p[0]; o.lon = p[1]; }
+  const sfParse = txt => { const s = String(txt || ''), u = s.toUpperCase(), o = {}; let p = parsePair(s);
+    { const la = s.match(/(\d{1,2})-(\d{1,2}(?:\.\d+)?)\s*([NS])/i), lo = s.match(/(\d{1,3})-(\d{1,2}(?:\.\d+)?)\s*([EW])/i); if (la && lo) p = [(+la[1] + la[2] / 60) * (/s/i.test(la[3]) ? -1 : 1), (+lo[1] + lo[2] / 60) * (/w/i.test(lo[3]) ? -1 : 1)]; }   /* ShipFinder 정보 창 형식 36-59.327N 126-10.798E */
+    if (p) { o.lat = p[0]; o.lon = p[1]; }
     const sp = u.match(/(?:SPEED|SOG|航速|속력|속도)[^\d]{0,12}(\d+(?:\.\d+)?)/) || u.match(/(\d+(?:\.\d+)?)\s*(?:KN|KNOTS|KTS|节)\b/); if (sp) o.sog = +sp[1];
     const cg = u.match(/(?:COURSE|COG|航向|침로)[^\d]{0,12}(\d{1,3}(?:\.\d+)?)/); if (cg) o.cog = +cg[1];
-    const dt = s.match(/(20\d\d)[-./](\d{1,2})[-./](\d{1,2})[ T]+(\d{1,2}):(\d{2})/); if (dt) o.tl = `${dt[1]}-${dt[2].padStart(2, '0')}-${dt[3].padStart(2, '0')}T${dt[4].padStart(2, '0')}:${dt[5]}`;
+    const dt = s.match(/(?:Last Update|Last update|最后更新|수신 시각)\s*[:：]?\s*(20\d\d)[-./](\d{1,2})[-./](\d{1,2})[ T]+(\d{1,2}):(\d{2})/) || s.match(/(20\d\d)[-./](\d{1,2})[-./](\d{1,2})[ T]+(\d{1,2}):(\d{2})/);   /* ETA 날짜가 먼저 나와도 Last Update(위치 시각)를 씀 */ if (dt) o.tl = `${dt[1]}-${dt[2].padStart(2, '0')}-${dt[3].padStart(2, '0')}T${dt[4].padStart(2, '0')}:${dt[5]}`;
     const ds = s.match(/(?:Destination|DEST|目的地|목적지)\s*[:：]?\s*([A-Za-z][A-Za-z0-9 ,.\-]{1,30})/i); if (ds) o.dest = ds[1].trim();
     return o; };
   function sfBatch() { const LF = () => { const q = S.quota || {}; return q.sfEnd && Date.now() <= q.sfEnd ? Math.max(0, q.sfLeft || 0) : 0; }, I = ships().map(info);
