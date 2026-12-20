@@ -556,7 +556,7 @@ body.emb header.top .brand{display:none}body.emb header.top{padding-left:14px}
 body.emb [data-view=rv]{display:none!important}body.emb #flowBar{display:none!important}
 body.emb #res .eta{padding:12px 14px!important;margin:4px 0 8px!important;border-radius:14px!important}body.emb #res .eta .v{font-size:28px!important;line-height:1.15!important}body.emb #res .eta .u{font-size:11.5px!important}body.emb #res .eta .kp{margin-top:8px!important;gap:6px!important}body.emb #res .eta .kp>div{padding:6px 9px!important}body.emb #res .eta .kp b{font-size:16px!important}
 body.emb #res .fx{margin:0 0 8px!important}body.emb #res .fx>div{padding:6px 9px!important;font-size:12px!important}
-body.emb .ropt h2{margin:6px 0 6px!important;font-size:13.5px!important}body.emb .ropt .otl{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px!important}
+body.emb .ropt h2{margin:6px 0 6px!important;font-size:13.5px!important}#mfl{position:absolute;z-index:640;left:56px;width:min(560px,calc(100% - 300px));background:#fff;border:1px solid #CFE0FA;border-radius:14px;box-shadow:0 10px 28px rgba(15,23,42,.24);padding:10px 12px 12px}#mfl .mfb .ropt{margin:0!important}#mfl .mfb .ropt h2{margin:0 26px 8px 0!important}#mfl .ot .oe{font-size:12.5px!important;white-space:normal!important}#mfl .ot{overflow:hidden}#mfl .mfx{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:7px;border:1px solid #DCE3EE;background:#fff;cursor:pointer;font-size:12px;color:#475569}#mfl .mfc{display:none}#mfl.fold{width:auto;padding:0;border-radius:999px}#mfl.fold .mfb,#mfl.fold .mfx{display:none}#mfl.fold .mfc{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;background:#fff;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;color:#0F172A}#mfl .mfc i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#2563EB;color:#fff;display:grid;place-items:center;font-size:11px}#mfl .mfc em{font-style:normal;color:#2563EB;font-weight:700;font-size:12px}#mfl .mfc span{color:#334155}body.pc #mfl:hover,body.pc #mfl .mfc:hover{box-shadow:0 12px 30px rgba(15,23,42,.3)}#mfl .playgo{margin-top:8px!important}body.emb .ropt .otl{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px!important}
 body.emb .ropt .ot{padding:8px 9px 8px 30px!important;margin:0!important;min-height:0!important;border-radius:12px!important}body.emb .ropt .ot .no{left:8px!important;top:9px!important;width:18px!important;height:18px!important;font-size:11px!important}
 body.emb .ropt .ot .t1 b{font-size:13px!important}body.emb .ropt .ot .t1e,body.emb .ropt .ot .t4,body.emb .ropt .ot .sb{display:none!important}body.emb .ropt .ot .rb{font-size:10px!important;padding:0 5px!important}
 body.emb .ropt .ot .t2{margin:3px 0!important;display:flex;flex-wrap:wrap;gap:0 4px;align-items:baseline}body.emb .ropt .ot .oe{font-size:13.5px!important}body.emb .ropt .ot .dif{font-size:11.5px!important}
@@ -2399,9 +2399,18 @@ body.mvg #fieldbar,body.mvg #playbar{opacity:.22;transition:opacity .15s;pointer
  setInterval(()=>{const on=c.classList.contains('playmode');document.body.classList.toggle('hasres',on);if(b.disabled===on){b.disabled=!on;b.title=on?'이 계산으로 항해계획서 작성':'ETA를 계산한 뒤에 작성합니다'}},400)})()}</script>
 <script>if(/[?&]embed=1/.test(location.search)){(function(){const R=document.getElementById('res');if(!R)return;let busy=false;const OPN=JSON.parse(localStorage.getItem('eta_rdet')||'{}');
  const det=(key,title,badges,nodes)=>{const d=document.createElement('details');d.className='rdet';d.dataset.k=key;if(OPN[key])d.open=true;const sm=document.createElement('summary');sm.innerHTML=title+badges;const b=document.createElement('div');b.className='rdb';nodes.forEach(n=>b.appendChild(n));d.append(sm,b);d.addEventListener('toggle',()=>{OPN[key]=d.open;try{localStorage.setItem('eta_rdet',JSON.stringify(OPN))}catch(e){}});return d};
+ const MFL=ro=>{const mw=document.getElementById('mapwrap');if(!mw)return;let w=document.getElementById('mfl');
+  if(!w){w=document.createElement('div');w.id='mfl';w.className='mfl';w.innerHTML='<button type="button" class="mfc" title="코스 선택 펼치기"></button><button type="button" class="mfx" title="접기">▴</button><div class="mfb"></div>';mw.appendChild(w);
+   w.querySelector('.mfc').onclick=()=>{w.classList.remove('fold')};w.querySelector('.mfx').onclick=()=>{w.classList.add('fold');chip()};
+   w.addEventListener('click',e=>{if(e.target.closest('.ot')||e.target.closest('#playGo'))setTimeout(()=>{w.classList.add('fold');chip()},350)});
+   new MutationObserver(()=>chip()).observe(w.querySelector('.mfb'),{childList:true,subtree:true})}
+  const chip=()=>{const c=w.querySelector('.ot.on'),b=w.querySelector('.mfc');if(!b)return;b.innerHTML=c?'<i>✓</i><b>'+(c.querySelector('.t1 b')||{}).textContent+'</b><span>'+((c.querySelector('.oe')||{}).textContent||'')+'</span><em>코스 바꾸기 ▾</em>':'<b>코스 선택</b><em>펼치기 ▾</em>'};
+  const pos=()=>{const fb=document.getElementById('fieldbar');w.style.top=((fb?fb.offsetTop+fb.offsetHeight:8)+8)+'px'};
+  const old=w.querySelector('.mfb .ropt');if(old&&old!==ro)old.remove();w.querySelector('.mfb').appendChild(ro);w.classList.remove('fold');w.style.display='';pos();chip();setTimeout(pos,300)};
+ new MutationObserver(()=>{const w=document.getElementById('mfl');if(w&&!R.querySelector('.sec')&&!(w.querySelector('.ot')))w.style.display='none'}).observe(R,{childList:true});
  const fix=()=>{if(busy)return;const s0=R.querySelector(':scope > .sec');if(!s0||s0.dataset.cmp)return;busy=true;try{s0.dataset.cmp=1;
   const eta=s0.querySelector(':scope > .eta'),fx=s0.querySelector(':scope > .fx'),ro=s0.querySelector(':scope > .ropt'),go=s0.querySelector(':scope > .pspcta');
-  if(eta){s0.insertBefore(eta,s0.firstChild);if(fx)eta.after(fx);if(ro)(fx||eta).after(ro);if(go&&ro)ro.after(go)}
+  if(eta){s0.insertBefore(eta,s0.firstChild);if(fx)eta.after(fx);if(go)(fx||eta).after(go);if(ro)MFL(ro)}  /* 코스 선택은 지도 위에 뜨는 창으로 (2026-12-21) */
   const rest=[...s0.querySelectorAll(':scope > .ecab, :scope > .note, :scope > .hwc')];
   if(rest.length){const hw=rest.find(x=>x.classList.contains('hwc')),bad=hw&&!hw.classList.contains('ok'),eca=rest.some(x=>x.classList.contains('ecab')),nn=rest.filter(x=>x.classList.contains('note')).length;
    const bd=(bad?'<span class="bdg r">⚠ 황천·주의</span>':'<span class="bdg g">✓ 황천 없음</span>')+(eca?'<span class="bdg y">ECA</span>':'')+(nn?'<span class="bdg">점검 '+nn+'</span>':'');
@@ -2467,7 +2476,7 @@ body.lb #drw #res{display:grid!important;grid-template-columns:repeat(auto-fill,
 body.lb #drw #res>*{margin:0!important}
 body.lb #drw #res>.empty{grid-column:1/-1}
 body.lb #drw #pChk details.rdet{margin:0 0 8px}
-body.lb #drw #pChk .em{color:#8A93A3;padding:16px;text-align:center}
+body.lb #drw #pChk .em{color:#8A93A3;padding:16px;text-align:center} body.lb #drw .tb[data-p=pChk],body.lb #dCsv{display:none!important}  /* 2026-12-21: 점검은 ETA 결과 안으로, CSV 저장 뺌 */
 </style>
 <script>(function(){
 if(!/[?&]embed=1/.test(location.search)||/[?&]mode=mon/.test(location.search))return;
@@ -2512,7 +2521,7 @@ const go=()=>{const RL=window.__RL;if(!RL||!document.getElementById('topbar')){r
  /* 결과가 새로 나오면 결과 탭으로, 점검 상자는 점검 탭으로 */
  {const R=$('res');let had=false;new MutationObserver(()=>{const has=!!R.querySelector('.eta');if(has&&!had)tab('pRes');had=has;
    const ck=[...R.querySelectorAll('details.rdet')].find(d=>/항로 점검/.test((d.querySelector('summary')||{}).textContent||''));const P=$('pChk');
-   if(ck){P.innerHTML='';ck.open=true;P.appendChild(ck)}else if(!has){P.innerHTML='<div class="em">ETA를 계산하면 항로 점검·ECA·기상 결과가 여기에 나옵니다.</div>'}
+   if(false){}else if(!has){P.innerHTML='<div class="em">ETA를 계산하면 항로 점검·ECA·기상 결과가 여기에 나옵니다.</div>'}
    const n=(P.textContent.match(/점검\s*(\d+)/)||[])[1];$('dChkN').textContent=n?'('+n+')':''}).observe(R,{childList:true})}
  /* WP 줄 누르면 지도 이동 */
  $('wpBody').addEventListener('click',e=>{if(e.target.closest('input,button,select'))return;const tr=e.target.closest('tr');if(!tr)return;const i=[...tr.parentNode.children].indexOf(tr),p=st.wps[i];if(p&&isFinite(p.lat))try{map.setView([p.lat,p.lon],Math.max(map.getZoom(),9))}catch(er){}});
