@@ -93,7 +93,9 @@
       h.pubs = ['wx']; h.src = o.src || 'tool'; h.rt = s.rtRef || null;   /* 항로 라이브러리 연결 — 지문은 아래 WP표가 채워진 뒤 */ h.dr = h.dep.dr; h.spd = h.dep.spd; h.cb = s.ves && s.ves.cb ? String(s.ves.cb) : '';
       if (s.ves && s.ves.cb && s.stw) h.sq = (s.ves.cb * s.stw * s.stw / 100).toFixed(2); h.ukcP = s.ves && s.ves.ukcP ? String(s.ves.ukcP) : ''; h.ukcC = s.ves && s.ves.ukcC ? String(s.ves.ukcC) : '';
       h.wps = R.map(r => ({ name: r.name, lat: r.lat, lon: r.lon, chart: r.chart, pos: r.pos, crs: r.crs, dist: r.dist === '' ? '' : String(r.dist), dtg: String(r.dtg), depth: r.depth, ukc: r.ukc, watch: r.watch, pv: r.pv, note: r.note, ar: r.ar || '', zoc: '', ukcBad: r.ukcBad ? 1 : 0 }));
-      const ck = (s.chk || []).filter(x => x.lv > 0).concat((s.chk || []).filter(x => !(x.lv > 0))).slice(0, 7); h.chk = Array.from({ length: 7 }, (_, i) => ck[i] ? { lv: ck[i].lv === 2 ? '위험 High' : ck[i].lv === 1 ? '주의 Caution' : '정보 Info', t: ck[i].t, act: '' } : { lv: '', t: '', act: '' });
+      if (h.rt && h.rt.id) { const pv = Object.values(A).filter(x => live(x) && x.h && x.h.rt && x.h.rt.id === h.rt.id && (x.h.wps || []).length).sort((x, y) => (y.upd || 0) - (x.upd || 0))[0];   /* 같은 항로로 만든 직전 계획서의 WP 수심·CATZOC·해도번호를 이어받음 (2026-12-20) */
+        if (pv) { const key = w => String(w.pos || '').replace(/\s/g, ''), M = {}; pv.h.wps.forEach(w => { M[key(w)] = w; }); h.wps.forEach(w => { const o2 = M[key(w)]; if (!o2) return; if ((w.depth === '' || w.depth == null) && o2.depth !== '' && o2.depth != null) w.depth = o2.depth; if (!w.zoc && o2.zoc) w.zoc = o2.zoc; if (!String(w.chart || '').trim() && o2.chart) w.chart = o2.chart; }); h.rtFrom = pv.no || ''; } }
+      const ck = (s.chk || []).filter(x => x.lv > 0).concat((s.chk || []).filter(x => !(x.lv > 0))).slice(0, 7); h.chk = ck.map(c => ({ lv: c.lv === 2 ? '위험 High' : c.lv === 1 ? '주의 Caution' : '정보 Info', t: c.t, act: '' }));   /* 빈 줄은 만들지 않음 — 필요하면 줄 추가 */
       if ((o.eca || []).length) h.req.eca = { y: 'Y', t: o.eca.map(x => `${x.k} (${x.e}) S≤${x.s}% · ${x.t0} → ${x.t1} · ${x.nm} nm`).join('\n') };
       const BI = { '전 구간': '전 구간 Whole passage', '양호': '양호 Good', '주의': '주의 Caution', '황천': '황천 Heavy weather', '보통': '보통 Moderate' }, bi = v => BI[String(v || '').trim()] || v;
       h.wx = (o.wx || []).map(x => ({ sec: bi(x.sec), time: x.time, mx: x.mx, lv: bi(x.lv) })); if (!h.wx.length && s.mxH != null) h.wx = [{ sec: '전 구간 Whole passage', time: '', mx: 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn', lv: '양호 Good' }];
@@ -113,13 +115,14 @@
       /* 특별 요구사항 */
       const HZ = o.hz || [], hk = k => HZ.filter(x => x.k === k), place = x => String(x.pos || '').split('\n').map(l => l.split(' · ')[0].trim()).filter(Boolean), uniq = L => [...new Set(L)];
       const allW = (o.rows || []).filter(r => r.lat != null), inEA = allW.length && allW.every(r => r.lat > 15 && r.lat < 50 && r.lon > 110 && r.lon < 150);
-      const YN = (k, y, t) => { h.req[k] = { y, t: t || '' }; };
+      const YN = (k, y, t) => { h.req[k] = { y, t: t || (y === 'N' ? '해당 없음 · N/A' : '') }; };
       if (+o.zoneNm > 0) YN('tpz', 'Y', `입·출항 구간 ${o.zoneNm} nm — 입·출항 예외 해당 (경계 밖에서 항구까지 최단거리 항로) / ${o.zoneNm} nm on port entry/exit legs — permitted exception (shortest route from the limit to the port)`); else YN('tpz', 'N');
       { const tp = uniq([...hk('traffic'), ...hk('narrow')].flatMap(place)); YN('tss', tp.length ? 'Y' : 'N', tp.length ? tp.join(' · ') + ' — VTS 채널 청취·보고 지점 확인 / Monitor VTS channels, check reporting points' : ''); }
       YN('air', 'N'); YN('bunk', 'N');
       YN('mach', 'Y', ((o.eca || []).length ? 'ECA 연료 전환 (저유황유) · ' : '') + '입·출항 기관 스탠바이 / ' + ((o.eca || []).length ? 'ECA fuel change-over (LSFO) · ' : '') + 'Engine stand-by for arrival/departure');
       YN('loc', fr ? 'Y' : 'N', fr ? '입항국 규정·입항 보고(검역·세관·출입국) — 대리점 통해 확인 / Port-state rules and pre-arrival reports (quarantine, customs, immigration) — confirm via agent' : '');
       if (fr && inEA) { YN('pssa', 'N'); YN('marpol', 'N'); YN('pir', 'N'); }
+      { const kr = r => r && r.lat > 33 && r.lat < 38.8 && r.lon > 124.3 && r.lon < 131; if (fr && kr(allW[0]) && kr(allW[allW.length - 1])) YN('bwe', 'N', '국내항 사이 항해 — 평형수 교환 해당 없음 / Between Korean ports — N/A'); }
       /* 4. 입출항·통항 */
       { const ns = uniq(hk('narrow').flatMap(place)); if (ns.length) h.port.a.str = ns.join(' · '); const pc = (s.chk || []).find(x => /도선점 미등록/.test(x.t || '')); const PCX = '도선점 좌표 확인 필요 (도구 미등록) / Confirm pilot station position (not in tool)'; h.port.d.pilot = pc && /출항지/.test(pc.t) ? PCX : ''; if (pc && /도착지|목적지/.test(pc.t)) h.port.a.pilot = PCX;
         /* 지난 계획서에서 같은 항구에 적었던 부두·항만 관제 VHF·도선·보고를 그대로 가져옴 (같은 배 우선, 없으면 다른 배) */
@@ -224,7 +227,7 @@
     <div class="pb"><h2>3. 항로 검토<i>Route Appraisal</i></h2><h3>항로 점검 결과<i>Route check</i></h3><table><col style="width:12%"><col><col style="width:34%"><tr><th>${B('구분', 'Level')}</th><th>${B('내용', 'Finding')}</th><th>${B('조치·확인', 'Action')}</th></tr>
     ${(h.chk || []).map(c => `<tr><td class="c">${pe(c.lv)}</td><td class="v">${pe(c.t)}</td><td class="v">${pe(c.act)}</td></tr>`).join('')}</table>
     <h3>특별 요구사항<i>Specific requirements for voyage</i></h3><table><col style="width:30%"><col style="width:17%"><col><tr><th>${B('항목', 'Item')}</th><th>${B('해당', 'Yes · No')}</th><th>${B('내용·위치', 'Details · position')}</th></tr>
-    ${REQ.map(([k, a1, b1, f]) => { const x = rq[k] || {}; return `<tr><td>${a1}${f ? ' (외항)' : ''}<small>${b1}</small></td><td class="c">${bx(x.y === 'Y')} 예 ${bx(x.y === 'N')} 아니오<small>Yes · No</small></td><td class="v">${pe(x.t)}</td></tr>`; }).join('')}</table>
+    ${REQ.filter(r => fr || !r[3]).map(([k, a1, b1, f]) => { const x = rq[k] || {}; return `<tr><td>${a1}${f ? ' (외항)' : ''}<small>${b1}</small></td><td class="c">${bx(x.y === 'Y')} 예 ${bx(x.y === 'N')} 아니오<small>Yes · No</small></td><td class="v">${pe(x.t)}</td></tr>`; }).join('')}</table>
     <h3>기상·해상<i>Weather and sea</i></h3><table><col><col style="width:24%"><col style="width:22%"><col style="width:13%"><tr><th>${B('구간', 'Section')}</th><th>${B('시각', 'Time')}</th><th>${B('최대 파고·풍속', 'Max Hs · wind')}</th><th>${B('구분', 'Level')}</th></tr>
     ${(h.wx || []).map(w => `<tr><td>${pe(w.sec)}</td><td class="c">${pe(w.time)}</td><td class="c">${pe(w.mx)}</td><td class="c">${pe(w.lv)}</td></tr>`).join('') || '<tr><td colspan="4">&nbsp;</td></tr>'}
     <tr><td colspan="4">예보 수신 일시 Forecast received at <b>${pe(h.fcAt) || '____________________'}</b></td></tr></table>
