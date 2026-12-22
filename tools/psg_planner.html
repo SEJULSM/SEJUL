@@ -963,7 +963,10 @@ const sBox=k=>{const p=k.split('|'),sz=+p[1]*8;return[+p[3]*sz,(+p[3]+1)*sz,+p[2
 /* 이 조각 범위를 서버 조각이 덮는가 (같은 종류, 같거나 더 넓은 격자) */
 function srvCovers(kd,stp,i,j){const I=SRV.idx||{},sz=stp*8,s=j*sz,n=s+sz,w=i*sz,e=w+sz;return Object.keys(I).some(k=>k[0]===kd&&Date.now()-Date.parse(I[k])<13*3600e3&&(()=>{const b=sBox(k);return b[0]<=s&&b[1]>=n&&b[2]<=w&&b[3]>=e})())}
 const SRVB={};/* 서버에서 받은 조각 본문 (한꺼번에 받은 것) */
-async function srvPull(keys){const C=srvC();if(!C||!keys.length)return;for(let a=0;a<keys.length;a+=12){try{const r=await C.rpc('sj_wx_tiles',{p_keys:keys.slice(a,a+12)},90e3);for(const k in(r||{}))SRVB[k]=r[k]}catch(e){}}}
+const SRVQ={};/* 받는 중인 조각 — 같은 조각을 동시에 두 번 받지 않음 (2026-12-23) · 6개씩 나눠 함께 받음 */
+async function srvPull(keys){const C=srvC();if(!C||!keys.length)return;const wait=new Set(),mine=[];keys.forEach(k=>{if(SRVQ[k])wait.add(SRVQ[k]);else mine.push(k)});const jobs=[];
+ for(let a=0;a<mine.length;a+=6){const ks=mine.slice(a,a+6),p=(async()=>{try{const r=await C.rpc('sj_wx_tiles',{p_keys:ks},90e3);for(const k in(r||{}))SRVB[k]=r[k]}catch(e){}finally{ks.forEach(k=>{delete SRVQ[k]})}})();ks.forEach(k=>{SRVQ[k]=p});jobs.push(p)}
+ await Promise.all([...jobs,...wait])}
 async function srvTile(k){if(SRV.off)return null;const I=await srvIdx();if(!I||!I[k])return null;if(!SRVB[k]||Date.parse(SRVB[k].at)<Date.parse(I[k]))await srvPull([k]);const o=SRVB[k];return o&&o.body?o:null}
 /* 지도·계산 전에: 필요한 서버 조각을 한꺼번에 받아 지도용으로 풀어 둠. 같은 시각 조각을 이미 갖고 있으면 다시 받지 않음 */
 async function srvLoad(keys){const I=await srvIdx();if(!I)return 0;const need=keys.filter(k=>I[k]&&!(TC[k]&&TC[k].fat>=Date.parse(I[k])));
@@ -973,14 +976,25 @@ async function srvLoad(keys){const I=await srvIdx();if(!I)return 0;const need=ke
 async function srvWarm(pts){const I=await srvIdx();if(!I||!pts||!pts.length)return;let s=90,n=-90,w=999,e=-999;pts.forEach(p=>{s=Math.min(s,p.lat);n=Math.max(n,p.lat);w=Math.min(w,p.lon);e=Math.max(e,p.lon)});s-=1;n+=1;w-=1;e+=1;
  await srvLoad(Object.keys(I).filter(k=>{const b=sBox(k);return b[0]<n&&b[1]>s&&b[2]<e&&b[3]>w}))}/* 항로가 지나는 범위의 서버 조각만 */
 /* loadField가 예보 사이트에 직접 받으려던 조각 → 서버 범위 안이면 서버 조각으로 대신 (직접 요청 안 함) */
-window.__srvFilter=async jobs=>{const I=await srvIdx();if(!I)return jobs;const keys=[];const out=[];
- jobs.forEach(([kd,stp,i,j])=>{const k=tKey(kd,stp,i,j);if(I[k])keys.push(k);else if(!srvCovers(kd,stp,i,j))out.push([kd,stp,i,j])});
- const sk=new Set(keys);Object.keys(I).forEach(k=>{const b=sBox(k);if(jobs.some(([kd,stp,i,j])=>{const sz=stp*8,s=j*sz,w=i*sz;return k[0]===kd&&b[0]<s+sz&&b[1]>s&&b[2]<w+sz&&b[3]>w}))sk.add(k)});
- if(sk.size){fStat('세줄 서버 예보 받는 중…');await srvLoad([...sk]);['M','W'].forEach(kd=>{try{mzTimes(kd)}catch(e){}});try{pickUse();FB.baseT=null;fSlider();badgeShow()}catch(e){}}
+window.__srvFilter=async jobs=>{const I=await srvIdx();if(!I)return jobs;const keys=new Set(),out=[],IK=Object.keys(I);
+ let vb=null;try{vb=FB.w?padBounds():map.getBounds()}catch(e){}
+ const cs={};IK.forEach(k=>{cs[k[0]]=Math.max(cs[k[0]]||0,+k.split('|')[1])});/* 서버가 가진 가장 넓은 격자 */
+ const hit=(k,kd,stp,i,j,full)=>{if(k[0]!==kd)return false;const b=sBox(k),sz=stp*8,s=j*sz,w=i*sz;return full?(b[0]<=s&&b[1]>=s+sz&&b[2]<=w&&b[3]>=w+sz):(b[0]<s+sz&&b[1]>s&&b[2]<w+sz&&b[3]>w)};
+ jobs.forEach(([kd,stp,i,j])=>{const k=tKey(kd,stp,i,j);if(I[k]){keys.add(k);return}
+  /* 더 넓은 서버 조각이 이 칸을 덮으면 그 조각을 대신 씀 (그중 가장 촘촘한 것) */
+  if(srvCovers(kd,stp,i,j)){let best=null;IK.forEach(q=>{if(hit(q,kd,stp,i,j,true)&&(!best||+q.split('|')[1]<+best.split('|')[1]))best=q});if(best)keys.add(best);return}
+  /* 서버보다 넓은 밑그림 격자(8°)는 서버 범위와 겹치면 예보 사이트에 직접 받지 않음 — 느리고 요청 한도만 씀 */
+  if(cs[kd]&&stp>cs[kd]&&IK.some(q=>hit(q,kd,stp,i,j,false))){/* 대신 화면에 걸친 서버의 가장 넓은 조각을 씀 */IK.forEach(q=>{if(+q.split('|')[1]===cs[kd]&&hit(q,kd,stp,i,j,false)){const b=sBox(q);if(!vb||(b[0]<vb.getNorth()&&b[1]>vb.getSouth()&&b[2]<vb.getEast()&&b[3]>vb.getWest()))keys.add(q)}});return}
+  if(stp>=8&&/[?&]mode=mon/.test(location.search))return;/* 운항 모니터링: 세계 밑그림은 직접 받지 않음 (요청 한도 보호) */
+  out.push([kd,stp,i,j])});
+ /* 2026-12-23: 지금 화면에 필요한 조각만 받음 (전에는 겹치는 조각을 모두 받아 첫 화면이 늦었음). 더 촘촘한 조각은 확대할 때 받음 */
+ if(keys.size){const ks=[...keys],need=ks.some(k=>!(TC[k]&&TC[k].fat>=Date.parse(I[k])));if(need)fStat('세줄 서버 예보 받는 중…');
+  try{await srvLoad(ks)}finally{if(need)fStat('')}
+  if(need){['M','W'].forEach(kd=>{try{mzTimes(kd)}catch(e){}});try{pickUse();FB.baseT=null;fSlider();badgeShow()}catch(e){}}}
  return out};
 async function fetchTile(kind,step,i,j){const sz=step*TN,lats=[],lons=[];
  for(let b=0;b<TN;b++)for(let a=0;a<TN;a++){lats.push(j*sz+b*step);lons.push(((i*sz+a*step)%360+540)%360-180)}
- const la=lats.map(v=>+v.toFixed(3)).join(','),lo=lons.map(v=>+v.toFixed(3)).join(',');
+ const la=lats.map(v=>+Math.max(-89.5,Math.min(89.5,v)).toFixed(3)).join(','),lo=lons.map(v=>+v.toFixed(3)).join(',');
  const u=kind==='W'?'https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&timeformat=unixtime&timezone=GMT&forecast_days=8'
   :'https://marine-api.open-meteo.com/v1/marine?latitude='+la+'&longitude='+lo+'&hourly=wave_height,wave_direction,ocean_current_velocity,ocean_current_direction&timeformat=unixtime&timezone=GMT&forecast_days=8&cell_selection=sea';
  const sv=await srvTile(tKey(kind,step,i,j)),j0=sv?sv.body:await omGet(u,lats.length),res=Array.isArray(j0)?j0:[j0];
@@ -1035,7 +1049,7 @@ function mSample(G,lat,lon,K){const T0=FB.T??(G.t[0]||0),k0=STEPS.indexOf(FB.use
    const A0=T[K[0]][h0],A1=T[K[0]][h1];if(!A0||!A1||isNaN(A0[q])||isNaN(A1[q]))continue;sw+=wt[c];K.forEach((kk,n)=>{out[n]+=(T[kk][h0][q]*(1-a)+T[kk][h1][q]*a)*wt[c]})}
   if(sw<0.45)continue;/* 이 축척에서 해안 칸이 비면 더 넓은 축척으로 */return out.map(v=>v/sw)}
  return null}
-async function loadField(){if(!anyOn())return;const gen=++FLgen,b=FB.w?padBounds():map.getBounds(),z=map.getZoom(),kinds=[];
+async function loadField(){if(!anyOn())return;if(window.__tcR){try{await window.__tcR}catch(e){}}/* 저장해 둔 예보를 먼저 되살린 뒤에 모자란 것만 받음 */const gen=++FLgen,b=FB.w?padBounds():map.getBounds(),z=map.getZoom(),kinds=[];
  if(FB.on.wave||FB.on.cur)kinds.push('M');if(FB.on.wind)kinds.push('W');
  let want=viewWant(b);FLwant=want;pickUse();
  kinds.forEach(kd=>{mzTimes(kd);if(kd==='M')FB.M=MZ.M;else{if(FB.W!==MZ.W){FB.W=MZ.W;fReset()}}});FB.baseT=null;fSlider();
@@ -1336,7 +1350,7 @@ map.on('mousemove',e=>{if(isMobile||!anyOn())return;tick();const la=e.latlng.lat
  if(FB.W&&FB.on.wind){const f=sampleAt(FB.W,la,lo,['U','V']);if(f){const d=((Math.atan2(f[0],f[1])/R+180)%360+360)%360;parts.push('바람 '+Math.hypot(f[0],f[1]).toFixed(0)+' kn/'+d.toFixed(0).padStart(3,'0')+'°')}}
  if(FB.M&&FB.on.cur){const f=sampleAt(FB.M,la,lo,['CU','CV']);if(f){const d=((Math.atan2(f[0],f[1])/R)%360+360)%360;parts.push('해류 '+Math.hypot(f[0],f[1]).toFixed(1)+' kn→'+d.toFixed(0).padStart(3,'0')+'°')}}
  $('cursor').textContent=fmtC(la,true)+'  '+fmtC(((lo+540)%360)-180,false)+(parts.length?'  ·  '+parts.join(' · '):'')});
-fSize();fLegend();requestAnimationFrame(fFrame);IDB.all('tiles').then(a=>{a.forEach(([k,v])=>{if(tFresh(v)&&v.gf!==1)tcSet(k,v)});/* gf=1 = 지난 버전이 육지까지 메운 조각 — 버리고 새로 받음 */setTimeout(loadField,50)});
+fSize();fLegend();requestAnimationFrame(fFrame);window.__tcR=Promise.race([new Promise(r=>setTimeout(r,4000)),IDB.all('tiles').then(a=>{a.forEach(([k,v])=>{if(tFresh(v)&&v.gf!==1)tcSet(k,v)});/* gf=1 = 지난 버전이 육지까지 메운 조각 — 버리고 새로 받음 */setTimeout(loadField,50)})]);
 
 /* ---------- ports & automatic route (public shipping-lane network + coastline) ---------- */
 const SM=window.SEAMASK;let smC=null;
@@ -2326,7 +2340,16 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  function adv(r,h){const v=Math.min(r.sp||0,16);if(!(v>0.5)||h<=0)return[r.lat,r.lon];let d=v*h;const P=path(r);if(P.length<2)return[r.lat,r.lon];for(let i=0;i<P.length-1;i++){const L=dnm(P[i],P[i+1]);if(d<=L)return lerp(P[i],P[i+1],L?d/L:0);d-=L}const E=P[P.length-1];E.arr=1;return E}
  const hasPath=r=>path(r).length>1;
  const MK={};let lastT=null;
- function place(){if(!MD)return;const F=window.__P.FB(),T=F.T,now=Date.now()/1000;(MD.rows||[]).forEach(r=>{const m=MK[r.ship];if(!m)return;const h=T!=null?(T-r.t/1000)/3600:0,fut=T!=null&&T>now+1800,est=!fut&&h>1&&r.mov&&!r.old&&r.sp>0.5&&hasPath(r);const ll=(fut||est)?adv(r,h):[r.lat,r.lon];m.setLatLng(ll);m.setOpacity(fut||est?.88:1);const el=m.getElement();if(el){const s=el.querySelector('small');if(s)s.textContent=fut?'+'+((T-now)/3600).toFixed(0)+'h '+(r.sp>0.5?(ll.arr?'도착 예상':hasPath(r)?'예상':'목적지 모름'):'정박'):est?('추정 위치 · '+(r.lbl||'')+' 위치 기준'):(r.lbl||'')}})}
+ /* 이름표 겹침 풀기 (2026-12-23): 배가 몰려 있으면 이름표를 오른쪽 위 → 오른쪽 아래 → 왼쪽 … 순으로 비는 자리에 놓음. 고른 배 먼저, 그다음 북쪽 배부터 */
+ function delap(){try{const pins=Object.keys(MK).map(k=>{const p=map.latLngToContainerPoint(MK[k].getLatLng());return{k,x:p.x,y:p.y}}),done=[],sel=MD&&MD.sel;
+  const hitR=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  pins.sort((a,b)=>(b.k===sel)-(a.k===sel)||a.y-b.y||a.x-b.x);
+  pins.forEach(p=>{const el=MK[p.k].getElement(),lb=el&&el.querySelector('.mpl');if(!lb)return;const w=lb.offsetWidth||130,h=lb.offsetHeight||24,lx=-(w+24);
+   const C=[[24,-36],[24,12],[lx,-36],[lx,12],[24,-64],[24,40],[lx,-64],[lx,40],[-w/2,-74],[-w/2,48],[24,-92],[24,68]];
+   let best=C[0],bs=1e9;for(const c of C){const r={x:p.x+c[0]-3,y:p.y+c[1]-3,w:w+6,h:h+6};let sc=0;done.forEach(d=>{if(hitR(r,d))sc+=10});pins.forEach(q=>{if(q!==p&&hitR(r,{x:q.x-19,y:q.y-19,w:38,h:38}))sc+=6});if(sc<bs){bs=sc;best=c;if(!sc)break}}
+   lb.style.transform='translate('+Math.round(best[0])+'px,'+best[1]+'px)';done.push({x:p.x+best[0],y:p.y+best[1],w,h})})}catch(e){}}
+ let dlT=0;const delapSoon=()=>{clearTimeout(dlT);dlT=setTimeout(delap,60)};map.on('zoomend moveend resize',delapSoon);
+ function place(){if(!MD)return;const F=window.__P.FB(),T=F.T,now=Date.now()/1000;(MD.rows||[]).forEach(r=>{const m=MK[r.ship];if(!m)return;const h=T!=null?(T-r.t/1000)/3600:0,fut=T!=null&&T>now+1800,est=!fut&&h>1&&r.mov&&!r.old&&r.sp>0.5&&hasPath(r);const ll=(fut||est)?adv(r,h):[r.lat,r.lon];m.setLatLng(ll);m.setOpacity(fut||est?.88:1);const el=m.getElement();if(el){const s=el.querySelector('small');if(s)s.textContent=fut?'+'+((T-now)/3600).toFixed(0)+'h '+(r.sp>0.5?(ll.arr?'도착 예상':hasPath(r)?'예상':'목적지 모름'):'정박'):est?('추정 위치 · '+(r.lbl||'')+' 위치 기준'):(r.lbl||'')}});delapSoon()}
  setInterval(()=>{const F=window.__P.FB();if(F.T!==lastT){lastT=F.T;place()}},400);
  window.__monSet=d=>{MD=d;ML.clearLayers();for(const k in MK)delete MK[k];const pts=[];
   (d.plans||[]).forEach(p=>{if(p.w&&p.w.length>1){L.polyline(p.w,{color:'#fff',weight:5,opacity:.7}).addTo(ML);L.polyline(p.w,{color:p.col||'#14244A',weight:2.6,opacity:.95,dashArray:'8 6'}).addTo(ML)}});
