@@ -590,6 +590,14 @@ body.mon #fLeg,body.mon #fStat{display:none!important}body.mo.mon #playbar>#fcBa
 .mpl b{font-weight:800}.mpl small{font-weight:600;color:#5B6578;font-size:10.5px}.mpl.old{border-left-style:dashed;opacity:.85}.mpl.old small{color:#C2410C}
 .mpl.sel{font-size:14px;box-shadow:0 0 0 3px #FFC400,0 3px 10px rgba(0,0,0,.4)}
 </style>
+<style>
+.navpop{font:12px/1.45 system-ui,'Malgun Gothic',sans-serif;min-width:190px;max-width:270px}
+.navpop b{display:block;font-size:12.5px;color:#0f172a}.navpop .r{padding:4px 0;border-top:1px solid #e5e7eb}.navpop .r:first-child{border-top:0;padding-top:0}
+.navpop small{color:#64748b;display:block}.navpop .src{margin-top:5px;padding-top:5px;border-top:1px solid #e5e7eb;color:#94a3b8;font-size:10.5px}
+.navlab{background:none;border:0;box-shadow:none;color:#86198f;font:600 10.5px system-ui,'Malgun Gothic',sans-serif;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;white-space:nowrap;padding:0}
+.navlab:before{display:none}
+body.lb #lib #topbar .tf:has(#navOn){grid-column:1/-1}body.lb #lib #topbar .tf:has(#navOn) label{display:flex!important;align-items:center;gap:8px;justify-content:flex-start!important;width:100%!important;padding:8px 10px!important;text-align:left!important}body.lb #lib #topbar .tf:has(#navOn) label input{width:auto!important;margin:0!important}
+</style>
 </head>
 <body>
 <header class="top">
@@ -925,7 +933,7 @@ function fLegend(){$('fieldbar').querySelectorAll('.seg button[data-l]').forEach
  if(FB.sym&&FB.on.wind)h+='<span>바람 깃: 긴 깃 10 kn · 짧은 깃 5 kn</span>';
 
  if(map.hasLayer(tsLayer))h+='<span><i style="background:#c026d3"></i>한국 영해 <i style="background:#be123c"></i>직선기선 <i style="background:#6b5bd6"></i>타국 영해(근사)</span>';
- if(map.hasLayer(tpzLayer))h+='<span><i style="background:#ea580c"></i>유조선통항금지해역</span>';
+ if(map.hasLayer(tpzLayer))h+='<span><i style="background:#ea580c"></i>유조선통항금지해역</span>';if(window.__nav&&window.__nav.shown())h+='<span><i style="background:#c026d3"></i>통항분리·항로 (참고용)</span>';
  if(window.__ecaL&&map.hasLayer(window.__ecaL))h+='<span><i style="background:#111"></i>배출규제해역 ECA (한국 S≤0.1% · 중국 연안 S≤0.5%)</span>';
  $('fLeg').innerHTML=h}
 /* grid loading */
@@ -1392,14 +1400,14 @@ function dnAt(p){if(inKB(p)){const F=fineGrid(),[i,j]=gCell(F,p.lat,p.lon);if(i<
  if(!smC)return 99;const[i,j]=cellOf(p.lat,p.lon);if(i<0||j<0||i>=SM.nx||j>=SM.ny)return 99;Object.assign(GC,{nx:SM.nx,ny:SM.ny,w:SM.w,s:SM.s,st:SM.st});return dnOf(GC)[j*SM.nx+i]}
 function astar(a,b,G){const nx=G.nx,N=nx*G.ny,g=new Float32Array(N).fill(Infinity),came=new Int32Array(N).fill(-1),closed=new Uint8Array(N);
  const cosT=new Float32Array(G.ny);for(let j=0;j<G.ny;j++)cosT[j]=Math.cos((G.s+j*G.st)*R);
- const H=(i,j)=>{const dx=(i-b[0])*cosT[j],dy=j-b[1];return Math.sqrt(dx*dx+dy*dy)*0.8};
+ const NV=(window.__nav&&window.__nav.cost(G))||null,HK=NV?0.5:0.8;const H=(i,j)=>{const dx=(i-b[0])*cosT[j],dy=j-b[1];return Math.sqrt(dx*dx+dy*dy)*HK};
  const hi=[],hf=[];const push=(v,f)=>{hi.push(v);hf.push(f);let c=hi.length-1;while(c>0){const p=(c-1)>>1;if(hf[p]<=hf[c])break;[hi[p],hi[c]]=[hi[c],hi[p]];[hf[p],hf[c]]=[hf[c],hf[p]];c=p}};
  const pop=()=>{const top=hi[0],lv=hi.pop(),lf=hf.pop();if(hi.length){hi[0]=lv;hf[0]=lf;let c=0;for(;;){const l=2*c+1,r2=l+1;let m=c;if(l<hi.length&&hf[l]<hf[m])m=l;if(r2<hi.length&&hf[r2]<hf[m])m=r2;if(m===c)break;[hi[m],hi[c]]=[hi[c],hi[m]];[hf[m],hf[c]]=[hf[c],hf[m]];c=m}}return top};
  const zon=tpzOn()&&!!G.zn,DN=dnOf(G);const s0=a[1]*nx+a[0];let gl=b[1]*nx+b[0],bestV=s0,bestH=H(a[0],a[1]);g[s0]=0;push(s0,bestH);const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
  const nearEnd=(i,j)=>Math.hypot((i-a[0])*cosT[j],j-a[1])<G.ne||Math.hypot((i-b[0])*cosT[j],j-b[1])<G.ne;
  while(hi.length){const u=pop();if(u===gl)break;if(closed[u])continue;closed[u]=1;const i=u%nx,j=(u-i)/nx;{const hh=H(i,j);if(hh<bestH){bestH=hh;bestV=u}}
   for(const[di,dj]of D8){const ii=i+di,jj=j+dj,c=G.c(ii,jj);if(!c)continue;if(di&&dj&&(!G.c(i+di,j)||!G.c(i,j+dj)))continue;const v=jj*nx+ii;if(closed[v])continue;
-   const ne_=nearEnd(ii,jj);let cf=(c===2&&ne_)?1:G.cf[c];if(!ne_)cf*=penOf(DN[v]);if(zon&&G.zn(ii,jj))cf*=25;const ng=g[u]+Math.sqrt((di*cosT[j])**2+dj*dj)*cf;if(ng<g[v]){g[v]=ng;came[v]=u;push(v,ng+H(ii,jj))}}}
+   const ne_=nearEnd(ii,jj);let cf=(c===2&&ne_)?1:G.cf[c];if(!ne_)cf*=penOf(DN[v]);if(zon&&G.zn(ii,jj))cf*=25;if(NV)cf*=NV(v,di,dj);const ng=g[u]+Math.sqrt((di*cosT[j])**2+dj*dj)*cf;if(ng<g[v]){g[v]=ng;came[v]=u;push(v,ng+H(ii,jj))}}}
  let partial=false;if(s0!==gl&&came[gl]<0){if(bestV===s0)return null;gl=bestV;partial=true}
  const path=[];for(let v=gl;v!==-1;v=came[v]){path.push(v);if(v===s0)break}const out=path.reverse().map(v=>{const i=v%nx;return gLL(G,i,(v-i)/nx)});out.partial=partial;return out}
 /* land test along a leg: fine grid in Korean waters, coarse elsewhere */
@@ -1409,8 +1417,9 @@ function clearLine(a,b,ends,G){G=G||GC;const step=G===GC?0.5:0.15,d=rhumb(a,b).d
  for(let k=1;k<n;k++){const p=rPoint(a,b,k/n);let c;if(G===GC){const[i,j]=cellOf(p.lat,p.lon);c=cls(i,j);if(c&&inKB(p)){const F=fineGrid(),[fi,fj]=gCell(F,p.lat,p.lon);if(!F.c(fi,fj))c=0}}else{const[i,j]=gCell(G,p.lat,p.lon);c=G.c(i,j)}
   if(!c)return false;const nE=ends.some(e=>rhumb(e,p).d<(G===GC?15:6));if(c===2&&!nE)return false;if(!nE&&dnAt(p)<CLR)return false}return true}
 function zoneNm(a,b){const d=rhumb(a,b).d,n=Math.max(1,Math.ceil(d/0.5));let z=0;for(let k=0;k<n;k++){const p=rPoint(a,b,(k+0.5)/n);if(inTPZ(p.lat,p.lon))z+=d/n}return z}
-function smooth(pts,ends,G){if(pts.length<3)return pts;const zon=tpzOn(),Zc=[0];for(let i=1;i<pts.length;i++)Zc.push(Zc[i-1]+(zon?zoneNm(pts[i-1],pts[i]):0));const out=[pts[0]];let a=0;
- while(a<pts.length-1){let m=a+1;for(let k=pts.length-1;k>a+1;k--){if(clearLine(pts[a],pts[k],ends,G)&&(!zon||zoneNm(pts[a],pts[k])<=Zc[k]-Zc[a]+0.5)){m=k;break}}out.push(pts[m]);a=m}return out}
+const ZON=()=>tpzOn()||!!(window.__nav&&window.__nav.on()),zoneNm2=(a,b)=>(tpzOn()?zoneNm(a,b):0)+(window.__nav&&window.__nav.on()?window.__nav.bad(a,b):0);
+function smooth(pts,ends,G){if(pts.length<3)return pts;const zon=ZON(),Zc=[0];for(let i=1;i<pts.length;i++)Zc.push(Zc[i-1]+(zon?zoneNm2(pts[i-1],pts[i]):0));const out=[pts[0]];let a=0;
+ while(a<pts.length-1){let m=a+1;for(let k=pts.length-1;k>a+1;k--){if(clearLine(pts[a],pts[k],ends,G)&&(!zon||zoneNm2(pts[a],pts[k])<=Zc[k]-Zc[a]+(tpzOn()?0.5:0.1))){m=k;break}}out.push(pts[m]);a=m}return out}
 function gRoute(G,A,B,ends){const ca=gSnap(G,A.lat,A.lon),cb=gSnap(G,B.lat,B.lon);if(!ca||!cb)return null;const path=astar(ca,cb,G);if(!path)return null;
  const sm=smooth([{lat:A.lat,lon:A.lon},...path,{lat:B.lat,lon:B.lon}],ends,G);sm.partial=path.partial;return sm}
 /* bays whose entrance channel is too narrow for the 3 nm sea grid: approach chain (approximate reference positions — check on the chart) */
@@ -1432,7 +1441,7 @@ function autoRoute0(dep,dst){if(!smC)return null;Object.assign(GC,{nx:SM.nx,ny:S
    if(mid&&(a1||b1))sm=[...(a1?a1.slice(0,-1):[]),...mid,...(b1?b1.slice(1):[])]}
   if(!sm)return null;
   /* repair: re-plan the part inside Korean waters on the fine grid if any leg touches land */
-  if(tpzOn()||sm.some((p,i)=>i&&legHitsLand(sm[i-1],p))){const F=fineGrid();
+  if(tpzOn()||(window.__nav&&window.__nav.on())||sm.some((p,i)=>i&&legHitsLand(sm[i-1],p))){const F=fineGrid();
    const cross=k=>{const A=sm[k],B=sm[k+1],ia=inKB(A);let lo=0,hi=1;for(let it=0;it<30;it++){const m=(lo+hi)/2;if(inKB(rPoint(A,B,m))===ia)lo=m;else hi=m}
     const d=rhumb(A,B).d||1,f=ia?Math.max(0,lo-3/d):Math.min(1,hi+3/d);return rPoint(A,B,f)};
    let out=[];const ks=[];for(let k=0;k<sm.length-1;k++)if(inKB(sm[k])!==inKB(sm[k+1]))ks.push(k);
@@ -1445,11 +1454,12 @@ function autoRoute0(dep,dst){if(!smC)return null;Object.assign(GC,{nx:SM.nx,ny:S
  for(let i=1;i<sm.length-1;i++){const p=sm[i];if(G===GC&&rhumb(wps[wps.length-1],p).d<2)continue;wps.push({name:'WP'+wps.length,lat:p.lat,lon:p.lon})}
  wps.push({name:dst.e.toUpperCase()+(TSUF[dst.t]||''),lat:dst.lat,lon:dst.lon});
  for(let pass=0;pass<3;pass++)for(let i=1;i<wps.length-1;){const loose=rhumb(wps[i],dep).d<25||rhumb(wps[i],dst).d<25;
-  const ok=clearLine(wps[i-1],wps[i+1],loose?[wps[i-1],wps[i+1],...ends]:ends,G)&&!legHitsLand(wps[i-1],wps[i+1])&&(!tpzOn()||zoneNm(wps[i-1],wps[i+1])<=zoneNm(wps[i-1],wps[i])+zoneNm(wps[i],wps[i+1])+0.5);if(ok)wps.splice(i,1);else i++}
+  const ok=clearLine(wps[i-1],wps[i+1],loose?[wps[i-1],wps[i+1],...ends]:ends,G)&&!legHitsLand(wps[i-1],wps[i+1])&&(!ZON()||zoneNm2(wps[i-1],wps[i+1])<=zoneNm2(wps[i-1],wps[i])+zoneNm2(wps[i],wps[i+1])+(tpzOn()?0.5:0.1));if(ok)wps.splice(i,1);else i++}
  /* tidy: remove WPs that only make tiny steps (< 4 nm legs) when the straight leg stays as far from land as the legs it replaces */
  const minDn=(a,b)=>{const d=rhumb(a,b).d,n=Math.max(1,Math.ceil(d/0.5));let m=99;for(let k=0;k<=n;k++){const q=rPoint(a,b,k/n);if(ends.some(e=>rhumb(e,q).d<(G===GC?15:6)))continue;m=Math.min(m,dnAt(q))}return m};
  for(let pass=0;pass<4;pass++)for(let i=1;i<wps.length-1;){const a=wps[i-1],c=wps[i+1],short=rhumb(a,wps[i]).d<4||rhumb(wps[i],c).d<4;
-  if(short&&!legHitsLand(a,c)&&minDn(a,c)>=Math.min(CLR,minDn(a,wps[i]),minDn(wps[i],c))-0.05&&(!tpzOn()||zoneNm(a,c)<=zoneNm(a,wps[i])+zoneNm(wps[i],c)+0.5))wps.splice(i,1);else i++}
+  if(short&&!legHitsLand(a,c)&&minDn(a,c)>=Math.min(CLR,minDn(a,wps[i]),minDn(wps[i],c))-0.05&&(!ZON()||zoneNm2(a,c)<=zoneNm2(a,wps[i])+zoneNm2(wps[i],c)+(tpzOn()?0.5:0.1)))wps.splice(i,1);else i++}
+ try{window.__nav&&window.__nav.snap(wps,dep,dst)}catch(e){}
  wps.forEach((p,i)=>{if(i>0&&i<wps.length-1)p.name='WP'+i});wps.partial=partial;return wps}
 window.__dbg={inKB,gCell,get routes(){return routes},PP2623};const PORTS=window.PORTS.concat((window.WPI||[]).filter(w=>!window.PORTS.some(p=>p.c===w.c&&p.e===w.e))),pLabel=p=>p.k+(p.e&&p.e!==p.k?' '+p.e:'')+(p.c?' ('+p.c+(p.lo?' '+p.lo.slice(2):'')+')':'');
 $('portList').innerHTML=PORTS.map(p=>'<option value="'+esc(pLabel(p))+'"></option>').join('');
@@ -1540,7 +1550,7 @@ async function buildOpts(){if(!st.res||!smC||st.wps.length<2)return;const W0=st.
   let B=null;try{B=gateRoute(dep,dst)}catch(e){console.warn(e)}
   if(B&&A&&rhumb(B[0],A[0]).d<6){list.push({n:1,wps:B})}
   if(A){st.opts.msg='기상 회피 코스 찾는 중… · Weather routing';renderOpts();let Cw=null;try{Cw=await wxRoute(A,start,c,stw0,(a,b)=>{st.opts.msg='해역 예보 받는 중 '+a+'/'+b;renderOpts()})}catch(e){console.warn(e)}
-   if(Cw)list.push({n:2,wps:Cw})}
+   if(Cw){try{if(window.__nav&&window.__nav.snap(Cw,dep,dst))Cw.forEach((p,i)=>{if(i>0&&i<Cw.length-1&&(!p.name||/^WP\d+$/.test(p.name)))p.name='WP'+i})}catch(e){}list.push({n:2,wps:Cw})}}
   if(!list.some(o=>wSig(o.wps)===wSig(plan.wps)))list.unshift({n:3,wps:plan.wps.map(p=>({...p})),name:plan.name,plan:1});
   for(const o of list){st.opts.msg='코스 비교 계산 중 '+(OPTN[o.n][0])+'…';renderOpts();o.ev=await evalRoute(o.wps,start,c,stw0,()=>{})}
   /* drop ③ if it is the same as ① */
@@ -2097,7 +2107,7 @@ let RV=LS.get('eta_rv',{});const rvSave=()=>LS.set('eta_rv',RV);
 let rvCur=LS.get('eta_rvCur',null);const RVED=new Set();
 const nmD=(a,b)=>{const p1=a.lat*R,p2=b.lat*R,dl=(b.lon-a.lon)*R;return 2*3440.065*Math.asin(Math.sqrt(Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))};
 /* route checks */
-function routeChecks(r){const w=st.wps,out=[];
+function routeChecks(r){const w=st.wps,out=[];try{window.__nav&&window.__nav.checks(w,out)}catch(e){}
  for(let i=1;i<w.length-1;i++){const a=rhumb(w[i-1],w[i]),b=rhumb(w[i],w[i+1]);let d=Math.abs(a.c-b.c);d=Math.min(d,360-d);
   if(d>=140&&a.d>=2&&b.d>=2){const sv=a.d+b.d-rhumb(w[i-1],w[i+1]).d;out.push({lv:2,t:'되돌아가는 구간 · Backtrack: '+w[i-1].name+' → '+w[i].name+' → '+w[i+1].name+' (침로 Course '+Math.round(a.c)+'° → '+Math.round(b.c)+'°). '+w[i].name+' 순서·좌표 확인 필요 — 제외하면 '+sv.toFixed(1)+' nm 단축 / Check order and position of '+w[i].name+' — removing it saves '+sv.toFixed(1)+' nm'})}}
  (r.eca||[]).forEach(x=>{const tz=r.tzEta;out.push({lv:x.z.s<0.5?1:0,t:'배출규제해역 · ECA: '+x.z.k+' ('+x.z.e+') 황 Sulphur ≤ '+x.z.s+'% · '+fmtT(x.t0,tz)+' 진입 Entry → '+fmtT(x.t1,tz)+' 이탈 Exit ('+tzName(tz)+'), '+x.nm.toFixed(1)+' nm'+(x.z.s<0.5?' — 진입 전 저유황유(0.1%) 전환 완료·기관일지 기록 / Complete change-over to 0.1% S fuel before entry and record it in the engine log book':'')+(x.z.ap?' [범위 근사 Approx. limits]':'')})});
@@ -2319,6 +2329,148 @@ $('btnCsv').onclick=()=>{const r=st.res;if(!r){toast('먼저 ETA를 계산하세
 {const tc=document.querySelector('.tf.tcalc'),pb=$('playbar');if(pb&&isMobile&&tc)tc.insertBefore(pb,tc.firstChild)}/* PC: time bar stays at the bottom of the map without its own play button (play + time setting are in the top bar) *//* PC and phone: the time slider sits next to the play button in the top bar (phone: bottom bar); no second play button on the map */
 showCfg();const last=LS.get('eta_lastRoute','');loadRoute(routes[last]?last:'');rvRender();
 setTimeout(()=>map.invalidateSize(),200);
+
+/* ===== 항행 구역 · Navigation zones =====
+   한국: 국립해양조사원 OPEN API (개방해) / 그 밖: © OpenStreetMap contributors — 서버가 주 1회 받아 둔 것을 읽어 옴.
+   ① 지도에 통항분리대·항로부(방향 화살표)·지정/추천 항로·정박지·도선점 표시  ② 추천 항로가 항로부를 정해진 방향으로 지나가게 함  ③ 항로 점검(분리대 통과·역방향)
+   참고용 — 실제 항해는 해도·ECDIS로 확인. */
+(()=>{
+ const CL=()=>{try{const P=window.parent&&window.parent!==window?window.parent:window;return P.SJCLOUD&&P.SJCLOUD.rpc?P.SJCLOUD:null}catch(e){return null}};
+ const DB=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('sejul_nav',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+ const dbGet=async k=>{try{const d=await DB();return await new Promise(res=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}};
+ const dbPut=async(k,v)=>{try{const d=await DB();await new Promise(res=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=res;t.onerror=res;t.onabort=res})}catch(e){}};
+ const lsG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+ const KN={tss_zone:['통항분리대','Separation zone'],tss_lane:['통항분리 항로부','Traffic lane'],tss_area:['통항분리수역','Traffic separation scheme'],tss_bnd:['통항분리 경계선','TSS boundary'],tss_line:['분리선','Separation line'],tss_cross:['횡단·합류 구역','Crossing / junction'],prec:['주의 구역','Precautionary area'],
+  twoway:['양방향 항로','Two-way route'],dw:['깊은수심 항로','Deep-water route'],route:['지정 항로','Fairway'],rec:['추천 항로','Recommended track'],anch:['정박지','Anchorage'],pilot:['도선점','Pilot boarding place'],trsf:['교통안전특정해역','Traffic safety designated area'],caution:['주의해역','Caution area'],itz:['연안통항대','Inshore traffic zone'],notank:['유조선통항금지해역','Tanker no-go area']};
+ const MG='#c026d3',VI='#7c3aed';
+ const STY={tss_zone:{z:6,stroke:false,fillColor:MG,fillOpacity:.3},tss_area:{z:8,color:MG,weight:.7,opacity:.55,dashArray:'2 5',fill:false},tss_lane:{z:7,color:MG,weight:.9,opacity:.85,dashArray:'5 4',fillColor:MG,fillOpacity:.05},
+  tss_bnd:{z:7,color:MG,weight:1.4,opacity:.9,dashArray:'8 5'},tss_line:{z:6,color:MG,weight:2.4,opacity:.9},tss_cross:{z:8,color:MG,weight:1.1,dashArray:'2 4',fillColor:MG,fillOpacity:.07},prec:{z:8,color:MG,weight:1.1,dashArray:'2 4',fillColor:MG,fillOpacity:.07},
+  twoway:{z:9,color:VI,weight:.9,opacity:.8,dashArray:'5 4',fillColor:VI,fillOpacity:.04},dw:{z:8,color:VI,weight:1.1,fillColor:VI,fillOpacity:.06},route:{z:8,color:'#475569',weight:1.1,opacity:.85,dashArray:'6 4',fill:false},rec:{z:8,color:'#475569',weight:1.3,opacity:.85,dashArray:'11 4',fill:false},
+  anch:{z:9,color:'#0e7490',weight:.9,opacity:.85,dashArray:'3 3',fillColor:'#0e7490',fillOpacity:.05},trsf:{z:7,color:'#b45309',weight:1.2,opacity:.8,dashArray:'10 4 2 4',fill:false},caution:{z:8,color:'#d97706',weight:1.1,dashArray:'4 3',fillColor:'#d97706',fillOpacity:.06},itz:{z:8,color:MG,weight:.8,opacity:.6,dashArray:'1 5',fill:false}};
+ const RD=Math.PI/180;let D=null,F=[],LN=[],SZ=[],built=false,costC=null;
+ /* ---- geometry ---- */
+ const polysOf=g=>g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+ const linesOf=g=>g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+ const bbOf=R=>{let a=180,b=90,c=-180,d=-90;for(const[x,y]of R){if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}return[a,b,c,d]};
+ const pip=(lon,lat,R)=>{let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const xi=R[i][0],yi=R[i][1],xj=R[j][0],yj=R[j][1];if((yi>lat)!==(yj>lat)&&lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)c=!c}return c};
+ const inPoly=(lon,lat,P)=>{if(!pip(lon,lat,P[0]))return false;for(let k=1;k<P.length;k++)if(pip(lon,lat,P[k]))return false;return true};
+ const adiff=(a,b)=>{let d=Math.abs(a-b)%360;return d>180?360-d:d};
+ function prep(){F=[];LN=[];SZ=[];built=false;costC=null;prep.bb=null;if(!D||!Array.isArray(D.f))return;
+  for(const f of D.f){if(!f||!f.g||f.k==='notank')continue;const o={s:f.s,k:f.k,n:f.n||'',p:f.p||{},g:f.g,P:polysOf(f.g),L:linesOf(f.g)};const all=[...o.P.map(p=>p[0]),...o.L];if(f.g.type==='Point'){o.pt=f.g.coordinates;o.b=[o.pt[0],o.pt[1],o.pt[0],o.pt[1]]}else{if(!all.length)continue;o.b=bbOf(all.flat())}F.push(o);
+   if(f.k==='tss_zone')o.P.forEach(P=>SZ.push({P,b:bbOf(P[0]),f:o}));
+   if(f.k==='tss_lane'&&o.p.o!=null&&isFinite(+o.p.o))o.P.forEach(P=>{const l=laneOf(P,+o.p.o,o);if(l)LN.push(l)})}
+  /* the same lane often comes twice (charts of different scale): keep the longer one */
+  LN.sort((a,b)=>b.len-a.len);const keep=[];for(const l of LN){if(keep.some(k=>adiff(k.o,l.o)<30&&l.M.lon>=k.b[0]&&l.M.lon<=k.b[2]&&l.M.lat>=k.b[1]&&l.M.lat<=k.b[3]&&inPoly(l.M.lon,l.M.lat,k.P)))continue;keep.push(l)}LN=keep}
+ /* a lane part → centre line E (entry) → X (exit) along the direction of traffic flow */
+ function laneOf(P,o,f){const R0=P[0],b=bbOf(R0),la0=(b[1]+b[3])/2,lo0=(b[0]+b[2])/2,kx=60*Math.cos(la0*RD),xy=R0.map(([x,y])=>[(x-lo0)*kx,(y-la0)*60]);
+  let A=0,cx=0,cy=0;for(let i=0,j=xy.length-1;i<xy.length;j=i++){const w=xy[j][0]*xy[i][1]-xy[i][0]*xy[j][1];A+=w;cx+=(xy[j][0]+xy[i][0])*w;cy+=(xy[j][1]+xy[i][1])*w}if(Math.abs(A)<1e-6)return null;cx/=3*A;cy/=3*A;
+  const dx=Math.sin(o*RD),dy=Math.cos(o*RD);let t0=1e9,t1=-1e9,s0=1e9,s1=-1e9;for(const[x,y]of xy){const t=(x-cx)*dx+(y-cy)*dy,s=(x-cx)*dy-(y-cy)*dx;if(t<t0)t0=t;if(t>t1)t1=t;if(s<s0)s0=s;if(s>s1)s1=s}
+  const len=t1-t0;if(len<0.3)return null;const ll=t=>({lat:+(la0+(cy+dy*t)/60).toFixed(5),lon:+(lo0+(cx+dx*t)/kx).toFixed(5)});
+  /* pull both ends in until they lie inside the lane; the centre line must stay inside (bent lanes are skipped) */
+  let a=t0+len*0.04,z=t1-len*0.04;for(let k=0;k<12&&a<z;k++){const q=ll(a);if(inPoly(q.lon,q.lat,P))break;a+=len*0.04}for(let k=0;k<12&&z>a;k++){const q=ll(z);if(inPoly(q.lon,q.lat,P))break;z-=len*0.04}
+  if(z-a<0.25)return null;let inn=0;for(let k=0;k<=8;k++){const q=ll(a+(z-a)*k/8);if(inPoly(q.lon,q.lat,P))inn++}if(inn<8)return null;
+  return{P,b,o,f,E:ll(a),X:ll(z),M:ll((a+z)/2),len:z-a,wid:s1-s0}}
+ const nm=(a,b)=>{const kx=60*Math.cos((a.lat+b.lat)/2*RD);return Math.hypot((b.lon-a.lon)*kx,(b.lat-a.lat)*60)};
+ const hdg=(a,b)=>{const kx=Math.cos((a.lat+b.lat)/2*RD);return(Math.atan2((b.lon-a.lon)*kx,b.lat-a.lat)/RD+360)%360};
+ const mix=(a,b,f)=>({lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f});
+ const laneAt=(lon,lat)=>{for(const l of LN){const b=l.b;if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;if(inPoly(lon,lat,l.P))return l}return null};
+ const zoneAt=(lon,lat)=>{for(const z of SZ){const b=z.b;if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;if(inPoly(lon,lat,z.P))return z}return null};
+ const ALLB=()=>prep.bb||(prep.bb=[...LN.map(l=>l.b),...SZ.map(z=>z.b)]);
+ function bad(a,c){if(!LN.length&&!SZ.length)return 0;const x0=Math.min(a.lon,c.lon),x1=Math.max(a.lon,c.lon),y0=Math.min(a.lat,c.lat),y1=Math.max(a.lat,c.lat);let any=false;for(const b of ALLB()){if(b[2]>=x0&&b[0]<=x1&&b[3]>=y0&&b[1]<=y1){any=true;break}}if(!any)return 0;
+  const d=nm(a,c),h=hdg(a,c),n=Math.max(1,Math.ceil(d/0.2));let z=0;for(let q=0;q<n;q++){const p=mix(a,c,(q+0.5)/n),l=laneAt(p.lon,p.lat);if(l){if(adiff(h,l.o)>115)z+=d/n}else if(zoneAt(p.lon,p.lat))z+=d/n}return z}
+ const routeOn=()=>{const e=document.getElementById('navOn');return e?e.checked:lsG('eta_navRoute','1')!=='0'};
+ /* ---- ② cost field for the fine Korean grid: follow lanes in their direction, keep out of separation zones and opposite lanes ---- */
+ function cost(G){if(!routeOn()||!LN.length||!G||Math.abs(G.st-0.01)>1e-6)return null;if(costC&&costC.G===G)return costC.fn;
+  const nx=G.nx,ny=G.ny,LO=new Int16Array(nx*ny),ZZ=new Uint8Array(nx*ny);
+  const fill=(P,b,fn)=>{const i0=Math.max(0,Math.floor((b[0]-G.w)/G.st)),i1=Math.min(nx-1,Math.ceil((b[2]-G.w)/G.st)),j0=Math.max(0,Math.floor((b[1]-G.s)/G.st)),j1=Math.min(ny-1,Math.ceil((b[3]-G.s)/G.st));
+   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(inPoly(G.w+i*G.st,G.s+j*G.st,P))fn(j*nx+i)};
+  for(const z of SZ)fill(z.P,z.b,q=>{ZZ[q]=1});for(const l of LN)fill(l.P,l.b,q=>{LO[q]=Math.round(l.o)%360+1;ZZ[q]=0});
+  const c=Math.cos(35.5*RD),HD=new Float32Array(9);for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++)HD[(di+1)*3+dj+1]=(Math.atan2(di*c,dj)/RD+360)%360;
+  const fn=(v,di,dj)=>{const o=LO[v];if(o){const d=adiff(HD[(di+1)*3+dj+1],o-1);return d<=50?0.5:d<=115?2.5:8}return ZZ[v]?8:1};costC={G,fn};return fn}
+ /* ---- ② snap the finished route onto the centre line of every lane it runs along ---- */
+ const dbg=[],hitL=(a,b)=>{try{return !!legHitsLand(a,b)}catch(e){return false}};
+ function snap(wps,dep,dst){if(!routeOn()||!LN.length||!wps||wps.length<2)return 0;
+  const b=[180,90,-180,-90];wps.forEach(p=>{if(p.lon<b[0])b[0]=p.lon;if(p.lon>b[2])b[2]=p.lon;if(p.lat<b[1])b[1]=p.lat;if(p.lat>b[3])b[3]=p.lat});
+  const cand=LN.filter(l=>l.b[2]>b[0]-0.05&&l.b[0]<b[2]+0.05&&l.b[3]>b[1]-0.05&&l.b[1]<b[3]+0.05);if(!cand.length)return 0;
+  const S=[],wi=[];for(let k=0;k<wps.length-1;k++){const a=wps[k],c=wps[k+1],d=nm(a,c),h=hdg(a,c),n=Math.max(1,Math.ceil(d/0.2));wi.push(S.length);for(let q=0;q<n;q++){const p=mix(a,c,q/n);S.push({lat:p.lat,lon:p.lon,h})}}wi.push(S.length);S.push({lat:wps[wps.length-1].lat,lon:wps[wps.length-1].lon,h:S.length?S[S.length-1].h:0});
+  const near=(pt,i0,i1,o)=>{let bi=-1,bd=1e9;for(let i=Math.max(0,i0);i<=Math.min(S.length-1,i1);i++){if(o!=null&&adiff(S[i].h,o)>55)continue;const d=nm(S[i],pt);if(d<bd){bd=d;bi=i}}return[bi,bd]};
+  /* samples that break the scheme (inside a separation zone or against a lane): the proper lane up to 5 nm away is taken instead */
+  const V=new Uint8Array(S.length);let anyV=false;for(let i=0;i<S.length;i++){const p=S[i],l=laneAt(p.lon,p.lat);if(l?adiff(p.h,l.o)>115:!!zoneAt(p.lon,p.lat)){V[i]=1;anyV=true}}
+  let take=[];for(const l of cand){const[i,d]=near(l.M,0,S.length-1,l.o);if(i<0)continue;if(d>Math.max(1.0,Math.min(1.6,l.wid))&&!(d<=2.2&&l.len>=1.5&&adiff(S[i].h,l.o)<=35)){if(!anyV||d>5)continue;const w=Math.ceil(l.len/0.4)+8;let v=false;for(let q=Math.max(0,i-w);q<=Math.min(S.length-1,i+w);q++)if(V[q]){v=true;break}if(!v)continue}const w=Math.ceil(l.len/0.2)+15,e=near(l.E,i-w,i,null)[0],x=near(l.X,i,i+w,null)[0];take.push({l,i,e:Math.min(e<0?i:e,i),x:Math.max(x<0?i:x,i)})}
+  if(!take.length)return 0;take.sort((a,c)=>a.i-c.i);{/* never go back: a lane that starts before the previous one ends is skipped */const T=[];let last=-1;for(const t of take){if(t.e<last-2||t.i<=last)continue;T.push(t);last=t.x}take=T}
+  const build=T=>{const out=[wps[0]];let last=0;const far=(p,q)=>nm(p,q)>0.8;
+   for(const t of T){for(let k=1;k<wps.length-1;k++){if(wi[k]>last&&wi[k]<t.e&&far(wps[k],t.l.E))out.push(wps[k])}
+    out.push({name:'',lat:t.l.E.lat,lon:t.l.E.lon,tss:1},{name:'',lat:t.l.X.lat,lon:t.l.X.lon,tss:1});last=Math.max(last,t.x)}
+   for(let k=1;k<wps.length-1;k++)if(wi[k]>last&&far(wps[k],T[T.length-1].l.X))out.push(wps[k]);out.push(wps[wps.length-1]);
+   /* tidy: drop duplicates, points that make the ship turn back, and points on a straight line */
+   for(let i=1;i<out.length-1;){if(nm(out[i-1],out[i])<(out[i-1].tss&&out[i].tss?0.35:0.15)){if(i>1&&!out[i-1].tss&&out[i].tss)out.splice(i-1,1);else out.splice(i,1);continue}i++}
+   if(out.length>2&&nm(out[out.length-2],out[out.length-1])<0.15)out.splice(out.length-2,1);
+   for(let pass=0;pass<3;pass++)for(let i=1;i<out.length-1;){const tb=adiff(hdg(out[i-1],out[i]),hdg(out[i],out[i+1]));if(tb>100&&!out[i].tss&&(out[i-1].tss||out[i+1].tss)&&!hitL(out[i-1],out[i+1])){out.splice(i,1);continue}
+    if(tb<1.5&&nm(out[i-1],out[i])+nm(out[i],out[i+1])-nm(out[i-1],out[i+1])<0.01){out.splice(i,1);continue}i++}
+   return out};
+  const same=(p,q)=>p.lat===q.lat&&p.lon===q.lon;let out=null;dbg.length=0;
+  for(let tries=0;tries<8&&take.length;tries++){out=build(take);const bad=new Set(),fix=[];
+   for(let i=0;i<out.length-1;i++){if(!out[i].tss&&!out[i+1].tss)continue;if(out[i].tss&&out[i+1].tss&&take.some(t=>same(out[i],t.l.E)&&same(out[i+1],t.l.X)))continue;/* centre line of a designated lane: trusted over the coarse land raster */if(!hitL(out[i],out[i+1]))continue;
+    /* the straight leg into or out of a lane touches land: link it on the fine sea grid, otherwise leave that lane out */
+    if(!(out[i].tss&&out[i+1].tss)){let m=null;try{if(inKB(out[i])&&inKB(out[i+1]))m=gRoute(fineGrid(),out[i],out[i+1],[dep,dst])}catch(e){}
+     if(m&&m.length>2&&!m.partial){let d=0;for(let q=1;q<m.length;q++)d+=nm(m[q-1],m[q]);if(d<nm(out[i],out[i+1])*2.5+2){fix.push([i,m.slice(1,-1).map(p=>({name:'',lat:p.lat,lon:p.lon}))]);continue}}}
+    take.forEach(t=>{if([out[i],out[i+1]].some(p=>p.tss&&(same(p,t.l.E)||same(p,t.l.X))))bad.add(t)})}
+   if(!bad.size){for(let q=fix.length-1;q>=0;q--)out.splice(fix[q][0]+1,0,...fix[q][1]);break}bad.forEach(t=>dbg.push('land:'+(t.l.f.n||'')+' '+t.l.o));take=take.filter(t=>!bad.has(t));out=null}
+  if(!out||!take.length)return 0;const part=wps.partial;wps.splice(0,wps.length,...out);wps.partial=part;return take.length}
+ /* ---- ③ route checks (exact, every 0.1 nm) ---- */
+ function scan(w){const R={sep:new Map(),agn:new Map(),crs:new Map(),ok:new Map()};if(!built&&!F.length)return R;
+  for(let k=0;k<w.length-1;k++){const a=w[k],c=w[k+1],d=nm(a,c),h=hdg(a,c),n=Math.max(1,Math.ceil(d/0.1)),st=d/n;
+   for(let q=0;q<n;q++){const p=mix(a,c,(q+0.5)/n);const l=laneAt(p.lon,p.lat);
+    if(l){const df=adiff(h,l.o),m=df<=60?R.ok:df<120?R.crs:R.agn,key=(l.f.n||'')+'|'+Math.round(l.o)+'|'+(m===R.ok?'':k);const e=m.get(key)||{nm:0,k,l};e.nm+=st;m.set(key,e)}
+    else{const z=zoneAt(p.lon,p.lat);if(z){const key=(z.f.n||'')+'|'+k,e=R.sep.get(key)||{nm:0,k,z};e.nm+=st;R.sep.set(key,e)}}}}return R}
+ function checks(w,out){if(!F.length||!w||w.length<2)return;const R=scan(w),nmS=p=>(p&&p.name)||'WP',leg=k=>nmS(w[k])+' → '+nmS(w[k+1]);
+  R.sep.forEach(e=>{if(e.nm>=0.15)out.push({lv:2,t:'통항분리대 통과 · Crosses separation zone: '+leg(e.k)+' — '+(e.z.f.n?e.z.f.n+' ':'')+'분리대 안 '+e.nm.toFixed(1)+' nm. 분리대는 횡단·긴급 때만 들어갈 수 있음 (COLREG 10(e)) — WP 확인 / '+e.nm.toFixed(1)+' nm inside the separation zone — check WPs'})});
+  R.agn.forEach(e=>{if(e.nm>=0.15)out.push({lv:2,t:'통항분리 항로부 역방향 · Against traffic flow: '+leg(e.k)+' — '+(e.l.f.n?e.l.f.n+' ':'')+'항로부(정해진 방향 '+Math.round(e.l.o)+'°) 안 '+e.nm.toFixed(1)+' nm을 거슬러 감 (COLREG 10(b)) — 반대쪽 항로부로 WP 수정 / '+e.nm.toFixed(1)+' nm against the lane direction '+Math.round(e.l.o)+'° — move WPs to the opposite lane'})});
+  R.crs.forEach(e=>{if(e.nm>=0.3)out.push({lv:1,t:'통항분리 항로부 횡단 · Crossing a traffic lane: '+leg(e.k)+' — '+(e.l.f.n?e.l.f.n+' ':'')+'항로부(방향 '+Math.round(e.l.o)+'°) '+e.nm.toFixed(1)+' nm. 횡단은 되도록 직각으로 (COLREG 10(c)) / Cross as nearly as practicable at right angles'})});
+  const ok=[...R.ok.values()].filter(e=>e.nm>=0.3);if(ok.length){const by=new Map();ok.forEach(e=>{const n=e.l.f.n||'통항분리 항로부',x=by.get(n)||0;by.set(n,x+e.nm)});
+   out.push({lv:0,t:'통항분리 항로부 통과 · Traffic lanes used: '+[...by].map(([n,v])=>n+' '+v.toFixed(1)+' nm').join(', ')+' — 정해진 방향대로 통과 (참고용, 해도·ECDIS 확인) / Following the lane direction (reference only — verify on chart/ECDIS)'})}}
+ /* ---- ① map layer ---- */
+ let grp=null,rn=null,sub={},labs=null;
+ function arrow(l,two){const L0=Math.min(l.len*0.55,1.4),c=l.M,o=l.o*RD,kx=60*Math.cos(c.lat*RD),pt=(t,s)=>[c.lat+(Math.cos(o)*t-Math.sin(o)*s)/60,c.lon+(Math.sin(o)*t+Math.cos(o)*s)/kx],h=Math.min(0.22,L0*0.3);
+  const a=[[pt(-L0/2,0),pt(L0/2,0)],[pt(L0/2-h,h*0.55),pt(L0/2,0),pt(L0/2-h,-h*0.55)]];if(two)a.push([pt(-L0/2+h,h*0.55),pt(-L0/2,0),pt(-L0/2+h,-h*0.55)]);return a}
+ function draw(){if(typeof L==='undefined'||typeof map==='undefined')return;if(!grp){try{map.createPane('navPane');map.getPane('navPane').style.zIndex=392;map.getPane('navPane').style.pointerEvents='none'}catch(e){}
+   rn=L.canvas({pane:'navPane',padding:0.4});grp=L.layerGroup([],{attribution:(typeof isMobile!=='undefined'&&isMobile)?'국립해양조사원 OPEN API · © OpenStreetMap':'항행 구역: 국립해양조사원 OPEN API · © OpenStreetMap contributors — 참고용 Reference only'});
+   try{layCtl.addOverlay(grp,'항행 구역 Nav zones')}catch(e){}
+   if(lsG('eta_navShow','1')!=='0')grp.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===grp){lsS('eta_navShow',e.type==='overlayadd'?'1':'0');zoomed()}});map.on('zoomend',zoomed);map.on('moveend',labels);map.on('click',clicked)}
+  grp.clearLayers();sub={};labs=L.layerGroup();
+  const G=z=>sub[z]||(sub[z]=L.layerGroup());
+  for(const f of F){if(f.k==='pilot'){if(f.pt)L.circleMarker([f.pt[1],f.pt[0]],{renderer:rn,pane:'navPane',radius:4,color:'#be185d',weight:1.6,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(G(9));continue}
+   const s=STY[f.k];if(!s)continue;const o=Object.assign({renderer:rn,pane:'navPane',interactive:false,smoothFactor:1.2},s);delete o.z;
+   f.P.forEach(P=>L.polygon(P.map(r=>r.map(([x,y])=>[y,x])),o).addTo(G(s.z)));f.L.forEach(l=>L.polyline(l.map(([x,y])=>[y,x]),Object.assign({},o,{fill:false})).addTo(G(s.z)))}
+  for(const l of LN)L.polyline(arrow(l),{renderer:rn,pane:'navPane',interactive:false,color:MG,weight:1.7,opacity:.95}).addTo(G(10));
+  for(const f of F){if((f.k==='twoway'||f.k==='dw')&&f.p.o!=null)f.P.forEach(P=>{const l=laneOf(P,+f.p.o,f);if(l)L.polyline(arrow(l,f.k==='twoway'),{renderer:rn,pane:'navPane',interactive:false,color:VI,weight:1.3,opacity:.8}).addTo(G(11))})}
+  built=true;zoomed();try{fLegend()}catch(e){}}
+ function zoomed(){if(!grp)return;const z=map.getZoom(),on=map.hasLayer(grp);for(const k in sub){const want=on&&z>=+k;if(want&&!grp.hasLayer(sub[k]))grp.addLayer(sub[k]);else if(!want&&grp.hasLayer(sub[k]))grp.removeLayer(sub[k])}labels()}
+ function labels(){if(!grp||!labs)return;labs.clearLayers();const z=map.getZoom();if(!map.hasLayer(grp)||z<10){if(grp.hasLayer(labs))grp.removeLayer(labs);return}if(!grp.hasLayer(labs))grp.addLayer(labs);
+  const B=map.getBounds(),seen=new Set();let n=0;for(const f of F){if(n>=40)break;if(!f.n||!['tss_zone','tss_lane','dw','rec','trsf','caution','anch','pilot'].includes(f.k))continue;if((f.k==='anch'||f.k==='pilot')&&z<12)continue;
+   const c=[(f.b[1]+f.b[3])/2,(f.b[0]+f.b[2])/2];if(!B.contains(c))continue;const key=f.k+f.n;if(seen.has(key))continue;seen.add(key);n++;
+   L.marker(c,{pane:'navPane',interactive:false,icon:L.divIcon({className:'navlab',html:f.n.replace(/[<>&]/g,''),iconSize:[0,0]})}).addTo(labs)}}
+ function clicked(e){try{if(!grp||!map.hasLayer(grp)||map.getZoom()<8)return;if((typeof st!=='undefined'&&st.addMode)||(typeof ppPicking!=='undefined'&&ppPicking))return;
+   const lon=e.latlng.lng,lat=e.latlng.lat,z=map.getZoom(),hit=[];for(const f of F){const s=STY[f.k]||{z:9};if(z<s.z)continue;if(lon<f.b[0]-0.02||lon>f.b[2]+0.02||lat<f.b[1]-0.02||lat>f.b[3]+0.02)continue;
+    if(f.pt){const p=map.latLngToContainerPoint([f.pt[1],f.pt[0]]),q=map.latLngToContainerPoint(e.latlng);if(Math.hypot(p.x-q.x,p.y-q.y)<10)hit.push(f);continue}
+    if(f.P.some(P=>inPoly(lon,lat,P)))hit.push(f)}
+   if(!hit.length)return;const seen=new Set(),rows=[],src=new Set();hit.sort((a,b)=>(a.k==='tss_area')-(b.k==='tss_area'));
+   for(const f of hit){const key=f.k+'|'+f.n+'|'+(f.p.o??'');if(seen.has(key))continue;seen.add(key);src.add(f.s);const k=KN[f.k]||[f.k,''];
+    rows.push('<div class="r"><b>'+k[0]+(f.n?' · '+f.n.replace(/[<>&]/g,''):'')+'</b><small>'+k[1]+(f.p.e?' · '+String(f.p.e).replace(/[<>&]/g,''):'')+'</small>'+(f.p.o!=null&&f.k==='tss_lane'?'<small>정해진 진행 방향 Traffic flow <b style="display:inline">'+Math.round(f.p.o)+'°</b></small>':'')+(f.p.o!=null&&f.k!=='tss_lane'?'<small>항로 방향 Orientation '+Math.round(f.p.o)+'°'+(f.k==='twoway'?' / '+Math.round((+f.p.o+180)%360)+'°':'')+'</small>':'')+(f.p.d&&f.p.d!==k[0]?'<small>'+String(f.p.d).replace(/[<>&]/g,'')+'</small>':'')+(f.p.l?'<small>'+String(f.p.l).replace(/[<>&]/g,'')+'</small>':'')+'</div>');if(rows.length>=5)break}
+   L.popup({maxWidth:290,autoPan:false}).setLatLng(e.latlng).setContent('<div class="navpop">'+rows.join('')+'<div class="src">'+[...src].map(s=>s==='khoa'?'국립해양조사원 OPEN API':'© OpenStreetMap contributors').join(' · ')+' · 참고용 (해도·ECDIS 확인)</div></div>').openOn(map)}catch(err){}}
+ /* ---- data ---- */
+ function set(d){if(!d||!Array.isArray(d.f))return;D=d;prep();draw()}
+ async function load(){try{if(window.__navDemo){set(window.__navDemo);return}}catch(e){}
+  const c0=await dbGet('nav');if(c0&&c0.f)set(c0);
+  const c=CL();if(!c||!navigator.onLine)return;try{const r=await c.rpc('sj_nav_get',{p_since:D&&D.at?D.at:null},45000);if(r&&!r.same&&Array.isArray(r.f)&&r.f.length){const d={at:r.at,f:r.f};set(d);dbPut('nav',d)}}catch(e){}}
+ /* option next to "통항금지해역 회피": follow traffic lanes */
+ function opt(){try{const t=document.getElementById('tpzOn');if(!t||document.getElementById('navOn'))return;const lab=t.closest('label'),box=lab&&lab.parentNode;if(!box)return;const d=box.cloneNode(false),l=lab.cloneNode(false);l.setAttribute('for','navOn');l.title='추천 항로가 통항분리 항로부를 정해진 방향으로 지나가고, 분리대와 반대 방향 항로부를 피합니다 (한국 연안 — 국립해양조사원 자료). 참고용이며 해도·ECDIS로 확인해야 합니다.';
+   l.innerHTML='<input type="checkbox" id="navOn"'+(lsG('eta_navRoute','1')!=='0'?' checked':'')+'><span>통항분리 항로 따르기<small>Follow TSS lanes</small></span>';d.appendChild(l);box.parentNode.insertBefore(d,box.nextSibling);
+   l.querySelector('input').addEventListener('change',e=>{lsS('eta_navRoute',e.target.checked?'1':'0');costC=null})}catch(e){}}
+ window.__nav={dbg,on:()=>routeOn()&&LN.length>0,cost,snap,bad,checks,scan,shown:()=>!!(grp&&map.hasLayer(grp)&&built),reload:load,set,get n(){return F.length},get lanes(){return LN},laneAt,zoneAt,at:()=>D&&D.at};
+ opt();setTimeout(load,600);
+})();
+
 }
 </script>
 <script>if(/[?&]embed=1/.test(location.search)){document.body.classList.add('emb');/* 휴대폰: ETA 플래너는 보기 전용 — 지도·예보만 화면 가득 (입력·파일·계산은 PC) */if(document.body.classList.contains('mo')){document.body.classList.add('mon','embv');const mv=()=>{const pb=document.getElementById('playbar'),mw=document.getElementById('mapwrap');if(pb&&mw&&pb.parentNode!==mw)mw.appendChild(pb)};mv();[300,1200,3000].forEach(t=>setTimeout(mv,t));setTimeout(()=>{try{window.__P.map.invalidateSize()}catch(e){}},400)}}</script>
