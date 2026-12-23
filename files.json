@@ -1,8 +1,8 @@
 {
- "v": "2026.12.23.1545",
+ "v": "2026.12.23.1600",
  "files": {
   "./cloud.js": "946da800b4c3",
-  "./common.js": "02265b931089",
+  "./common.js": "5541dbe7d1a4",
   "./en.js": "ebaef03dd7f9",
   "./fonts/OFL.txt": "f38d14d76f99",
   "./fonts/Pretendard-Bold.subset.woff2": "2d1cd41df640",
@@ -41,8 +41,8 @@
   "./tools/psp_ui.js": "554d100ecb49",
   "./tools/reg.html": "59bf87f0f579",
   "./tools/rsk.html": "d4f58b73f36e",
-  "./tools/stat.html": "28e0a5b5f394",
-  "./tools/vst.html": "1fea005fcc1b",
-  "./ui.js": "bc96bd609fa7"
+  "./tools/stat.html": "e16f258b3bd4",
+  "./tools/vst.html": "359aec72aec0",
+  "./ui.js": "b7e735ca6d2e"
  }
 }
