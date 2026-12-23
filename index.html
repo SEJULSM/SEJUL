@@ -659,7 +659,8 @@ function settingsHTML(){ const role = U.role(), off = role === 'office', m = CL.
       <div class="row"><label>DPA · SQ</label><div class="gr2"><div><label>${T('DPA 성명', 'DPA name')}</label><input class="i" data-co="dpaName" value="${esc(co.dpaName)}"></div><div><label>${T('DPA 연락처', 'DPA phone')}</label><input class="i" data-co="dpaPhone" value="${esc(co.dpaPhone)}"></div><div><label>${T('DPA 메일', 'DPA e-mail')}</label><input class="i" data-co="dpaEmail" value="${esc(co.dpaEmail)}"></div><div><label>${T('안전품질팀 메일', 'SQ e-mail')}</label><input class="i" data-co="sqEmail" value="${esc(co.sqEmail)}"></div></div></div></section>
     ${vstSetHTML()}
     <section class="card sec" id="s-sync"><h2>${T('동기화·백업', 'Sync & backup')}</h2><p>${T('인터넷이 되면 회사 서버로 자동으로 주고받습니다 (도구를 열어 둔 동안 2분마다, 저장할 때).', 'Syncs through the company server when online.')}</p>
-      <div class="row"><label>${T('서버 동기화', 'Server sync')}</label><div><div style="padding-top:8px">${sync}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn s" data-act="refresh">${T('상태 새로 고침', 'Refresh')}</button>${off && m && m.status === 'approved' && U.can('admin') ? `<button class="btn s" data-act="backup"${BKP ? ' disabled' : ''}>${T('서버 자료 백업 받기', 'Download server backup')}</button>` : ''}</div>${BKP ? `<div id="bkSt" style="margin-top:6px;font-size:12px;color:var(--sj-mut,#64748B)">${esc(BKP)}</div>` : ''}${ERR ? `<div class="err">⚠ ${esc(ERR)}</div>` : ''}</div></div>
+      <div class="row"><label>${T('서버 동기화', 'Server sync')}</label><div><div style="padding-top:8px">${sync}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn s" data-act="refresh">${T('상태 새로 고침', 'Refresh')}</button></div>${ERR ? `<div class="err">⚠ ${esc(ERR)}</div>` : ''}</div></div>
+      ${off && m && m.status === 'approved' && U.can('admin') ? `<div class="row phx"><label>${T('전체 백업', 'Full backup')}</label><div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:2px"><button class="btn s" data-act="backup"${BKP ? ' disabled' : ''}>${T('전체 백업 받기 (폴더 선택)', 'Download full backup (choose folder)')}</button>${BKL ? `<span style="font-size:12.5px;color:var(--sj-mut,#64748B)">${T('마지막 백업', 'Last backup')} ${esc(BKL)}</span>` : ''}</div>${BKP ? `<div id="bkSt" style="margin-top:6px;font-size:12.5px;color:var(--sj-mut,#64748B)">${esc(BKP)}</div>` : ''}<div class="h">${T('서버에 있는 모든 사본을 고른 폴더에 내려받습니다 — ① 보고서 자료(글·서명·사진) ② 보관함 출력본 ③ 절차·간행물 원본 PDF와 조항 ④ 계정·기기 목록 ⑤ 항로. 관리자 PC에서 한 달에 한 번 받아 회사 PC·공유 폴더에 두기를 권합니다. 서버 자동 백업은 최근 7일치뿐입니다.', 'Downloads every copy on the server into a folder you choose: report data (text, signatures, photos), archived print copies, procedure PDFs and sections, account/device lists, routes. Recommended monthly on the admin PC.')}</div></div></div>` : ''}
       <div class="row phx"><label>${T('자료 복구', 'Recover data')}</label><div><button class="btn s" data-act="restore">${T('서버·기본 자료에서 다시 받기', 'Re-download from server and built-in data')}</button><div class="h">${T('자료가 사라졌을 때 누르세요. 서버에 있는 이 기기·다른 기기 자료와 앱에 들어 있는 기본 선박 자료(SUNNY QUEEN·KTS WHITE)를 다시 받아 합칩니다. 이 기기의 지금 자료는 지우지 않습니다.', 'Re-downloads server copies and built-in vessel data and merges them. Nothing on this device is deleted.')}</div></div></div>
       <div class="row phx"><label>${T('백업 폴더 (선택)', 'Backup folder (optional)')}</label><div><div style="padding-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="dirSt"></span><button class="btn s" data-act="dir">${T('폴더 선택', 'Choose')}</button><button class="btn s" id="dirOk" data-act="dirOk" hidden>${T('이번에 허용', 'Allow')}</button><button class="btn s" id="dirX" data-act="dirX" hidden>${T('연결 해제', 'Disconnect')}</button></div><div class="h">${T('고르면 도구 자료 파일을 이 폴더에도 저장합니다 — 인터넷이 없을 때 같은 선박 PC끼리 공유 폴더로 주고받거나 PC 백업용. 서버 동기화를 쓰면 없어도 됩니다.', 'Also saves data files here — for sharing without internet or as a PC backup.')}</div></div></div></section>
     <section class="card sec" id="s-push"><h2>${T('알림', 'Notifications')}</h2><p>${T('앱을 닫아 두어도 이 기기로 알림이 옵니다 (인터넷 연결 시). 노트북·태블릿·휴대폰 각각 켜야 합니다.', 'Arrive even when the app is closed (when online). Turn on for each device.')}</p>
@@ -719,31 +720,57 @@ async function devLoad(){ if (U.role() !== 'office' || !U.officeOK() || !U.can('
 async function lstLoad(){ if (U.role() !== 'office' || !U.officeOK()) return; if (CL.vstPoll) CL.vstPoll().catch(() => {}); try { const a = await CL.rpc('sj_list', { p_tool: 'pms' }), b = await CL.rpc('sj_list', { p_tool: 'rsk' }); LST = [...(a || []), ...(b || [])]; if (VIEW === 'home') paint(); } catch (e) {} }
 /* v2026.12.18.1100: 서버 자료 백업 — 서버 자료가 많아져(약 200MB) 한 번에 꺼내는 sj_backup 이 서버 시간 제한에 걸림
    → 도구별 목록(sj_list2, 1000개씩)을 받고 25개·약 2MB씩 나눠 받아(sj_get_many) 고른 파일에 바로바로 써 넣음 (파일 형식은 예전과 같음) */
-var BKP = '';   /* var: 화면이 먼저 그려져도 오류 없게 */
-async function serverBackup(){ if (!U.can('admin')) return toast(T('서버 자료 백업은 관리자 계정만 할 수 있습니다', 'Admin account only'));   /* 버튼도 관리자에게만 보임 */
-  const t = new Date(), d8 = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0'), name = `SEJUL_SERVER_BACKUP_${d8}.json`;
-  let w = null, parts = null;
-  if (window.showSaveFilePicker){ try { const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] }); w = await h.createWritable(); } catch (e) { if (e.name === 'AbortError') return; } }
-  if (!w) parts = [];
-  const put = async s => { if (w) await w.write(s); else parts.push(s); };
+var BKP = '', BKL = (() => { try { return localStorage.getItem('sejul_bk_last') || ''; } catch (e) { return ''; } })();   /* var: 화면이 먼저 그려져도 오류 없게 */
+/* 보고서 자료(서버 sj_files 전체 — 글·서명·사진)를 한 JSON으로 이어 씀 (예전 「서버 자료 백업」과 같은 형식) */
+async function bkReports(put, prog, at){ const lists = []; for (const tool of ['vst', 'pms', 'def', 'rsk', 'cmp', 'inv']) { const l = await CL.list2(tool, null); if (l.length) lists.push([tool, l]); }
+  const total = lists.reduce((a, [, l]) => a + l.length, 0); let n = 0, fail = 0, first = true;
+  await put(`{"kind":"SEJUL-SERVER-BACKUP","at":${JSON.stringify(at)},"files":[`);
+  for (const [tool, l] of lists){ const groups = []; let g = [], sz = 0;
+    for (const r of l){ const z = +r.size || 0; if (g.length && (g.length >= 25 || sz + z > 2e6)) { groups.push(g); g = []; sz = 0; } g.push(r); sz += z; } if (g.length) groups.push(g);
+    for (const grp of groups){ let rows = null;
+      for (let k = 0; k < 3 && !rows; k++) { try { rows = await CL.rpc('sj_get_many', { p_tool: tool, p_names: grp.map(r => r.name) }, 120e3) || []; } catch (e) { if (k === 2) throw e; await new Promise(r => setTimeout(r, 1500)); } }
+      const B = {}; rows.forEach(x => B[x.name] = x.body);
+      for (const r of grp){ let data = null; if (B[r.name]) { try { data = JSON.parse(await CL.ungz(B[r.name])); } catch (er) { fail++; } } else fail++;
+        await put((first ? '' : ',') + JSON.stringify({ tool, name: r.name, ship: r.ship, pc: r.pc_name, savedAt: r.saved_at, data })); first = false; n++; }
+      prog(T(`① 보고서 자료 ${n} / ${total}`, `① Report data ${n} / ${total}`)); } }
+  await put(']}'); return { n, fail }; }
+/* 2026.12.23 전체 백업 — 서버에 있는 모든 사본을 고른 폴더 아래 「SEJUL_전체백업_날짜_시각」 폴더에 내려받음 (관리자 PC)
+   ① 보고서_자료.json ② 보관본/ ③ 절차간행물/ ④ 계정_기기.json ⑤ 항로.json + 백업_내용.txt · 한 부분이 실패해도 나머지는 계속 받고 끝에 알려 줌 */
+async function serverBackup(){ if (!U.can('admin')) return toast(T('전체 백업은 관리자 계정만 할 수 있습니다', 'Admin account only'));
+  if (!window.showDirectoryPicker) return toast(T('이 브라우저에서는 폴더를 고를 수 없습니다 — PC의 Chrome·Edge에서 해 주세요', 'Use Chrome or Edge on a PC'), 6000);
+  let root; try { root = await showDirectoryPicker({ id: 'sejul-fullbk', mode: 'readwrite' }); } catch (e) { if (e && e.name === 'AbortError') return; throw e; }
+  const t = new Date(), p2 = n => String(n).padStart(2, '0'), d8 = t.getFullYear() + p2(t.getMonth() + 1) + p2(t.getDate()), stamp = `${d8}_${p2(t.getHours())}${p2(t.getMinutes())}`;
+  const dir = await root.getDirectoryHandle('SEJUL_전체백업_' + stamp, { create: true });
   const prog = m => { BKP = m; const e = document.getElementById('bkSt'); if (e) e.textContent = m; else paint(); };
-  try {
-    prog(T('서버 목록 받는 중…', 'Listing server files…'));
-    const lists = []; for (const tool of ['vst', 'pms', 'def', 'rsk', 'cmp', 'inv']) { const l = await CL.list2(tool, null); if (l.length) lists.push([tool, l]); }
-    const total = lists.reduce((a, [, l]) => a + l.length, 0); let n = 0, fail = 0, first = true;
-    await put(`{"kind":"SEJUL-SERVER-BACKUP","at":${JSON.stringify(t.toISOString())},"files":[`);
-    for (const [tool, l] of lists){ const groups = []; let g = [], sz = 0;
-      for (const r of l){ const z = +r.size || 0; if (g.length && (g.length >= 25 || sz + z > 2e6)) { groups.push(g); g = []; sz = 0; } g.push(r); sz += z; } if (g.length) groups.push(g);
-      for (const grp of groups){ let rows = null;
-        for (let k = 0; k < 3 && !rows; k++) { try { rows = await CL.rpc('sj_get_many', { p_tool: tool, p_names: grp.map(r => r.name) }, 120e3) || []; } catch (e) { if (k === 2) throw e; await new Promise(r => setTimeout(r, 1500)); } }
-        const B = {}; rows.forEach(x => B[x.name] = x.body);
-        for (const r of grp){ let data = null; if (B[r.name]) { try { data = JSON.parse(await CL.ungz(B[r.name])); } catch (er) { fail++; } } else fail++;
-          await put((first ? '' : ',') + JSON.stringify({ tool, name: r.name, ship: r.ship, pc: r.pc_name, savedAt: r.saved_at, data })); first = false; n++; }
-        prog(T(`서버 자료 백업 중… ${n} / ${total}`, `Backing up… ${n} / ${total}`)); } }
-    await put(']}');
-    if (w) await w.close(); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }
-    BKP = ''; paint(); toast(T(`서버 자료 백업 완료 — ${n}개 파일` + (fail ? ` (받지 못한 파일 ${fail}개)` : ''), `Backup done — ${n} files` + (fail ? ` (${fail} failed)` : '')));
-  } catch (e) { try { if (w) await w.abort(); } catch (er) { } throw e; } }
+  const safe = x => String(x || '').replace(/[\\/:*?"<>|\r\n\t]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 110) || '_';
+  const sub = async (d, ...names) => { for (const n of names) d = await d.getDirectoryHandle(safe(n), { create: true }); return d; };
+  const write = async (d, name, data) => { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); try { await w.write(data); await w.close(); } catch (e) { try { await w.abort(); } catch (er) { } throw e; } return data.size != null ? data.size : new Blob([data]).size; };
+  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB', LOG = [], ERRS = []; let bytes = 0;
+  const part = async (label, fn) => { try { const r = await fn(); LOG.push(`${label}: ${r}`); } catch (e) { ERRS.push(`${label}: ${clErr(e)}`); LOG.push(`${label}: 받지 못함 — ${clErr(e)}`); } };
+  prog(T('서버 목록 받는 중…', 'Listing server files…'));
+  await part('① 보고서 자료 (보고서_자료.json)', async () => { const w = await (await dir.getFileHandle('보고서_자료.json', { create: true })).createWritable(); let sz = 0, r;
+    try { r = await bkReports(async s2 => { sz += s2.length; await w.write(s2); }, prog, t.toISOString()); await w.close(); } catch (e) { try { await w.abort(); } catch (er) { } throw e; }
+    bytes += sz; return `${r.n}개 파일${r.fail ? ` (받지 못한 파일 ${r.fail}개)` : ''}`; });
+  await part('② 보관함 출력본 (보관본 폴더)', async () => { const KN = { vst: '감독 방선 보고서', vsx: '공무 특별점검', vsd: 'DPA 방선보고서', ia: '내부심사 보고서', nc: '부적합 보고서', def: '결함 보고서', acc: '사고 보고서', nm: '아차사고 보고서', cmp: '안전 캠페인 평가표' };
+    const L = Object.values(await CL.arc.list(true)), used = {}; let n = 0, fail = 0, sz = 0;
+    for (const a of L){ prog(T(`② 보관함 출력본 ${n + fail + 1} / ${L.length}`, `② Archive ${n + fail + 1} / ${L.length}`));
+      try { const r = await fetch(await CL.arc.url('down', a.id)); if (!r.ok) throw new Error('HTTP ' + r.status); const b = await r.blob(), d = await sub(dir, '보관본', KN[a.kind] || a.kind, a.ship || '기타'); let nm = safe(a.title || a.no || a.id); if (used[a.kind + '/' + a.ship + '/' + nm]) nm += '_' + safe(a.id).slice(-6); used[a.kind + '/' + a.ship + '/' + nm] = 1; sz += await write(d, nm + '.html', b); n++; } catch (e) { fail++; } }
+    bytes += sz; return `${n}건 · ${kb(sz)}${fail ? ` (받지 못한 것 ${fail}건)` : ''}`; });
+  await part('③ 절차·간행물 (절차간행물 폴더)', async () => { const docs = await CL.rpc('sj_lib_list', { p_since: null }) || [], dl = await sub(dir, '절차간행물'), files = {}; let ns = 0, nf = 0, fail = 0, sz = 0, i = 0;
+    sz += await write(dl, '문서_목록.json', JSON.stringify(docs));
+    const ds = await sub(dl, '조항'); for (const d of docs){ i++; prog(T(`③ 절차·간행물 조항 ${i} / ${docs.length}`, `③ Procedures ${i} / ${docs.length}`)); if (d.file) files[d.file] = files[d.file] || d; if (!d.nsec) continue;
+      try { const s2 = await CL.rpc('sj_lib_secs', { p_doc: d.id }, 120e3) || []; sz += await write(ds, safe(`${d.code || ''}_${d.title || d.id}`) + '_' + safe(d.id).slice(-6) + '.json', JSON.stringify(s2)); ns++; } catch (e) { fail++; } }
+    const df = await sub(dl, '원본'), F = Object.keys(files); i = 0; for (const fid of F){ i++; prog(T(`③ 절차·간행물 원본 PDF ${i} / ${F.length}`, `③ Original PDFs ${i} / ${F.length}`));
+      try { let nm = ''; try { const inf = await CL.rpc('sj_lib_file_info', { p_id: fid }); nm = (inf && inf.name) || ''; } catch (e) { }
+        const jr = await fetch(CL.url + '/functions/v1/sj-lib', { method: 'POST', headers: { apikey: CL.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: CL.devKey(), op: 'down', id: fid }) }), j = await jr.json(); if (!j.url) throw new Error(j.error || 'no url');
+        const r = await fetch(j.url); if (!r.ok) throw new Error('HTTP ' + r.status); nm = safe(nm.replace(/\.pdf$/i, '') || files[fid].title || fid); sz += await write(df, nm + '_' + safe(fid).slice(-6) + '.pdf', await r.blob()); nf++; } catch (e) { fail++; } }
+    bytes += sz; return `문서 ${docs.length}개 · 조항 파일 ${ns}개 · 원본 PDF ${nf}개 · ${kb(sz)}${fail ? ` (받지 못한 것 ${fail}개)` : ''}`; });
+  await part('④ 계정·기기 목록 (계정_기기.json)', async () => { prog(T('④ 계정·기기 목록', '④ Accounts & devices')); const users = await CL.rpc('sj_users_list') || [], devices = await CL.rpc('sj_devices_list') || []; bytes += await write(dir, '계정_기기.json', JSON.stringify({ at: t.toISOString(), users, devices }, null, 1)); return `계정 ${users.length}개 · 기기 ${devices.length}대 (비밀번호는 들어가지 않음)`; });
+  await part('⑤ 항로 (항로.json)', async () => { prog(T('⑤ 항로', '⑤ Routes')); const r = await CL.rpc('sj_route_list', { p_since: null }); bytes += await write(dir, '항로.json', JSON.stringify(r)); const n = Array.isArray(r) ? r.length : (r && Array.isArray(r.rows) ? r.rows.length : ''); return n === '' ? '받음' : `${n}개`; });
+  const who = (() => { try { return (CL.user() || {}).name || ''; } catch (e) { return ''; } })(), whenS = `${t.getFullYear()}.${p2(t.getMonth() + 1)}.${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+  try { await write(dir, '백업_내용.txt', [`SEJUL 전체 백업 · Full backup`, `받은 때: ${whenS}${who ? ' · ' + who : ''} · 앱 v${(window.SJAPP || {}).ver || ''}`, `전체 크기: 약 ${kb(bytes)}`, '', ...LOG, '', '들어 있지 않은 것: 비밀번호, 기기 열쇠, 알림 대기열, 일기예보·선박 위치 같은 다시 받는 자료', '보고서_자료.json 은 앱 [설정 › 동기화·백업]의 서버 자료 형식과 같습니다 (복구가 필요하면 관리자에게 문의).'].join('\r\n')); } catch (e) { }
+  BKL = `${whenS} · ${kb(bytes)}`; try { localStorage.setItem('sejul_bk_last', BKL); } catch (e) { }
+  BKP = ''; paint(); toast(ERRS.length ? T(`전체 백업 — 일부를 받지 못했습니다: ${ERRS.join(' / ')}`, `Backup finished with errors: ${ERRS.join(' / ')}`) : T(`전체 백업 완료 — 약 ${kb(bytes)} · 폴더 SEJUL_전체백업_${stamp}`, `Full backup done — ${kb(bytes)}`), ERRS.length ? 12000 : 7000); }
 async function saveFile(name, text){ const blob = new Blob([text], { type: 'application/json' });
   if (window.showSaveFilePicker){ try { const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true; }
