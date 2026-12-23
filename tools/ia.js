@@ -127,6 +127,7 @@ Return ONLY a JSON array: [{"ko":"…","en":"…"}, …] — one sentence per it
       <div class="vcr vch"><span class="vcn"></span><div class="vcc">${[...Array(12)].map((_, i) => `<span>${i + 1}</span>`).join('')}</div><span class="vct"></span></div>${rows}
       <div class="vcl"><span><i class="v-ok"></i>완료</span><span><i class="v-pg"></i>진행 중</span><span><i class="v-ok v-sp"></i>특별</span><span><i class="v-du"></i>정기 기한 달</span><span><i class="v-no"></i>없음</span></div></div>`; }
   /* 2026.12.23 보관: 선임감사자·선장 서명이 모두 끝나면 올림 — 부적합은 관리대장에서 종결될 때 따로 보관됨 (묶어 넣은 부적합 보고서가 바뀌면 이 보관본도 다시 올림) */
+  SJIA.arcAu = x => { try { return AU(x) === 'isps' ? 'ISPS' : 'ISM·MLC'; } catch (e) { return ''; } };
   SJIA.arcNcs = x => { try { return findings(x).filter(f => f.ty !== 'ob' && f.nc).map(f => f.nc); } catch (e) { return []; } };
   SJIA.arcDone = x => { try { return !!iaSt(x).done; } catch (e) { return false; } };
   SJIA.arcHtml = x => { useKit(x); const F = findings(x).filter(f => f.nc); let ncs = ''; try { ncs = F.map(f => [AU(x) === 'isps' ? docNC(f.nc).replace('class="doc ncdoc"', 'class="doc ncdoc ispnc"') : docNC(f.nc), f.nc.e && f.nc.e.on ? docNE(f.nc) : ''].join('')).join(''); } catch (e) { console.warn('ia nc doc', e); }
