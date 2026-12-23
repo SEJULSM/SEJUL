@@ -1039,9 +1039,11 @@ function gapFill(T,k){if(!T||T.gf===2||!k)return T;if(typeof smC==='undefined'||
      for(let db=-1;db<=1;db++)for(let da=-1;da<=1;da++){if(!da&&!db)continue;const bb=b+db,aa=a+da;if(bb<0||aa<0||bb>=n||aa>=n)continue;const v=A[bb*n+aa];if(!isNaN(v)){sm+=v;c++}}
      if(c){B[q]=sm/c;ch=1}}A.set(B);if(!ch)break}}}T.gf=2;return T}
 function tcSet(k,T){gapFill(T,k);TC[k]=T;const[kd,st0,i,j]=k.split('|');TCN.set(nKey(kd,+st0,+i,+j),T)}
-function mzNode(kind,step,gx,gy){const i=Math.floor(gx/TN),j=Math.floor(gy/TN),T=TCN.get(nKey(kind,step,i,j));if(!T||Date.now()-T.at>FC_TTL)return null;return[T,(gy-j*TN)*TN+(gx-i*TN)]}
+function mzNode(kind,step,gx,gy){const i=Math.floor(gx/TN),j=Math.floor(gy/TN),T=TCN.get(nKey(kind,step,i,j));if(!tFresh(T))return null;return[T,(gy-j*TN)*TN+(gx-i*TN)]}
+/* 넓은 밑그림(서버의 가장 넓은 격자 전부)을 열자마자 한 번 받아 둠 — 어디로 옮기거나 확대·축소해도 빈 화면이 없게 */
+let BASEAT=0;async function srvBase(){if(Date.now()-BASEAT<10*60e3)return;BASEAT=Date.now();try{const I=await srvIdx();if(!I){BASEAT=0;return}const m={};Object.keys(I).forEach(k=>{m[k[0]]=Math.max(m[k[0]]||0,+k.split('|')[1])});const ks=Object.keys(I).filter(k=>+k.split('|')[1]===m[k[0]]&&!(TC[k]&&TC[k].fat>=Date.parse(I[k])));if(!ks.length)return;await srvLoad(ks);['M','W'].forEach(kd=>{try{mzTimes(kd)}catch(e){}});pickUse();FB.baseT=null;fSlider();badgeShow()}catch(e){BASEAT=0}}
 function mSample(G,lat,lon,K){const T0=FB.T??(G.t[0]||0),k0=STEPS.indexOf(FB.use[G.kind]??FLwant);
- for(let k=k0;k>=0;k--){const step=STEPS[k],gx=lon/step,gy=lat/step,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy;
+ for(let kk0=0;kk0<STEPS.length;kk0++){const k=kk0<=k0?k0-kk0:kk0;const step=STEPS[k],gx=lon/step,gy=lat/step,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy;
   const N=[mzNode(G.kind,step,ix,iy),mzNode(G.kind,step,ix+1,iy),mzNode(G.kind,step,ix,iy+1),mzNode(G.kind,step,ix+1,iy+1)];
   if(N.some(x=>!x))continue;
   const wt=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy],out=K.map(()=>0);let sw=0;
@@ -1049,7 +1051,7 @@ function mSample(G,lat,lon,K){const T0=FB.T??(G.t[0]||0),k0=STEPS.indexOf(FB.use
    const A0=T[K[0]][h0],A1=T[K[0]][h1];if(!A0||!A1||isNaN(A0[q])||isNaN(A1[q]))continue;sw+=wt[c];K.forEach((kk,n)=>{out[n]+=(T[kk][h0][q]*(1-a)+T[kk][h1][q]*a)*wt[c]})}
   if(sw<0.45)continue;/* 이 축척에서 해안 칸이 비면 더 넓은 축척으로 */return out.map(v=>v/sw)}
  return null}
-async function loadField(){if(!anyOn())return;if(window.__tcR){try{await window.__tcR}catch(e){}}/* 저장해 둔 예보를 먼저 되살린 뒤에 모자란 것만 받음 */const gen=++FLgen,b=FB.w?padBounds():map.getBounds(),z=map.getZoom(),kinds=[];
+async function loadField(){if(!anyOn())return;if(window.__tcR){try{await window.__tcR}catch(e){}}/* 저장해 둔 예보를 먼저 되살린 뒤에 모자란 것만 받음 */srvBase();const gen=++FLgen,b=FB.w?padBounds():map.getBounds(),z=map.getZoom(),kinds=[];
  if(FB.on.wave||FB.on.cur)kinds.push('M');if(FB.on.wind)kinds.push('W');
  let want=viewWant(b);FLwant=want;pickUse();
  kinds.forEach(kd=>{mzTimes(kd);if(kd==='M')FB.M=MZ.M;else{if(FB.W!==MZ.W){FB.W=MZ.W;fReset()}}});FB.baseT=null;fSlider();
