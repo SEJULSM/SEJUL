@@ -120,7 +120,7 @@
   C.sysFit = sysFit;
   /* v102.69: AI 요청 중 표시 (C.aiBusy) — 동기화로 화면을 다시 그려 검수가 끊기지 않게 */
   C.aiBusy = 0; C.ai = async (o, timeout = 120e3) => { C.aiBusy++; try { return await aiRaw(o, timeout); } finally { C.aiBusy = Math.max(0, C.aiBusy - 1); } };
-  const aiRaw = async (o, timeout) => { if (!navigator.onLine) throw new Error('인터넷 연결이 없습니다'); o = Object.assign({}, o); if (o.system) o.system = sysFit(o.system); o.max_tokens = Math.min(8000, Math.max(4000, (Number(o.max_tokens) || 2000) * 2));   /* v102.60: AI가 생각하는 데도 토큰을 써서 답 끝이 잘림 → 넉넉히 */ const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout);
+  const aiRaw = async (o, timeout) => { if (!navigator.onLine) throw new Error('인터넷 연결이 없습니다'); o = Object.assign({}, o); if (o.system) o.system = sysFit(o.system); const dp = o.model === 'deep'; if (dp) timeout = Math.max(timeout || 0, 170e3); /* 2026-12-23: deep = Opus 5.6 (초안·검수) */ o.max_tokens = Math.min(dp ? 16000 : 8000, Math.max(dp ? 8000 : 4000, (Number(o.max_tokens) || 2000) * 2));   /* v102.60: AI가 생각하는 데도 토큰을 써서 답 끝이 잘림 → 넉넉히 */ const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout);
     try { const r = await fetch(C.url + '/functions/v1/sj-ai', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ p_key: C.devKey() }, o || {})), signal: ac.signal }); const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { j = { error: t }; }
       if (r.ok && j && typeof j.text === 'string') return j;
       const M = { NOT_APPROVED: '승인된 기기에서만 AI를 쓸 수 있습니다', OFFICE_ONLY: 'AI는 사무실 계정에서만 씁니다', NO_KEY: 'AI 연결 준비 중입니다 (서버에 API 키가 아직 없습니다)', NO_CREDIT: '이번 달 AI 사용량을 다 썼습니다', DAY_LIMIT: '오늘 AI 사용 횟수를 다 썼습니다', AI_ERROR: 'AI 응답 오류' };

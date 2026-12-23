@@ -34,7 +34,17 @@
     cur(cats).forEach(d => (MEM.secs[d.id] || []).forEach(s => { const t = `${s.ko} ${s.en}`.toLowerCase(), m = String(s.sm || '').toLowerCase(); let sc = 0, hit = 0;
       ws.forEach(w => { if (t.includes(w)) { sc += w.length >= 3 ? 4 : 2; hit++; } else if (m.includes(w)) sc += 0.5; }); if (hit) out.push({ d, s, sc: sc + (s.no.split('.').length >= 3 ? 0.3 : 0) }); }));
     return out.sort((a, b) => b.sc - a.sc).slice(0, n || 5); }
+  /* 2026-12-23: AI가 뽑은 검색어로 본문까지 찾기 — 드문 낱말일수록 점수가 큼 (글자만 겹치는 엉뚱한 조항이 1순위가 되던 것) · 원문에 띄어쓰기가 깨진 곳이 있어 붙여 쓴 글로도 비교 */
+  const NZ = new WeakMap(), nz = s => { let o = NZ.get(s); if (!o) { const t = `${s.ko || ''} ${s.en || ''}`.toLowerCase().replace(/[\s·‐-―\-]+/g, ''), b = `${s.sm || ''} ${s.b || ''}`.toLowerCase().replace(/[\s·‐-―\-]+/g, ''); o = { t, b }; NZ.set(s, o); } return o; };
+  function find(terms, cats, n) { const T = [...new Set((terms || []).map(w => String(w || '').toLowerCase().replace(/[\s·‐-―\-]+/g, '')).filter(w => w.length >= (/[가-힣]/.test(w) ? 2 : 3)))]; if (!T.length) return [];
+    const all = []; cur(cats).forEach(d => (MEM.secs[d.id] || []).forEach(s => all.push({ d, s, z: nz(s) }))); const df = T.map(w => all.reduce((a, r) => a + (r.z.t.includes(w) || r.z.b.includes(w) ? 1 : 0), 0));
+    const out = []; all.forEach(r => { let sc = 0, hit = 0; T.forEach((w, i) => { if (!df[i]) return; const idf = Math.log(1 + all.length / df[i]); if (r.z.t.includes(w)) { sc += idf * 2.5; hit++; } else if (r.z.b.includes(w)) { sc += idf; hit++; } });
+      if (hit) out.push({ d: r.d, s: r.s, hit, sc: sc * (r.z.b.length < 20 ? 0.4 : 1) / (1 + Math.log(1 + r.z.b.length / 6000)) }); });
+    return out.sort((a, b) => b.sc - a.sc).slice(0, n || 20); }
+  /* 검색어가 가장 많이 모인 곳의 원문 일부 */
+  function excerpt(s, terms, len) { const b = String(s.b || s.sm || '').replace(/\s+/g, ' ').trim(); len = len || 420; if (b.length <= len) return b; const l = b.toLowerCase(), P = []; (terms || []).forEach(w => { const i = l.indexOf(String(w).toLowerCase()); if (i >= 0) P.push(i); }); if (!P.length) return b.slice(0, len) + ' …';
+    let best = P[0], bn = 0; P.forEach(p => { const k = P.filter(q => q >= p && q < p + len - 80).length; if (k > bn) { bn = k; best = p; } }); const a = Math.max(0, best - 60); return (a ? '… ' : '') + b.slice(a, a + len) + (a + len < b.length ? ' …' : ''); }
   const label = (d, s) => `${d.code} ${s.no} ${s.ko || s.en}`.replace(/\s+/g, ' ').trim();
   const has = () => !!(MEM && Object.values(MEM.docs).some(d => d.status === 'cur' && d.code !== 'DEL'));
-  window.SJLIB = { ready, sync, search, suggest, label, has, mem: () => MEM };
+  window.SJLIB = { ready, sync, search, suggest, find, excerpt, label, has, mem: () => MEM };
 })();
