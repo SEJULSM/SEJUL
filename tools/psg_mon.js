@@ -138,7 +138,8 @@ html.sj-phone .mo-g{display:block}html.sj-phone #moMap{height:380px;min-height:0
   const cssB = `
 /* ── PC B 구조: 왼쪽 선박 목록 · 가운데 지도 · 아래 서랍 (ETA 플래너와 같은 모양) ── */
 html:not(.sj-phone) #p-mon.on{display:flex;flex-direction:column;box-sizing:border-box;height:var(--moH,calc(100vh - 120px));padding:8px 14px 10px}
-.mob{flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr);gap:10px}
+.mob{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr);gap:10px}/* 2026-12-23: 목록 폭 400 → 330 (지도를 더 넓게) */
+.mob .ft th,.mob .ft td{padding-left:6px;padding-right:6px}.mob .ft th:first-child,.mob .ft td:first-child{padding-left:10px}.mob .ft{table-layout:fixed}.mob .ft th:nth-child(2){width:34px}.mob .ft th:nth-child(3){width:70px;white-space:normal;word-break:keep-all;line-height:1.25}.mob .ft th:nth-child(4){width:56px}.mob .ft .sn{white-space:nowrap}.mob .ft .sn b{overflow:hidden;text-overflow:ellipsis}.mob .ft .sn small{flex:none}.mob .ft .s2{max-width:none;margin-left:18px}.mob .ft td:first-child{overflow:hidden}.mob .mob-n{font-size:11px;padding:8px 10px;line-height:1.5}
 .mob-l{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:auto;display:flex;flex-direction:column;min-height:0}
 .mob-r{display:flex;flex-direction:column;min-height:0;gap:8px}
 html:not(.sj-phone) .mob #moMapSlot{flex:1;min-height:220px;position:relative}html:not(.sj-phone) .mob #moMap{height:100%;min-height:0;position:static}
@@ -158,6 +159,14 @@ html:not(.sj-phone) .mob #moD{display:none!important}
 .mob-d .dt{display:flex;align-items:center;gap:4px;padding:4px 12px;border-bottom:1px solid #EEF1F5}.mob-d .dt button.tb{border:0;background:none;padding:8px 10px;font:800 13px inherit;font-family:inherit;color:#64748B;border-bottom:2px solid transparent;border-radius:0;cursor:pointer}.mob-d .dt button.tb.on{color:#2563EB;border-bottom-color:#2563EB}.mob-d .dt button.tb:hover{color:var(--ink)}.mob-d .dt .sp{flex:1}.mob-d .dt .who{font-weight:800;color:var(--navy);margin-right:8px}
 .mob-d .dt .col{border:1px solid var(--line);background:#fff;border-radius:8px;width:30px;height:28px;cursor:pointer}
 .mob-d .db{height:var(--mdh,270px);overflow:auto;padding:12px 16px}.mob-d.col .db{display:none}
+/* 2026-12-23: 배 정보(항차·기상·항적·경보)는 지도 아래 칸이 아니라 지도 위에 뜨는 창 — 지도가 오른쪽 전체를 쓰고, 배를 골랐을 때만 창이 올라옴 (한 화면에 다 보이게) */
+html:not(.sj-phone) .mob-r{position:relative}
+html:not(.sj-phone) .mob-d{position:absolute;left:10px;right:10px;bottom:78px;/* 재생 막대는 늘 맨 아래 — 창은 그 위에 */z-index:900;max-height:calc(100% - 140px);border-color:#C9D1DD;box-shadow:0 12px 32px rgba(15,23,42,.30)}
+html:not(.sj-phone) .mob-d.none{display:none}
+/* 반투명 유리창: 뒤 지도가 비쳐 보이되 흐리게 해서 글자는 읽히게 */
+html:not(.sj-phone) .mob-d{background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(9px) saturate(1.2);backdrop-filter:blur(9px) saturate(1.2);border-color:rgba(255,255,255,.75)}html:not(.sj-phone) .mob-d .dt{border-bottom-color:rgba(20,36,74,.12)}html:not(.sj-phone) .mob-d .mv .kp div,html:not(.sj-phone) .mob-d .mv .pc{background:rgba(255,255,255,.62);border-color:rgba(20,36,74,.12)}html:not(.sj-phone) .mob-d .mv .pc .btn,html:not(.sj-phone) .mob-d .dt .col{background:rgba(255,255,255,.85)}html:not(.sj-phone) .mob-d,html:not(.sj-phone) .mob-d .sub,html:not(.sj-phone) .mob-d .mv small{color:#1B2436}
+html:not(.sj-phone) .mob-d .db{height:auto;flex:0 1 var(--mdh,250px);min-height:0}
+.mob-d .dt .who{margin:0 10px 0 4px;font-size:15px;white-space:nowrap}.mob-d .dt .chip2{white-space:nowrap}.mob-d .dt .col+.col{margin-left:4px}.mob-d .dt .col:hover{border-color:var(--navy);box-shadow:0 2px 6px rgba(20,36,74,.14);transform:translateY(-1px)}
 .mv{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
 .mv .ends{display:flex;justify-content:space-between;gap:10px;font-weight:800;color:var(--navy)}.mv .ends small{display:block;font-weight:600;color:var(--mut);font-size:11.5px}.mv .ends>div:last-child{text-align:right}
 .mv .bar{height:10px;background:#EEF1F5;border-radius:6px;margin:10px 0 4px;position:relative}.mv .bar i{position:absolute;left:0;top:0;bottom:0;background:#2563EB;border-radius:6px}.mv .bar b{position:absolute;top:-5px;width:4px;height:20px;background:var(--navy);border-radius:2px;margin-left:-2px}
@@ -402,9 +411,11 @@ html:not(.sj-phone) .mob #moD{display:none!important}
   /* 아래 서랍 */
   function drw() { const dt = $('#moDt'), db = $('#moDb'), D = $('#moDr'); if (!dt || !db) return; try { const h = +localStorage.getItem('mon_drw_h'); if (h > 140) D.style.setProperty('--mdh', h + 'px'); D.classList.toggle('col', localStorage.getItem('mon_drw_col') === '1'); } catch (e) { }
     const v = S.sel ? ships().find(z => z.n === S.sel) : null, o = v ? info(v) : null, nA = o ? o.aln + (AL.L || []).filter(a => a.ship === v.n && !a.ack_by).length : 0;
-    dt.innerHTML = [['voy', T('항차', 'Voyage')], ['wx', T('기상 48h', 'Weather 48h')], ['trk', T('항적', 'Track')], ['al', T('경보', 'Alerts') + (nA ? ` ${nA}` : '')]].map(([k, t]) => `<button type="button" class="tb${SB.dt === k ? ' on' : ''}" data-mdt="${k}">${t}</button>`).join('') + `<span class="sp"></span>${o ? `<span class="who">${esc(v.n)}</span>${o.r ? (() => { const sc = SRC[o.r.src] || SRC.manual; return `<span class="chip2" style="color:${sc[2]};background:${sc[3]}">${T(sc[0], sc[1])} · ${ago(o.r.t)}</span>`; })() : ''}` : ''}<button type="button" class="col" data-mcol title="${T('접기/펼치기', 'Collapse')}">${D.classList.contains('col') ? '▴' : '▾'}</button>`;
-    if (!o) { db.innerHTML = `<div class="mob-e">${T('왼쪽 목록이나 지도에서 배를 고르면 항차·기상·항적·경보가 여기에 나옵니다.', 'Pick a vessel on the left or on the map.')}</div>`; return; }
-    db.innerHTML = SB.dt === 'wx' ? wxHTML(o) : SB.dt === 'trk' ? trkHTML(o) : SB.dt === 'al' ? alShip(o) : voyHTML(o); }
+    D.classList.toggle('none', !o); if (!o) { dt.innerHTML = db.innerHTML = ''; drwPad(); return; }
+    dt.innerHTML = `<span class="who">${esc(v.n)}</span>` + [['voy', T('항차', 'Voyage')], ['wx', T('기상 48h', 'Weather 48h')], ['trk', T('항적', 'Track')], ['al', T('경보', 'Alerts') + (nA ? ` ${nA}` : '')]].map(([k, t]) => `<button type="button" class="tb${SB.dt === k ? ' on' : ''}" data-mdt="${k}">${t}</button>`).join('') + `<span class="sp"></span>${o.r ? (() => { const sc = SRC[o.r.src] || SRC.manual; return `<span class="chip2" style="color:${sc[2]};background:${sc[3]}">${T(sc[0], sc[1])} · ${ago(o.r.t)}</span>`; })() : ''}<button type="button" class="col" data-mcol title="${T('접기/펼치기', 'Collapse')}">${D.classList.contains('col') ? '▴' : '▾'}</button><button type="button" class="col" data-mdx2 title="${T('닫기 — 지도만 보기', 'Close')}">✕</button>`;
+    db.innerHTML = SB.dt === 'wx' ? wxHTML(o) : SB.dt === 'trk' ? trkHTML(o) : SB.dt === 'al' ? alShip(o) : voyHTML(o); drwPad(); }
+  /* 창이 가리는 만큼 지도의 재생 막대·축척을 위로 올림 */
+  function drwPad() { try { const D = $('#moDr'), f = FR(), d = f && f.contentDocument; if (!d) return; const h = D && !D.classList.contains('none') && !phone() ? D.offsetHeight + 10 : 0; d.documentElement.style.setProperty('--mdpad', h + 'px'); } catch (e) { } }
   function voyHTML(o) { const { v, r, st, a, w } = o, h = hsOf(o), c = OFF() && !ceo();
     const dep = a ? ((a.h || {}).dep || {}) : {}, arr = a ? ((a.h || {}).arr || {}) : {}, end = a ? ((a.h || {}).end || {}) : {}, atd = (end.atd || {}).a || dep.t || '';
     let pct = null; if (a && o.rem != null) { const W = ((a.h || {}).wps || []).filter(q => q.lat != null); let tot = 0; for (let i = 0; i < W.length - 1; i++) tot += nm(W[i], W[i + 1]); if (tot > 0) pct = Math.max(0, Math.min(100, (1 - o.rem / tot) * 100)); }
@@ -440,12 +451,13 @@ html:not(.sj-phone) .mob #moD{display:none!important}
     if (e.target.closest('[data-akall]')) { e.stopPropagation(); const L = alAll().filter(x => !akOf(x[1], x[2])).map(x => [x[1], x[2]]); akDo(L); toast(T(`경보 ${L.length}건을 확인했습니다`, 'All acknowledged')); return; }
     if (e.target.closest('[data-map]')) { SB.ap = !SB.ap; sideB(); return; } if (e.target.closest('[data-apx]')) { SB.ap = false; }
     const t = e.target.closest('[data-mdt]'); if (t) { SB.dt = t.dataset.mdt; const D = $('#moDr'); if (D && D.classList.contains('col')) { D.classList.remove('col'); try { localStorage.setItem('mon_drw_col', '0'); } catch (er) { } } drw(); return; }
+    if (e.target.closest('[data-mdx2]')) { S.sel = null; side(); sendMap(); return; }
     if (e.target.closest('[data-mcol]')) { const D = $('#moDr'); D.classList.toggle('col'); try { localStorage.setItem('mon_drw_col', D.classList.contains('col') ? '1' : '0'); } catch (er) { } drw(); return; }
     const pl = e.target.closest('[data-mpl]'); if (pl) { try { window.psgGo('plan'); setTimeout(() => { try { window.SJPSP.open(pl.dataset.mpl); } catch (er) { } }, 250); } catch (er) { } return; }
     if (e.target.closest('[data-meta]')) { try { window.psgGo('eta'); } catch (er) { } return; } }, true);
   document.addEventListener('click', e => { if (!SB.ap || phone() || !document.contains(e.target)) return; if (!e.target.closest('#moAB')) { SB.ap = false; sideB(); } });
   document.addEventListener('pointerdown', e => { const hd = e.target.closest && e.target.closest('#moDr .dh'); if (!hd) return; const D = $('#moDr'), db = $('#moDb'), y0 = e.clientY, h0 = db.offsetHeight || 270; D.classList.remove('col'); e.preventDefault();
-    const mv = ev => { D.style.setProperty('--mdh', Math.max(150, Math.min(window.innerHeight - 320, h0 + (y0 - ev.clientY))) + 'px'); }, up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); try { localStorage.setItem('mon_drw_h', parseInt(getComputedStyle(D).getPropertyValue('--mdh')) || 270); } catch (er) { } };
+    const mv = ev => { D.style.setProperty('--mdh', Math.max(150, Math.min(window.innerHeight - 320, h0 + (y0 - ev.clientY))) + 'px'); }, up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); try { localStorage.setItem('mon_drw_h', parseInt(getComputedStyle(D).getPropertyValue('--mdh')) || 250); } catch (er) { } drwPad(); };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); });
   function draw() { addCss(); const el = $('#p-mon'); if (!el) return; const keep = document.getElementById('moMap'); if (keep) keep.remove(); el.innerHTML = html(); side(); mount(); wxPoll(); kwPaint(); kwLoad().then(kwPaint); }
   document.addEventListener('click', e => { const el = $('#p-mon'); if (!el || !el.contains(e.target)) return;
@@ -480,5 +492,5 @@ html:not(.sj-phone) .mob #moD{display:none!important}
     peLbl(); mlock($('#peMap'));
     const fit = () => { const m = $('#peMap'); if (!m) return; const top = m.getBoundingClientRect().top + window.scrollY; m.style.height = Math.max(300, window.innerHeight - top - 150) + 'px'; }; fit(); setTimeout(fit, 300);
     load().then(() => { peInfo(); sendPe(); }); }
-  window.SJMON = { show: () => load().then(draw).then(() => alLoad()), redraw: draw, eta: etaPhone, ready: () => { sendMap(); setTimeout(wxPoll, 3000); setTimeout(peInfo, 3500); }, pick: n => { S.sel = n; side(); sendMap(); const c = document.querySelector(`[data-ms="${CSS.escape(n)}"]`); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+  window.SJMON = { show: () => load().then(draw).then(() => alLoad()), redraw: draw, eta: etaPhone, ready: () => { sendMap(); setTimeout(drwPad, 200); setTimeout(wxPoll, 3000); setTimeout(peInfo, 3500); }, pick: n => { S.sel = n; side(); sendMap(); const c = document.querySelector(`[data-ms="${CSS.escape(n)}"]`); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
 })();

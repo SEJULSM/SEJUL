@@ -2502,6 +2502,25 @@ body.lb #drw #res>*{margin:0!important}
 body.lb #drw #res>.empty{grid-column:1/-1}
 body.lb #drw #pChk details.rdet{margin:0 0 8px}
 body.lb #drw #pChk .em{color:#8A93A3;padding:16px;text-align:center} body.lb #drw .tb[data-p=pChk],body.lb #dCsv{display:none!important} body.lb #drw #res{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)!important;grid-auto-flow:row dense} body.lb #drw #res>.sec:first-child{display:contents!important} body.lb #drw #res>.sec:first-child>*{grid-column:1;margin:0!important} body.lb #drw #res>.sec:first-child>details.rdet{grid-column:2;grid-row:1/span 12} body.lb #drw #res>details.rdet{grid-column:1;margin:0!important} body.lb #drw #rtWp .wpt{width:100%!important;min-width:0!important} body.lb #wpMode{display:none!important} body.lb #drw #rtWp .wpt input.dpe{background:#FFF8DB;border-color:#F2D27A} body.lb #drw #rtWp .wpt th{white-space:nowrap}  /* 2026-12-21: 가로 여백 줄임 — 결과 3단, WP표 꽉 채움 */  /* 2026-12-21: 점검은 ETA 결과 안으로, CSV 저장 뺌 */
+
+/* ── 2026-12-23: 화면 다시 짜기 — 지도를 화면 높이 전체로 · WP표/ETA 결과는 지도 위 반투명 창 · 왼쪽은 「항로 | 일정·계산」 두 탭 · ETA 계산 단추는 늘 보이게 (운항 모니터링과 같은 틀) ── */
+body.lb main{grid-template-columns:330px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+body.lb #lib{grid-row:1!important;overflow:hidden!important}
+body.lb #lib .ltb{display:flex;gap:4px;padding:10px 14px 0;border-bottom:1px solid #E3E8F0;flex:none}
+#lib .ltb button{border:0;background:none;padding:8px 12px;font:800 13.5px inherit;color:#64748B;border-bottom:2px solid transparent;cursor:pointer;border-radius:0}#lib .ltb button small{font-weight:600;color:#94A3B8;font-size:11px;margin-left:3px}
+#lib .ltb button.on{color:#2563EB;border-bottom-color:#2563EB}#lib .ltb button:hover{color:#14213A}
+body.lb #lib .lsc{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding-top:6px}
+body.lb #lib.t-sch .lsc>:not(.sch),body.lb #lib:not(.t-sch) .lsc>.sch{display:none!important}
+body.lb #lib .lh{display:none}body.lb #lib .ll{max-height:none;flex:1 1 auto;min-height:120px}body.lb #lib .rt small{max-width:150px}
+body.lb #lib .sch{border:0;margin:4px 14px 10px;padding:0}body.lb #lib .sch h4{display:none}
+body.lb #lib #lbFoot{flex:none;border-top:1px solid #E3E8F0;background:#fff;padding:10px 14px 12px;box-shadow:0 -6px 14px rgba(15,23,42,.05)}
+body.lb #lib #lbFoot .tcalc{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;margin:0!important}body.lb #lib #lbFoot .tcalc>#btnCalc,body.lb #lib #lbFoot .tcalc>#btnPsp{grid-column:1/-1}
+body.lb #lib #lbFoot .tcalc>button{width:100%!important;min-width:0!important;margin:0!important}body.lb #lib #lbFoot .tcalc>button.hidden{display:none!important}
+body.lb #lib #lbFoot .lfs{font-size:11.5px;color:#6B7689;margin:0 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.lb #lib #lbFoot .lfs b{color:#14213A}
+body.lb #drw{grid-row:1!important;grid-column:2!important;align-self:end;margin:0 10px 78px;z-index:700;max-height:calc(100% - 150px);border:1px solid rgba(255,255,255,.75)!important;border-radius:14px;background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(9px) saturate(1.2);backdrop-filter:blur(9px) saturate(1.2);box-shadow:0 12px 32px rgba(15,23,42,.30)}
+body.lb #drw .dh{top:-6px;height:10px}body.lb #drw .db{height:auto;flex:0 1 var(--dh,300px);min-height:0}body.lb #drw .dt{border-bottom-color:rgba(20,36,74,.12)}
+body.lb #drw .dt .lbtn{background:rgba(255,255,255,.85)}body.lb #drw .dt .lbtn:hover{border-color:#14244A;box-shadow:0 2px 6px rgba(20,36,74,.14)}
+body.lb #drw .wpt input,body.lb #drw .wpt select{background:rgba(255,255,255,.9)}
 </style>
 <script>(function(){
 if(!/[?&]embed=1/.test(location.search)||/[?&]mode=mon/.test(location.search))return;
@@ -2534,6 +2553,19 @@ const go=()=>{const RL=window.__RL;if(!RL||!document.getElementById('topbar')){r
   +'<div class="db"><div class="pn on" id="pWp"></div><div class="pn" id="pRes"></div><div class="pn" id="pChk"><div class="em">ETA를 계산하면 항로 점검·ECA·기상 결과가 여기에 나옵니다.</div></div></div>';
  main.appendChild(drw);$('pWp').appendChild($('rtWp'));$('pRes').appendChild($('res'));
  document.body.classList.add('lb');try{st.wpMode='pos';renderWps()}catch(e){}
+ /* 2026-12-23: 왼쪽 두 탭 + 늘 보이는 계산 단추 */
+ try{const sc=document.createElement('div');sc.className='lsc';while(lib.firstChild)sc.appendChild(lib.firstChild);
+  const ltb=document.createElement('div');ltb.className='ltb';ltb.innerHTML='<button data-lt="rt" class="on">항로 <small>Routes</small></button><button data-lt="sch">일정·계산 <small>Schedule</small></button>';
+  const ft=document.createElement('div');ft.id='lbFoot';ft.innerHTML='<div class="lfs" id="lbFs"></div>';const tc=tb.querySelector('.tcalc');if(tc)ft.appendChild(tc);
+  lib.appendChild(ltb);lib.appendChild(sc);lib.appendChild(ft);
+  const lt=k=>{lib.classList.toggle('t-sch',k==='sch');ltb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.lt===k));try{localStorage.setItem('eta_lib_tab',k)}catch(e){}};
+  ltb.onclick=e=>{const b=e.target.closest('[data-lt]');if(b)lt(b.dataset.lt)};window.__libTab=lt;try{if(localStorage.getItem('eta_lib_tab')==='sch')lt('sch')}catch(e){}
+  /* 계산 단추 위 한 줄: 지금 무엇을 계산하는지 */
+  const fs=()=>{try{const g=i=>{const el=document.getElementById(i);return el?String(el.value||'').replace(/\s*\(.*$/,''):''},a=g('pDep'),b=g('pDst');$('lbFs').innerHTML=(a||b)?'<b>'+(a||'?')+' → '+(b||'?')+'</b> · WP '+st.wps.length:'항로를 고르거나 새로 만드세요'}catch(e){}};fs();setInterval(fs,1500);
+  /* 지도에서 WP를 찍을 때는 창을 한 줄로 접어 지도를 넓게 */
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#btnAdd')&&!drw.classList.contains('col')){drw.classList.add('col');$('dCol').textContent='▴';try{toast('지도를 넓게 쓰도록 표를 접었습니다 — 「WP표」를 누르면 다시 펼쳐집니다')}catch(x){}}},true);
+ }catch(e){console.warn('lb2',e)}
+
  try{const h=+localStorage.getItem('eta_drw_h');if(h>120)drw.style.setProperty('--dh',h+'px');if(localStorage.getItem('eta_drw_col')==='1')drw.classList.add('col')}catch(e){}
  const inv=()=>setTimeout(()=>{try{map.invalidateSize()}catch(e){}},60);inv();
  const tab=p=>{drw.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',b.dataset.p===p));drw.querySelectorAll('.pn').forEach(x=>x.classList.toggle('on',x.id===p));$('dHint').style.display=p==='pWp'?'':'none';if(drw.classList.contains('col')){drw.classList.remove('col');try{localStorage.setItem('eta_drw_col','0')}catch(e){}inv()}};
