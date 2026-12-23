@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
+<title>보관함 | Sejul Ship Management</title>
+<script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true; /* 서버 연결은 숨은 도구 화면이 맡음 · 이 화면은 보관본 목록·보기만 */</script>
+<script src="../ui.js"></script><script src="../cloud.js"></script>
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
+@font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Bold.subset.woff2) format('woff2');font-weight:700}
+:root{--navy:#14244A;--gold:#E0A100;--bg:#F4F6FA;--card:#fff;--ink:#1A2233;--mut:#5B6578;--line:#DDE3EC;--grid:#E9EDF3;--blu:#1F64B8;--bluBg:#E8F0FB;
+ --ok:#2FA36B;--okBg:#E6F5EC;--warn:#E0A100;--warnBg:#FFF6D6;--err:#D93636;--errBg:#FDECEC;--na:#8A94A6;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:15px/1.5 'Pretendard','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.en{color:var(--mut);font-size:.82em;font-weight:400;margin-left:.3em}
+.hd{position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+.hd .tt{flex:1;min-width:0}.hd .tt b{display:block;font-size:17px}.hd .tt small{display:block;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .ib{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;height:38px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}
+.tabs{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:40;background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto}
+.tabs button{flex:0 0 auto;border:0;background:none;padding:13px 18px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--gold)}.tabs button:disabled{opacity:.45;cursor:default}.tabs button small{font-weight:400;font-size:11px;margin-left:4px}
+main{max-width:1280px;margin:0 auto;padding:14px}
+.flt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.flt label{font-size:12.5px;color:var(--mut);font-weight:700;margin-right:-6px}
+.seg{display:inline-flex;border:1px solid #C9D1DD;border-radius:10px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:7px 12px;font-weight:700;font-size:13.5px}.seg button+button{border-left:1px solid #E1E6EE}.seg button.on{background:var(--navy);color:#fff}
+select{border:1px solid #C9D1DD;border-radius:10px;padding:7px 10px;background:#fff;font-weight:700;font-size:13.5px}
+.card{scroll-margin-top:120px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.card h2 .sp{flex:1}
+.card .sub{font-size:12.5px;color:var(--mut);margin:0 0 10px}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+.load{display:flex;align-items:center;gap:10px;justify-content:center;padding:50px 10px;color:var(--mut)}
+.spin{width:22px;height:22px;border:3px solid #DDE3EC;border-top-color:var(--navy);border-radius:50%;animation:sp 0.9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+@media(min-width:900px){body.rail{padding-left:var(--sjr-w,248px)}body.rail .hd.sjt .tt{text-align:right}body.rail .hd.sjt .tt b{display:none}}
+.btn{border:1px solid #C9D1DD;background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;font-size:13.5px;transition:transform .12s,box-shadow .12s}.btn.p{background:#1F4FD8;border-color:#1F4FD8;color:#fff}
+@media(hover:hover){.btn:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(20,36,74,.16)}.arct tbody tr:hover td{background:#F4F7FC}.kp2:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(20,36,74,.12)}}
+.kps{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:12px}
+.kp2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 11px;text-align:left;transition:transform .12s,box-shadow .12s}.kp2.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.kp2 .l{display:block;font-size:12.5px;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kp2 .v{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.kp2 .v small{font-size:12.5px;color:var(--mut);font-weight:700;margin-left:3px}
+.flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.flt .sp{flex:1}.flt .mu{font-size:13px;color:var(--mut)}
+.flt input{border:1px solid #C9D1DD;border-radius:10px;padding:7px 10px;font-size:13.5px;min-width:220px}
+.arct{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:calc(100vh - 330px);background:#fff}
+.arct table{width:100%;border-collapse:collapse;font-size:14px}.arct th{position:sticky;top:0;background:#F4F6FA;text-align:left;padding:9px 12px;font-size:12.5px;color:var(--mut);white-space:nowrap;z-index:1}
+.arct td{padding:8px 12px;border-top:1px solid var(--line);white-space:nowrap}.arct td small{color:var(--mut)}.arct td.t{white-space:normal;min-width:180px}
+.note{font-size:13px;color:var(--mut);line-height:1.65;margin:0 0 12px}
+.arcv{position:fixed;inset:0;z-index:1100;background:#E6E9EF;display:flex;flex-direction:column}.arcv-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}.arcv-b .mu{font-size:13px;color:var(--mut)}.arcv-b .sp{flex:1}.arcv iframe{flex:1;border:0;width:100%;background:#E6E9EF}
+@media print{.arcv{display:none!important}}
+</style></head>
+<body>
+<div class="hd sjt"><span class="sjt-id lib" id="sjtId"><i>🗄</i>보관함</span><div class="tt"><b>🗄 보관함 <span class="en" style="color:inherit;opacity:.7">Archive</span></b><small id="hsub">종결 보고서 출력본</small></div>
+ <span id="syncSlot"></span><button class="ib" id="bRe" title="목록 새로 받기">🔄<span class="tx"> 새로 고침</span></button>
+</div>
+<main id="app"><div class="load"><div class="spin"></div>불러오는 중…</div></main>
+<script>
+'use strict';
+/* 2026.12.23 보관함 — 종결된 보고서의 출력본(HTML 한 파일, 사진·서명 포함)을 서버 저장소에서 찾아 보고 인쇄·저장
+   · 사무실 PC 전용 (폰·선박 기기에는 메뉴가 없음) · 올리기는 각 도구 화면(방선 보고서·관리대장·캠페인)이 종결 때 자동으로 함 */
+const UI = window.SJUI, C = window.SJCLOUD, $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = (m, ms) => UI && UI.toast ? UI.toast(m, ms || 2600) : alert(m);
+const KN = { vst: '감독 방선 보고서', vsx: '공무 특별점검', vsd: 'D.P.A 방선보고서', ia: '내부심사 보고서', nc: '부적합 보고서', def: '결함 보고서', acc: '사고 보고서', nm: '아차사고 보고서', cmp: '안전 캠페인 평가표' };
+const ORD = ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN'], so = s => { const i = ORD.indexOf(s); return i < 0 ? (s === 'OFFICE' ? 98 : 50) : i; };
+const d2 = n => String(n).padStart(2, '0'), dot = s => s ? String(s).replace(/-/g, '.') : '', kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB';
+const when = t => { const d = new Date(t); return isNaN(d) ? '' : `${String(d.getFullYear()).slice(2)}.${d2(d.getMonth() + 1)}.${d2(d.getDate())} ${d2(d.getHours())}:${d2(d.getMinutes())}`; };
+const S = { L: [], ship: '', kind: '', q: '', err: '' };
+const okDev = () => { try { const m = C && C.me && C.me(), u = (m && m.user) || {}; return !!(m && m.status === 'approved' && (m.role || u.role) === 'office' && !(UI && UI.phone && UI.phone())); } catch (e) { return false; } };
+const ico = el => { try { UI && UI.iconize && UI.iconize(el); } catch (e) { } };
+async function saveFile(blob, name) { if (window.showSaveFilePicker) { try { const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: '보관본 (HTML)', accept: { 'text/html': ['.html'] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); toast('저장했습니다 · Saved'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast('다운로드 폴더에 저장했습니다'); }
+/* 보관본 보기: 스크립트를 못 돌리는 창(iframe sandbox) 안에 띄우고 인쇄·저장 */
+async function view(a) { let html; try { toast('보관본을 받는 중…', 6000); const r = await fetch(await C.arc.url('down', a.id)); if (!r.ok) throw new Error('보관본 받기 실패 (' + r.status + ')'); html = await r.text(); } catch (e) { return toast(String(e.message || e), 6000); }
+  const m = /<title>([^<]*)<\/title>/.exec(html), name = (m ? m[1].replace(/&amp;/g, '&') : (a.title || a.id)).replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
+  const o = document.createElement('div'); o.className = 'arcv'; o.innerHTML = `<div class="arcv-b"><b>${esc(a.title || a.id)}</b><span class="mu">보관 ${esc(when(a.up_at))}${a.by ? ' · ' + esc(a.by) : ''} · ${kb(a.size)}</span><span class="sp"></span><button class="btn p" data-p>🖨 인쇄 · PDF 저장</button><button class="btn" data-s>💾 파일 저장</button><button class="btn" data-x>닫기</button></div><iframe sandbox="allow-same-origin allow-modals" title="보관본"></iframe>`; document.body.appendChild(o); ico(o);
+  const fr = o.querySelector('iframe'); fr.srcdoc = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/url\(\.\.\//g, 'url(' + new URL('../', location.href).href);
+  o.querySelector('[data-x]').onclick = () => o.remove(); o.querySelector('[data-s]').onclick = () => saveFile(new Blob([html], { type: 'text/html' }), name + '.html');
+  o.querySelector('[data-p]').onclick = () => { try { const t0 = document.title; document.title = name; fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => { document.title = t0; }, 1500); } catch (e) { toast('인쇄 창을 열지 못했습니다'); } }; }
+function render() { const app = $('#app'); if (!okDev()) { app.innerHTML = '<div class="card empty">보관함은 사무실 PC에서 볼 수 있습니다. <a href="../index.html">앱 홈 ›</a></div>'; return; }
+  if (S.err) { app.innerHTML = `<div class="card empty">보관함을 불러오지 못했습니다 — ${esc(S.err)}</div>`; return; }
+  const L = S.L, ships = [...new Set(L.map(a => a.ship))].sort((a, b) => so(a) - so(b) || a.localeCompare(b)), q = S.q.trim().toLowerCase();
+  const rows = L.filter(a => (!S.ship || a.ship === S.ship) && (!S.kind || a.kind === S.kind) && (!q || `${a.title} ${a.no} ${a.ship}`.toLowerCase().includes(q))).sort((a, b) => (b.cdate || '').localeCompare(a.cdate || '') || String(b.up_at).localeCompare(String(a.up_at)));
+  const cnt = k => L.filter(a => a.kind === k && (!S.ship || a.ship === S.ship)).length;
+  $('#hsub').textContent = `보관 ${L.length}건 · ${kb(L.reduce((a, b) => a + (b.size || 0), 0))}`;
+  app.innerHTML = `<p class="note">종결된 보고서의 출력본(사진·서명 포함)을 서버에 한 파일씩 보관합니다. 각 도구 화면에서 종결되면 자동으로 올라오고, 종결 뒤 내용이 바뀌면 다시 보관합니다. <span class="en">Print-ready copies of closed reports.</span></p>
+    <div class="kps"><button class="kp2${!S.kind ? ' on' : ''}" data-k=""><span class="l">전체 All</span><span class="v">${L.filter(a => !S.ship || a.ship === S.ship).length}<small>건</small></span></button>${Object.entries(KN).map(([k, v]) => `<button class="kp2${S.kind === k ? ' on' : ''}" data-k="${k}"><span class="l">${v}</span><span class="v">${cnt(k)}<small>건</small></span></button>`).join('')}</div>
+    <div class="flt"><select id="fS"><option value="">전체 선박 All vessels</option>${ships.map(s => `<option${s === S.ship ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><input id="fQ" placeholder="번호·제목 찾기 Search" value="${esc(S.q)}"><span class="sp"></span><span class="mu">${rows.length}건 표시</span></div>
+    ${rows.length ? `<div class="arct"><table><thead><tr><th>선박 Vessel</th><th>보고서 Report</th><th>번호·제목 No. / Title</th><th>종결일 Closed</th><th>보관 Archived</th><th>크기 Size</th><th></th></tr></thead><tbody>${rows.map(a => `<tr><td>${esc(a.ship)}</td><td>${esc(KN[a.kind] || a.kind)}</td><td class="t">${esc(a.no || a.title)}</td><td>${esc(dot(a.cdate))}</td><td>${esc(when(a.up_at))}${a.by ? ` <small>${esc(a.by)}</small>` : ''}</td><td>${kb(a.size)}</td><td><button class="btn" data-av="${esc(a.id)}">열기</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="card empty">${L.length ? '조건에 맞는 보관본이 없습니다' : '아직 보관된 보고서가 없습니다'}</div>`}`;
+  app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { S.kind = b.dataset.k; render(); }); $('#fS').onchange = e => { S.ship = e.target.value; render(); };
+  const fq = $('#fQ'); fq.oninput = () => { S.q = fq.value; clearTimeout(fq._t); fq._t = setTimeout(() => { render(); const n = $('#fQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 350); };
+  app.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { const a = S.L.find(x => x.id === b.dataset.av); if (a) view(a); }); }
+async function load(force) { if (!okDev()) return render(); try { S.L = Object.values(await C.arc.list(force)); S.err = ''; } catch (e) { S.err = String(e.message || e); } render(); }
+(async function boot() {
+  try { if (UI && UI.css) { const st = document.createElement('style'); st.textContent = UI.css; document.head.appendChild(st); const w = document.createElement('div');
+      if (UI.rail) { w.innerHTML = UI.rail('arc', '../'); document.body.classList.add('rail', 'sjm-on'); }
+      [...w.children].forEach(x => document.body.appendChild(x)); UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
+  try { if (UI && UI.ic && UI.EMI) $('#sjtId i').innerHTML = UI.ic(UI.EMI['🗄'], 17); } catch (e) { }
+  $('#bRe').onclick = () => load(true); load(true);
+})();
+</script>
+</body></html>

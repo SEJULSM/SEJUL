@@ -188,9 +188,6 @@ label.dclb .dcl{float:right;margin-left:6px;border:1px solid #F2C4C4;background:
 @media print{.sjb{display:none!important}}
 /* ============ 출력 (서식 SMM-3C-01F R-4) ============ */
 .pv{background:#E6E9EF;padding:12px 0 40px;overflow-x:auto}
-.arcv{position:fixed;inset:0;z-index:1100;background:#E6E9EF;display:flex;flex-direction:column}.arcv-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}.arcv-b .muted{font-size:13px}.arcv iframe{flex:1;border:0;width:100%;background:#E6E9EF}
-.arct{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:12px}.arct table{width:100%;border-collapse:collapse;font-size:14px}.arct th{position:sticky;top:0;background:#F4F6FA;text-align:left;padding:9px 10px;font-size:13px;white-space:nowrap}.arct td{padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}.arct td small{color:#6B7689}.arct tr:hover td{background:#F7F9FC}
-@media print{.arcv,.arcv-b{display:none!important}}
 .pvbar{position:sticky;top:0;z-index:60;background:#fff;border-bottom:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap}
 .doc{font-family:'Pretendard','Malgun Gothic',sans-serif;color:#000;font-size:11pt;line-height:1.35}
 .pg{width:210mm;min-height:297mm;background:#fff;margin:0 auto 12px;padding:12mm 12mm 18mm;position:relative;box-shadow:0 2px 10px rgba(0,0,0,.15)}
@@ -2503,7 +2500,7 @@ function viewList() { if (S.home === 'ia' && (isOffice() || iaShipOk()) && windo
     <style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>
     ${homeSeg()}
     ${todoHTML()}
-    <div class="row" style="margin-bottom:12px">${CEO() ? '<span class="sp muted" style="font-size:13px">🔒 대표이사: 보기 · 🖨 출력 · C.E.O 확인 서명</span>' : SHIP() ? '<span class="sp muted" style="font-size:13px">🔒 선박 기기: 보기 · 선장·기관장 서명 · 시정조치 결과 입력</span>' : '<button class="btn p sp" id="newB">＋ 새 방선 시작 <span class="en" style="color:#C9D6EE">New visit</span></button><button class="btn" data-sjnag="" title="미이행 조치 · 독촉">📣 독촉</button><button class="btn" id="impB" title="파일 가져오기">📥</button>' + (PHN() ? '' : '<button class="btn" id="arcB" title="종결 보고서 보관함 Archive">🗄 보관함</button>')}</div>
+    <div class="row" style="margin-bottom:12px">${CEO() ? '<span class="sp muted" style="font-size:13px">🔒 대표이사: 보기 · 🖨 출력 · C.E.O 확인 서명</span>' : SHIP() ? '<span class="sp muted" style="font-size:13px">🔒 선박 기기: 보기 · 선장·기관장 서명 · 시정조치 결과 입력</span>' : '<button class="btn p sp" id="newB">＋ 새 방선 시작 <span class="en" style="color:#C9D6EE">New visit</span></button><button class="btn" data-sjnag="" title="미이행 조치 · 독촉">📣 독촉</button><button class="btn" id="impB" title="파일 가져오기">📥</button>'}</div>
     ${(SHIP() || !CAN('admin') ? [] : dupGroups()).map((g, i) => `<div class="issues" style="background:var(--warnBg);border-color:#F0C46A">⚠ <b>${esc(g[0].h.ship)} ${+g[0].h.date.slice(5, 7)}월 보고서 ${g.length}건</b> — 선박당 한 달에 1건이어야 합니다. <button class="btn s g" data-mg="${i}" style="margin-left:6px">하나로 합치기</button></div>`).join('')}
     ${isOffice() && !teamCode() ? `<div class="issues" style="background:var(--warnBg);border-color:#F0C46A">이 기기의 소속 팀이 정해지지 않아 모든 파트가 보입니다. <button class="btn s" id="teamB" style="margin-left:6px">팀 고르기</button></div>` : ''}
     ${yGrid('rep', ships, mon, '방선 현황', '칸 = 그 달 방선 보고서: 초록 = 완료 · 파랑 = 서명 진행 중 · 연빨강 = 방선 없음(내항선) · 노란 테두리 = 이번 달.\n칸을 누르면 그 보고서, 이번 달 빈칸(＋)을 누르면 새 방선. 외항선은 6개월마다라 빈칸이 회색입니다.\n위 달 숫자를 누르면 아래 완료 목록이 그 달로 바뀝니다.')}
@@ -2514,7 +2511,7 @@ function viewList() { if (S.home === 'ia' && (isOffice() || iaShipOk()) && windo
     <div class="sec"><h3>완료 · ${mon.slice(0, 4) !== cur.slice(0, 4) ? mon.slice(0, 4) + '년 ' : ''}${+mon.slice(5)}월</h3><span class="chip ok">${done.length}</span>${hp('완료 기준: 감독 3개 파트 서명 + 선장·기관장·D.P.A·C.E.O 서명')}<span class="sp" style="flex:1"></span>${dHead(done.length)}</div>
     ${!done.length ? '<div class="muted" style="padding:6px 2px">완료된 방선이 없습니다.</div>' : !DOPEN() ? `<button class="btn w" id="doneB">완료 ${done.length}건 열기 ▾</button>` : showDone.map(repCard).join('') + (done.length > 5 && !S.showDone ? `<button class="btn w" id="moreB">완료 ${done.length - 5}건 더 보기</button>` : '') + `<button class="btn w" id="doneB" style="margin-top:6px">완료 숨기기 ▴</button>`}
   </main>`;
-  const nb = $('#newB'); if (nb) nb.onclick = () => newVisit(); const ib = $('#impB'); if (ib) ib.onclick = importFile; { const ab = $('#arcB'); if (ab) ab.onclick = () => ARCV.open(); }
+  const nb = $('#newB'); if (nb) nb.onclick = () => newVisit(); const ib = $('#impB'); if (ib) ib.onclick = importFile;
   const tb = $('#teamB'); if (tb) tb.onclick = pickTeam;
   const mb = $('#moreB'); if (mb) mb.onclick = () => { S.showDone = 1; render(); }; const dB = $('#doneB'); if (dB) dB.onclick = DTOG;
 
@@ -3231,7 +3228,7 @@ setTimeout(() => { const go = () => { const C = window.SJCLOUD; if ((C && C.stat
    · 사무실 PC에서만 · 화면을 보고 있을 때 한 건씩 조용히 · 종결 뒤 내용이 바뀌면 다시 보관 (rev = 보고서 안의 마지막 수정 시각)
    · 여러 PC가 같은 보고서를 올리지 않게 서버에서 먼저 맡음(sj_arc_claim) · 최근 30일 것은 사무실 PC 누구나, 그 전 것은 관리자 PC만
    · 보고서 자료 자체는 그대로 DB에 있음 — 이 파일은 5년 보관·ERP 백업용 사본 (다시 만들 수 있음) */
-const ARCV = (() => { let busy = 0, LIST = null, listAt = 0; const skip = {}, KN = { vst: '감독 방선 보고서', vsx: '공무 특별점검', vsd: 'D.P.A 방선보고서', nc: '부적합 보고서', def: '결함 보고서', acc: '사고 보고서', nm: '아차사고 보고서' };
+const ARCV = (() => { let busy = 0, LIST = null, listAt = 0; const skip = {}, KN = { vst: '감독 방선 보고서', vsx: '공무 특별점검', vsd: 'D.P.A 방선보고서', nc: '부적합 보고서', ia: '내부심사 보고서' };
   const CL = () => window.SJCLOUD, okDev = () => { try { const m = CL() && CL().me && CL().me(); return !!(m && m.status === 'approved' && isOffice() && !SHIP() && !PHN() && !CEO() && !BGM && !STATQ && window.top === window); } catch (e) { return false; } };
   const maxU = o => { let m = 0; const w = v => { if (!v || typeof v !== 'object') return; if (Array.isArray(v)) { for (const x of v) w(x); return; } for (const k in v) { const x = v[k]; if ((k === 'u' || k === 'at') && typeof x === 'number' && x > m && x < 4e12) m = x; else if (x && typeof x === 'object') w(x); } }; w(o); return m; };
   const lastAt = L => ymd(Math.max(0, ...L.map(g => (g && typeof g.at === 'number' && g.at) || 0)) || Date.now());
@@ -3239,11 +3236,13 @@ const ARCV = (() => { let busy = 0, LIST = null, listAt = 0; const skip = {}, KN
     try { for (const x of Object.values(R)) if (live(x) && x.h && x.h.ship && repState(x).done) add('vst', x, '', lastAt(Object.values(x.fin || {}))); } catch (e) { console.warn('arc vst', e); }
     try { for (const x of Object.values(XS)) if (live(x) && x.h && x.h.ship && spState(x).ok) add('vsx', x, '', lastAt([x.sp.sign, x.sp.ce, x.sp.dpa, x.sp.ceo])); } catch (e) { console.warn('arc vsx', e); }
     try { for (const x of Object.values(DP)) if (live(x) && x.h && x.h.ship && dpState(x).ok) add('vsd', x, '', lastAt(Object.values(x.sg || {}))); } catch (e) { console.warn('arc vsd', e); }
+    try { if (window.SJIA && SJIA.arcDone) for (const x of Object.values(window.IA || {})) if (live(x) && x.h && x.h.ship && SJIA.arcDone(x)) { add('ia', x, '', lastAt([x.sg.lead, x.sg.mas])); const c = out[out.length - 1]; if (c && c.x === x) c.rev = Math.max(c.rev, ...SJIA.arcNcs(x).map(maxU)); } } catch (e) { console.warn('arc ia', e); }
     try { for (const x of Object.values(NC)) if (ncLive(x) && !isDf(x) && x.h && x.h.ship && !x.fresh && ncState(x)[0] === 'ok') add('nc', x, x.no || '', (x.v && (x.v.cdate || x.v.vdate)) || ymd(maxU(x))); } catch (e) { console.warn('arc nc', e); }
     return out; };
-  const fileName = c => (c.kind === 'nc' ? `${c.no || c.ship}_부적합보고서` : `${c.ship}_${c.kind === 'vsd' ? 'DPA방선보고서' : c.kind === 'vsx' ? '공무특별점검' : isF(c.x) ? '외항선감독방선보고서' : '감독방선보고서'}_${(c.x.h.date || '').replace(/-/g, '')}`).replace(/\s+/g, '_');
+  const fileName = c => (c.kind === 'ia' ? `${c.ship}_내부심사_${(c.x.h.date || '').replace(/-/g, '')}` : c.kind === 'nc' ? `${c.no || c.ship}_부적합보고서` : `${c.ship}_${c.kind === 'vsd' ? 'DPA방선보고서' : c.kind === 'vsx' ? '공무특별점검' : isF(c.x) ? '외항선감독방선보고서' : '감독방선보고서'}_${(c.x.h.date || '').replace(/-/g, '')}`).replace(/\s+/g, '_');
   const build = async c => { const x = c.x; let body, need = [];
-    if (c.kind === 'nc') { normN(x); body = `<div class="pv pall">${[docNC(x), ncpOn(x) ? docNCP(x) : '', x.e && x.e.on ? docNE(x) : ''].join('')}</div>`; }
+    if (c.kind === 'ia') body = SJIA.arcHtml(x);
+    else if (c.kind === 'nc') { normN(x); body = `<div class="pv pall">${[docNC(x), ncpOn(x) ? docNCP(x) : '', x.e && x.e.on ? docNE(x) : ''].join('')}</div>`; }
     else { need = [...photoIds(x)]; body = `<div class="pv">${c.kind === 'vsd' ? await docD(x) : c.kind === 'vsx' ? await docX(x) : await docHTML(x)}</div>`; const miss = need.filter(id => !PH.has(id)); if (miss.length) throw new Error('사진 ' + miss.length + '장을 아직 받지 못함'); }
     const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n').match(/\/\* =+ 출력[\s\S]*$/);
     return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fileName(c))}</title><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:#E6E9EF;font-family:'Malgun Gothic',sans-serif}${css ? css[0] : ''}</style></head><body><div id="print">${body}</div></body></html>`; };
@@ -3260,36 +3259,12 @@ const ARCV = (() => { let busy = 0, LIST = null, listAt = 0; const skip = {}, KN
       const html = await build(c), blob = new Blob([html], { type: 'text/html' }), buf = await blob.arrayBuffer(); lock();
       const url = await fn('up', c.id), pr = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'text/html; charset=utf-8', 'x-upsert': 'true' }, body: blob }); if (!pr.ok) throw new Error('보관 올리기 실패 (' + pr.status + ')');
       await CL().rpc('sj_arc_done', { p_id: c.id, p_size: buf.byteLength, p_sha: await sha(buf) });
-      LIST[c.id] = { id: c.id, kind: c.kind, ship: c.ship, no: c.no, title: c.title, cdate: c.cdate, rev: c.rev, size: buf.byteLength, up_at: new Date().toISOString(), by: myName() }; paintBtn();
+      LIST[c.id] = { id: c.id, kind: c.kind, ship: c.ship, no: c.no, title: c.title, cdate: c.cdate, rev: c.rev, size: buf.byteLength, up_at: new Date().toISOString(), by: myName() };
     } catch (e) { console.warn('arc', c && c.id, e); if (c) skip[c.id] = Date.now() + 30 * 60e3; ARCV.err = String((e && e.message) || e); } finally { busy = 0; }
     return left; }
   const loop = async () => { let n = 0; try { n = await tick(); } catch (e) { } setTimeout(loop, n > 0 ? 6000 : 60e3); };
-  const paintBtn = () => { };
-  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB', when = t => { const d = new Date(t); return isNaN(d) ? '' : `${ymd(d).slice(2).replace(/-/g, '.')} ${d2(d.getHours())}:${d2(d.getMinutes())}`; };
-  const fetchDoc = async a => { const url = await fn('down', a.id), r = await fetch(url); if (!r.ok) throw new Error('보관본 받기 실패 (' + r.status + ')'); return await r.text(); };
-  const nameOf = a => { const m = /<title>([^<]*)<\/title>/.exec(a.__html || ''); return (m ? m[1].replace(/&amp;/g, '&') : (a.title || a.id)).replace(/[\\/:*?"<>|]+/g, '_'); };
-  /* 보관본 보기: 스크립트를 못 돌리는 창(iframe sandbox) 안에 띄우고 인쇄·저장 */
-  async function view(a) { let html; try { toast('보관본을 받는 중…', 8000); html = await fetchDoc(a); } catch (e) { return toast(String(e.message || e), 6000); } a.__html = html; const t = $('.toast'); if (t) t.hidden = true;
-    const o = document.createElement('div'); o.className = 'arcv'; o.innerHTML = `<div class="arcv-b"><b>🗄 ${esc(a.title || a.id)}</b><span class="muted">보관 ${esc(when(a.up_at))}${a.by ? ' · ' + esc(a.by) : ''} · ${kb(a.size)}</span><span class="sp"></span><button class="btn s p" data-p>🖨 인쇄 · PDF 저장</button><button class="btn s" data-s>💾 파일 저장</button><button class="btn s" data-x>닫기</button></div><iframe sandbox="allow-same-origin allow-modals" title="보관본"></iframe>`; document.body.appendChild(o);
-    const fr = o.querySelector('iframe'); fr.srcdoc = html.replace(/<script[\s\S]*?<\/script>/gi, '');
-    o.querySelector('[data-x]').onclick = () => o.remove(); o.querySelector('[data-p]').onclick = () => { try { const t0 = document.title; document.title = nameOf(a); fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => { document.title = t0; }, 1500); } catch (e) { toast('인쇄 창을 열지 못했습니다'); } };
-    o.querySelector('[data-s]').onclick = () => saveFile(new Blob([html], { type: 'text/html' }), nameOf(a) + '.html', '보관본 (HTML)', { 'text/html': ['.html'] }); }
-  /* 보관함 목록 */
-  async function open() { if (!okDev()) return toast('보관함은 사무실 PC에서 볼 수 있습니다');
-    modal(`<h3>🗄 종결 보고서 보관함 <span class="en">Archive</span> <button class="x" data-x>✕</button></h3><div id="arcL"><div class="empty">불러오는 중…</div></div>`, (m) => { m.style.maxWidth = '980px';
-      let ship = '', kind = ''; const box = $('#arcL', m);
-      const paint = async force => { let L, T = []; try { L = Object.values(await list(force)); T = await todo(); } catch (e) { box.innerHTML = `<div class="issues">보관함을 불러오지 못했습니다 — ${esc(e.message || e)}</div>`; return; }
-        const ships = [...new Set(L.map(a => a.ship))].sort((a, b) => shipOrd(a) - shipOrd(b) || a.localeCompare(b)), rows = L.filter(a => (!ship || a.ship === ship) && (!kind || a.kind === kind)).sort((a, b) => (b.cdate || '').localeCompare(a.cdate || '') || String(b.up_at).localeCompare(String(a.up_at)));
-        box.innerHTML = `<p class="muted" style="margin:0 0 10px;line-height:1.6">종결된 보고서의 출력본(사진·서명 포함)을 서버에 한 파일로 보관합니다. 종결 뒤 내용이 바뀌면 자동으로 다시 보관합니다.</p>
-          <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><select class="i" id="arcS" style="width:auto;min-width:150px"><option value="">전체 선박 All</option>${ships.map(s => `<option${s === ship ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><select class="i" id="arcK" style="width:auto;min-width:170px"><option value="">전체 보고서 All</option>${Object.entries(KN).map(([k, v]) => `<option value="${k}"${k === kind ? ' selected' : ''}>${v}</option>`).join('')}</select><span class="sp"></span><span class="muted" style="font-size:13px">보관 ${L.length}건 · ${kb(L.reduce((a, b) => a + (b.size || 0), 0))}${T.length ? ` · <b style="color:#B45309">보관 대기 ${T.length}건</b>` : ''}</span>${T.length ? '<button class="btn s" id="arcGo">지금 보관</button>' : ''}</div>
-          ${rows.length ? `<div class="arct"><table><thead><tr><th>선박 Vessel</th><th>보고서 Report</th><th>번호·방선일</th><th>종결일 Closed</th><th>보관 Archived</th><th>크기</th><th></th></tr></thead><tbody>${rows.map(a => `<tr><td>${esc(a.ship)}</td><td>${esc(KN[a.kind] || a.kind)}</td><td>${esc(a.no ? a.no.replace(a.ship, '').trim() : (a.title || '').split(' ').pop())}</td><td>${esc(dot(a.cdate))}</td><td>${esc(when(a.up_at))}${a.by ? `<small> ${esc(a.by)}</small>` : ''}</td><td>${kb(a.size)}</td><td><button class="btn s" data-av="${esc(a.id)}">열기</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${L.length ? '조건에 맞는 보관본이 없습니다' : '아직 보관된 보고서가 없습니다'}</div>`}`;
-        $('#arcS', m).onchange = e => { ship = e.target.value; paint(); }; $('#arcK', m).onchange = e => { kind = e.target.value; paint(); };
-        const go = $('#arcGo', m); if (go) go.onclick = async () => { go.disabled = true; for (let i = 0; i < 400 && document.body.contains(m); i++) { go.textContent = `보관 중… (남은 ${T.length - i}건)`; const n = await tick(); if (!n) break; } if (document.body.contains(m)) paint(true); };
-        box.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { const a = LIST[b.dataset.av]; if (a) view(a); }); };
-      paint(true); }); }
-  const shipOrd = s => { const O = ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN'], i = O.indexOf(s); return i < 0 ? 99 : i; };
   if (!BGM && !STATQ) setTimeout(loop, 40e3);
-  return { open, tick, cands, todo, list, build, maxU, err: '' }; })();
+  return { tick, cands, todo, list, build, maxU, err: '' }; })();
 function statData() { const t0 = ymd();
   const reps = Object.values(R).filter(live).map(r => { const st = repState(r), E = r.ext || {}, er = E.r || {}, xto = er.to && sig(E.a) ? er.to : '';
     const parts = PS(r).map((p, i) => { const P = r.parts[p.k] || { items: {} }, its = itemsOf(r, p.k); let y = 0, n = 0, na = 0; const bad = [];

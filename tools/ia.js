@@ -126,6 +126,11 @@ Return ONLY a JSON array: [{"ko":"…","en":"…"}, …] — one sentence per it
     return `<div class="card" style="padding:12px;margin-top:10px"><div class="row" style="gap:6px;margin-bottom:8px"><h3 style="margin:0">🌐 외항선 월별 <span class="en">감독 방선 · 내부심사</span></h3>${hp('외항선은 1년에 한 번 ISM·MLC 내부심사와 ISPS 내부심사를 합니다.\n칸 = 그 달 기록: 초록 = 완료 · 파랑 = 진행 중 · 보라 테두리 = 특별 심사 · 「정」 정기 / 「특」 특별 · 노란 「기한」 = 다음 정기 심사 기한 달.\n칸을 누르면 그 심사(또는 방선 보고서)를 엽니다.')}<span class="sp"></span>${yrNav(yr)}</div>
       <div class="vcr vch"><span class="vcn"></span><div class="vcc">${[...Array(12)].map((_, i) => `<span>${i + 1}</span>`).join('')}</div><span class="vct"></span></div>${rows}
       <div class="vcl"><span><i class="v-ok"></i>완료</span><span><i class="v-pg"></i>진행 중</span><span><i class="v-ok v-sp"></i>특별</span><span><i class="v-du"></i>정기 기한 달</span><span><i class="v-no"></i>없음</span></div></div>`; }
+  /* 2026.12.23 보관: 선임감사자·선장 서명이 모두 끝나면 올림 — 부적합은 관리대장에서 종결될 때 따로 보관됨 (묶어 넣은 부적합 보고서가 바뀌면 이 보관본도 다시 올림) */
+  SJIA.arcNcs = x => { try { return findings(x).filter(f => f.ty !== 'ob' && f.nc).map(f => f.nc); } catch (e) { return []; } };
+  SJIA.arcDone = x => { try { return !!iaSt(x).done; } catch (e) { return false; } };
+  SJIA.arcHtml = x => { useKit(x); const F = findings(x).filter(f => f.nc); let ncs = ''; try { ncs = F.map(f => [AU(x) === 'isps' ? docNC(f.nc).replace('class="doc ncdoc"', 'class="doc ncdoc ispnc"') : docNC(f.nc), f.nc.e && f.nc.e.on ? docNE(f.nc) : ''].join('')).join(''); } catch (e) { console.warn('ia nc doc', e); }
+    return `${PCSS}<div class="pv pall">${doc01(x)}${doc02(x)}${doc07(x)}${doc03(x)}${ncs}</div>`; };
   SJIA.st = o => iaSt(o);   /* v102.8: 선박 화면 월별 줄용 */
   SJIA.shipSum = v => { const s = iaShip(v); if (!s.L.length) return null; const dd = isForeign(v) ? ['ism', 'isps'].map(a => iaShip(v, a).due).filter(Boolean).sort()[0] || '' : ''; return { p: s.L.filter(o => !iaSt(o).done).length, due: dd }; };
   function viewListIa() { const cur = String(new Date().getFullYear()), yr = S.iyr && S.iyr <= cur ? S.iyr : cur;

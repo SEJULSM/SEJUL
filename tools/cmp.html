@@ -531,13 +531,14 @@ function bindEval(e, tab) { const r = K.db.R[e.rid]; if (!r) return;
   const pr = $('#ePr'); if (pr) pr.onclick = () => printEval(e, r); }
 
 /* ---------- 평가표 출력 (NEW 캠페인 평가표 양식 · A4) ---------- */
-function printEval(e, r) { const s = K.evalScore(e, r), g = K.grade(s.score), mk = (v, k) => v === k ? '■' : '☐';
+function printEval(e, r, ret) {   /* ret = 출력하지 않고 글만 돌려줌 (보관용) */ const s = K.evalScore(e, r), g = K.grade(s.score), mk = (v, k) => v === k ? '■' : '☐';
   if (e.cs) { const rows2 = K.CATS.map(([ko, en], ci) => `<tr><td class="c">${ci + 1}</td><td>${esc(ko)}<br><small>${esc(en)}</small></td><td class="c" style="font-size:12pt;font-weight:700">${e.cs[String(ci + 1)] == null ? '—' : fmt(e.cs[String(ci + 1)])}</td><td class="c">10</td></tr>`).join('');
     const html2 = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(e.ship)}_캠페인평가_${esc(K.code(r))}</title><style>@page{size:A4;margin:14mm}body{font:10.5pt/1.5 'Pretendard','Malgun Gothic',sans-serif;color:#111;margin:0}h1{font-size:16pt;text-align:center;margin:0 0 2mm}.sub{text-align:center;color:#444;margin-bottom:5mm}table{border-collapse:collapse;width:100%;margin-bottom:5mm}td,th{border:1px solid #333;padding:2mm}th{background:#E9EEF5}.lb{background:#F3F5F9;font-weight:700;width:18%}.c{text-align:center}small{color:#555;font-size:8.5pt}</style></head><body>
       <h1>안전 캠페인 평가 결과</h1><div class="sub">Safety Campaign Evaluation · SEJUL SHIP MANAGEMENT CO., LTD.</div>
       <table><tr><td class="lb">선 박</td><td>${esc(e.ship)}</td><td class="lb">방선일</td><td>${dot(e.date)}</td></tr><tr><td class="lb">평가 감독</td><td>${esc(e.by || '')}</td><td class="lb">캠페인 차수</td><td>제 ${esc(r.y)} - ${esc(r.no)} 회차</td></tr><tr><td class="lb">캠페인 주제</td><td>${esc(r.title)}<br><small>${esc(r.en || '')}</small></td><td class="lb">총점</td><td><b>${fmt(s.score)} / 100 점 · ${g ? g[1] : ''}</b></td></tr></table>
       <table><tr><th style="width:8%">No</th><th>평가 항목</th><th style="width:14%">점수</th><th style="width:12%">배점</th></tr>${rows2}<tr><td colspan="2" style="text-align:right;font-weight:800">합계</td><td class="c" style="font-weight:800">${fmt(s.score)}</td><td class="c">100</td></tr></table>
       ${e.note ? `<table><tr><td class="lb">평가 의견</td><td>${esc(e.note).replace(/\n/g, '<br>')}</td></tr></table>` : ''}<div style="font-size:9pt;color:#555">※ 분야별 점수 기록 (엑셀 정리 자료에서 가져옴)</div></body></html>`;
+    if (ret) return html2;
     const f2 = document.createElement('iframe'); f2.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f2); const d2 = f2.contentWindow.document; d2.open(); d2.write(html2); d2.close();
     setTimeout(() => { try { f2.contentWindow.focus(); f2.contentWindow.print(); } catch (x) { } setTimeout(() => f2.remove(), 60000); }, 400); return; }
   const rows = []; K.CATS.forEach(([ko, en], ci) => { const c = ci + 1, L1 = (r.items || []).filter(it => +it.c === c); L1.forEach((it, j) => { const v = (e.ans || {})[it.id]; rows.push(`<tr>${j ? '' : `<td class="c" rowspan="${L1.length}">${c}</td><td rowspan="${L1.length}">${esc(ko)}<br><small>${esc(en)}</small></td>`}<td>${esc(it.q)}</td><td class="c">${esc(it.m || '')}</td><td class="c">${mk(v, 'y')}</td><td class="c">${mk(v, 'n')}</td><td class="c">${mk(v, 'a')}</td><td>${v === 'a' ? esc((e.na || {})[it.id] || '') : ''}</td></tr>`); }); });
@@ -551,6 +552,7 @@ function printEval(e, r) { const s = K.evalScore(e, r), g = K.grade(s.score), mk
     <h2>3. 평가 결과 <small>Result</small></h2><table><tr><th>총점</th><th>평가등급</th><th>평가의견</th></tr>${[['90 – 100', '매우 우수', '캠페인이 선박의 안전 활동에 실질적으로 정착됨'], ['80 – 89', '우수', '캠페인이 적절하게 시행되고 있음'], ['70 – 79', '보통', '기본적인 시행은 이루어지고 있으나 개선 필요'], ['60 – 69', '미흡', '캠페인의 실효성 확보를 위한 개선조치 필요'], ['59 이하', '매우 미흡', '캠페인 시행 및 선박 안전관리 전반에 대한 개선 필요']].map(x => `<tr style="${g && g[1] === x[1] ? 'background:#FFF4D6;font-weight:800' : ''}"><td class="c">${x[0]}</td><td class="c">${g && g[1] === x[1] ? '■ ' : ''}${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</table>
     ${e.note ? `<table><tr><td class="lb">평가 의견</td><td>${esc(e.note).replace(/\n/g, '<br>')}</td></tr></table>` : ''}
     <table><tr><td class="lb">평가 완료</td><td>${e.done ? esc(e.done.name || '') + ' · ' + dot(ymd(new Date(e.done.at))) : '작성 중 (완료 전)'}</td></tr></table></body></html>`;
+  if (ret) return html;
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f); const d = f.contentWindow.document; d.open(); d.write(html); d.close();
   setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (x) { } setTimeout(() => f.remove(), 60000); }, 400); }
 
@@ -590,6 +592,15 @@ function render() { const r = route(), ap = $('#app'); let h = '', after = null;
       [...w.children].forEach(x => document.body.appendChild(x)); UI.syncPaint && UI.syncPaint(); try { UI.updPaint && UI.updPaint(); } catch (e) { } try { UI.inb && UI.inb.paint && UI.inb.paint(); } catch (e) { } } } catch (e) { console.warn('frame', e); }
   window.SJ_TOPSYNC = () => K.sync().then(() => { render(); return 0; });
   K.on(() => { const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#app').contains(a); if (typing || ['new', 'edit', 'items'].includes(route().v)) return; const y = scrollY; render(); scrollTo(0, y); });
+  /* 2026.12.23 평가 완료된 캠페인 평가표를 서버 보관함에 올림 (사무실 PC · 화면을 볼 때 한 건씩) */
+  { const C = window.SJCLOUD, skip = {}; let busy = 0; const U = window.SJUI;
+    const okDev = () => { try { const m = C && C.me && C.me(), u = (m && m.user) || {}; return !!(C && C.arc && m && m.status === 'approved' && (m.role || u.role) === 'office' && u.perm !== 'ceo' && !(U && U.phone && U.phone()) && window.top === window && !/[?&]bg\b/.test(location.search)); } catch (e) { return false; } };
+    const cands = () => Object.values(K.db.E || {}).filter(e => e && e.id && e.ship && e.done && !e.del && K.db.R[e.rid]).map(e => { const r = K.db.R[e.rid], code = K.code(r); return { id: e.id, kind: 'cmp', ship: e.ship, no: code, title: `${e.ship} 안전 캠페인 평가표 ${code}`, cdate: ymd(new Date(e.done.at || Date.now())), rev: Math.max(+e.u || 0, +(e.done.at) || 0, 1), build: () => printEval(e, r, true) }; });
+    const tick = async () => { if (busy || !okDev() || !navigator.onLine || document.visibilityState !== 'visible') return 0; busy = 1; let c = null, left = 0;
+      try { const L = await C.arc.list(), u = (C.me().user) || {}, cut = Date.now() - 30 * 864e5, T = cands().filter(x => !(L[x.id] && L[x.id].rev >= x.rev) && !(skip[x.id] > Date.now()) && (u.perm === 'admin' || x.rev > cut)).sort((a, b) => b.rev - a.rev);
+        c = T[0]; if (!c) return 0; left = T.length - 1; const html = c.build(); if (!html) throw new Error('출력본을 만들지 못함'); if (!(await C.arc.push(c, html))) skip[c.id] = Date.now() + 12 * 60e3;
+      } catch (e) { console.warn('arc', c && c.id, e); if (c) skip[c.id] = Date.now() + 30 * 60e3; } finally { busy = 0; } return left; };
+    const loop = async () => { let n = 0; try { n = await tick(); } catch (e) { } setTimeout(loop, n > 0 ? 6000 : 60e3); }; setTimeout(loop, 45e3); window.__arcCmp = { tick, cands }; }
   render();
   try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(K.adapter); SJCLOUD.kick && SJCLOUD.kick(800); } } catch (e) { }
   let pw = WIDE(); addEventListener('resize', () => { if (WIDE() !== pw) { pw = WIDE(); render(); } });
