@@ -3,7 +3,7 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.23.1400';
+  C.ver = '2026.12.23.1455';
   C.inApp = true;
   /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
   C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
@@ -130,6 +130,19 @@
     let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl) return; rl = true; const go = () => { if (C.updForce || window.top !== window || C.updSafe() || document.visibilityState !== 'visible') location.reload(); else setTimeout(go, 3000); }; go(); });
     /* 업데이트 직후 한 번 알림 */
     try { if (sessionStorage.getItem('sejul_upd_done') && window.top === window) { sessionStorage.removeItem('sejul_upd_done'); const show = () => { if (!document.body) return setTimeout(show, 300); const t = document.createElement('div'); t.id = 'sjUpdOk'; t.textContent = ((C.get('lang') || 'ko') !== 'ko' ? '✅ Updated to v' : '✅ 최신 버전으로 업데이트되었습니다 — v') + C.ver; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:10001;background:var(--sj-navy,#14244A);color:var(--sj-on,#FFFFFF);padding:10px 18px;border-radius:12px;font:600 14px "Noto Sans KR",sans-serif;box-shadow:0 6px 20px #0004'; document.body.appendChild(t); setTimeout(() => t.remove(), 5000); }; setTimeout(show, 800); } } catch (e) { } };
+  /* 2026.12.23: 서명을 그림(PNG 25~105 KB) 대신 선(획) 자료(SVG 2~5 KB)로 저장 — 화면·출력 모양은 같고 확대해도 안 깨짐
+     S = 획 목록 [[ [x,y], … ], …] (화면 px) · 돌려주는 값은 <img src>에 그대로 쓰는 주소 · 실패하면 '' (그때는 예전처럼 그림으로 저장) */
+  C.sigSvg = function (S, bw, bh, lw) { try { lw = lw || 2.6; const cl = (v, m) => m > 0 ? Math.max(0, Math.min(m, v)) : v;   /* 서명 칸 밖으로 나간 선은 칸 가장자리까지만 (화면에 보인 것과 같게) */
+      const P = (S || []).filter(s => s && s.length).map(s => s.map(p => [cl(p[0], bw), cl(p[1], bh)])); if (!P.length) return '';
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; P.forEach(s => s.forEach(p => { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }));
+      if (!isFinite(x0 + y0 + x1 + y1)) return ''; const pad = 8; x0 -= pad; y0 -= pad; const W = Math.max(1, Math.round(x1 - x0 + pad)), H = Math.max(1, Math.round(y1 - y0 + pad));
+      const f = v => String(Math.round(v * 10) / 10); let d = '', dots = '';
+      P.forEach(s => { const q = [s[0]]; for (let i = 1; i < s.length; i++) { const a = q[q.length - 1], b = s[i]; if (Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) >= 0.6 || i === s.length - 1) q.push(b); }
+        const sx = q[0][0] - x0, sy = q[0][1] - y0; dots += `<circle cx="${f(sx)}" cy="${f(sy)}" r="1.2"/>`; if (q.length < 2) return;
+        let cx = Math.round(sx * 10) / 10, cy = Math.round(sy * 10) / 10; d += `M${f(cx)} ${f(cy)}l`; const seg = [];
+        for (let i = 1; i < q.length; i++) { const nx = Math.round((q[i][0] - x0) * 10) / 10, ny = Math.round((q[i][1] - y0) * 10) / 10; seg.push(f(nx - cx) + ' ' + f(ny - cy)); cx = nx; cy = ny; } d += seg.join(' '); });
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g fill="#0B1B3F">${dots}</g><path d="${d}" fill="none" stroke="#0B1B3F" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      return 'data:image/svg+xml;base64,' + btoa(svg); } catch (e) { return ''; } };
   /* 도구 페이지: 불러온 뒤 연결 */
   if (!C.isHub) { const go = () => { C.hookTools(); if (!C.shell) { C.homeBtn(); setTimeout(C.applyVessel, 1500); } C.watchUpdate(); setTimeout(C.hookTools, 2500); };
     if (document.readyState === 'complete') setTimeout(go, 300); else window.addEventListener('load', () => setTimeout(go, 300)); }

@@ -969,17 +969,17 @@ html body .sjx-hid,html body header.top #nav>button.sjx-hid,html body #nav butto
     /* 서명 칸 (손가락) */
     const sigPad = (title, name0) => new Promise(res => { const o = document.createElement('div'); o.className = 'sjsp'; o.innerHTML = `<div class="sjsp-c"><b>✍ ${esc(title)}</b><label>${T('성명', 'Name')}</label><input id="spN" value="${esc(name0 || '')}"><label>${T('서명 — 아래 칸에 손가락으로', 'Sign below')}</label><canvas id="spC"></canvas>
         <div class="sjsp-b"><button type="button" class="btn" id="spX">${T('지우기', 'Clear')}</button><span style="flex:1"></span><button type="button" class="btn" id="spQ">${T('취소', 'Cancel')}</button><button type="button" class="btn pri" id="spOk">${T('서명 저장', 'Save')}</button></div></div>`; document.body.appendChild(o);
-      const c = o.querySelector('#spC'), x = c.getContext('2d'), dpr = Math.max(1, devicePixelRatio || 1); let drawn = false, last = null;
+      const c = o.querySelector('#spC'), x = c.getContext('2d'), dpr = Math.max(1, devicePixelRatio || 1); let drawn = false, last = null, SK = [];
       requestAnimationFrame(() => { const r = c.getBoundingClientRect(); c.width = r.width * dpr; c.height = r.height * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.lineWidth = 2.6; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#0B1B3F'; });
       const pos = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-      c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); last = pos(e); x.beginPath(); x.arc(last[0], last[1], 1.2, 0, 7); x.fillStyle = '#0B1B3F'; x.fill(); drawn = true; });
-      c.addEventListener('pointermove', e => { if (!last) return; const p = pos(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; });
+      c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); last = pos(e); SK.push([last]); x.beginPath(); x.arc(last[0], last[1], 1.2, 0, 7); x.fillStyle = '#0B1B3F'; x.fill(); drawn = true; });
+      c.addEventListener('pointermove', e => { if (!last) return; const p = pos(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; if (SK.length) SK[SK.length - 1].push(p); });
       const up = () => last = null; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-      o.querySelector('#spX').onclick = () => { x.clearRect(0, 0, c.width, c.height); drawn = false; }; o.querySelector('#spQ').onclick = () => { o.remove(); res(null); };
+      o.querySelector('#spX').onclick = () => { x.clearRect(0, 0, c.width, c.height); drawn = false; SK = []; }; o.querySelector('#spQ').onclick = () => { o.remove(); res(null); };
       o.querySelector('#spOk').onclick = () => { const nm = o.querySelector('#spN').value.trim(); if (!nm) return toast(T('성명을 입력하세요', 'Enter name')); if (!drawn) return toast(T('서명하세요', 'Please sign'));
         const W = c.width, H = c.height, dd = x.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let y = 0; y < H; y += 2) for (let xx = 0; xx < W; xx += 2) if (dd[(y * W + xx) * 4 + 3] > 10) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
         const pd = 8 * dpr; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(W, x1 + pd); y1 = Math.min(H, y1 + pd); const oc = document.createElement('canvas'), k = Math.min(1, 600 / (x1 - x0)); oc.width = Math.max(1, (x1 - x0) * k); oc.height = Math.max(1, (y1 - y0) * k); oc.getContext('2d').drawImage(c, x0, y0, x1 - x0, y1 - y0, 0, 0, oc.width, oc.height);
-        o.remove(); res({ img: oc.toDataURL('image/png'), name: nm, at: typeof nowStr === 'function' ? nowStr() : new Date().toISOString() }); }; });
+        const sv = (window.SJAPP && SJAPP.sigSvg) ? SJAPP.sigSvg(SK, c.clientWidth, c.clientHeight) : ''; o.remove(); res({ img: sv || oc.toDataURL('image/png'), name: nm, at: typeof nowStr === 'function' ? nowStr() : new Date().toISOString() }); }; });
     window.sjDefFlow = id => { const db = cur(), d = db && DFS(db).find(x => x.id === id); if (!d) { toast(T('결함을 찾지 못했습니다 — 동기화 후 다시', 'Defect not found — sync and retry')); return; }
       try { defMig(d); } catch (e) { } const s = d.steps || [], g = d.sigs || {}, tn = dTurn(d), off = MODE === 'admin' && !ceo(), shp = MODE !== 'admin', f = k => ((s[k] || {}).f) || {}, fl = d.fl || {}, e = v => esc(v == null ? '' : v);
       const ro = (l, v) => v ? `<div class="dfr"><span>${l}</span><b>${e(v).replace(/\n/g, '<br>')}</b></div>` : '';
