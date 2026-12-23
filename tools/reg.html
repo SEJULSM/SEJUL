@@ -491,5 +491,20 @@ function toast(m) { if (UI && UI.toast) return UI.toast(m, 2600); alert(m); }
   { const oid = q0.get('open'); if (oid && q0.get('edu') === '1') window.__sjEdu = oid; if (oid) { let k = 0; const tryOpen = () => { const r = data(S.tab).R.find(x => x.id === oid) || (S.tab === 'def' && window.SJDEF && SJDEF.get(oid) ? { id: oid, _p: 1 } : null); if (r) { history.replaceState(history.state, '', location.pathname + '?t=' + S.tab); return openRow(r); } if (++k < 20) setTimeout(tryOpen, 500); else toast && toast('결함을 찾지 못했습니다 — 동기화 후 다시 여세요'); }; setTimeout(tryOpen, 350); } }
   let pw = PH(); addEventListener('resize', () => { if (PH() !== pw) { pw = PH(); render(); } });
 })();
+/* ===== 2026.12.23 종결 보고서 출력본 보관: 결함·사고·아차사고 (사무실 PC · 화면을 볼 때 한 건씩 · 보관함은 방선 보고서 화면) ===== */
+(() => { const C = window.SJCLOUD; if (!C || !C.arc || /[?&]bg\b/.test(location.search) || window.top !== window) return; const skip = {}; let busy = 0;
+  const okDev = () => { try { const m = C.me && C.me(), U = window.SJUI, u = (m && m.user) || {}; return !!(m && m.status === 'approved' && (m.role || u.role) === 'office' && u.perm !== 'ceo' && !(U && U.phone && U.phone())); } catch (e) { return false; } };
+  const cands = () => { const out = [], add = (kind, x, no, label, cdate, mod) => { if (x && x.id && x.ship && +x.upd) out.push({ id: x.id, kind, ship: x.ship, no, title: `${no || x.ship} ${label}`, cdate: cdate || '', rev: +x.upd, build: () => SJDEF.capture(() => mod.report(x.id)) }); };
+    try { SJDEF.list().filter(d => d.st === 'closed').forEach(d => add('def', d, SJDEF.no(d), '결함 보고서', ((d.steps || [])[6] || {}).d, SJDEF)); } catch (e) { }
+    try { if (window.SJACC) SJACC.list().filter(a => a.st === 'closed').forEach(a => add('acc', a, SJACC.no(a), '사고 보고서', (a.cl || {}).d, SJACC)); } catch (e) { }
+    try { if (window.SJNM) SJNM.list().filter(a => a.st === 'closed').forEach(a => add('nm', a, SJNM.no(a), '아차사고 보고서', (a.cl || {}).d, SJNM)); } catch (e) { }
+    return out; };
+  async function tick() { if (busy || !okDev() || !navigator.onLine || document.visibilityState !== 'visible' || !window.SJDEF || document.querySelector('.dfrp')) return 0; busy = 1; let c = null, left = 0;
+    try { await SJDEF.ready(); const L = await C.arc.list(), u = (C.me().user) || {}, cut = Date.now() - 30 * 864e5; const T = cands().filter(x => !(L[x.id] && L[x.id].rev >= x.rev) && !(skip[x.id] > Date.now()) && (u.perm === 'admin' || x.rev > cut)).sort((a, b) => b.rev - a.rev);
+      c = T[0]; if (!c) return 0; left = T.length - 1; const html = await c.build(); if (!html) throw new Error('출력본을 만들지 못함');
+      if (!(await C.arc.push(c, html))) skip[c.id] = Date.now() + 12 * 60e3;
+    } catch (e) { console.warn('arc', c && c.id, e); if (c) skip[c.id] = Date.now() + 30 * 60e3; } finally { busy = 0; } return left; }
+  const loop = async () => { let n = 0; try { n = await tick(); } catch (e) { } setTimeout(loop, n > 0 ? 6000 : 60e3); }; setTimeout(loop, 45e3); window.__arcReg = { tick, cands };
+})();
 </script>
 </body></html>

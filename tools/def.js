@@ -402,7 +402,8 @@ table.ncft td .i{width:100%;box-sizing:border-box;margin:0;border:1px solid #C9D
     open(id) { if (!D[id]) { toast(T('결함을 찾지 못했습니다 — 동기화 후 다시', 'Defect not found — sync and retry')); return; } window.sjDefFlow(id); },
     newForm(ship, pre) { if (readonly()) return toast(T('보기 전용 계정입니다', 'Read-only account')); window.sjRegDefNew(ship || '', pre); },
     no: d => d ? fullNo(DBX(d), d) : '', turn: d => dTurn(d),
-    report: id => report(id) };
+    report: id => report(id),
+    capture: async fn => { if (CAP) return ''; CAP = {}; try { await fn(); return CAP.html || ''; } catch (e) { console.warn('capture', e); return ''; } finally { CAP = null; } } };
   /* ---- 관리대장 목록·요약 (sejul_reg_def · sejul_sum_reg · 방선 지적 번호 sejul_vdef_map) ---- */
   const rowOf = d => { const S = d.steps || [], k = dStep(d), s6 = S[6], c = (() => { try { return dCat(d); } catch (e) { return null; } })(), f3 = ((S[3] || {}).f) || {}, f0 = ((S[0] || {}).f) || {}, L = (d.fl && d.fl.ev) || [], rp = L.filter(x => x.k === 'report').pop(), tn = dTurn(d);
     const w24 = d.st === 'closed' ? '' : tn === 1 && d.found && Date.now() - Date.parse(d.found + 'T00:00:00') > 864e5 ? 'S' : tn === 2 && rp && Date.now() - rp.at > 864e5 ? 'O' : '', x = L[L.length - 1];
@@ -463,7 +464,8 @@ table.ncft td .i{width:100%;box-sizing:border-box;margin:0;border:1px solid #C9D
     dt: v => v ? esc(String(v).replace(/-/g, '.')) : '' };
   const formHTML = (title, en, noLab, no, body, foot) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(no)}</title><style>${FORMCSS}</style></head><body>
       <div class="ttl"><b>${title}</b><i>${en}</i></div><div class="no">${noLab} <u>${esc(no)}</u></div>${body}<div class="ft"><span>2026.12.08</span><span>SEJUL SHIP MANAGEMENT CO., LTD.</span></div>${foot || ''}</body></html>`;
-  const showForm = (html, label) => { const o = document.createElement('div'); o.className = 'sjrd dfrp'; o.innerHTML = `<div class="sjrd-c" style="max-width:900px"><div class="dfrp-b"><b>📄 ${esc(label)}</b><span style="flex:1"></span><button type="button" class="btn" data-x>${T('닫기', 'Close')}</button><button type="button" class="btn pri" data-p>🖨 ${T('출력 · PDF', 'Print · PDF')}</button></div><iframe class="dfrp-f"></iframe></div>`; document.body.appendChild(o);
+  let CAP = null;   /* 2026.12.23: 보관용 — 화면에 띄우지 않고 출력본 글만 받아 감 (DEF.capture) */
+  const showForm = (html, label) => { if (CAP) { CAP.html = html; return null; } const o = document.createElement('div'); o.className = 'sjrd dfrp'; o.innerHTML = `<div class="sjrd-c" style="max-width:900px"><div class="dfrp-b"><b>📄 ${esc(label)}</b><span style="flex:1"></span><button type="button" class="btn" data-x>${T('닫기', 'Close')}</button><button type="button" class="btn pri" data-p>🖨 ${T('출력 · PDF', 'Print · PDF')}</button></div><iframe class="dfrp-f"></iframe></div>`; document.body.appendChild(o);
     const fr = o.querySelector('iframe'); fr.srcdoc = html; o.querySelector('[data-x]').onclick = () => o.remove(); o.querySelector('[data-p]').onclick = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { } }; return o; };
   const report = async id => { const d = D[id]; if (!d) return; const S = d.steps || [], f = k => ((S[k] || {}).f) || {}, g = d.sigs || {}, c = dCat(d), e = FH.e, th = FH.th, cb = FH.cb, dt = FH.dt, ef = d.eff || {};
     const src = dSrc(d), cats = Array.isArray(d.cat) && d.cat.length ? d.cat : c.cats, inc = f(0).inc === 'yes' || !!d.accId, accA = window.SJACC && d.accId ? SJACC.get(d.accId) : null, accNo = accA ? SJACC.no(accA) : (f(0).incNo || '');

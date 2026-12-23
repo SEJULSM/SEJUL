@@ -30,6 +30,7 @@
   /* gzip + base64 */
   C.gz = async s => { const b = await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(), u = new Uint8Array(b); let o = ''; for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(o); };
   C.ungz = async b64 => { const b = atob(b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
+  C.hashOf = o => hash(JSON.stringify(o));   /* 2026.12.23: 서명 그림 줄이기 뒤 '이미 올린 것' 표시를 맞추는 데 씀 */
   const hash = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36) + ':' + s.length; };
   /* 상태 표시 */
   C.state = { busy: false, last: null, err: '', up: 0, down: 0 };
@@ -127,6 +128,16 @@
       throw new Error(r.status === 404 ? 'AI 서버 기능(sj-ai)이 아직 없습니다' : (M[j && j.error] || ('AI 오류 ' + r.status)) + (j && j.detail && j.detail.msg ? ' — ' + j.detail.msg : '')); }
     catch (e) { if (e.name === 'AbortError') throw new Error('AI 응답이 늦습니다 — 잠시 뒤 다시 해 주세요'); throw e; } finally { clearTimeout(tm); } };
   C.FN = ['sj-push', 'sg-push', 'rapid-api'];
+  /* 2026.12.23: 종결 보고서 출력본 보관 (서버 저장소 arc) — 관리대장(결함·사고·아차사고)에서 쓰는 공용 올리기
+     c = { id, kind, ship, no, title, cdate, rev } · 다른 PC가 맡았거나 이미 보관돼 있으면 false */
+  C.arc = (() => { let LIST = null, at = 0;
+    const list = async force => { if (!force && LIST && Date.now() - at < 10 * 60e3) return LIST; const L = await C.rpc('sj_arc_list', {}) || []; LIST = {}; L.forEach(a => { LIST[a.id] = a; }); at = Date.now(); return LIST; };
+    const url = async (op, id) => { const r = await fetch(C.url + '/functions/v1/sj-arc', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: C.devKey(), op, id }) }); let j = {}; try { j = await r.json(); } catch (e) { } if (!r.ok || !j.url) throw new Error('보관 서버 응답 오류 (' + r.status + ') ' + (j.error || '')); return j.url; };
+    const push = async (c, html) => { const ok = await C.rpc('sj_arc_claim', { p_id: c.id, p_kind: c.kind, p_ship: c.ship || '', p_no: c.no || '', p_title: c.title || '', p_cdate: c.cdate || '', p_rev: c.rev }); if (!ok) { at = 0; return false; }
+      const blob = new Blob([html], { type: 'text/html' }), buf = await blob.arrayBuffer(); let sha = ''; try { sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { }
+      const pr = await fetch(await url('up', c.id), { method: 'PUT', headers: { 'Content-Type': 'text/html; charset=utf-8', 'x-upsert': 'true' }, body: blob }); if (!pr.ok) throw new Error('보관 올리기 실패 (' + pr.status + ')');
+      await C.rpc('sj_arc_done', { p_id: c.id, p_size: buf.byteLength, p_sha: sha }); if (LIST) LIST[c.id] = { id: c.id, kind: c.kind, ship: c.ship, no: c.no, title: c.title, cdate: c.cdate, rev: c.rev, size: buf.byteLength, up_at: new Date().toISOString() }; return true; };
+    return { list, url, push }; })();
   C.fn = async (body) => { const saved = LS('sejul_push_fn'), names = saved ? [saved, ...C.FN.filter(n => n !== saved)] : C.FN; let last;
     for (const n of names) { const r = await fetch(C.url + '/functions/v1/' + n, { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { j = { error: t }; }
       if (r.status === 404 && /NOT_FOUND|not found/i.test(t)) { last = new Error('HTTP 404 function not found'); continue; }

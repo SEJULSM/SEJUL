@@ -3,7 +3,7 @@
    도구 코드는 그대로 두고 저장 키만 연결하므로, 도구를 따로(HTML 파일) 써도 동작은 같음. */
 (function () {
   const C = window.SJAPP = window.SJAPP || {};
-  C.ver = '2026.12.23.1455';
+  C.ver = '2026.12.23.1510';
   C.inApp = true;
   /* v91: 관리대장 안에서 원래 도구 화면을 그대로 보여 줄 때 (?embed=1 · 창 안의 창) — 메뉴·머리줄을 숨기고 내용만 */
   C.embed = /[?&]embed=1\b/.test(location.search) && window.top !== window;
@@ -143,6 +143,29 @@
         for (let i = 1; i < q.length; i++) { const nx = Math.round((q[i][0] - x0) * 10) / 10, ny = Math.round((q[i][1] - y0) * 10) / 10; seg.push(f(nx - cx) + ' ' + f(ny - cy)); cx = nx; cy = ny; } d += seg.join(' '); });
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g fill="#0B1B3F">${dots}</g><path d="${d}" fill="none" stroke="#0B1B3F" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       return 'data:image/svg+xml;base64,' + btoa(svg); } catch (e) { return ''; } };
+  /* 2026.12.23: 이미 한 서명 그림(PNG) 줄이기 — 긴 변 400점 이하 · 잉크 한 가지 색 · 진하기 8단계 (평균 44 KB → 9 KB)
+     모양·이름·시각은 그대로, 그림 자료만 바뀜 · 줄여도 더 작아지지 않으면 원본을 그대로 돌려줌 */
+  /* 색 8개짜리 PNG를 직접 만듦 (팔레트 = 잉크 한 색 × 진하기 8단계) — 브라우저 기본 PNG보다 훨씬 작음 */
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const chunk = (ty, d) => { const o = new Uint8Array(12 + d.length), v = new DataView(o.buffer); v.setUint32(0, d.length); for (let i = 0; i < 4; i++) o[4 + i] = ty.charCodeAt(i); o.set(d, 8); v.setUint32(8 + d.length, crc(o.subarray(4, 8 + d.length))); return o; };
+  async function png8(w, h, lv) { if (!('CompressionStream' in self)) return ''; const bpr = Math.ceil(w / 2), raw = new Uint8Array((bpr + 1) * h);
+    for (let y = 0; y < h; y++) { const r0 = y * (bpr + 1) + 1; for (let x = 0; x < w; x++) { const v = lv[y * w + x]; if (v) raw[r0 + (x >> 1)] |= x & 1 ? v : v << 4; } }
+    const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+    const ih = new Uint8Array(13), iv = new DataView(ih.buffer); iv.setUint32(0, w); iv.setUint32(4, h); ih[8] = 4; ih[9] = 3;
+    const pl = new Uint8Array(24), tr = new Uint8Array(8); for (let i = 0; i < 8; i++) { pl[i * 3] = 11; pl[i * 3 + 1] = 27; pl[i * 3 + 2] = 63; tr[i] = Math.round(i * 255 / 7); }
+    const P = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('PLTE', pl), chunk('tRNS', tr), chunk('IDAT', z), chunk('IEND', new Uint8Array(0))], n = P.reduce((a, b) => a + b.length, 0), o = new Uint8Array(n); let k = 0; for (const q of P) { o.set(q, k); k += q.length; }
+    let bin = ''; for (let i = 0; i < o.length; i += 8192) bin += String.fromCharCode.apply(null, o.subarray(i, i + 8192)); return 'data:image/png;base64,' + btoa(bin); }
+  C.sigShrink = function (u) { return new Promise(res => { try { if (typeof u !== 'string' || u.length < 9000 || u.slice(0, 22) !== 'data:image/png;base64,') return res(u);
+      const im = new Image(); im.onerror = () => res(u); im.onload = async () => { try { const w0 = im.naturalWidth, h0 = im.naturalHeight; if (!w0 || !h0) return res(u); const k = Math.min(1, 400 / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+          const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h);
+          const d = x.getImageData(0, 0, w, h).data, lv = new Uint8Array(w * h); let ink = 0; for (let i = 0, j = 0; i < d.length; i += 4, j++) { const a = Math.round(d[i + 3] / 255 * 7); if (a) { lv[j] = a; ink++; } }
+          if (!ink) return res(u); const o = await png8(w, h, lv); if (!o || o.length >= u.length * 0.8) return res(u);
+          const t = new Image(); t.onerror = () => res(u); t.onload = () => res(t.naturalWidth === w && t.naturalHeight === h ? o : u); t.src = o;   /* 만든 그림이 제대로 열리는지 확인한 뒤에만 바꿈 */
+        } catch (e) { res(u); } }; im.src = u; } catch (e) { res(u); } }); };
+  /* 자료 안의 모든 서명 그림(img)을 줄임 — 돌려주는 값 { n: 바꾼 개수, all: 서명 개수, was, now: 글자 수 } · 다른 칸은 건드리지 않음 */
+  C.sigShrinkAll = async function (o) { const L = []; const w = v => { if (!v || typeof v !== 'object') return; if (Array.isArray(v)) { for (const x of v) w(x); return; } for (const k in v) { const x = v[k]; if (k === 'img' && typeof x === 'string') L.push(v); else if (x && typeof x === 'object') w(x); } }; w(o);
+    const r = { n: 0, all: L.length, was: 0, now: 0 }; for (const g of L) { const a = g.img, b = await C.sigShrink(a); r.was += a.length; r.now += b.length; if (b !== a) { g.img = b; r.n++; } } return r; };
   /* 도구 페이지: 불러온 뒤 연결 */
   if (!C.isHub) { const go = () => { C.hookTools(); if (!C.shell) { C.homeBtn(); setTimeout(C.applyVessel, 1500); } C.watchUpdate(); setTimeout(C.hookTools, 2500); };
     if (document.readyState === 'complete') setTimeout(go, 300); else window.addEventListener('load', () => setTimeout(go, 300)); }
