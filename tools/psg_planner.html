@@ -2580,7 +2580,7 @@ window.__lg={boxGrid,lgAt,get n(){return LGS.length}};
    try{layCtl.addOverlay(grp,'항행 구역 Nav zones')}catch(e){}
    if(lsG('eta_navShow','1')!=='0')grp.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===grp){lsS('eta_navShow',e.type==='overlayadd'?'1':'0');zoomed()}});map.on('zoomend',zoomed);map.on('moveend',labels);map.on('click',clicked)}
   grp.clearLayers();sub={};labs=L.layerGroup();
-  const G=z=>sub[z]||(sub[z]=L.layerGroup());
+  /* 휴대폰 운항 모니터링(선대 전체 보기)에서는 확대 9부터 */const MONP=/[?&]mode=mon/.test(location.search)&&typeof isMobile!=='undefined'&&isMobile,G=z0=>{const z=MONP?Math.max(z0,9):z0;return sub[z]||(sub[z]=L.layerGroup())};
   for(const f of F){if(f.k==='pilot'){if(f.pt)L.circleMarker([f.pt[1],f.pt[0]],{renderer:rn,pane:'navPane',radius:4,color:'#be185d',weight:1.6,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(G(9));continue}
    const s=STY[f.k];if(!s)continue;const o=Object.assign({renderer:rn,pane:'navPane',interactive:false,smoothFactor:1.2},s);delete o.z;
    f.P.forEach(P=>L.polygon(P.map(r=>r.map(([x,y])=>[y,x])),o).addTo(G(s.z)));f.L.forEach(l=>L.polyline(l.map(([x,y])=>[y,x]),Object.assign({},o,{fill:false})).addTo(G(s.z)))}
@@ -2589,7 +2589,7 @@ window.__lg={boxGrid,lgAt,get n(){return LGS.length}};
   for(const f of F){if((f.k==='twoway'||f.k==='dw')&&f.p.o!=null)f.P.forEach(P=>{const l=laneOf(P,+f.p.o,f);if(l)L.polyline(arrow(l,f.k==='twoway'),{renderer:rn,pane:'navPane',interactive:false,color:VI,weight:1.3,opacity:.8}).addTo(G(11))})}
   built=true;zoomed();try{fLegend()}catch(e){}}
  function zoomed(){if(!grp)return;const z=map.getZoom(),on=map.hasLayer(grp);for(const k in sub){const want=on&&z>=+k;if(want&&!grp.hasLayer(sub[k]))grp.addLayer(sub[k]);else if(!want&&grp.hasLayer(sub[k]))grp.removeLayer(sub[k])}labels()}
- function labels(){if(!grp||!labs)return;labs.clearLayers();const z=map.getZoom();if(!map.hasLayer(grp)||z<7){if(grp.hasLayer(labs))grp.removeLayer(labs);return}if(!grp.hasLayer(labs))grp.addLayer(labs);
+ function labels(){if(!grp||!labs)return;labs.clearLayers();const z=map.getZoom();if(!map.hasLayer(grp)||z<7||(z<9&&/[?&]mode=mon/.test(location.search)&&typeof isMobile!=='undefined'&&isMobile)){if(grp.hasLayer(labs))grp.removeLayer(labs);return}if(!grp.hasLayer(labs))grp.addLayer(labs);
   /* 이름표: 화면에서 서로 겹치면 뒤에 오는 것은 그리지 않음 (통항분리 → 항로 → 주의해역 → 정박지·도선점 순서로 먼저 자리 잡음) */
   const B=map.getBounds(),seen=new Set(),put=[],PR={tss_zone:0,tss_lane:0,jroute:0,dw:1,rec:1,trunk:1,trsf:2,caution:2,prec:2,anch:3,pilot:3};let n=0;
   const L2=F.filter(f=>f.n&&PR[f.k]!=null&&!((f.k==='anch'||f.k==='pilot')&&z<12)&&(z>=10||f.k==='trunk'||(z>=8&&(f.k==='tss_zone'||f.k==='jroute')&&f.s!=='khoa'&&f.s!=='osm'))).sort((a,b)=>PR[a.k]-PR[b.k]);
@@ -2705,14 +2705,14 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  const MK={};let lastT=null;
  /* 이름표 겹침 풀기 (2026-12-23): 배가 몰려 있으면 이름표를 오른쪽 위 → 오른쪽 아래 → 왼쪽 … 순으로 비는 자리에 놓음. 고른 배 먼저, 그다음 북쪽 배부터 */
  function delap(){try{const pins=Object.keys(MK).map(k=>{const p=map.latLngToContainerPoint(MK[k].getLatLng());return{k,x:p.x,y:p.y}}),done=[],sel=MD&&MD.sel;
-  const hitR=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  const hitR=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y,SZ=map.getSize();
   pins.sort((a,b)=>(b.k===sel)-(a.k===sel)||a.y-b.y||a.x-b.x);
   pins.forEach(p=>{const el=MK[p.k].getElement(),lb=el&&el.querySelector('.mpl');if(!lb)return;const w=lb.offsetWidth||130,h=lb.offsetHeight||24,lx=-(w+24);
    const C=[[24,-36],[24,12],[lx,-36],[lx,12],[24,-64],[24,40],[lx,-64],[lx,40],[-w/2,-74],[-w/2,48],[24,-92],[24,68]];
-   let best=C[0],bs=1e9;for(const c of C){const r={x:p.x+c[0]-3,y:p.y+c[1]-3,w:w+6,h:h+6};let sc=0;done.forEach(d=>{if(hitR(r,d))sc+=10});pins.forEach(q=>{if(q!==p&&hitR(r,{x:q.x-19,y:q.y-19,w:38,h:38}))sc+=6});if(sc<bs){bs=sc;best=c;if(!sc)break}}
+   let best=C[0],bs=1e9;for(const c of C){const r={x:p.x+c[0]-3,y:p.y+c[1]-3,w:w+6,h:h+6};let sc=0;/* 화면 밖으로 나가거나 왼쪽 위 단추·위쪽 줄에 가리는 자리는 피함 (배가 화면 안에 있을 때) */if(p.x>0&&p.x<SZ.x&&p.y>0&&p.y<SZ.y){if(r.x<2||r.x+r.w>SZ.x-2||r.y<2||r.y+r.h>SZ.y-2)sc+=9;if((r.x<64&&r.y<150)||r.y<46)sc+=7}done.forEach(d=>{if(hitR(r,d))sc+=10});pins.forEach(q=>{if(q!==p&&hitR(r,{x:q.x-19,y:q.y-19,w:38,h:38}))sc+=6});if(sc<bs){bs=sc;best=c;if(!sc)break}}
    lb.style.transform='translate('+Math.round(best[0])+'px,'+best[1]+'px)';done.push({x:p.x+best[0],y:p.y+best[1],w,h})})}catch(e){}}
  let dlT=0;const delapSoon=()=>{clearTimeout(dlT);dlT=setTimeout(delap,60)};map.on('zoomend moveend resize',delapSoon);
- function place(){if(!MD)return;const F=window.__P.FB(),T=F.T,now=Date.now()/1000;(MD.rows||[]).forEach(r=>{const m=MK[r.ship];if(!m)return;const h=T!=null?(T-r.t/1000)/3600:0,fut=T!=null&&T>now+1800,est=!fut&&h>1&&r.mov&&!r.old&&r.sp>0.5&&hasPath(r);const ll=(fut||est)?adv(r,h):[r.lat,r.lon];m.setLatLng(ll);m.setOpacity(fut||est?.88:1);const el=m.getElement();if(el){const s=el.querySelector('small');if(s)s.textContent=fut?'+'+((T-now)/3600).toFixed(0)+'h '+(r.sp>0.5?(ll.arr?'도착 예상':hasPath(r)?'예상':'목적지 모름'):'정박'):est?('추정 위치 · '+(r.lbl||'')+' 위치 기준'):(r.lbl||'')}});delapSoon()}
+ function place(){if(!MD)return;const MOBL=document.body.classList.contains('mo');const F=window.__P.FB(),T=F.T,now=Date.now()/1000;(MD.rows||[]).forEach(r=>{const m=MK[r.ship];if(!m)return;const h=T!=null?(T-r.t/1000)/3600:0,fut=T!=null&&T>now+1800,est=!fut&&h>1&&r.mov&&!r.old&&r.sp>0.5&&hasPath(r);const ll=(fut||est)?adv(r,h):[r.lat,r.lon];m.setLatLng(ll);m.setOpacity(fut||est?.88:1);const el=m.getElement();if(el){const s=el.querySelector('small');if(s)s.textContent=fut?'+'+((T-now)/3600).toFixed(0)+'h '+(r.sp>0.5?(ll.arr?'도착 예상':hasPath(r)?'예상':'목적지 모름'):'정박'):est?(MOBL?'추정':('추정 위치 · '+(r.lbl||'')+' 위치 기준')):(MOBL?'':(r.lbl||''))}});delapSoon()}
  setInterval(()=>{const F=window.__P.FB();if(F.T!==lastT){lastT=F.T;place()}},400);
  window.__monSet=d=>{MD=d;ML.clearLayers();for(const k in MK)delete MK[k];const pts=[];
   (d.plans||[]).forEach(p=>{if(p.w&&p.w.length>1){L.polyline(p.w,{color:'#fff',weight:5,opacity:.7}).addTo(ML);L.polyline(p.w,{color:p.col||'#14244A',weight:2.6,opacity:.95,dashArray:'8 6'}).addTo(ML)}});
@@ -2736,7 +2736,7 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
   try{(MD.rows||[]).forEach(r=>{if(r.old)return;let mx=null,at=null;for(let k=0;k<=24;k+=2){const t=now+k*3600,ll=adv(r,(t-r.t/1000)/3600);F.T=t;const a=sampleAt(F.M,ll[0],ll[1],['H']),h=a&&a[0];if(h!=null&&isFinite(h)&&(mx==null||h>mx)){mx=h;at=t}}out[r.ship]={hs:mx,at}})}finally{F.T=T0}return out};
  /* 고른 배로 지도 이동 — 지도에 보이는 표시 위치(추정 위치 포함)로, 마지막 실제 위치가 아니라 */
  window.__monFocus=(lat,lon,ship)=>{const m=ship&&MK[ship];const ll=m?m.getLatLng():L.latLng(lat,lon);map.setView(ll,Math.max(map.getZoom(),8))};
- window.__monFitAll=()=>{const P3=Object.values(MK).map(m=>m.getLatLng());if(P3.length)map.fitBounds(L.latLngBounds(P3),{padding:[40,40],maxZoom:8})};
+ window.__monFitAll=()=>{const P3=Object.values(MK).map(m=>m.getLatLng());if(P3.length)map.fitBounds(L.latLngBounds(P3),document.body.classList.contains('mo')?{paddingTopLeft:[112,66],paddingBottomRight:[132,74],maxZoom:8}:{padding:[40,40],maxZoom:8})};
  /* 고른 배의 예상 위치를 따라 앞으로 48시간 파고·풍속 (서랍의 기상 그래프) */
  window.__monSeries=(ship,hrs,step)=>{if(!MD)return null;const r=(MD.rows||[]).find(x=>x.ship===ship);if(!r)return null;const F=window.__P.FB(),T0=F.T,now=Math.floor(Date.now()/3600e3)*3600,out=[];hrs=hrs||48;step=step||3;
   try{for(let k=0;k<=hrs;k+=step){const t=now+k*3600,ll=r.old?[r.lat,r.lon]:adv(r,(t-r.t/1000)/3600);F.T=t;const a=F.M?sampleAt(F.M,ll[0],ll[1],['H']):null,w=F.W?sampleAt(F.W,ll[0],ll[1],['U','V']):null,h=a&&a[0],u=w&&w[0],v=w&&w[1];
@@ -3053,5 +3053,18 @@ const go=()=>{const RL=window.__RL;if(!RL||!document.getElementById('topbar')){r
  window.__rlib={pull,render,push};
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(go,300));else setTimeout(go,300)})();</script>
+<style>body.mo.mon:not(.barsoff) #map{bottom:124px!important}
+body.mo.mon:not(.barsoff) #playbar{left:0!important;right:0!important;bottom:0!important;width:auto!important;height:124px;box-sizing:border-box;border-radius:0!important;box-shadow:none!important;border-top:1px solid #D7DFEA;background:#fff!important;align-content:center}
+body.mo.mon .leaflet-control-attribution{max-width:92vw;font-size:10px!important;line-height:1.3!important;padding:1px 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.8)!important}
+body.mo.mon .leaflet-control-attribution:not(.open){max-width:64px;font-size:0!important}body.mo.mon .leaflet-control-attribution:not(.open)>*{display:none}body.mo.mon .leaflet-control-attribution:not(.open)::before{content:'ⓘ 출처';color:#475569;font-weight:600;font-size:10px}
+body.mo.mon .leaflet-control-attribution.open{white-space:normal;max-width:96vw}body.mo.mon.zlo .ecal{display:none!important}</style>
+<script>(function(){if(!/[?&]mode=mon/.test(location.search))return;const go=()=>{const m=window.__map;if(!m||!document.body.classList.contains('mo'))return;
+ const at=document.querySelector('.leaflet-control-attribution');if(at)at.addEventListener('click',e=>{if(!at.classList.contains('open')){e.preventDefault();at.classList.add('open');setTimeout(()=>at.classList.remove('open'),8000)}});
+ /* 막대를 펼치면 지도 칸을 그만큼 키워 막대가 지도 밑에 놓이게 함 */
+ /* 선대 전체를 넓게 볼 때는 배출규제해역 이름표를 감춤 (확대 9부터) */const zl=()=>document.body.classList.toggle('zlo',m.getZoom()<9);m.on('zoomend',zl);zl();
+ let host=null,base=0;try{host=window.frameElement&&window.frameElement.parentElement}catch(e){}
+ const fit=()=>{const off=document.body.classList.contains('barsoff');if(host){if(!base)base=parseFloat(getComputedStyle(host).height)||0;let big=false;try{big=window.parent.document.body.classList.contains('mobig')}catch(e){}if(base){if(!big)host.style.height=(base+(off?0:124))+'px';host.style.setProperty('--mlb',off?'60px':'126px')}}setTimeout(()=>m.invalidateSize(),220)};
+ new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});setTimeout(fit,300)};
+ if(document.readyState==='complete')setTimeout(go,400);else addEventListener('load',()=>setTimeout(go,400))})()</script>
 </body>
 </html>
