@@ -596,6 +596,8 @@ body.mon #fLeg,body.mon #fStat{display:none!important}body.mo.mon #playbar>#fcBa
 .navpop small{color:#64748b;display:block}.navpop .src{margin-top:5px;padding-top:5px;border-top:1px solid #e5e7eb;color:#94a3b8;font-size:10.5px}
 .navlab{background:none;border:0;box-shadow:none;color:#86198f;font:600 10.5px system-ui,'Malgun Gothic',sans-serif;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;white-space:nowrap;padding:0}
 .navlab:before{display:none}
+.aidic{background:none;border:0;cursor:pointer}.aidic svg{display:block;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+.aidlab{background:none;border:0;color:#1e293b;font:600 10px system-ui,'Malgun Gothic',sans-serif;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;white-space:nowrap}
 .navlab span{position:absolute;transform:translate(-50%,-50%)}
 body.lb #lib #topbar .tf:has(#navOn){grid-column:1/-1}body.lb #lib #topbar .tf:has(#navOn) label{display:flex!important;align-items:center;gap:8px;justify-content:flex-start!important;width:100%!important;padding:8px 10px!important;text-align:left!important}body.lb #lib #topbar .tf:has(#navOn) label input{width:auto!important;margin:0!important}
 </style>
@@ -847,7 +849,7 @@ const tpzLayer=L.layerGroup();(()=>{const ll=TPZ.map(([a,b])=>[a,b]);
  L.polyline(ll,{color:'#ea580c',weight:2.2,dashArray:'10 4 2 4',opacity:.95,interactive:false}).addTo(tpzLayer);
  TPZ.forEach(([a,b],k)=>L.circleMarker([a,b],{radius:3,color:'#ea580c',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip('<b>유조선통항금지해역 기점 '+(k+1)+(TPZNAME[k]?' · '+TPZNAME[k]:'')+'</b><br>'+fmtC(a,true)+' '+fmtC(b,false),{direction:'top'}).addTo(tpzLayer))})();
 tpzLayer.addTo(map);tsLayer.addTo(map);map.on('overlayadd overlayremove',()=>fLegend());
-const layCtl=L.control.layers({'기본 (오프라인) Offline':offBase,'해도풍 Ocean (온라인)':esri,'상세 지형 Topo':carto,'위성 Satellite':sat},{'내장 해안선 Coastline':landV,'지명 Labels':esriRef,'해상표지 Seamarks':seamark,'항로상 해류 값 Route current':curLayer,'영해선·직선기선 Territorial sea':tsLayer,'유조선통항금지해역 Tanker no-go':tpzLayer},{collapsed:true}).addTo(map);
+const layCtl=L.control.layers({'기본 (오프라인) Offline':offBase,'해도풍 Ocean (온라인)':esri,'상세 지형 Topo':carto,'위성 Satellite':sat},{'내장 해안선 Coastline':landV,'지명 Labels':esriRef,'OpenSeaMap 해상표지 그림 (온라인)':seamark,'항로상 해류 값 Route current':curLayer,'영해선·직선기선 Territorial sea':tsLayer,'유조선통항금지해역 Tanker no-go':tpzLayer},{collapsed:true}).addTo(map);
 L.control.scale({imperial:false}).addTo(map);window.__map=map;map.getContainer().appendChild($('legend'));
 map.on('mousemove',e=>{$('cursor').textContent=fmtC(e.latlng.lat,true)+'  '+fmtC(((e.latlng.lng+540)%360)-180,false)});
 map.on('click',e=>{if(!st.addMode||isMobile)return;const n=st.wps.length;
@@ -2435,7 +2437,7 @@ setTimeout(()=>map.invalidateSize(),200);
  function arrow(l,two){const L0=Math.min(l.len*0.55,1.4),c=l.M,o=l.o*RD,kx=60*Math.cos(c.lat*RD),pt=(t,s)=>[c.lat+(Math.cos(o)*t-Math.sin(o)*s)/60,c.lon+(Math.sin(o)*t+Math.cos(o)*s)/kx],h=Math.min(0.22,L0*0.3);
   const a=[[pt(-L0/2,0),pt(L0/2,0)],[pt(L0/2-h,h*0.55),pt(L0/2,0),pt(L0/2-h,-h*0.55)]];if(two)a.push([pt(-L0/2+h,h*0.55),pt(-L0/2,0),pt(-L0/2+h,-h*0.55)]);return a}
  function draw(){if(typeof L==='undefined'||typeof map==='undefined')return;if(!grp){try{map.createPane('navPane');map.getPane('navPane').style.zIndex=392;map.getPane('navPane').style.pointerEvents='none'}catch(e){}
-   rn=L.canvas({pane:'navPane',padding:0.4});grp=L.layerGroup([],{attribution:(typeof isMobile!=='undefined'&&isMobile)?'국립해양조사원 OPEN API · © OpenStreetMap':'항행 구역: 국립해양조사원 OPEN API · © OpenStreetMap contributors — 참고용 Reference only'});
+   rn=L.canvas({pane:'navPane',padding:0.4});grp=L.layerGroup([],{attribution:(typeof isMobile!=='undefined'&&isMobile)?'국립해양조사원 OPEN API · © OpenStreetMap':'항행 구역: 국립해양조사원 OPEN API · © OpenStreetMap contributors · 참고용'});
    try{layCtl.addOverlay(grp,'항행 구역 Nav zones')}catch(e){}
    if(lsG('eta_navShow','1')!=='0')grp.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===grp){lsS('eta_navShow',e.type==='overlayadd'?'1':'0');zoomed()}});map.on('zoomend',zoomed);map.on('moveend',labels);map.on('click',clicked)}
   grp.clearLayers();sub={};labs=L.layerGroup();
@@ -2462,18 +2464,50 @@ setTimeout(()=>map.invalidateSize(),200);
    for(const f of hit){const key=f.k+'|'+f.n+'|'+(f.p.o??'');if(seen.has(key))continue;seen.add(key);src.add(f.s);const k=KN[f.k]||[f.k,''];
     rows.push('<div class="r"><b>'+k[0]+(f.n?' · '+f.n.replace(/[<>&]/g,''):'')+'</b><small>'+k[1]+(f.p.e?' · '+String(f.p.e).replace(/[<>&]/g,''):'')+'</small>'+(f.p.o!=null&&f.k==='tss_lane'?'<small>정해진 진행 방향 Traffic flow <b style="display:inline">'+Math.round(f.p.o)+'°</b></small>':'')+(f.p.o!=null&&f.k!=='tss_lane'?'<small>항로 방향 Orientation '+Math.round(f.p.o)+'°'+(f.k==='twoway'?' / '+Math.round((+f.p.o+180)%360)+'°':'')+'</small>':'')+(f.p.d&&f.p.d!==k[0]?'<small>'+String(f.p.d).replace(/[<>&]/g,'')+'</small>':'')+(f.p.l?'<small>'+String(f.p.l).replace(/[<>&]/g,'')+'</small>':'')+'</div>');if(rows.length>=5)break}
    L.popup({maxWidth:290,autoPan:false}).setLatLng(e.latlng).setContent('<div class="navpop">'+rows.join('')+'<div class="src">'+[...src].map(s=>s==='khoa'?'국립해양조사원 OPEN API':'© OpenStreetMap contributors').join(' · ')+' · 참고용 (해도·ECDIS 확인)</div></div>').openOn(map)}catch(err){}}
+ /* ---- ④ 항로표지 (등대·등표·등부표) — 해양수산부 항행통보 자료를 기기에 받아 두고 직접 그림 → 오프라인에서도 보임 ---- */
+ const AID=(()=>{let A=[],ver=null,lay=null,built=false;const esc=t=>String(t||'').replace(/[<>&"]/g,'');
+  const colOf=k=>/좌현/.test(k)?'#16a34a':/우현/.test(k)?'#dc2626':/방위/.test(k)?'#facc15':/고립/.test(k)?'#111827':/안전수역/.test(k)?'#f87171':/특수/.test(k)?'#eab308':/항해 목표/.test(k)?'#111827':'#64748b';
+  const lcol=l=>{const m=/\b(W|R|G|Y|Bu|Or)\b/.exec(l||'');return!m?'#c026d3':m[1]==='R'?'#dc2626':m[1]==='G'?'#16a34a':m[1]==='W'||m[1]==='Y'?'#f59e0b':'#c026d3'};
+  function svg(p){const cat=p[2],k=p[3],c=colOf(k),lit=!!p[6],fl=lit?'<path d="M12.5 6.5 C15 3.5 18.5 1.5 21 1 C20.5 3.5 18.5 7 15.5 9.5Z" fill="'+lcol(p[6])+'" opacity=".85"/>':'';let body;
+   if(cat==='A03')body='<path d="M3 15 Q11 4 19 15" fill="none" stroke="#92400e" stroke-width="2"/><path d="M2 15 H20" stroke="#92400e" stroke-width="1.4"/>';
+   else if(cat==='A02')body='<path d="M6.2 15 L8.4 7.2 H12.6 L14.8 15Z" fill="'+c+'" stroke="#111827" stroke-width="1" transform="rotate(14 10.5 11)"/><path d="M4 16 H17" stroke="#111827" stroke-width="1.2"/>';
+   else if(/등대/.test(p[4])&&/항해 목표/.test(k))body='<path d="M10.5 4.2 L12.1 9 H17.1 L13 12 L14.6 16.8 L10.5 13.8 L6.4 16.8 L8 12 L3.9 9 H8.9Z" fill="#111827" stroke="#fff" stroke-width=".7"/>';
+   else body='<path d="M10.5 4.5 L13.6 15 H7.4Z" fill="'+c+'" stroke="#111827" stroke-width="1"/><path d="M5.5 15.6 H15.5" stroke="#111827" stroke-width="1.2"/>';
+   const card=/([동서남북])방위/.exec(k),t=card?'<text x="10.5" y="13.6" font-size="6.5" font-weight="700" text-anchor="middle" fill="#111827">'+({동:'E',서:'W',남:'S',북:'N'})[card[1]]+'</text>':'';
+   const rc=p.rc?'<circle cx="10.5" cy="11" r="9.6" fill="none" stroke="#c026d3" stroke-width="1.1" stroke-dasharray="2.5 2"/>':'';
+   return'<svg width="26" height="26" viewBox="0 0 22 22">'+rc+body+t+fl+'</svg>'}
+  const TY={A01:'고정표지 (등대·등표)',A02:'이동표지 (등부표)',A03:'교량등',A04:'무신호',A05:'레이콘',A06:'AIS'};
+  function pop(p){return'<div class="navpop"><div class="r"><b>'+esc(p[4])+'</b><small>'+esc(p[5])+'</small></div><div class="r"><small>'+TY[p[2]]+(p[3]?' · <b style="display:inline">'+esc(p[3])+'</b>':'')+'</small>'+(p[6]?'<small>등질 Light <b style="display:inline">'+esc(p[6])+'</b></small>':'')+(p[7]?'<small>'+esc(p[7])+'</small>':'')+(p.rc?'<small>레이콘 Racon'+(p.rc!==true?' · '+esc(p.rc):'')+'</small>':'')+(p.ais?'<small>AIS'+(p.ais!==true?' · '+esc(p.ais):'')+'</small>':'')+'</div><div class="src">해양수산부 항행통보 (공공누리 1유형) · 참고용 — 해도·등대표로 확인</div></div>'}
+  function set(d){ver=d.ver||null;const base=[],m=new Map(),key=p=>p[0].toFixed(3)+','+p[1].toFixed(3);
+   for(const p of d.a){if(p[2]==='A05'||p[2]==='A06'||p[2]==='A04')continue;base.push(p);if(!m.has(key(p)))m.set(key(p),p)}
+   /* 레이콘·AIS는 같은 자리의 표지에 표시로 붙임 (짝이 없으면 따로 그림) */
+   for(const p of d.a){if(p[2]!=='A05'&&p[2]!=='A06')continue;const q=m.get(key(p));if(q){if(p[2]==='A05')q.rc=p[7]||true;else q.ais=p[7]||true}else if(p[2]==='A05'){p.rc=p[7]||true;base.push(p)}}
+   A=base;init();draw()}
+  function init(){if(lay||typeof L==='undefined')return;try{map.createPane('aidPane');map.getPane('aidPane').style.zIndex=397}catch(e){}
+   lay=L.layerGroup([],{attribution:(typeof isMobile!=='undefined'&&isMobile)?'항로표지: 해양수산부':'항로표지: 해양수산부 항행통보'});try{layCtl.addOverlay(lay,'항로표지 Aids to navigation')}catch(e){}
+   if(lsG('eta_aidShow','1')!=='0')lay.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===lay){lsS('eta_aidShow',e.type==='overlayadd'?'1':'0');draw()}});map.on('moveend zoomend',draw)}
+  function draw(){if(!lay)return;lay.clearLayers();if(!map.hasLayer(lay)||!A.length)return;const z=map.getZoom();if(z<10)return;const B=map.getBounds().pad(0.05),s=B.getSouth(),n=B.getNorth(),w=B.getWest(),e=B.getEast();
+   let V=A.filter(p=>p[0]>=s&&p[0]<=n&&p[1]>=w&&p[1]<=e);if(z<12)V=V.filter(p=>p[2]==='A01'&&/항해 목표/.test(p[3])&&(z>=11||/등대/.test(p[4])));else if(z<13)V=V.filter(p=>p[2]!=='A03');
+   if(V.length>450){const pr=p=>p[2]==='A01'?(/항해 목표/.test(p[3])?0:1):p[2]==='A02'?2:3;V.sort((a,b)=>pr(a)-pr(b));V=V.slice(0,450)}
+   const put=[];for(const p of V){const mk=L.marker([p[0],p[1]],{pane:'aidPane',keyboard:false,title:p[4]+(p[6]?' · '+p[6]:''),icon:L.divIcon({className:'aidic',html:svg(p),iconSize:[26,26],iconAnchor:[12.4,17.7]})});mk.bindPopup(()=>pop(p),{maxWidth:290,autoPan:false});mk.addTo(lay);
+    if(z>=14){const t=esc(p[4]),pt=map.latLngToContainerPoint([p[0],p[1]]),wd=t.length*10+6,r=[pt.x+8,pt.y-8,pt.x+8+wd,pt.y+8];if(!put.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])){put.push(r);L.marker([p[0],p[1]],{pane:'aidPane',interactive:false,icon:L.divIcon({className:'aidlab',html:t,iconSize:[0,0],iconAnchor:[-13,9]})}).addTo(lay)}}}
+   built=true}
+  return{set,draw,get ver(){return ver},get n(){return A.length},shown:()=>!!(lay&&map.hasLayer(lay))}})();
  /* ---- data ---- */
  function set(d){if(!d||!Array.isArray(d.f))return;D=d;prep();draw()}
- async function load(){try{if(window.__navDemo){set(window.__navDemo);return}}catch(e){}
-  const c0=await dbGet('nav');if(c0&&c0.f)set(c0);
-  const c=CL();if(!c||!navigator.onLine)return;try{const r=await c.rpc('sj_nav_get',{p_since:D&&D.at?D.at:null},45000);if(r&&!r.same&&Array.isArray(r.f)&&r.f.length){const d={at:r.at,f:r.f};set(d);dbPut('nav',d)}}catch(e){}}
+ async function load(){try{if(window.__navDemo){set(window.__navDemo);if(window.__aidDemo)AID.set(window.__aidDemo);return}}catch(e){}
+  const c0=await dbGet('nav');if(c0&&c0.f)set(c0);const a0=await dbGet('aid');if(a0&&a0.a)AID.set(a0);
+  const c=CL();if(!c||!navigator.onLine)return;
+  /* 내용 지문(ver)이 같으면 서버가 자료를 다시 보내지 않음 */
+  try{const r=await c.rpc('sj_nav_get',{p_since:D&&D.at?D.at:null,p_ver:D&&D.ver?D.ver:null},45000);if(r&&!r.same&&Array.isArray(r.f)&&r.f.length){const d={at:r.at,ver:r.ver||null,f:r.f};set(d);dbPut('nav',d)}else if(r&&r.same&&D&&r.ver&&D.ver!==r.ver){D.ver=r.ver;dbPut('nav',{at:D.at,ver:D.ver,f:D.f})}}catch(e){}
+  try{const r=await c.rpc('sj_aid_get',{p_ver:AID.ver||null},45000);if(r&&!r.same&&Array.isArray(r.a)&&r.a.length){AID.set({ver:r.ver,a:r.a});dbPut('aid',{ver:r.ver,a:r.a})}}catch(e){}}
  /* option next to "통항금지해역 회피": follow traffic lanes */
  function opt(){try{const t=document.getElementById('tpzOn');if(!t||document.getElementById('navOn'))return;const lab=t.closest('label'),box=lab&&lab.parentNode;if(!box)return;const d=box.cloneNode(false),l=lab.cloneNode(false);l.setAttribute('for','navOn');l.title='추천 항로가 통항분리 항로부를 정해진 방향으로 지나가고, 분리대와 반대 방향 항로부를 피합니다 (한국 연안 — 국립해양조사원 자료). 참고용이며 해도·ECDIS로 확인해야 합니다.';
    l.innerHTML='<input type="checkbox" id="navOn"'+(lsG('eta_navRoute','1')!=='0'?' checked':'')+'><span>통항분리 항로 따르기<small>Follow TSS lanes</small></span>';d.appendChild(l);box.parentNode.insertBefore(d,box.nextSibling);
    l.querySelector('input').addEventListener('change',e=>{lsS('eta_navRoute',e.target.checked?'1':'0');costC=null})}catch(e){}}
- window.__nav={dbg,on:()=>routeOn()&&LN.length>0,cost,snap,bad,checks,scan,shown:()=>!!(grp&&map.hasLayer(grp)&&built),reload:load,set,get n(){return F.length},get lanes(){return LN},laneAt,zoneAt,at:()=>D&&D.at};
- /* 해상표지(OpenSeaMap)는 기본으로 켬 — 끄면 그 기기에서는 꺼진 채로 기억 */
- try{if(lsG('eta_seamark','1')!=='0')seamark.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===seamark)lsS('eta_seamark',e.type==='overlayadd'?'1':'0')})}catch(e){}
+ window.__nav={aid:AID,dbg,on:()=>routeOn()&&LN.length>0,cost,snap,bad,checks,scan,shown:()=>!!(grp&&map.hasLayer(grp)&&built),reload:load,set,get n(){return F.length},get lanes(){return LN},laneAt,zoneAt,at:()=>D&&D.at};
+ /* OpenSeaMap 그림(온라인 전용)은 기본 끔 — 한국 연안은 위 항로표지 층이 오프라인으로 대신함. 켜면 그 기기에서 기억 */
+ try{if(lsG('eta_seamark2','0')==='1')seamark.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===seamark)lsS('eta_seamark2',e.type==='overlayadd'?'1':'0')})}catch(e){}
  opt();setTimeout(load,600);
 })();
 
