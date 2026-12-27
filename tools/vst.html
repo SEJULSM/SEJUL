@@ -251,7 +251,7 @@ label.dclb .dcl{float:right;margin-left:6px;border:1px solid #F2C4C4;background:
 <body>
 <div id="app"></div>
 <div id="print" style="display:none"></div>
-<script src="ia_items.js"></script><script src="ia.js"></script>
+<script src="ia_items.js"></script><script src="ia.js"></script><script src="grp.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -604,11 +604,14 @@ function partIssues(r, k) { const P = r.parts[k], out = [], F = findings(r);
 
 function countPub() { try { localStorage.setItem('sejul_vst_n', JSON.stringify({ r: Object.values(R).filter(live).length, x: Object.values(XS).filter(live).length, d: Object.values(DP).filter(live).length, at: Date.now() })); } catch (e) { } }
 /* 앱 홈·메뉴 배지용 요약 (sejul_sum_vst) — 선박마다: 미결 지적 · 기한 지난 지적 · 마지막 방선 · 다음 방선 기한 (내항 매월 · 외항 6개월) */
-function vstSumPut() { try { const t0 = ymd(), by = {};
+/* 2026.12.27 홈·승인함용: 내부심사 서명 차례 · 외항선 정식 방선 기한(앱 기록 전 기준일 포함) */
+function iaSumPut() { try { if (!window.IA || !window.SJIA || !SJIA.st) return; const IAS = Object.values(IA).filter(live).map(x => ({ id: x.id, s: x.h.ship || '', d: x.h.date || '', au: x.h.au === 'isps' ? 'ISPS' : 'ISM·MLC', l: sig(x.sg.lead) ? 1 : 0, m: sig(x.sg.mas) ? 1 : 0, u: x.cuid || '', ln: x.h.lead || '' })).filter(x => !(x.l && x.m)); const fd = {}; VES().filter(isForeign).forEach(v => { const l = fLast(v); if (l && l.d) fd[v] = addMon(l.d, 6); });
+    const j = JSON.stringify({ ia: IAS, fd }); if (localStorage.getItem('sejul_via_sum') !== j) localStorage.setItem('sejul_via_sum', j); } catch (e) { console.warn('iaSum', e); } }
+function vstSumPut() { iaSumPut(); try { const t0 = ymd(), by = {};
   Object.values(R).filter(live).forEach(r => { const v = String(r.h.ship || '').trim(); if (!v) return; const b = by[v] = by[v] || { n: 0, last: '', f: false, open: 0, over: 0, draft: 0, O: [] };
     const E = r.ext || {}, er = E.r || {}, xto = er.to && sig(E.a) ? er.to : '', st = repState(r); b.n++; if (!st.done) b.draft++;
     if ((r.h.date || '') > b.last) { b.last = r.h.date || ''; b.f = isF(r); }
-    findings(r).forEach(f => { if (f.done) return;   /* v97.15: 외항선 NC·결함 지적도 방선 보고서에서 사진·완료일로 조치 → 같이 셈 */ const due = xto && (!f.due || xto > f.due) ? xto : (f.due || ''); b.open++; const ov = !!(due && due < t0); if (ov) b.over++; if (b.O.length < 12) b.O.push([r.id, f.id, String(f.title || f.desc || '').slice(0, 60), due, ov ? 1 : 0]); }); });
+    findings(r).forEach(f => { if (f.done) return;   /* v97.15: 외항선 NC·결함 지적도 방선 보고서에서 사진·완료일로 조치 → 같이 셈 */ const due = xto && (!f.due || xto > f.due) ? xto : (f.due || ''); b.open++; const ov = !!(due && due < t0); if (ov) b.over++; if (b.O.length < 12) b.O.push([r.id, f.id, String(f.title || f.desc || '').slice(0, 60), due, ov ? 1 : 0, (() => { try { const it = IT(r, f.item); return it ? it.part : f.area ? (Object.keys(r.parts || {}).find(k => ((r.parts[k] || {}).ar || {})[f.area]) || '') : ''; } catch (e) { return ''; } })(), f.by || '']); }); });
   Object.entries(by).forEach(([v, b]) => { if (!b.last) return; const d = new Date(b.last + 'T00:00:00'); if (isNaN(d)) return; d.setMonth(d.getMonth() + (b.f || isForeign(v) ? 6 : 1)); b.due = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
   /* v100.56: 관리대장에 등록한 NC는 방선 보고서 숫자에서 뺌 — 관리대장 숫자(ui.js cell 'nc')로만 */
   /* v96.5: 대표이사 서명 차례 (D.P.A 서명까지 끝난 보고서 · 특별점검 · D.P.A 방선) — 대표이사 '오늘 할 일'·알림은 이것만 */
@@ -1104,6 +1107,8 @@ function eduPhoneBind(x) { const box = $('#ncEduM'); if (!box) return; { const j
     if (b.dataset.neo) { const [k, nk, t] = b.dataset.neo.split('|'); return signPad((t === '선장' ? '선장 서명 Master' : '교육 강사 서명 Instructor'), E[nk] || '', g => put(z => { z[k] = g; z[nk] = g.name || z[nk] || ''; }, '서명했습니다')); }
     const k = b.dataset.nex, key = /^\d+$/.test(k) ? 's' + k : k; ask('이 서명을 지울까요?', () => put(z => { z[key] = null; }, '서명을 지웠습니다'), '지우기', true); }); }
 /* 스마트폰 선박: 시정조치 내용 · 사진 · 완료일만 (NC·결함 공통) */
+/* D.P 확인 서명 · 종결 (휴대폰 — 조치 화면 · 보고서 화면 같이 씀) */
+async function ncDpSign(x, after) { const y0 = NC[x.id], cl = !y0.v.cdate; if (cl && y0.h.ship !== 'OFFICE' && !(y0.s.sig && y0.s.sig.img)) return toast('선장 서명이 있어야 D.P 종결할 수 있습니다'); if (cl && UI.todoIss([y0.s.ic, y0.s.ca, y0.s.pa].join('\n')).length) return toast('「【확인 필요】」 또는 「XX일」이 남아 있습니다 — 채운 뒤 종결해 주세요', 4000); const go2 = () => signPad('D.P 확인 서명 Designated Person', y0.v.dp || myName(), async g => { clearTimeout(NCT); const y = NC[x.id]; y.v = Object.assign({}, y.v, { dsig: g, dp: g.name || y.v.dp || myName(), u: now() }, y.v.cdate ? {} : { cdate: ymd() }); await saveN(y); try { ncRegPut(); } catch (e2) { } toast(cl ? 'D.P 확인 — 종결했습니다 (유효성 검증 필요)' : 'D.P 서명했습니다', 3000); try { pushNow(); } catch (e3) { } after(y); }); if (cl && !String(y0.s.ca || '').trim()) ask('조치 내용이 아직 없습니다 (PC 작성 필요).\n그래도 D.P 서명하고 종결할까요?', go2, '종결'); else go2(); }
 function viewSimple(x) { const vfU = !isDf(x) && x.ref && x.ref.rid && x.ref.fid && (x.ref.k === 'dp' ? DP[x.ref.rid] : R[x.ref.rid]) ? (x.ref.k === 'dp' ? '#/d/' + x.ref.rid + '/D' : '#/r/' + x.ref.rid + '/F') : '';   /* v102.23: 외항선 방선 NC — 사진·완료일은 지적에서 */
   const live0 = ncLive(x), i = ncInfo(x), st = ncState(x), df = isDf(x), can = live0 && !x.v.vdate && (df || !x.v.cdate) && !CEO(), e = v => esc(v || ''), hp = x.h.ph || [];
   const dpS = !df && !ncDom(x) && isOffice() && !CEO() && CAN('dpa') && !!(x.s.rep || x.s.done || (vfU && i.done) || x.v.cdate);   /* v101.3: 휴대폰 D.P 종결 서명 (D.P·관리자 계정) */
@@ -1137,7 +1142,7 @@ function viewSimple(x) { const vfU = !isDf(x) && x.ref && x.ref.rid && x.ref.fid
     $$('header a.home, header [data-sjback], a.sjm-bk').forEach(a => a.addEventListener('click', ev => { if (!$('#ncbar0') || !sb) return; ev.preventDefault(); ev.stopPropagation(); leave(() => { location.href = a.href; }); })); } { const hb = $('#ncphb'); if (hb) { fillThumbs(hb); hb.onclick = ev => { const im = ev.target.closest('img[data-ph]'); if (im) viewPhoto(im.dataset.ph); }; } }
   { const sx = $('#smSgX'); if (sx) sx.onclick = () => ask('선장 서명을 지울까요?', async () => { clearTimeout(NCT); const y = NC[x.id]; y.s = Object.assign({}, y.s, { sig: null, u: now() }); await saveN(y); toast('서명을 지웠습니다'); viewSimple(y); }, '지우기', true); }
   { const sb = $('#smSgB'); if (sb) sb.onclick = () => signPad('선장 서명 Master', ((NC[x.id] || x).s.sig || {}).name || '', async g => { clearTimeout(NCT); const y = NC[x.id]; y.s = Object.assign({}, y.s, { sig: g, cby: (y.s.cby && y.s.cby !== 'Master') ? y.s.cby : 'Master / ' + (g.name || ''), u: now() }); await saveN(y); toast('서명했습니다'); viewSimple(y); }); }
-  { const db2 = $('#smDpB'); if (db2) db2.onclick = async () => { const y0 = NC[x.id], cl = !y0.v.cdate; if (cl && y0.h.ship !== 'OFFICE' && !(y0.s.sig && y0.s.sig.img)) return toast('선장 서명이 있어야 D.P 종결할 수 있습니다'); if (cl && UI.todoIss([y0.s.ic, y0.s.ca, y0.s.pa].join('\n')).length) return toast('「【확인 필요】」 또는 「XX일」이 남아 있습니다 — 채운 뒤 종결해 주세요', 4000); const go2 = () => signPad('D.P 확인 서명 Designated Person', y0.v.dp || myName(), async g => { clearTimeout(NCT); const y = NC[x.id]; y.v = Object.assign({}, y.v, { dsig: g, dp: g.name || y.v.dp || myName(), u: now() }, y.v.cdate ? {} : { cdate: ymd() }); await saveN(y); try { ncRegPut(); } catch (e2) { } toast(cl ? 'D.P 확인 — 종결했습니다 (유효성 검증 필요)' : 'D.P 서명했습니다', 3000); viewSimple(y); }); if (cl && !String(y0.s.ca || '').trim()) ask('조치 내용이 아직 없습니다 (PC 작성 필요).\n그래도 D.P 서명하고 종결할까요?', go2, '종결'); else go2(); }; }
+  { const db2 = $('#smDpB'); if (db2) db2.onclick = () => ncDpSign(x, viewSimple); }
   const b = $('#smDone'); if (b) b.onclick = async () => { if (ncCphNeed(NC[x.id])) return toast(CPHMSG, 4000); const dd = $('[data-nc="s.done"]'); if (!dd.value) dd.value = ymd(); dd.dispatchEvent(new Event('change', { bubbles: true }));
     if (!df) { await new Promise(r => setTimeout(r, 800)); const y = NC[x.id]; y.s = Object.assign({}, y.s, { done: dd.value, rep: y.s.rep || ymd(), u: now() }); await saveN(y); try { ncRegPut(); } catch (e) { } toast('회사로 보고했습니다 — D.P 확인을 기다립니다', 3000); return viewSimple(y); }
     toast('조치 완료로 저장했습니다 — 사무실 확인을 기다립니다', 3000); };
@@ -1833,18 +1838,18 @@ document.head.insertAdjacentHTML('beforeend', `<style>.pvw{position:relative;tou
 /* =============================== 화면 =============================== */
 /* 메뉴에서 ?home=rep|sp 로 열면 그 목록으로 */
 try { const q = new URLSearchParams(location.search), hq = q.get('home'); if (q.get('sync')) { q.delete('sync'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); (function w(i) { const C = window.SJCLOUD; if (C && C.A) return syncNow(); if (i < 40) setTimeout(() => w(i + 1), 250); })(0); } if (!hq && !/[?&](statdata|bg)\b/.test(location.search) && !location.hash.replace(/^#\/?/, '')) localStorage.setItem('sejul_vst_home', 'rep');   /* 메뉴로 들어오면 항상 첫 화면(감독 방선 보고서) */
-  if (q.get('new')) { q.delete('new'); localStorage.setItem('sejul_vst_home', 'rep'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); (function w(i) { const b = document.getElementById('newB'); if (b) return b.click(); if (i < 40) setTimeout(() => w(i + 1), 150); })(0); }   /* 앱 홈(휴대폰) [＋ 새 방선 보고서] */
+  if (q.get('new')) { const ps = q.get('nship') || '', pp = q.get('nport') || ''; q.delete('new'); q.delete('nship'); q.delete('nport'); localStorage.setItem('sejul_vst_home', 'rep'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); (function w(i) { const b = document.getElementById('newB'); if (b) { b.click(); const v = document.getElementById('nv'), n = document.getElementById('np'); if (ps && v && [...v.options].some(o => o.value === ps)) { v.value = ps; v.dispatchEvent(new Event('change', { bubbles: true })); } if (pp && n) n.value = pp; return; } if (i < 40) setTimeout(() => w(i + 1), 150); })(0); }   /* 앱 홈(휴대폰) [＋ 새 방선 보고서] */
   if (hq === 'sp' || hq === 'rep' || hq === 'dp' || hq === 'ia') { localStorage.setItem('sejul_vst_home', hq); q.delete('home'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) { }
 const LITE = () => { try { return !!(UI && UI.lite && UI.lite()); } catch (e) { return false; } };
 const S = { tab: null, home: (() => { try { return localStorage.getItem('sejul_vst_home') || 'rep'; } catch (e) { return 'rep'; } })() };
 try { const fs0 = new URLSearchParams(location.search).get('ship'); if (fs0) S.fship = fs0; } catch (e) { }   /* v102.1: 선대 현황에서 선박 → 방선 = 그 선박만 */
 function route() { const h = location.hash.replace(/^#\/?/, '').split('?')[0].split('/');   /* v102.22: #/n/<id>?edu=1 처럼 뒤에 붙은 ?… 는 id가 아님 */ return { v: h[0] || '', id: h[1] || '', tab: h[2] || '' }; }
 function go(h) { location.hash = h; }
-addEventListener('hashchange', e => { try { const h = new URL(e.oldURL).hash || '#/'; if (!/^#\/(p|x|y)\//.test(h)) S.prevH = h; } catch (x) { } render(); });   /* 보기·출력에서 ‹ 돌아가기 = 들어오기 전 화면으로 */
+addEventListener('hashchange', e => { try { const h = new URL(e.oldURL).hash || '#/'; if (!/^#\/(p|x|y|ib)\//.test(h)) S.prevH = h; } catch (x) { } render(); });   /* 보기·출력에서 ‹ 돌아가기 = 들어오기 전 화면으로 */
 
 /* 위쪽 줄: 휴대폰 = 제목줄 / PC = 다른 도구와 같은 탭 줄 (도구 이름 + 알약 탭 · 앱 공통 CSS .hd.sjt) */
 const homePills = () => homeSeg().replace(/^<div class="seg sjt-hide" style="margin-bottom:12px">/, '').replace(/<\/div>$/, '');
-const sjtId = () => { if (/^#\/n\//.test(location.hash)) return `<span class="sjt-id vst"><i>📒</i>관리대장</span>`; const k = curKind(), L = { rep: ['📋', '방선 보고서'], sp: ['🔧', '공무 특별점검'], dp: ['🛡', 'D.P.A 연간 방선'], ia: ['📝', '선박 내부심사'] }[k] || ['📋', '방선 보고서']; return `<span class="sjt-id vst"><i>${k === 'rep' && UI && UI.ic && UI.TOOLS ? UI.ic(UI.TOOLS()[4][2], 17) : L[0]}</i>${L[1]}</span>`; };   /* v97.18: NC 화면은 관리대장 */
+const sjtId = () => { if (/^#\/n\//.test(location.hash)) return `<span class="sjt-id vst"><i>📒</i>관리대장</span>`; const k = curKind(), L = { rep: ['📋', '감독 방선'], sp: ['🔧', '공무 특별점검'], dp: ['🛡', 'D.P.A 연간 방선'], ia: ['📝', '선박 내부심사'] }[k] || ['📋', '감독 방선']; return `<span class="sjt-id vst"><i>${k === 'rep' && UI && UI.ic && UI.TOOLS ? UI.ic(UI.TOOLS()[4][2], 17) : L[0]}</i>${L[1]}</span>`; };   /* v97.18: NC 화면은 관리대장 */
 document.head.insertAdjacentHTML('beforeend', `<style>
 /* v97.18 NC 입력 화면 */
 main.ncv{max-width:880px}@media(min-width:1180px){main.ncv{max-width:1360px}.ncv .ncw{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}.ncv .nn2{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}}
@@ -1877,13 +1882,16 @@ function spdpBadges() { try { const ms = SHIP() ? myShip() : '', t0 = ymd(); let
 /* v102.5: 위쪽 선박 칸 — 방선 보고서·공무 특별점검·D.P.A·내부심사 목록 모두 */
 function vslot() { try { if (route().v || !isOffice() || myShip() || !UI || !UI.vesSel) return; const id0 = document.querySelector('header.hd .sjt-id'); if (!id0 || document.querySelector('header.hd .vslot')) return; id0.insertAdjacentHTML('afterend', `<span class="vslot">${UI.vesSel(S.fship || '', 'data-vstship', VES())}</span>`); } catch (e) { } }
 /* v102.27: 지금 보는 것이 어느 종류인지 (보고서 안이면 그 보고서 종류, 목록이면 고른 탭) — 위쪽 도구줄 표시·제목·할 일에 씀 */
-function curKind() { const v = route().v; return /^(r|p)$/.test(v) ? 'rep' : /^(s|x)$/.test(v) ? 'sp' : /^(d|y)$/.test(v) ? 'dp' : v === 'ia' ? 'ia' : v === 'n' ? 'nc' : (S.home || 'rep'); }
+function curKind() { const v = route().v; return v === 'v' ? (SJG.V.kindOf(route().id) || 'rep') : /^(r|p)$/.test(v) ? 'rep' : /^(s|x)$/.test(v) ? 'sp' : /^(d|y)$/.test(v) ? 'dp' : v === 'ia' ? 'ia' : v === 'n' || v === 'w' ? 'nc' : (S.home || 'rep'); }
 function topOn() { try { const k = curKind(); document.querySelectorAll('.sjtb [data-vsthome]').forEach(a => a.classList.toggle('on', a.dataset.vsthome === k)); document.querySelectorAll('.sjtb [data-tk="reg"]').forEach(a => { if (k === 'nc') a.classList.add('on'); }); } catch (e) { } }
 addEventListener('hashchange', () => setTimeout(topOn, 0));
 function render() { setTimeout(topOn, 0); setTimeout(spdpBadges, 0); setTimeout(vslot, 0); countPub(); vstSumPut(); const r = route(); if (!['p', 'x', 'y', 'ib'].includes(r.v)) document.title = '감독 방선 보고서 SMM-3C-01F | Sejul Ship Management'; $('#print').style.display = 'none'; $('#app').style.display = ''; $('#app').onclick = null;
   if (r.v === 'fix') return viewFix();
   if (r.v === 'n') { if (String(r.id).startsWith('imp')) return ncImportView(); if (String(r.id).startsWith('newp')) return newNcpView(); if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x)) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); }   /* v97.15: 휴대폰 — 외항선 방선 NC도 지적에서 조치 */ catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (r.tab === 'lk') return ncLkToggle(x); if (r.tab === 'print') return viewNcPrint(x, 'a');   /* v101.5: 관리대장 [🖨 출력] = 부적합 보고서 + (있으면) 시정조치 계획서 + 교육훈련 기록서 */ if (phoneNow()) return viewSimple(x); return viewNc(x);   /* v100.10: 휴대폰 = 간단 시정조치 (원인·예방조치·D.P는 PC) */ } }
   if (r.v === 'r' && rep(r.id)) return viewRep(rep(r.id), r.tab);
+  if (r.v === 'v') { const k = SJG.V.kindOf(r.id), x = k && ({ rep: R, sp: XS, dp: DP, ia: window.IA || {} })[k][r.id]; if (x && (k !== 'ia' || isOffice() || SJIA.shv(x))) { if (!PHN()) return location.replace('#/' + { rep: 'p', sp: 'x', dp: 'y', ia: 'ia' }[k] + '/' + x.id); if (S.home !== k) S.home = k; return SJG.V.report(x); }
+    $('#app').innerHTML = header('보고서 확인', '', PHN() ? '../index.html' : '#/') + '<main><div class="empty">보고서를 받는 중입니다. 잠시만 기다려 주세요.</div></main>'; return paintSync(); }
+  if (r.v === 'w') { const x = NC[r.id]; if (!PHN() || (x && isDf(x))) return location.replace('#/n/' + r.id); if (x) return SJG.V.nc(normN(x)); $('#app').innerHTML = header('부적합', '', '../tools/reg.html?t=nc') + '<main><div class="empty">부적합 보고서를 받는 중입니다. 잠시만 기다려 주세요.</div></main>'; return paintSync(); }
   if (r.v === 'p' && rep(r.id)) return viewPrint(rep(r.id));
   if (r.v === 's' && xrec(r.id)) return CEO() ? viewPrint(xrec(r.id), 'x') : viewSp(xrec(r.id));
   if (r.v === 'x' && xrec(r.id)) return viewPrint(xrec(r.id), 'x');
@@ -2120,7 +2128,7 @@ function dpMenu(x) { if (!x) return; modal(`<h3>🛡 ${esc(x.h.ship)} · ${dot(x
     $('#m1', m).onclick = () => { close(); go('#/d/' + x.id); }; $('#m2', m).onclick = () => { close(); go('#/y/' + x.id); };
     const m4 = $('#m4', m); if (m4) m4.onclick = () => { close(); ask(`${x.h.ship} ${dot(x.h.date)} D.P.A 방선을 삭제할까요?\n사진과 서명이 함께 빠지고, 동기화된 다른 기기에서도 사라집니다.`, async () => { x.del = { v: true, u: now(), by: myName() }; await save(x); pushNow(); toast('삭제했습니다'); go('#/'); render(); }, '삭제', true); };
     const m5 = $('#m5', m); if (m5) m5.onclick = () => { close(); if (!canCancel(x)) return toast('작성 취소는 만든 사람이 서명 전까지만 할 수 있습니다', 3500); ask(`${x.h.ship} ${dot(x.h.date)} D.P.A 방선 작성을 취소할까요?`, async () => { x.del = { v: true, u: now(), by: myName(), cancel: true }; await save(x); pushNow(); toast('작성을 취소했습니다'); go('#/'); render(); }, '작성 취소', true); }; }); }
-function ceoSignD(id) { const x = DP[id]; if (!x || !CEO()) return; S.prevH = location.hash || '#/'; return go('#/y/' + id); const st = dpState(x); if (!(st.vis && st.mas && (!st.needDpa || st.dpa))) return toast('방선자·선장' + (st.needDpa ? '·D.P.A 검토' : '') + ' 서명이 끝나야 서명할 수 있습니다', 3500);
+function ceoSignD(id) { const x = DP[id]; if (!x || !CEO()) return; S.prevH = location.hash || '#/'; return go((PHN() ? '#/v/' : '#/y/') + id); const st = dpState(x); if (!(st.vis && st.mas && (!st.needDpa || st.dpa))) return toast('방선자·선장' + (st.needDpa ? '·D.P.A 검토' : '') + ' 서명이 끝나야 서명할 수 있습니다', 3500);
   signPad('대표이사 C.E.O', myName(), async s => { x.sg.ceo = s; await save(x); pushNow(); toast('C.E.O 확인 서명을 저장했습니다'); render(); }); }
 
 /* ---------- 새 D.P.A 방선 · 위임 지정 ---------- */
@@ -2447,7 +2455,7 @@ const WHO = () => SHIP() ? esc(myShip() || '선박') : `${esc(myName())}${teamCo
 function ceoReady(x) { const st = repState(x); return st.all && ['master', 'ce', 'dpa'].every(k => sig(x.fin[k])); }
 /* v96.5: 공무 특별점검도 대표이사 승인 서명 (공무 감독·기관장·D.P.A 다음) */
 const ceoReadyX = x => spDone(x) && sig(x.sp.ce) && sig(x.sp.dpa);
-function ceoSignX(id) { const x = XS[id]; if (!x || !CEO()) return; S.prevH = location.hash || '#/'; return go('#/x/' + id); if (!ceoReadyX(x)) return toast('공무 감독·기관장·D.P.A 서명이 모두 끝나야 서명할 수 있습니다', 3500);
+function ceoSignX(id) { const x = XS[id]; if (!x || !CEO()) return; S.prevH = location.hash || '#/'; return go((PHN() ? '#/v/' : '#/x/') + id); if (!ceoReadyX(x)) return toast('공무 감독·기관장·D.P.A 서명이 모두 끝나야 서명할 수 있습니다', 3500);
   signPad('대표이사 C.E.O', myName(), async s => { x.sp.ceo = s; await save(x); pushNow(); toast('C.E.O 승인 서명을 저장했습니다'); render(); }); }
 /* 대표이사 화면(보기·출력) 위쪽: C.E.O 서명 칸 — 서명됨 / 지금 서명 / 남은 서명 안내 */
 /* v96.12: 목록 카드 — 남은 서명(누가 안 했는지) · 내 서명 버튼(선박·감독·D.P.A) */
@@ -2484,9 +2492,9 @@ function ceoBar(r, kind) { if (!CEO()) return ''; const xk = kind === 'x', yk = 
   const done = yk ? r.sg.ceo : xk ? r.sp.ceo : r.fin.ceo, ready = yk ? (st => st.vis && st.mas && (!st.needDpa || st.dpa))(dpState(r)) : xk ? ceoReadyX(r) : ceoReady(r);
   const miss = ceoMiss(r, kind);
   return `<div class="ceob ${sig(done) ? 'ok' : ready ? 'go' : ''}"><b>✍ C.E.O ${xk ? '승인' : '확인'} 서명</b>${sig(done) ? `<span>✅ ${esc(done.name)}${done.at ? ' · ' + dot(ymd(done.at)) : ''}</span>${done.img ? `<span class="ceoi"><img src="${done.img}" alt=""></span>` : ''}<span class="ceobt"><button class="btn s" id="ceoR">✎ 다시 서명</button><button class="btn s r" id="ceoU">서명 취소</button></span>` : ready ? `<span>서명할 차례입니다</span><button class="btn p" id="ceoB">✍ 지금 서명</button>` : `<span class="muted">남은 서명: ${esc(miss.join(' · ') || '—')} → 끝나면 서명할 수 있습니다</span>`}</div>`; }
-function ceoSign(id) { const r = R[id]; if (!r || !CEO()) return; S.prevH = location.hash || '#/'; return go('#/p/' + id);   /* v96.8: 대표이사는 보고서를 보고 위쪽 서명 칸에서 서명 */ if (!ceoReady(r)) return toast('감독·선장·기관장·D.P.A 서명이 모두 끝나야 서명할 수 있습니다', 3500);
+function ceoSign(id) { const r = R[id]; if (!r || !CEO()) return; S.prevH = location.hash || '#/'; return go((PHN() ? '#/v/' : '#/p/') + id);   /* v96.8: 대표이사는 보고서를 보고 위쪽 서명 칸에서 서명 */ if (!ceoReady(r)) return toast('감독·선장·기관장·D.P.A 서명이 모두 끝나야 서명할 수 있습니다', 3500);
   signPad('C.E.O', myName(), async s => { r.fin.ceo = s; await save(r); pushNow(); toast('C.E.O 확인 서명을 저장했습니다'); render(); }); }
-function viewList() { if (S.home === 'ia' && (isOffice() || iaShipOk()) && window.SJIA) return SJIA.list(); if (S.home === 'dp' && !SHIP()) return viewListDp(); if (canSp() && S.home === 'sp') return viewListSp(); const ms = myShip(); let list = Object.values(R).filter(live);
+function viewList() { if (PHN()) return SJG.V.list();   /* 2026.12.27 휴대폰 = 방선 4종 공통 목록 (grp.js) */ if (S.home === 'ia' && (isOffice() || iaShipOk()) && window.SJIA) return SJIA.list(); if (S.home === 'dp' && !SHIP()) return viewListDp(); if (canSp() && S.home === 'sp') return viewListSp(); const ms = myShip(); let list = Object.values(R).filter(live);
   if (ms) list = list.filter(x => x.h.ship === ms);
   const fs = S.fship || ''; if (fs) list = list.filter(x => x.h.ship === fs);
   list.sort((a, b) => (b.h.date || '').localeCompare(a.h.date || '') || b.ct - a.ct);
@@ -3111,9 +3119,10 @@ async function docHTML(r) { if (isF(r)) return docF(r); const ph = {}; await phP
 async function viewPrint(r, kind) { const xk = kind === 'x', yk = kind === 'y', back = S.prevH && S.prevH !== '#' ? S.prevH : CEO() ? '#/' : yk ? '#/d/' + r.id + '/K' : xk ? '#/s/' + r.id : '#/r/' + r.id + '/C', ttl = yk ? '안전관리책임자 방선보고서' : xk ? '공무팀 특별 점검 사항' : '감독 방선 보고서', fn = yk ? 'DPA방선보고서' : xk ? '공무특별점검' : isF(r) ? '외항선감독방선보고서' : '감독방선보고서', base = `${(r.h.ship || '').trim()}_${fn}_${(r.h.date || '').replace(/-/g, '')}`;
   document.title = base;   /* 인쇄 › PDF로 저장할 때 기본 파일 이름 = 선박명_보고서이름_날짜 */
   $('#app').innerHTML = header(yk ? 'D.P.A 방선 보기' : xk ? '공무팀 특별 점검 보기' : '보고서 보기', `${esc(r.h.ship)} · ${dot(r.h.date)}`, back) + '<main><div class="empty">보고서를 만드는 중…</div></main>'; paintSync();
-  const html = yk ? await docD(r) : xk ? await docX(r) : await docHTML(r), P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button><button class="btn s" id="htB">💾 HTML 파일 저장</button></div>${ceoBar(r, kind)}<div class="pv" id="pvw">${html}</div>`;
+  const html = yk ? await docD(r) : xk ? await docX(r) : await docHTML(r), P = $('#print'); P.innerHTML = `<div class="pvbar"><a class="btn s" href="${back}">‹ 돌아가기</a><span class="sp"></span><button class="btn s p" id="prB">🖨 인쇄 · PDF 저장</button><button class="btn s" id="htB">💾 HTML 파일 저장</button></div>${ceoBar(r, kind)}${SJG.V.bar(r)}<div class="pv" id="pvw">${html}</div>`;
   { const tgt = () => yk ? DP[r.id] : xk ? XS[r.id] : R[r.id], after = () => viewPrint(tgt(), kind), setS = (x, v) => { if (yk) x.sg.ceo = v; else if (xk) x.sp.ceo = v; else x.fin.ceo = v; };
     const doSign = re => { const x = tgt(); if (!x) return; signPad(yk || xk ? '대표이사 C.E.O' : 'C.E.O', myName(), async s => { setS(x, s); await save(x); pushNow(); toast(re ? 'C.E.O 서명을 다시 저장했습니다' : `C.E.O ${xk ? '승인' : '확인'} 서명을 저장했습니다`); after(); }); };
+    SJG.V.barBind(tgt(), after);
     const cb = $('#ceoB'); if (cb) cb.onclick = () => doSign(0);
     const cr = $('#ceoR'); if (cr) cr.onclick = () => doSign(1);
     const cu = $('#ceoU'); if (cu) cu.onclick = () => ask('C.E.O 서명을 취소할까요?\n취소하면 이 보고서가 다시 \'서명할 보고서\'로 돌아갑니다.', async () => { const x = tgt(); if (!x) return; setS(x, { cleared: true, u: now() }); await save(x); pushNow(); toast('C.E.O 서명을 취소했습니다'); after(); }, '서명 취소', true); }

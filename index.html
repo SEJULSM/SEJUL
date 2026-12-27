@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SEJUL 선박관리 앱</title>
 <meta name="theme-color" content="#14244A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="sj2-favicon.png"><link rel="apple-touch-icon" href="sj2-apple-touch-icon.png">
-<script>window.SJAPP = { isHub: true, swPath: 'sw.js' };</script><script src="common.js"></script><script src="ui.js"></script><script src="cloud.js"></script>
+<script>window.SJAPP = { isHub: true, swPath: 'sw.js' };</script><script src="common.js"></script><script src="ui.js"></script><script src="cloud.js"></script><script src="rhome.js"></script>
 <style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}/* 아이폰 Safari 글자 자동 확대 끔 (출력 화면 글자 겹침) */
 
 :root{--bg:var(--sj-sf2,#F7F9FC);--card:var(--sj-sf,#FFFFFF);--ink:var(--sj-tx,#1A2233);--ink2:var(--sj-tx,#1A2233);--mut:var(--sj-gry,#8A94A6);--line:var(--sj-bd,#E1E6EE);--line2:var(--sj-bd,#E1E6EE);--navy:var(--sj-navy,#14244A);--navyD:var(--sj-navy,#14244A);--navyL:var(--sj-blu-bg,#E8F0FB);--gold:var(--sj-amb,#E0A100);--goldL:var(--sj-amb-bg,#FFF6D6);--goldD:var(--sj-amb,#E0A100);--red:var(--sj-red,#D93636);--redL:var(--sj-red-bg,#FDECEC);--org:var(--sj-org,#E07A1F);--orgL:var(--sj-org-bg,#FFF0E0);--grn:var(--sj-grn,#2FA36B);--grnL:var(--sj-grn-bg,#E6F5EC);--r:16px}
@@ -196,7 +196,7 @@ function paint(){ route(); document.documentElement.lang = (C.get('lang') || 'ko
   if (VIEW === 'home' && U.lite() && !U.phone() && role !== 'office') { location.replace('tools/vst.html'); return; }   /* 방선 보고서만 쓰는 선박 기기: 첫 화면 = 방선 보고서 (사무실은 선대 현황) */
   $('#rail').innerHTML = U.rail(VIEW === 'home' ? 'home' : VIEW, ''); U.syncPaint(); U.updPaint(); C.updBar(); pendBadge(); app.className = 'rl';
   const upd = '';
-  app.innerHTML = upd + (VIEW === 'settings' ? settingsHTML() : VIEW === 'devices' ? devicesHTML() : U.phone() ? phHomeHTML() : role === 'office' ? fleetHTML() : todayHTML());
+  app.innerHTML = upd + (VIEW === 'settings' ? settingsHTML() : VIEW === 'devices' ? devicesHTML() : U.phone() ? RHhome() : role === 'office' ? fleetHTML() : todayHTML());
   if (VIEW === 'home' && role === 'ship') { const mk = () => { const h = app.querySelector('.wrap, main') || app; U.shipWarnMount && U.shipWarnMount(h); }; mk(); U.nagLoad && U.nagLoad('').then(mk); shipPushAsk(); }   /* v102: 본선 첫 화면 경고 · 알림 꺼짐 안내 */
   if (VIEW === 'settings') setTimeout(() => { pushPaint(); prefsPaint(); }, 0); appBadge();
   if (VIEW === 'home' && typeof bgRefresh === 'function') setTimeout(bgRefresh, 800);
@@ -293,11 +293,12 @@ function phHomeHTML(){ const off = U.role() === 'office', v = C.get('vessel') ||
   const fv = !off && v && U.foreign && U.foreign(v);
   return `<div class="ph-home"><div class="ph-dt">${esc(dt)}<span>${off ? (sel ? sel + ' ' + T('기준', 'only') : T('사무실 · 선대 전체', 'Office · whole fleet')) : (fv ? T('외항선', 'Ocean-going') : T('내항선', 'Coastal'))}</span></div>   <!-- v102.30: 이름·소속은 맨 위 줄에 이미 있으니 날짜만 -->
     ${kpi}<div id="ph-td">${todoH}</div>${body}<div class="ph-ft">${(U.sum('pms') || U.sum('vst')) ? T('기준', 'As of') + ' ' + U.ago(Math.max((U.sum('pms') || {}).at || 0, (U.sum('vst') || {}).at || 0) || Date.now()) : ''}</div></div>`; }
+function RHhome(){ const h = phHomeHTML(); return PHALL ? h : RH.home(h); }   /* 2026.12.27: 직책별 홈 (rhome.js) · [모두 보기] = 예전 목록 */
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-phall]'); if (!a) return; e.preventDefault(); PHALL = !PHALL; PHF = ''; paint(); });
 /* v102.8: 스마트폰 홈 '지금 처리'·'곧 할 일' = 승인 대기처럼 아래에서 올라오는 창 — 항목을 누르면 그 문서로, 닫으면 홈 그대로 */
-function phPend(){ const P = window.PHT || {}, sel = P.sel || '', TG = { vst: 'v', vsx: 'v', vsd: 'v', pms: 'p', def: 'p', pp: 'p', req: 'i', inv: 'i', rsk: 'r', dpa: 'r', mocw: 'r', wait: 'r', late: 'r' }; let L = []; try { L = U.inb.pend().filter(x => x.st !== 'mine' && (!sel || x.n === sel)); } catch (e) { }   /* v102.35: 승인 대기 = 지금 처리 · 곧 할 일과 같은 아래 창 */
+function phPend(){ const P = window.PHT || {}, sel = P.sel || '', TG = { vst: 'v', vsx: 'v', vsd: 'v', pms: 'p', def: 'p', pp: 'p', req: 'i', inv: 'i', rsk: 'r', dpa: 'r', mocw: 'r', wait: 'r', late: 'r', via: 'v', ncd: 'g', dfd: 'g', acd: 'g' }; let L = []; try { L = U.inb.pend().filter(x => x.st !== 'mine' && (!sel || x.n === sel)); } catch (e) { }   /* v102.35: 승인 대기 = 지금 처리 · 곧 할 일과 같은 아래 창 */
   return L.map(x => ({ c: 'b', t: x.t + (x.b ? ' — ' + x.b : ''), s: (x.n || '') + (x.btn ? ' · ' + x.btn : ''), tg: TG[x.k] || (x.tool === 'vst' ? 'v' : x.tool === 'rsk' ? 'r' : x.tool === 'inv' ? 'i' : 'p'), n: x.n, href: x.href || (x.tool === 'dev' ? 'index.html#devices' : x.tool ? goTool(x.tool, x.o || {}) : '#') })); }
-function phSheet(f){ const P = window.PHT || { todo: [], row: () => '' }, L = f === 'b' ? phPend() : P.todo.filter(x => x.c === f), ttl = f === 'r' ? T('지금 처리', 'Act now') : f === 'b' ? T('승인 대기', 'To approve') : T('곧 할 일', 'Soon');
+function phSheet(f){ const P = window.PHT || { todo: [], row: () => '' }, L = f === 'b' ? phPend() : P.todo.filter(x => x.c === f), ttl = f === 'r' ? T('지금 처리', 'Act now') : f === 'b' ? T('서명 · 승인할 것', 'To sign · approve') : T('곧 할 일', 'Soon');
   document.querySelectorAll('.phs').forEach(x => x.remove()); const x = document.createElement('div'); x.className = 'phs';
   x.innerHTML = `<div class="phs-bg" data-phsx></div><div class="phs-p" role="dialog" aria-modal="true"><div class="phs-h"><i class="${f}"></i><b>${ttl}</b><span>${L.length}${T('건', '')}</span><button type="button" data-phsx aria-label="${T('닫기', 'Close')}">✕</button></div><div class="phs-b"><div class="ph-td">${L.length ? L.map(P.row).join('') : `<div class="ph-none">✅ ${T('해당 항목이 없습니다.', 'Nothing here.')}</div>`}</div></div></div>`;
   document.body.appendChild(x); const end = () => { x.remove(); window.removeEventListener('popstate', end); }; x.addEventListener('click', e => { if (e.target.closest('[data-phsx]')) { e.preventDefault(); if (history.state && history.state.phs) history.back(); else end(); } else if (e.target.closest('a.ph-ti')) setTimeout(end, 50); });
@@ -339,7 +340,7 @@ function phToolSheet(k){ const P = window.PHT || {}, TN = PHTN(), PC = U.PHC || 
     ${rec.length ? `<div class="phs-s"><b>${T('최근 작성', 'Recent')}</b><span>${T('최근', 'Last')} ${rec.length}${T('건', '')}</span></div><div class="phrl">${rec.map(rr).join('')}</div>` : ''}
     ${!todo.length && !rec.length && !tiles ? `<div class="ph-none">✅ ${T('지금 처리할 일이 없습니다.', 'Nothing to do right now.')}<br><small>${esc((P.TDS || {})[k] || '')}</small></div>` : ''}</div>
     ${tiles && !nw ? '' : '<div class="phs-f">'}${tiles ? '' : `<a class="b2" href="${all}"${off && sel ? ` data-setview="${esc(sel)}"` : ''}>${U.ic('M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 17)}<span>${T('열기', 'Open')}</span></a>`}${nw ? `<a class="b1" href="${nw[0]}">${U.ic('M12 5v14M5 12h14', 17)}<span>${nw[1]}</span></a>` : ''}${tiles && !nw ? '' : '</div>'}`, 'tool'); }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-phtool]'); if (!a || !U.phone()) return; const k = a.dataset.phtool, P = window.PHT || {}, tc = { p: 'pms', r: 'rsk', c: 'cert', i: 'inv', v: 'vst', g: 'reg' };
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-phtool]'); if (!a || !U.phone()) return; const k = a.dataset.phtool; if (['vst', 'reg', 'cmp'].includes(k)) return;   /* 2026.12.27 이 셋은 안에 종류 탭이 있어 바로 열기 */ const P = window.PHT || {}, tc = { p: 'pms', r: 'rsk', c: 'cert', i: 'inv', v: 'vst', g: 'reg' };
   if (!['vst', 'reg'].includes(k) && !(P.todo || []).some(x => (tc[x.tg] || 'pms') === k)) return;   /* v102.33: 보여 줄 할 일·최근이 없는 도구(캠페인·통계 등)는 창 없이 바로 열기 */
   e.preventDefault(); phToolSheet(k); });
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-phf]'); if (!a) return; e.preventDefault(); if (a.dataset.phf) phSheet(a.dataset.phf); });

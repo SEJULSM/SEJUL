@@ -231,7 +231,7 @@
       x: [((r.ext || {}).r || {}).to || '', sg((r.ext || {}).a) ? 1 : 0] }; };
   C.vstNote = function (r, quiet, post) { if (!r || !r.id) return 0; if (window.SJUI && SJUI.perm && SJUI.perm() === 'ceo') return 0;   /* v96.5: 대표이사는 진행 알림 없음 (서명 차례만) */ const S = J('sejul_vst_sum', {}), o = S[r.id], n = dig(r); S[r.id] = n; LSS('sejul_vst_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', show = !quiet && role === 'office'; if (!show && !post) return 0;
-    const head = `${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vst:${r.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/r/' + r.id });
+    const head = `${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vst:${r.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/v/' + r.id });   /* 2026.12.27 알림을 누르면 보고서 화면 (PC = 보고서 보기) */
     /* v94.11 알림 줄이기: 진행 중 알림(등록·정보 변경·파트별 완료·서명 취소·지적 추가)은 보내지 않고, 점검이 다 끝났을 때 한 줄 + 조치 완료(묶음) + 확인 서명 + 삭제만 */
     if (!o) { }
     else if (n.del && !o.del) { if (n.into) K('merged', T('같은 달 보고서가 하나로 합쳐졌습니다', 'Duplicate report merged'), T('두 감독이 따로 만든 보고서를 먼저 만든 보고서로 합침', 'Merged into the earlier report')); else K('del:' + Date.now(), T('방선 보고서 삭제', 'Visit report deleted')); }
@@ -249,7 +249,7 @@
       i: Object.fromEntries(I.map(([id, i]) => [id, [i.title || '', i.done || '', (i.cph || []).length]])) }; };
   C.spNote = function (x, quiet, post) { if (!x || !x.id) return 0; if (window.SJUI && SJUI.perm && SJUI.perm() === 'ceo') return 0;   /* v96.5: 대표이사는 진행 알림 없음 (서명 차례만) */ const b0 = LS('sejul_vsx_base'); if (!b0) LSS('sejul_vsx_base', String(Date.now())); if (!b0 || Date.now() - +b0 < 3e5) { quiet = true; post = false; } /* 처음 5분: 기존 특별점검을 기준으로만 기록 (알림 폭주 방지) */ const S = J('sejul_vsx_sum', {}), o = S[x.id], n = digX(x); S[x.id] = n; LSS('sejul_vsx_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', team = (window.SJAPP && SJAPP.get && SJAPP.get('team')) || '', show = !quiet && role === 'office' && ['', 'TST', 'ALL'].includes(team); if (!show && !post) return 0;
-    const head = `🔧 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vsx:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/s/' + x.id });
+    const head = `🔧 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vsx:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/v/' + x.id });
     if (!o) { }
     else if (n.del && !o.del) K('del:' + Date.now(), T('공무 특별점검 삭제', 'Technical inspection deleted'));
     else if (!n.del) {
@@ -267,7 +267,7 @@
   C.dpNote = function (x, quiet, post) { if (!x || !x.id) return 0; if (window.SJUI && SJUI.perm && SJUI.perm() === 'ceo') return 0;   /* v96.5: 대표이사는 진행 알림 없음 (서명 차례만) */ const b0 = LS('sejul_vsd_base'); if (!b0) LSS('sejul_vsd_base', String(Date.now())); if (!b0 || Date.now() - +b0 < 3e5) { quiet = true; post = false; }
     const S = J('sejul_vsd_sum', {}), o = S[x.id], n = digD(x); S[x.id] = n; LSS('sejul_vsd_sum', JSON.stringify(S));
     const role = window.SJUI && SJUI.role ? SJUI.role() : '', perm = window.SJUI && SJUI.perm ? SJUI.perm() : '', me = (C.user && C.user() || {}).uid || '', show = !quiet && role === 'office' && (['dpa', 'admin', 'ceo'].includes(perm) || (n.px && n.px === me)); if (!show && !post) return 0;
-    const head = `🛡 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b, to) => E.push({ k: `vsd:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/d/' + x.id, to: to || '' });
+    const head = `🛡 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b, to) => E.push({ k: `vsd:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/v/' + x.id, to: to || '' });
     if (!o) { if (false) K('new', n.ty === 'P' ? T(`D.P.A 방선 위임 — ${n.pxn}`, `D.P.A visit delegated — ${n.pxn}`) : T('D.P.A 방선 등록', 'D.P.A visit created'), n.ty === 'P' ? T('위임받은 감독이 작성합니다', 'Proxy superintendent fills it in') : '', n.px); }
     else if (n.del && !o.del) K('del:' + Date.now(), T('D.P.A 방선 삭제', 'D.P.A visit deleted'));
     else if (!n.del) {

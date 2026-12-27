@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
 <title>안전 캠페인 | Sejul Ship Management</title>
 <script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true;</script>
-<script src="../ui.js"></script><script src="../cloud.js"></script><script src="cmp.js"></script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="cmp.js"></script><script src="grp.js"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}/* 아이폰 Safari 글자 자동 확대 끔 (출력 화면 글자 겹침) */
 @font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
@@ -312,6 +312,26 @@ function evCard(e) { const r = K.db.R[e.rid]; if (!r) return ''; const s = K.eva
 const myEv = e => { const m = K.me(); return e.buid ? e.buid === m.uid : (e.by || '') === (m.name || ''); };
 
 /* ---------- 홈: 캠페인 평가 ---------- */
+/* 2026.12.27 휴대폰 = 방선 · 관리대장과 같은 공통 목록 · 평가 화면 (grp.js) */
+const gpRound = (r, L0) => { const i = L0.findIndex(x => x.id === r.id); return `<div class="gp-y"><button type="button" id="rPrev" aria-label="이전 회차" ${i < L0.length - 1 ? '' : 'disabled'}>‹</button><b>${esc(K.code(r))}회차</b><button type="button" id="rNext" aria-label="다음 회차" ${i > 0 ? '' : 'disabled'}>›</button><span>${(ST[K.status(r)] || [''])[0]}${K.status(r) === 'on' ? ' · ' + dday(r) : ''}</span></div>`; };
+function gpHome() { const G = SJG, L0 = K.rounds(), r = S.rid && K.db.R[S.rid] && !K.db.R[S.rid].del ? K.db.R[S.rid] : K.current(), tabs = [['ev', '캠페인 평가'], ['adm', '포스터 · 수칙']], tab = S.home === 'adm' ? 'adm' : 'ev', H = header('안전 캠페인', '', '', 1);
+  if (!r) return H + G.list({ tabs, tab, tabAt: 'chome', body: G.card('', '', G.none('아직 캠페인 회차가 없습니다. 회차는 PC에서 만듭니다')) }); S.rid = r.id;
+  if (tab === 'adm') return H + G.list({ tabs, tab, tabAt: 'chome', body: gpRound(r, L0) + G.card(r.title, `${md(r.from)} ~ ${md(r.to)}`, `<div style="padding:8px 0 6px">${pThumbs(r, 150, 'big')}</div>${r.slogan ? `<p class="gp-0">${esc(r.slogan)}</p>` : ''}`) + G.card('수칙', '', rulesHTML(r)) + G.card('인터뷰 가이드', '', guideHTML(r)) });
+  const v = G.view('c'), VS = S.ship ? VES().filter(z => z === S.ship) : VES(), rr = K.roundRes(r), E0 = K.evals(r.id).filter(e => !S.ship || e.ship === S.ship), dr = E0.filter(e => !e.done), dn = E0.filter(e => e.done).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.ct - a.ct), can = K.canEval() && K.status(r) !== 'plan', no = VS.filter(z => !E0.some(e => e.ship === z)); let body = gpRound(r, L0);
+  if (v === 'b') body += G.card('선박별 점수', rr.fleet != null ? `선단 ${fmt(rr.fleet)}점` : '', G.table(['점수', '등급', '평가'], VS.map(z => { const x = rr.rows.find(q => q.ship === z), ok = x && x.score != null, g = ok && x.grade ? x.grade[1] : '', e = E0.filter(q => q.ship === z && q.done).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0] || E0.find(q => q.ship === z); return { t: z, at: { go: e ? '#/e/' + e.id : can ? `#/e/new?rid=${r.id}&ship=${encodeURIComponent(z)}` : '#/' }, c: [[ok ? fmt(x.score) : '·', ok ? 'y' : 'n'], [g || (e && !e.done ? '작성 중' : '아직'), ok ? (x.score < 60 ? 'o' : '') : 'n'], [ok ? x.n + '건' : '·', ok ? '' : 'n']] }; })));
+  else if (v === 'c') body += dn.length ? G.card('완료', dn.length, dn.map(e => { const s = K.evalScore(e, r), g = K.grade(s.score); return G.row({ t: e.ship, s: [md(e.date), e.by].filter(Boolean).join(' · '), r: `${fmt(s.score)}점${g ? ' ' + g[1] : ''}`, at: { go: '#/e/' + e.id } }); }).join('')) : G.card('', '', G.none('완료된 평가가 없습니다'));
+  else { const row = e => G.row({ t: e.ship, s: [md(e.date), e.by, `남은 문항 ${K.evalScore(e, r).left}`].filter(Boolean).join(' · '), r: myEv(e) ? '' : '작성 중', b: myEv(e) ? '이어서 평가' : '', at: { go: '#/e/' + e.id } }), a = dr.filter(myEv), b = dr.filter(e => !myEv(e));
+    body += (a.length ? G.card('내 차례', a.length, a.map(row).join('')) : '') + (b.length ? G.card('다른 사람 차례', b.length, b.map(row).join('')) : '') + (no.length ? G.card('아직 평가하지 않은 배', no.length, no.map(z => G.row({ t: z, s: r.title, b: can ? '평가 시작' : '', r: can ? '' : '미평가', at: { go: can ? `#/e/new?rid=${r.id}&ship=${encodeURIComponent(z)}` : '#/' } })).join('')) : '') || G.card('', '', G.none('모두 평가했습니다')); }
+  return H + G.list({ tabs, tab, tabAt: 'chome', view: v, seg: [['a', '진행', dr.length + no.length], ['b', '선박별'], ['c', '완료', dn.length]], body, foot: can ? [{ id: 'gpNew', p: 1, t: '새 캠페인 평가', at: { go: '#/e/new?rid=' + r.id } }] : [] }); }
+function gpBind() { const L0 = K.rounds(), i = L0.findIndex(x => x.id === S.rid), mv = n => { const x = L0[i + n]; if (x) { S.rid = x.id; render(); } }, a = $('#rPrev'), b = $('#rNext'); if (a) a.onclick = () => mv(1); if (b) b.onclick = () => mv(-1); $$('[data-gpv]').forEach(z => z.onclick = () => { SJG.setView('c', z.dataset.gpv); render(); scrollTo(0, 0); }); }
+/* 완료한 평가 = 방선 보고서와 같은 보고서 화면 */
+function gpEval(e, r) { const G = SJG, s = K.evalScore(e, r), g = K.grade(s.score), cat = e.cs || s.cats || {}, its = r.items || [], bad = e.cs ? [] : its.filter(it => (e.ans || {})[it.id] === 'n'), na = e.cs ? [] : its.filter(it => (e.ans || {})[it.id] === 'a');
+  return header('안전 캠페인', `${esc(e.ship)} · ${dot(e.date)}`, '#/') + `<main class="gp">${G.head({ t: e.ship, s: [dot(e.date), K.code(r) + '회차', r.title].join(' · '), steps: [['평가', true], ['완료', !!(e.done || e.cs)]] })}
+    ${G.card('점수', g ? g[1] : '', `<div style="font-size:34px;font-weight:700;line-height:1.3">${fmt(s.score)}<small style="font-size:15px;font-weight:400;color:var(--g)"> / 100</small></div><div class="gp-m">${esc(e.by || '')}${e.cs ? ' · 엑셀에서 가져온 평가' : ` · 예 ${s.y} · 아니오 ${s.n}${s.a ? ' · 해당 없음 ' + s.a : ''}`}</div>`)}
+    ${e.cs ? '' : G.card('지키지 않은 수칙', bad.length ? bad.length + '건' : '', bad.length ? bad.map((it, i) => `<div class="gp-x"><div class="t"><b>${i + 1}. ${esc(it.q)}</b></div></div>`).join('') : G.none('모두 지켰습니다'))}
+    ${G.card('분야별 점수', '10점 만점', K.CATS.map(([ko], ci) => { const x = cat[ci + 1] != null ? cat[ci + 1] : cat[String(ci + 1)]; return !e.cs && !its.some(it => +it.c === ci + 1) ? '' : `<div class="gp-e"><span>${ci + 1}. ${esc(ko)}</span><em class="${x != null && x < 7 ? 'o' : ''}">${x == null ? '해당 없음' : fmt(x)}</em></div>`; }).join(''))}
+    ${na.length ? G.card('해당 없음 사유', '', na.map(it => `<div class="gp-w">${esc(it.q)}<small>${esc((e.na || {})[it.id] || '사유 없음')}</small></div>`).join('')) : ''}${e.note ? G.card('평가 의견', '', `<div class="gp-w">${esc(e.note)}</div>`) : ''}
+    ${G.foot([{ id: 'ePr', t: '원본 평가표' }, ...(canEditEv(e) && !e.cs ? [{ id: 'eUndo', p: 1, t: '완료 취소하고 고치기' }] : [])])}</main>`; }
 function viewHome() { const L0 = K.rounds(); let r = S.rid && K.db.R[S.rid] && !K.db.R[S.rid].del ? K.db.R[S.rid] : K.current();
   let h = header('안전 캠페인', `캠페인 평가 · ${WHO()}`, '', 1) + `<main class="hm"><style>.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}@media(min-width:640px){.vg{grid-template-columns:repeat(4,minmax(0,1fr))}}.vs{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;min-width:0;font:inherit;color:inherit}.vs b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs.no{background:#F7F9FC}.vs.no b{color:var(--mut);font-weight:600}.vs.ok{border-color:#BFE5CF;background:var(--okBg)}.vs.warn{border-color:#F0C46A;background:var(--warnBg)}.vs.best{border:2px solid var(--gold)}.sec{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.sec h3{margin:0;white-space:nowrap}</style>${homeSeg()}`;
   if (!r) return h + `<div class="empty">아직 캠페인 회차가 없습니다.${K.canAdmin() && WIDE() ? '<br><br><button class="btn p" data-go="#/new">＋ 새 회차 — 📄 포스터 PDF</button>' : K.canAdmin() ? '<br><span style="font-size:13px">회차는 PC에서 만듭니다</span>' : ''}</div></main>`;
@@ -470,6 +490,7 @@ function bindNewEval() { let ship = (route().q.get('ship') || ''); $$('[data-ns]
 /* ---------- 평가 화면 (방선 보고서와 같은 틀: 위 탭 · 문항 카드) ---------- */
 const canEditEv = e => K.canEval() && (myEv(e) || (UI && UI.perm && UI.perm() === 'admin'));
 function viewEval(e, tab) { const r = K.db.R[e.rid]; if (!r) return header('평가', '', '#/') + '<main><div class="empty">회차를 찾지 못했습니다.</div></main>';
+  if (PHN() && (e.cs || e.done)) return gpEval(e, r);
   if (e.cs) return viewEvalImp(e, r);
   tab = tab === 'R' ? 'R' : 'E'; const s = K.evalScore(e, r), g = K.grade(s.score), ed = canEditEv(e) && !e.done;
   let h = header(`${esc(e.ship)} · ${dot(e.date)}`, `${esc(K.code(r))}회차 · ${esc(r.title)}`, '#/') + `<nav class="tabs"><button data-t="E" class="${tab === 'E' ? 'on' : ''}">${!s.left ? '<span class="ck">✓</span> ' : ''}평가<small>${s.total - s.left}/${s.total}</small></button><button data-t="R" class="${tab === 'R' ? 'on' : ''}">${e.done ? '<span class="ck">✓</span> ' : ''}결과 · 출력<small>${fmt(s.score)}점</small></button><button data-t="P" style="flex:0 0 auto;min-width:56px">📄<small>출력</small></button></nav><main id="pm">`;
@@ -573,7 +594,8 @@ function render() { const r = route(), ap = $('#app'); let h = '', after = null;
   else if (r.v === 'items') { const x = r.id ? K.db.R[r.id] : null; h = viewItems(x); after = () => bindItems(x); }
   else if (r.v === 'e' && r.id === 'new') { h = viewNewEval(r.q); after = bindNewEval; }
   else if (r.v === 'e' && K.db.E[r.id] && !K.db.E[r.id].del) { const e = K.db.E[r.id]; h = viewEval(e, r.tab); after = () => { e.cs ? bindEvalImp(e) : bindEval(e, r.tab); evLgMount(e); }; }
-  else if (r.v === 'r' && K.db.R[r.id]) { S.rid = r.id; S.home = 'ev'; history.replaceState(null, '', '#/'); h = viewHome(); after = bindHome; }
+  else if (r.v === 'r' && K.db.R[r.id]) { S.rid = r.id; S.home = 'ev'; history.replaceState(null, '', '#/'); h = PHN() ? gpHome() : viewHome(); after = PHN() ? gpBind : bindHome; }
+  else if (PHN()) { h = gpHome(); after = gpBind; }
   else if (S.home === 'adm') h = viewAdm();
   else { h = viewHome(); after = bindHome; }
   ap.innerHTML = h; if (after) after();
