@@ -10,7 +10,7 @@
   'use strict';
   if (window.SJACC) return;
   const C = window.SJAPP || { get: () => null, set: () => { } }, U = window.SJUI || {}, T = (k, e) => (U.T ? U.T(k, e) : k);
-  const FOREIGN = ['SUNNY QUEEN', 'KTS WHITE'], isFV = v => FOREIGN.includes(String(v || '').toUpperCase().trim());
+  const isFV = v => U.foreign ? U.foreign(v) : ['SUNNY QUEEN', 'KTS WHITE'].includes(String(v || '').toUpperCase().trim());
   const pad = n => String(n).padStart(2, '0'), td = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const nowStr = () => { const d = new Date(); return `${td(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

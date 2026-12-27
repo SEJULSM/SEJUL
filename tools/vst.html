@@ -266,8 +266,7 @@ const FORM = { code: 'SMM-3C-01F/R-4/2026.11.18', co: 'SEJUL SHIP MANAGEMENT CO.
 const VES0 = ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN'];
 const VES = () => (UI && UI.VES && UI.VES.length ? UI.VES : VES0);
 /* 외항선은 별도 양식(하드카피) 방선 보고서 사용 — 이 도구로 만들 수 없음 */
-const FOREIGN = ['SUNNY QUEEN', 'KTS WHITE'];
-const isForeign = v => FOREIGN.includes(String(v || '').toUpperCase().trim());
+const isForeign = v => UI && UI.foreign ? UI.foreign(v) : ['SUNNY QUEEN', 'KTS WHITE'].includes(String(v || '').toUpperCase().trim());   /* 2026.12.27 내항/외항 = 관리자 설정(회사 · 선대) */
 const FMSG = '외항선 전용 점검 보고서는 서식이 준비되면 추가됩니다 (감독 방선 보고서는 내항선 서식).';
 
 /* ---------- 점검 항목 (최종 서식 그대로) ---------- */
@@ -605,7 +604,7 @@ function partIssues(r, k) { const P = r.parts[k], out = [], F = findings(r);
 function countPub() { try { localStorage.setItem('sejul_vst_n', JSON.stringify({ r: Object.values(R).filter(live).length, x: Object.values(XS).filter(live).length, d: Object.values(DP).filter(live).length, at: Date.now() })); } catch (e) { } }
 /* 앱 홈·메뉴 배지용 요약 (sejul_sum_vst) — 선박마다: 미결 지적 · 기한 지난 지적 · 마지막 방선 · 다음 방선 기한 (내항 매월 · 외항 6개월) */
 /* 2026.12.27 홈·승인함용: 내부심사 서명 차례 · 외항선 정식 방선 기한(앱 기록 전 기준일 포함) */
-function iaSumPut() { try { if (!window.IA || !window.SJIA || !SJIA.st) return; const IAS = Object.values(IA).filter(live).map(x => ({ id: x.id, s: x.h.ship || '', d: x.h.date || '', au: x.h.au === 'isps' ? 'ISPS' : 'ISM·MLC', l: sig(x.sg.lead) ? 1 : 0, m: sig(x.sg.mas) ? 1 : 0, u: x.cuid || '', ln: x.h.lead || '' })).filter(x => !(x.l && x.m)); const fd = {}; VES().filter(isForeign).forEach(v => { const l = fLast(v); if (l && l.d) fd[v] = addMon(l.d, 6); });
+function iaSumPut() { try { if (!window.IA || !window.SJIA || !SJIA.st) return; const IAS = Object.values(IA).filter(live).map(x => ({ id: x.id, s: x.h.ship || '', d: x.h.date || '', au: x.h.au === 'isps' ? 'ISPS' : 'ISM·MLC', l: sig(x.sg.lead) ? 1 : 0, m: sig(x.sg.mas) ? 1 : 0, u: x.cuid || '', ln: x.h.lead || '' })).filter(x => !(x.l && x.m)); const fd = {}; VES().filter(isForeign).forEach(v => { const l = fLast(v); if (l && l.d) fd[v] = addMon(l.d, 6); else if (UI && UI.shipFrom && UI.shipFrom(v)) fd[v] = addMon(UI.shipFrom(v), 6); });   /* 새로 맡은 외항선 = 관리 시작일 + 6개월 */
     const j = JSON.stringify({ ia: IAS, fd }); if (localStorage.getItem('sejul_via_sum') !== j) localStorage.setItem('sejul_via_sum', j); } catch (e) { console.warn('iaSum', e); } }
 function vstSumPut() { iaSumPut(); try { const t0 = ymd(), by = {};
   Object.values(R).filter(live).forEach(r => { const v = String(r.h.ship || '').trim(); if (!v) return; const b = by[v] = by[v] || { n: 0, last: '', f: false, open: 0, over: 0, draft: 0, O: [] };
@@ -1886,6 +1885,7 @@ function curKind() { const v = route().v; return v === 'v' ? (SJG.V.kindOf(route
 function topOn() { try { const k = curKind(); document.querySelectorAll('.sjtb [data-vsthome]').forEach(a => a.classList.toggle('on', a.dataset.vsthome === k)); document.querySelectorAll('.sjtb [data-tk="reg"]').forEach(a => { if (k === 'nc') a.classList.add('on'); }); } catch (e) { } }
 addEventListener('hashchange', () => setTimeout(topOn, 0));
 function render() { setTimeout(topOn, 0); setTimeout(spdpBadges, 0); setTimeout(vslot, 0); countPub(); vstSumPut(); const r = route(); if (!['p', 'x', 'y', 'ib'].includes(r.v)) document.title = '감독 방선 보고서 SMM-3C-01F | Sejul Ship Management'; $('#print').style.display = 'none'; $('#app').style.display = ''; $('#app').onclick = null;
+  if (r.id && PHN() && window.SJG) { const z = R[r.id] || XS[r.id] || DP[r.id] || (window.IA || {})[r.id] || NC[r.id]; if (z && z.h) SJG.top(z.h.ship); }   /* 휴대폰: 맨 위 이름 = 열어 본 보고서의 배 */
   if (r.v === 'fix') return viewFix();
   if (r.v === 'n') { if (String(r.id).startsWith('imp')) return ncImportView(); if (String(r.id).startsWith('newp')) return newNcpView(); if (String(r.id).startsWith('new')) return newNcView(); if (NC[r.id]) { const x = NC[r.id]; if (ncDom(x)) { try { sessionStorage.setItem('sejul_fc', x.ref.fid); }   /* v97.15: 휴대폰 — 외항선 방선 NC도 지적에서 조치 */ catch (e) { } location.replace('#/r/' + x.ref.rid + '/F'); return; } if (isDf(x)) return viewDf(x); if (r.tab === 'lk') return ncLkToggle(x); if (r.tab === 'print') return viewNcPrint(x, 'a');   /* v101.5: 관리대장 [🖨 출력] = 부적합 보고서 + (있으면) 시정조치 계획서 + 교육훈련 기록서 */ if (phoneNow()) return viewSimple(x); return viewNc(x);   /* v100.10: 휴대폰 = 간단 시정조치 (원인·예방조치·D.P는 PC) */ } }
   if (r.v === 'r' && rep(r.id)) return viewRep(rep(r.id), r.tab);
@@ -1920,9 +1920,9 @@ function repCard(x) { const st = repState(x), F = findings(x), VP = visParts(), 
 function yGrid(kind, ships, mon, title, help) { const cur = ymd().slice(0, 7), cy = cur.slice(0, 4), cm = +cur.slice(5), yr = mon.slice(0, 4);
   const src = Object.values(kind === 'rep' ? R : kind === 'sp' ? XS : DP).filter(live), dn = x => kind === 'rep' ? repState(x).done : kind === 'sp' ? spState(x).ok : dpState(x).ok;
   const oA = kind === 'rep' ? 'data-open' : kind === 'sp' ? 'data-sopen' : 'data-dopen', nA = kind === 'rep' ? (!RO() ? 'data-newv' : '') : kind === 'sp' ? (!RO() && !spGuest() ? 'data-snew' : '') : (CAN('dpa') && !SHIP() && !CEO() ? 'data-dnew' : '');
-  const row = v => { const L = src.filter(x => x.h.ship === v && (x.h.date || '').startsWith(yr)), by = {}; L.forEach(x => { const k = +(x.h.date || '').slice(5, 7); (by[k] = by[k] || []).push(x); }); const dom = kind === 'rep' && !isForeign(v), need = yr === cy ? cm : 12, n = Object.keys(by).length;
+  const row = v => { const L = src.filter(x => x.h.ship === v && (x.h.date || '').startsWith(yr)), by = {}; L.forEach(x => { const k = +(x.h.date || '').slice(5, 7); (by[k] = by[k] || []).push(x); }); const dom = kind === 'rep' && !isForeign(v), fr = UI && UI.shipFrom ? UI.shipFrom(v) : '', f0 = fr.slice(0, 4) === yr ? +fr.slice(5, 7) - 1 : fr.slice(0, 4) > yr ? 12 : 0, need = Math.max(0, (yr === cy ? cm : 12) - f0), n = Object.keys(by).length;
     const cells = [...Array(12)].map((_, i) => { const k = i + 1, X = by[k] || [], fut = yr > cy || (yr === cy && k > cm), now0 = yr === cy && k === cm, x = X[0];
-      const cls = X.length ? (X.every(dn) ? 'v-ok' : 'v-pg') : fut ? 'v-fu' : now0 ? 'v-nw' : dom ? 'v-ms' : 'v-fu';
+      const cls = X.length ? (X.every(dn) ? 'v-ok' : 'v-pg') : fut ? 'v-fu' : now0 ? 'v-nw' : dom && k > f0 ? 'v-ms' : 'v-fu';
       const at = X.length ? (X.length > 1 && kind === 'rep' ? `data-pick="${esc(v)}" data-pm="${yr}-${d2(k)}"` : `${oA}="${x.id}"`) : now0 && nA ? `${nA}="${esc(v)}"` : 'disabled';
       return `<button class="${cls}${`${yr}-${d2(k)}` === mon ? ' sel' : ''}" ${at} title="${k}월 · ${X.length ? X.map(o => dot(o.h.date) + (dn(o) ? ' 완료' : ' 진행')).join(', ') : fut ? '예정' : now0 ? (nA ? '이번 달 — 눌러서 새로 작성' : '이번 달') : dom ? '방선 없음' : '없음'}">${X.length ? (PHN() ? (X.length > 1 ? X.length : '') : dot(x.h.date).slice(5) + (X.length > 1 ? `<small>+${X.length - 1}</small>` : '')) : now0 && nA ? '＋' : ''}</button>`; }).join('');
     return `<div class="vcr"><span class="vcn">${isForeign(v) ? '🌐 ' : ''}${esc(v)}</span><div class="vcc">${cells}</div><span class="vct ${dom ? (n >= need ? 'ok' : '') : n ? 'ok' : ''}">${dom ? `${n}/${need}` : n + '회'}</span></div>`; };
@@ -3212,6 +3212,8 @@ window.SJ_VST = {
           const cph = (it.cph || []).slice(), dn = it.done || ''; if (JSON.stringify(cph) === JSON.stringify(A0.cph || []) && dn === (A0.done || '')) return;
           z.sp.items[id] = Object.assign({}, A0, { cph, done: dn, rby: it.rby || A0.rby, rteam: it.rteam || A0.rteam, u: it.u }); ch = 1; return; }
         if (!ai[id] && sig((a.sp || {}).sign)) return; z.sp.items[id] = it; ch = 1; });
+      /* 2026.12.27: D.P.A 권한이면 공무팀이 아니어도 D.P.A 검토 서명은 받음 (전에는 다른 팀 소속 D.P.A · 대리의 서명이 다른 기기에서 버려졌음) */
+      if (o.perm === 'dpa') { const g0 = (a.sp || {}).dpa, g1 = mrg(g0, (o.sp.sp || {}).dpa); if (JSON.stringify(g0 || null) !== JSON.stringify(g1 || null)) { z.sp = z.sp || {}; z.sp.dpa = g1; ch = 1; } }
       if (!ch) return 0; o = Object.assign({}, o, { sp: z }); }
     if (o.role === 'ship' && !SHIP()) { if (o.kind === 'SEJUL-VST' && o.rep) o = Object.assign({}, o, { rep: fromShipR(R[o.rep.id], o.rep) }); if (o.kind === 'SEJUL-VSX' && o.sp) o = Object.assign({}, o, { sp: fromShipX(XS[o.sp.id], o.sp) }); if ((o.kind === 'SEJUL-VST' && !o.rep) || (o.kind === 'SEJUL-VSX' && !o.sp)) return 0; }
     if (o.kind === 'SEJUL-VST' && o.rep) { const n = await applyRep(o.rep); if (n && R[o.rep.id]) try { SJCLOUD.vstNote && SJCLOUD.vstNote(R[o.rep.id]); } catch (e) { } return n; } if (o.kind === 'SEJUL-VSX' && o.sp && o.sp.id) { const n = await applyX(o.sp); if (n && XS[o.sp.id]) try { SJCLOUD.spNote && SJCLOUD.spNote(XS[o.sp.id]); } catch (e) { } return n; } if (o.kind === 'SEJUL-VSTP' && o.id && o.data) { if (PHK.has(o.id)) return 0; await photoPut(o.id, o.data, o.rid, false); return 1; } return 0; },

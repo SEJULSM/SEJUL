@@ -137,7 +137,7 @@ const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${p
 const dot = s => String(s || '').replace(/-/g, '.');
 const VES0 = ['KTS BLUE', 'KTS GOLD', 'KTS GREEN', 'KTS RED', 'KTS SILVER', 'SKY ROYAL', 'KTS WHITE', 'SUNNY QUEEN'];
 const VES = () => (UI && UI.VES && UI.VES.length ? UI.VES : VES0);
-const FOREIGN = ['SUNNY QUEEN', 'KTS WHITE'], isFV = v => FOREIGN.includes(String(v || '').toUpperCase().trim());
+const isFV = v => UI && UI.foreign ? UI.foreign(v) : ['SUNNY QUEEN', 'KTS WHITE'].includes(String(v || '').toUpperCase().trim());
 const TEAM = { S: ['안품', 'SQOT', 'var(--s1)'], T: ['공무', 'TST', 'var(--s2)'], M: ['해무', 'MAT', 'var(--s3)'] };
 const TEAMF = { S: 'Marine (안품)', T: 'Technical (공무)' };
 const role = () => (UI && UI.role ? UI.role() : (APP.get('role') || ''));
@@ -194,7 +194,7 @@ function repeatTop(F) { const M = new Map(); F.forEach(f => { const key = (f.fx 
 function byShip(R) { return ships().map(v => { const Rv = R.filter(r => r.ship === v), c = calc(Rv); return Object.assign({ ship: v, fx: isFV(v) }, c); }); }
 /* 방선 이행: 내항 = 매월 1회 (방선한 달 수 ÷ 기간 개월 수) · 외항 = 6개월마다 1회 */
 function compliance(v, R) { const M = months(), Rv = R.filter(r => r.ship === v); if (isFV(v)) { const need = Math.max(1, Math.ceil(M.length / 6)), got = Rv.length; return { got, need, p: Math.min(100, Math.round(got / need * 100)) }; }
-  const got = new Set(Rv.map(r => r.date.slice(0, 7))).size; return { got, need: M.length, p: Math.min(100, Math.round(got / M.length * 100)) }; }
+  const got = new Set(Rv.map(r => r.date.slice(0, 7))).size; const fr = UI && UI.shipFrom ? UI.shipFrom(v).slice(0, 7) : '', nd = fr ? M.filter(m => String(m.k || m.ym || m[0] || m) >= fr).length : M.length; return { got, need: nd, p: nd ? Math.min(100, Math.round(got / nd * 100)) : 100 }; }
 
 /* ---------- 그림: 월별 지적 (팀별 누적 막대) ---------- */
 function trendSVG(F) { const M = months(), keys = ['S', 'T', 'M'].filter(k => S.kind !== 'f' || k !== 'M');

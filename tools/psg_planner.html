@@ -732,7 +732,8 @@ const ua=navigator.userAgent;
 const isMobile=(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPod|iPad|Mobile/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 document.body.classList.add(isMobile?'mo':'pc');
 
-const VESSELS=['KTS BLUE','KTS GOLD','KTS GREEN','KTS RED','KTS SILVER','SKY ROYAL','KTS WHITE','SUNNY QUEEN'];
+/* 2026.12.27 선박 목록 = 관리자 설정(회사 · 선대 tools.fleet), 없으면 기본 8척 */
+const VESSELS=(()=>{try{const t=new Date(),d=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),R=(((JSON.parse(localStorage.getItem('sejul_tools')||'{}')||{}).fleet||{}).rows||[]).filter(x=>x&&x.n&&(!x.to||x.to>d));if(R.length)return R.sort((a,b)=>(a.f?1:0)-(b.f?1:0)||a.n.localeCompare(b.n)).map(x=>x.n)}catch(e){}return['KTS BLUE','KTS GOLD','KTS GREEN','KTS RED','KTS SILVER','SKY ROYAL','KTS WHITE','SUNNY QUEEN']})();
 const DEF={mmsi:'',draft:0,cb:0.7,ukcP:10,ukcC:2.0,stw:11,kWave:1.5,kWind:0.3,calib:1.0,cHs:2.5,cWs:22,hHs:3.0,hWs:34};
 const SEG_NM=10;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -2297,7 +2298,7 @@ function rvBind(){const v=RV[rvCur];
  document.querySelectorAll('#rtRv [data-unsig]').forEach(b=>b.onclick=async()=>{const k=b.dataset.unsig,lab=RVSIG.find(x=>x[0]===k);
   if(!await ask('서명 취소','"'+lab[1]+'" 서명을 취소하시겠습니까?'))return;const nm=v.sig[k].name;delete v.sig[k];rvLog(v,lab[1]+' 서명 취소 · '+nm);rvRender()})}
 const ECDIS_V=['SUNNY QUEEN','KTS GREEN'];
-function pvOf(ar,vessel){return PVA[ar]+(ar==='C'&&ECDIS_V.includes(String(vessel||'').toUpperCase())?'·D':'')}
+function pvOf(ar,vessel){return PVA[ar]+(ar==='C'&&(ECDIS_V.includes(String(vessel||'').toUpperCase())||(appShips().find(z=>z.n===String(vessel||'').toUpperCase())||{}).ec==='Y')?'·D':'')}
 function ukcOf(depth,ar,ves,stw){if(depth==null||depth===''||!ves||!(ves.draft>0)||(ar==='O'&&+depth>=100))return null;const sq=(ves.cb||0.7)*stw*stw/100*(ar==='P'||ar==='R'?2:1),u=+depth-ves.draft-sq,req=ar==='P'||ar==='R'?ves.draft*(ves.ukcP||10)/100:ar==='C'?(ves.ukcC||2):0;return{u,sq,req,ok:u>=req}}
 function wpTableHtml(s,vessel){const W=s.wps,L=s.legs,tot=s.dist,B=(k,e)=>k+'<br><span class="en">'+e+'</span>';let cum=0;
  let h='<table class="wpt2"><tr><th style="width:7mm">No.</th><th style="width:18mm">'+B('WP 이름','WP name')+'</th><th style="width:16mm">'+B('해도 번호','Chart / ENC')+'</th><th style="width:22mm">'+B('위치','Position')+'</th><th style="width:10mm">'+B('침로','CRS °')+'</th><th style="width:11mm">'+B('거리','Dist.')+'</th><th style="width:11mm">'+B('잔여','DTG')+'</th><th style="width:11mm">'+B('수심','Depth m')+'</th><th style="width:11mm">'+B('UKC','m')+'</th><th style="width:10mm">'+B('당직','Watch')+'</th><th style="width:12mm">P.V</th><th>'+B('특별 주의','Special caution')+'</th></tr>';

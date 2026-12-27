@@ -248,7 +248,7 @@
     return { s: h.ship || '', d: h.date || '', p: h.port || '', del: !!(x.del && x.del.v), g1: sg(P.sign) ? P.sign.name || '✓' : '', g2: sg(P.ce) ? P.ce.name || '✓' : '', g3: sg(P.dpa) ? P.dpa.name || '✓' : '',
       i: Object.fromEntries(I.map(([id, i]) => [id, [i.title || '', i.done || '', (i.cph || []).length]])) }; };
   C.spNote = function (x, quiet, post) { if (!x || !x.id) return 0; if (window.SJUI && SJUI.perm && SJUI.perm() === 'ceo') return 0;   /* v96.5: 대표이사는 진행 알림 없음 (서명 차례만) */ const b0 = LS('sejul_vsx_base'); if (!b0) LSS('sejul_vsx_base', String(Date.now())); if (!b0 || Date.now() - +b0 < 3e5) { quiet = true; post = false; } /* 처음 5분: 기존 특별점검을 기준으로만 기록 (알림 폭주 방지) */ const S = J('sejul_vsx_sum', {}), o = S[x.id], n = digX(x); S[x.id] = n; LSS('sejul_vsx_sum', JSON.stringify(S));
-    const role = window.SJUI && SJUI.role ? SJUI.role() : '', team = (window.SJAPP && SJAPP.get && SJAPP.get('team')) || '', show = !quiet && role === 'office' && ['', 'TST', 'ALL'].includes(team); if (!show && !post) return 0;
+    const role = window.SJUI && SJUI.role ? SJUI.role() : '', team = (window.SJAPP && SJAPP.get && SJAPP.get('team')) || '', show = !quiet && role === 'office' && (['', 'TST', 'ALL'].includes(team) || (window.SJUI && SJUI.isDpaMain && SJUI.isDpaMain())); if (!show && !post) return 0;
     const head = `🔧 ${n.s} ${String(n.d).replace(/-/g, '.')}`, E = [], K = (k, t, b) => E.push({ k: `vsx:${x.id}:${k}`, g: 'vst', t: `${head} · ${t}`, b: b || '', href: 'tools/vst.html#/v/' + x.id });
     if (!o) { }
     else if (n.del && !o.del) K('del:' + Date.now(), T('공무 특별점검 삭제', 'Technical inspection deleted'));

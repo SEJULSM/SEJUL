@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SEJUL 선박관리 앱</title>
 <meta name="theme-color" content="#14244A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="sj2-favicon.png"><link rel="apple-touch-icon" href="sj2-apple-touch-icon.png">
-<script>window.SJAPP = { isHub: true, swPath: 'sw.js' };</script><script src="common.js"></script><script src="ui.js"></script><script src="cloud.js"></script><script src="rhome.js"></script>
+<script>window.SJAPP = { isHub: true, swPath: 'sw.js' };</script><script src="common.js"></script><script src="ui.js"></script><script src="cloud.js"></script><script src="rhome.js"></script><script src="org.js"></script>
 <style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}/* 아이폰 Safari 글자 자동 확대 끔 (출력 화면 글자 겹침) */
 
 :root{--bg:var(--sj-sf2,#F7F9FC);--card:var(--sj-sf,#FFFFFF);--ink:var(--sj-tx,#1A2233);--ink2:var(--sj-tx,#1A2233);--mut:var(--sj-gry,#8A94A6);--line:var(--sj-bd,#E1E6EE);--line2:var(--sj-bd,#E1E6EE);--navy:var(--sj-navy,#14244A);--navyD:var(--sj-navy,#14244A);--navyL:var(--sj-blu-bg,#E8F0FB);--gold:var(--sj-amb,#E0A100);--goldL:var(--sj-amb-bg,#FFF6D6);--goldD:var(--sj-amb,#E0A100);--red:var(--sj-red,#D93636);--redL:var(--sj-red-bg,#FDECEC);--org:var(--sj-org,#E07A1F);--orgL:var(--sj-org-bg,#FFF0E0);--grn:var(--sj-grn,#2FA36B);--grnL:var(--sj-grn-bg,#E6F5EC);--r:16px}
@@ -580,7 +580,7 @@ function permChk(){ const D = Date.now(), days = t => t ? Math.floor((D - new Da
   const offDev = Us.filter(u => !u.active && u.devices > 0); add(offDev.length ? 'r' : 'k', T('사용 중지했는데 로그인 기기가 남은 계정', 'Disabled accounts with devices still signed in'), offDev.map(u => `${u.uid} ${u.name || ''} · ${u.devices}${T('대', '')}`), T('[모든 기기 로그아웃]', 'Sign out all'));
   const oldDev = Dv.filter(d => days(d.last_seen || d.created_at) > 60); add(oldDev.length ? 'w' : 'k', T('60일 넘게 쓰지 않은 승인 기기', 'Approved devices unused > 60 days'), oldDev.map(d => `${d.role === 'office' ? T('사무실', 'Office') : d.ship} · ${d.pc_name || ''} · ${U.ago(d.last_seen || d.created_at)}`), T('하선·교체한 PC는 [해제]', 'Revoke PCs that left'));
   const adm = Us.filter(u => u.active && u.perm === 'admin'); add(adm.length === 1 ? 'w' : adm.length > 3 ? 'w' : 'k', T('관리자 권한', 'Admins') + ` ${adm.length}${T('명', '')}`, adm.map(u => `${u.uid} ${u.name || ''}`), adm.length === 1 ? T('관리자가 한 명뿐 — 두 번째 관리자 지정 권장', 'Only one admin — add a second') : adm.length > 3 ? T('관리자가 많음 — 꼭 필요한 사람만', 'Too many admins') : T('맞는지 확인', 'Confirm'));
-  const dpa = Us.filter(u => u.active && u.perm === 'dpa'); add('i', T('D.P.A 권한', 'D.P.A role') + ` ${dpa.length}${T('명', '')}`, dpa.map(u => `${u.uid} ${u.name || ''} (${u.team || ''})`), T('정식 DPA 노유석 · 대리 이종훈·박재현 — 명단과 같은지 확인', 'Formal DPA + deputies — match the list'));
+  const dpa = Us.filter(u => u.active && u.perm === 'dpa'); add('i', T('D.P.A 권한', 'D.P.A role') + ` ${dpa.length}${T('명', '')}`, dpa.map(u => `${u.uid} ${u.name || ''} (${u.team || ''})`), T('정식 D.P.A 한 명 · 나머지는 대리 — [조직]에서 임명한 것과 같은지 확인', 'One formal D.P.A, the rest are deputies — match the Company tab'));
   const ceo = Us.filter(u => u.active && u.perm === 'ceo'); add(ceo.length === 1 ? 'k' : 'w', T('대표이사 권한', 'C.E.O role') + ` ${ceo.length}${T('명', '')}`, ceo.map(u => `${u.uid} ${u.name || ''}`), ceo.length === 1 ? T('1명 — 정상', 'One — OK') : T('대표이사 계정은 1개여야 함', 'Should be exactly one'));
   const sh = Us.filter(u => u.active && u.role === 'ship'), noAcc = U.VES.filter(v => !sh.some(u => u.ship === v)), dup = U.VES.filter(v => sh.filter(u => u.ship === v).length > 1);
   add(noAcc.length || dup.length ? 'w' : 'k', T('선박 계정 (배마다 1개)', 'Ship accounts (one per vessel)'), [...noAcc.map(v => v + ' — ' + T('계정 없음', 'no account')), ...dup.map(v => v + ' — ' + T('계정 2개 이상', 'duplicate'))], T('선박 계정은 자기 배 기록만 봄 — 배 이름이 맞는지 확인', 'A ship account sees only its own vessel'));
@@ -596,7 +596,8 @@ function permChkHTML(){ if (!isAdmin() || !USERS || !DEV) return ''; const R = p
 function devicesHTML(){ const m = CL.me(); if (isAdmin() && !USERS && !USERR) setTimeout(usersLoad, 0);
   if (!DEV) return `<header class="top"><div class="tt"><small>${T('사무실 · 서버 동기화', 'Office · server sync')}</small><h1>${T('계정·기기 관리', 'Accounts & devices')}</h1></div></header><div class="wrap"><div class="card empty">${DEVERR ? '⚠ ' + esc(DEVERR) : T('불러오는 중…', 'Loading…')}</div></div>`;
   const A = DEV.filter(d => d.status !== 'pending');
-  return `<header class="top"><div class="tt"><small>${T('사무실 · 서버 동기화', 'Office · server sync')}</small><h1>${T('계정·기기 관리', 'Accounts & devices')}</h1></div><button class="btn" data-act="devload">${T('새로 고침', 'Refresh')}</button></header>
+  if (window.ORG && !U.phone() && isAdmin() && ORG.tab() !== 'acc') return ORG.html({ users: USERS, dev: DEV, err: USERR });   /* 2026.12.27 회사 · 선대 (조직 · 선박 · 이력) — PC 관리자 */
+  return `${window.ORG && !U.phone() && isAdmin() ? ORG.head() : `<header class="top"><div class="tt"><small>${T('사무실 · 서버 동기화', 'Office · server sync')}</small><h1>${T('계정·기기 관리', 'Accounts & devices')}</h1></div><button class="btn" data-act="devload">${T('새로 고침', 'Refresh')}</button></header>`}
   <div class="wrap">
     ${permChkHTML()}
     ${usersHTML()}
