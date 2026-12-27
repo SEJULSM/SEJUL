@@ -564,7 +564,7 @@ function sigKeep(n, o) { if (!n || typeof n !== 'object' || !o || typeof o !== '
       if (v.cleared) { if (!v.at0) v.at0 = first; } else if (v.img && v.at && v.at !== w.at && !v.at0) { v.at1 = v.at; v.at = first; v.at0 = first; } continue; }
     sigKeep(v, w); } }
 function lgRecord(r) { if (!r || !r.id || !window.SJUI || !SJUI.LG) return; const s0 = LGSNAP.get(r.id); let o = null; if (s0) { try { o = JSON.parse(s0); } catch (e) { return; } } try { sigKeep(r, o); } catch (e) { }
-  SJUI.LG.diff(r, o, { dev: DEV, label: (p, x) => lgLabel(x, p), created: r.kind === 'nc' ? 'NC 등록' : '작성', skipIa: 0, createdVal: (r.no || (r.h && r.h.ship) || '') + '', photo: p => /(^|\.)(ph|cph)$/.test(p), skip: p => /^del\./.test(p) && p !== 'del.v', signedAt: (p, old) => SJUI.LG.signedIn(p, old, ['fnd', 'sp', 'parts', 'e']) }); }
+  SJUI.LG.diff(r, o, { dev: DEV, label: (p, x) => lgLabel(x, p), created: r.kind === 'nc' ? 'NC 등록' : '작성', skipIa: 0, createdVal: (r.no || (r.h && r.h.ship) || '') + '', photo: p => /(^|\.)(ph|cph)$/.test(p), skip: p => /^e\.t_/.test(p) || /^del\./.test(p) && p !== 'del.v', signedAt: (p, old) => SJUI.LG.signedIn(p, old, ['fnd', 'sp', 'parts', 'e']) }); }
 const lgList = r => SJUI.LG.list(r);
 function lgCur() { try { const mi = /^#\/ia\/([^/?]+)/.exec(location.hash); if (mi) return (window.IA && IA[mi[1]]) || null;   /* v102.7 내부심사 */
     const rt = route(), id = rt.id; if (!id) return null; if (rt.v === 'n') return NC[id] || null; if (rt.v === 'r') return R[id] || null; if (rt.v === 's') return XS[id] || null; if (rt.v === 'd') return DP[id] || null; } catch (e) { } return null; }
@@ -670,7 +670,16 @@ function dfNext(ship, yr) { let mx = 0; const re = new RegExp('^' + ncEsc(ship) 
 const nextNo = (ty, ship, yr) => ty === 'df' ? dfNext(ship, yr) : ncNext(ship, yr);
 /* v101.2: 교육 기록서(e) 합치기 — 더 나중 것을 기준으로, 서명·이름은 어느 쪽에 있든 지킴 (지운 서명 = null 은 그대로 둠) */
 function mergeE(a, b) { if (!a) return b; if (!b) return a; const W = (b.u || 0) > (a.u || 0) ? b : a, L = W === a ? b : a, o = Object.assign({}, W);
-  Object.keys(L).forEach(k => { if (!/^(s\d+|is|ms|n\d+|r\d+|in|ir|mn)$/.test(k)) return; if (o[k] === undefined || o[k] === '') { if (L[k] != null && L[k] !== '') o[k] = L[k]; } }); return o; }
+  Object.keys(L).forEach(k => { if (!/^(s\d+|is|ms|n\d+|r\d+|in|ir|mn)$/.test(k)) return; if (o[k] === undefined || o[k] === '') { if (L[k] != null && L[k] !== '') o[k] = L[k]; } });
+  /* 사람이 직접 고치거나 지운 이름·직책 칸(t_칸 = 고친 때)은 더 나중 것이 이김 — 지운 참석자가 다른 기기의 옛 명단에서 되살아나지 않게 */
+  new Set([...Object.keys(a), ...Object.keys(b)]).forEach(t => { if (!/^t_/.test(t)) return; const k = t.slice(2), w = (a[t] || 0) >= (b[t] || 0) ? a : b; o[k] = w[k] == null ? '' : w[k]; o[t] = w[t]; }); return o; }
+const EDK = /^(n\d+|r\d+|in|ir|mn)$/, EDT = {};
+document.addEventListener('input', ev => { const t = ev.target, k = t && t.dataset ? (t.dataset.ne || (/^e\./.test(t.dataset.nc || '') ? t.dataset.nc.slice(2) : '')) : ''; if (!k || !EDK.test(k)) return; const id = (route() || {}).id; if (id) (EDT[id] = EDT[id] || {})[k] = 1; }, true);
+/* 저장 직전: 직접 고친 칸·서명한 칸에 고친 때를 적음. 손대지 않았는데 값이 달라진 칸(열어 둔 옛 화면)은 고친 때가 있는 쪽을 지킴 */
+function eduStamp(x) { const D = EDT[x.id] || {}; delete EDT[x.id]; const s0 = LGSNAP.get(x.id); if (!x.e || !s0) return; const o = (JSON.parse(s0) || {}).e || {}, e = Object.assign({}, x.e), t = now(); let ch = 0;
+  const sgNew = k => { const s = k === 'in' || k === 'ir' ? 'is' : k === 'mn' ? 'ms' : 's' + k.slice(1); return !!(e[s] && e[s].img) && JSON.stringify(e[s]) !== JSON.stringify(o[s] || null); };
+  new Set([...Object.keys(e), ...Object.keys(o)]).forEach(k => { if (!EDK.test(k)) return; const df = (e[k] || '') !== (o[k] || ''); if (sgNew(k) || (df && D[k])) { e['t_' + k] = t; ch = 1; } else if (df && o['t_' + k]) { e[k] = o[k]; ch = 1; } });
+  if (ch) x.e = e; }
 /* v102.66: 서명은 칸(구역) 단위 '나중 것 이김'에서 빼서 따로 지킴 — 다른 기기가 서명 없는 옛 구역을 더 늦게 저장해도 서명이 사라지지 않게
    · 같은 서명 칸이면 더 나중에 한 서명 · 서명 취소(null)는 그 구역이 서명보다 나중에 저장됐을 때만 */
 const isSigV = v => !!(v && typeof v === 'object' && v.img), sigT = v => isSigV(v) ? (v.u || v.at || 0) : 0;
@@ -711,7 +720,7 @@ function ncState(x) { if (!ncLive(x)) return ['x', '취소']; const i = ncInfo(x
 /* v100.16: 검증 예정일 = 시정조치 완료일 + 3개월 (자동 · 직접 고치면 그대로 둠) */
 const vt3 = d => { if (!d) return ''; const t = new Date(d + 'T00:00:00'); if (isNaN(t)) return ''; const day = t.getDate(); t.setMonth(t.getMonth() + 3); if (t.getDate() !== day) t.setDate(0); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 function ncVt(x) { if (!x || x.kind !== 'nc' || !x.s || !x.v) return; if (x.h && x.h.ship && x.h.ship !== 'OFFICE' && !isDf(x)) { if (!String(x.s.pic || '').trim() || !String(x.s.cby || '').trim()) x.s = Object.assign({}, x.s, { pic: String(x.s.pic || '').trim() || 'Master', cby: String(x.s.cby || '').trim() || 'Master' }); }   /* v100.17: 본선 NC 담당자·조치 완료자 = 선장 */ const dn = x.s.done || ''; if (!dn) { if (x.v.vtA && x.v.vt === x.v.vtA) { x.v = Object.assign({}, x.v, { vt: '', vtA: '' }); } return; } const a = vt3(dn); if (x.v.vt && x.v.vt === a && x.v.vtA !== a) x.v = Object.assign({}, x.v, { vtA: a }); if ((!x.v.vt || x.v.vt === x.v.vtA) && x.v.vt !== a) x.v = Object.assign({}, x.v, { vt: a, vtA: a, u: now() }); }
-async function saveN(x) { try { ncVt(x); } catch (e) { } try { lgRecord(x); } catch (e) { console.warn('lg', e); } x.lu = now(); NC[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } }
+async function saveN(x) { try { ncVt(x); } catch (e) { } try { eduStamp(x); } catch (e) { console.warn('edu', e); } try { lgRecord(x); } catch (e) { console.warn('lg', e); } x.lu = now(); NC[x.id] = x; await IDB.put('r', x); try { window.SJCLOUD && SJCLOUD.onSave && SJCLOUD.onSave(1500); } catch (e) { } }
 let NCBUSY = false;
 async function ncSync() { if (NCBUSY || !isOffice() || CEO()) return 0; NCBUSY = true; let n = 0; const dirty = new Set();
   try { const want = {}, t = now();
