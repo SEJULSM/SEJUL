@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>항해계획 — 따로 연 창 | Sejul Ship Management</title>
+<link rel="icon" href="../sj2-favicon.png">
+<style>html,body{height:100%;margin:0}body{font:14px/1.5 Pretendard,system-ui,-apple-system,'Malgun Gothic',sans-serif;color:#14244A;background:#EEF3F8;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border-bottom:1px solid #DCE3EE}.bar b{font-size:15px}.bar small{color:#64748B}.bar .sp{flex:1}.bar .st{font-size:12px;border-radius:99px;padding:3px 10px;background:#DCFCE7;color:#166534;font-weight:700}.bar .st.off{background:#FEF3C7;color:#92400E}
+.bar button{border:1px solid #C9D6E8;background:#fff;border-radius:8px;padding:5px 11px;font:700 12.5px inherit;font-family:inherit;color:#14244A;cursor:pointer}
+iframe{flex:1;border:0;width:100%}#sum{flex:1;overflow:auto;padding:26px 34px;background:#fff;font-size:17px}#sum .pvs-h b{font-size:26px}#sum .pvs-h small{font-size:15px}#sum .pvs-r{grid-template-columns:210px 1fr;font-size:19px;padding:11px 0}#sum .pvs-r span{font-size:15px}#sum .pvs-f{font-size:13px;margin-top:14px}
+.none{flex:1;display:grid;place-items:center;text-align:center;color:#64748B;padding:30px}</style></head><body>
+<div class="bar"><b id="ttl">항해계획서</b><small id="sub"></small><span class="sp"></span><span class="st off" id="st">앱의 항해계획서 화면을 기다리는 중</span><button id="all" hidden>전체</button></div>
+<div class="none" id="none">세줄앱 › 항해 › 항해계획에서 계획서를 열어 두면 이 창이 따라 움직입니다.<br>This window follows the passage plan open in the app (same PC, same browser).</div>
+<script src="psp_rv.js"></script>
+<script>(function(){'use strict';var V=/[?&]v=sum/.test(location.search)?'sum':/[?&]v=mon/.test(location.search)?'mon':'map',PV=window.SJPV,$=function(i){return document.getElementById(i)},ch=('BroadcastChannel'in window)?new BroadcastChannel('sj_pv'):null,last=null,fr=null,drawn=false;
+ if(V==='mon'){document.title='운항 모니터링 지도 | Sejul Ship Management';$('ttl').textContent='운항 모니터링';$('sub').textContent='지도 Map · 참고용 Not for navigation';$('st').textContent='앱의 운항 모니터링 화면을 기다리는 중';$('none').innerHTML='세줄앱 › 항해 › 운항 모니터링을 열어 두면 이 창이 따라 움직입니다.<br>This window follows the monitoring screen in the app (same PC, same browser).';
+  var mf=null,lastD=null,put=function(){var w;try{w=mf&&mf.contentWindow}catch(e){}if(!w||!w.__monSet||!lastD)return false;try{w.__monSet(lastD);if(lastD.sel){var r=(lastD.rows||[]).filter(function(x){return x.ship===lastD.sel})[0];if(r)w.__monFocus(r.lat,r.lon,lastD.sel)}}catch(e){}return true};
+  window.SJMON={pick:function(n){try{ch&&ch.postMessage({t:'mpick',n:n})}catch(e){}},ready:function(){put();try{ch&&ch.postMessage({t:'hello',v:'mon'})}catch(e){}}};
+  if(ch){ch.onmessage=function(e){var m=e.data||{};if(m.t!=='mon')return;var first=!lastD;lastD=m.d;if(first)lastD.fit=true;$('none').style.display='none';$('st').className='st';$('st').textContent='앱과 연결됨 Linked';
+    if(!mf){mf=document.createElement('iframe');mf.title='운항 모니터링 지도';mf.src='psg_planner.html?embed=1&mode=mon';document.body.appendChild(mf);var n=0,t=setInterval(function(){if(put()||++n>120)clearInterval(t)},400)}else put()};
+   ch.postMessage({t:'hello',v:'mon'});setInterval(function(){if(!lastD)ch.postMessage({t:'hello',v:'mon'})},2500)}
+  return}
+ document.title=(V==='sum'?'브리핑 요약':'항해계획 지도')+' | Sejul Ship Management';$('sub').textContent=V==='sum'?'브리핑 한 장 요약 Briefing summary':'지도 Map · 참고용 Not for navigation';
+ var st=document.createElement('style');st.textContent=PV.SUMCSS;document.head.appendChild(st);
+ function live(on){$('st').className='st'+(on?'':' off');$('st').textContent=on?'앱과 연결됨 Linked':'앱의 항해계획서 화면을 기다리는 중'}
+ function fw(){try{return fr&&fr.contentWindow}catch(e){return null}}
+ function pick(i){try{ch&&ch.postMessage({t:'pick',i:i})}catch(e){}}
+ function show(m){last=m;$('none').style.display='none';$('ttl').textContent=m.ttl||'항해계획서';live(true);
+  if(V==='sum'){var s=$('sum');if(!s){s=document.createElement('div');s.id='sum';document.body.appendChild(s)}s.innerHTML=PV.sumHTML(m.sum||{L:[]});return}
+  if(!fr){fr=document.createElement('iframe');fr.title='항해계획 지도';fr.src='psg_planner.html?embed=1&mode=mon&pv=1';document.body.appendChild(fr);$('all').hidden=false}
+  drawn=false;var n=0,t=setInterval(function(){var w=fw();if(w&&PV.MAP.ok(w)&&w.document.readyState==='complete'){clearInterval(t);setTimeout(function(){PV.MAP.route(w,m.wps||[],pick);drawn=true},drawn?0:700)}else if(++n>100)clearInterval(t)},300)}
+ $('all').onclick=function(){var w=fw();w&&PV.MAP.all(w)};
+ if(ch){ch.onmessage=function(e){var m=e.data||{};if(m.t==='route')show(m);else if(m.t==='sum'&&last){last.sum=m.sum;last.ttl=m.ttl;if(V==='sum')show(last);else $('ttl').textContent=m.ttl||''}else if(m.t==='focus'&&V==='map'){var w=fw();w&&PV.MAP.focus(w,m.a,m.b)}else if(m.t==='all'&&V==='map'){var w2=fw();w2&&PV.MAP.all(w2)}else if(m.t==='closed')live(false)};
+  ch.postMessage({t:'hello',v:V});setInterval(function(){if(!last)ch.postMessage({t:'hello',v:V})},2500);addEventListener('pagehide',function(){try{ch.postMessage({t:'bye',v:V})}catch(e){}})}
+ else{$('none').textContent='이 브라우저는 창 사이 연동을 지원하지 않습니다.'}
+})();</script></body></html>

@@ -30,13 +30,15 @@ body.rail .hd.sjt .sjt-id.psg i{background:#E7EEF9;color:#1F4E9E}
 @media(min-width:900px){body.rail{padding-left:var(--sjr-w,248px)}body.rail .hd.sjt .tt{display:none}body.rail .hd.sjt .vsel{margin-left:auto}}
 @media(max-width:899px){.hd .vsel{display:none}}
 html.sj-phone body.sjm-on .hd{display:none}html.sj-phone body.sjm-on #tabsM{position:static!important;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}html.sj-phone #tabsM button{padding:11px 8px;font-size:14.5px}html.sj-phone body.sjm-on main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
+html.psgpop .sjr{display:none!important}html.psgpop{--sjr-w:0px!important}html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
 </style></head>
 <body>
 <div class="hd sjt"><span class="sjt-id psg" id="sjtId"><i>⚓</i>항해<span class="sj-beta">BETA</span></span><nav class="sjt-p" id="psgTabs"></nav><div class="tt"><b>⚓ 항해 <span class="en" style="color:inherit;opacity:.7">Passage</span></b><small id="hsub">ETA 플래너 · 항해계획 · 운항 모니터링</small></div>
  <div class="vsel" id="vsel"></div></div>
 <nav class="tabs" id="tabsM"></nav>
 <main>
+ <div id="vbar" hidden></div>
+ <section class="pane" id="p-brd"></section>
  <section class="pane" id="p-mon"></section>
  <section class="pane" id="p-plan"></section>
  <section class="pane" id="p-eta"><iframe id="fr" allow="fullscreen" allowfullscreen title="ETA 플래너" data-src="psg_planner.html?embed=1"></iframe></section>
@@ -46,8 +48,10 @@ html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
 'use strict';
 const UI = window.SJUI || null, $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const role = () => (UI && UI.role ? UI.role() : '') || 'office', phone = () => !!(UI && UI.phone && UI.phone());
-const TABS = () => [['mon', '운항 모니터링', 'Monitoring'], ['eta', 'ETA 플래너', 'ETA planner'], ['plan', '항해계획', 'Passage plans'], ...(role() === 'office' && !phone() ? [['cal', 'ETA 실측기록', 'ETA records']] : [])];
+const TABS = () => [['brd', phone() ? '보드' : '항차 보드', 'Voyages'], ['mon', '선대 지도', 'Fleet map'], ['eta', 'ETA 플래너', 'ETA planner'], ['plan', '항해계획', 'Passage plans'], ...(role() === 'office' && !phone() ? [['cal', 'ETA 실측기록', 'ETA records']] : [])];
 let TAB = (() => { const q = new URLSearchParams(location.search).get('t'); try { return q || localStorage.getItem('sejul_psg_tab') || 'eta'; } catch (e) { return 'eta'; } })();
+/* PC에서 항해를 열면 첫 화면 = 항차 보드 (주소에 ?t= 로 탭을 정한 경우만 그 탭) */
+try { if (!new URLSearchParams(location.search).get('t')) TAB = 'brd'; } catch (e) { }
 const LSg = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, LSs = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 const ships = () => { const R = UI && UI.ships ? UI.ships() : []; const V = UI && UI.VES && UI.VES.length ? UI.VES : R.map(r => r.n); return V.map(n => R.find(r => r.n === n)).filter(Boolean); };
 function vselHTML() { if (TAB !== 'eta') return ''; const own = role() === 'ship' ? (window.SJAPP && SJAPP.get && SJAPP.get('vessel')) || '' : '', cur = own || LSg('eta_app_ship'), ld = LSg('eta_app_load') === 'B' ? 'B' : 'L', R = ships();
@@ -55,10 +59,10 @@ function vselHTML() { if (TAB !== 'eta') return ''; const own = role() === 'ship
   const g = t => R.filter(r => r.tr === t).map(r => `<option ${r.n === cur ? 'selected' : ''}>${esc(r.n)}</option>`).join('');
   return `<select id="sSh" aria-label="선박" ${own ? 'disabled' : ''}><option value="">선박 선택</option><optgroup label="내항선">${g('내항')}</optgroup><optgroup label="외항선">${g('외항')}</optgroup></select>
    <select id="sLd" aria-label="적재"><option value="L" ${ld === 'L' ? 'selected' : ''}>만재 Laden</option><option value="B" ${ld === 'B' ? 'selected' : ''}>공선 Ballast</option></select>${cur ? '<span class="src">제원: 세줄앱 선박 정보</span>' : ''}`; }
-function render() { const T = TABS(); if (!T.some(x => x[0] === TAB)) TAB = 'eta';
-  const h = T.map(([k, a, b]) => `<button data-t="${k}" class="${k === TAB ? 'on' : ''}">${a}${phone() ? '' : ` <small>${b}</small>`}</button>`).join('');
+function render() { const T = TABS(); if (!T.some(x => x[0] === TAB)) TAB = 'brd';
+  const h = T.filter(x => x[0] === 'brd' || x[0] === 'mon').map(([k, a, b]) => `<button data-t="${k}" class="${k === TAB ? 'on' : ''}">${a}${phone() ? '' : ` <small>${b}</small>`}</button>`).join('');
   $("#psgTabs").innerHTML = h; $('#tabsM').innerHTML = h; $('#vsel').innerHTML = vselHTML();
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + TAB)); $('#hsub').textContent = (T.find(x => x[0] === TAB) || [])[1] || ''; fit(); if (TAB === 'mon' && window.SJMON) SJMON.show(); if (TAB === 'eta' && phone() && window.SJMON) SJMON.eta(); if (TAB === 'cal' && window.SJCAL) { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); } }
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + TAB)); $('#hsub').textContent = (T.find(x => x[0] === TAB) || [])[1] || ''; fit(); if (TAB === 'brd' && window.SJBRD) SJBRD.show(); if (TAB === 'mon' && window.SJMON) SJMON.show(); if (TAB === 'eta' && phone() && window.SJMON) SJMON.eta(); if (TAB === 'cal' && window.SJCAL) { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); } }
 async function ask(m) { return UI && UI.ask ? UI.ask(m) : confirm(m); }
 window.psgGo = t => { TAB = t; LSs('sejul_psg_tab', TAB); render(); window.scrollTo(0, 0); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-t]'); if (!b || b.closest('#p-plan')) return; const go = () => psgGo(b.dataset.t); if (TAB === 'plan' && b.dataset.t !== 'plan' && typeof window.sjLeave === 'function') return window.sjLeave(go); go(); });
@@ -78,5 +82,5 @@ addEventListener('resize', fit); setTimeout(fit, 300); setTimeout(fit, 1200);
   if (window.SJDEF) SJDEF.ready().then(() => { try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(SJDEF.adapter); SJCLOUD.kick && SJCLOUD.kick(1500); } } catch (e) { } });
 })();
 </script>
-<script src="psp_ui.js"></script><script src="psg_mon.js"></script><script src="psg_cal.js"></script><script>if (window.SJMON && (localStorage.getItem("sejul_psg_tab") === "mon" || /[?&]t=mon/.test(location.search))) SJMON.show(); if (window.SJCAL && localStorage.getItem("sejul_psg_tab") === "cal") { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); }</script>
+<script src="psp_ui.js"></script><script>if(/[?&]pop=1/.test(location.search))document.documentElement.classList.add('psgpop')</script><script src="psp_rv.js"></script><script src="psg_mon.js"></script><script src="psg_board.js"></script><script src="psg_cal.js"></script><script>if (window.SJMON && (localStorage.getItem("sejul_psg_tab") === "mon" || /[?&]t=mon/.test(location.search))) SJMON.show(); if (window.SJCAL && localStorage.getItem("sejul_psg_tab") === "cal") { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); }</script>
 </body></html>

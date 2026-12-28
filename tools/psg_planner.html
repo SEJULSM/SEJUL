@@ -1023,7 +1023,7 @@ async function fetchTile(kind,step,i,j){const sz=step*TN,lats=[],lons=[];
   keys.forEach(k=>T[k].push(A[k]))}
  tcSet(tKey(kind,step,i,j),T);IDB.put('tiles',tKey(kind,step,i,j),T);return T}
 /* mosaic: every point is sampled from the finest cached tile that covers it, so the field never shows holes or tile edges */
-const MZ={M:{mosaic:true,kind:'M',t:[]},W:{mosaic:true,kind:'W',t:[]}};window.__P={map,MZ,sampleAt:(...a)=>sampleAt(...a),autoRoute:(a,b)=>{try{return smC?autoRoute(a,b):null}catch(e){return null}},findPort:v=>{try{return findPort(v)}catch(e){return null}},smReady:()=>!!smC,loadField:()=>loadField(),noRoute:()=>{try{st.wps=[];st.res=null;drawRoute()}catch(e){console.warn('nr1',e)}try{clearRes()}catch(e){}try{optLayer.clearLayers()}catch(e){}},FB:()=>FB,quiet:()=>{try{map.removeLayer(portLayer)}catch(e){}try{map.removeLayer(tpzLayer)}catch(e){}},dbg:()=>({n:st.wps.length,T:FB.T,mt:MZ.M.t.length,wt:MZ.W.t.length})};let FLgen=0,FLwant=1;
+const MZ={M:{mosaic:true,kind:'M',t:[]},W:{mosaic:true,kind:'W',t:[]}};window.__st=()=>st;window.__P={map,MZ,sampleAt:(...a)=>sampleAt(...a),autoRoute:(a,b)=>{try{return smC?autoRoute(a,b):null}catch(e){return null}},findPort:v=>{try{return findPort(v)}catch(e){return null}},smReady:()=>!!smC,loadField:()=>loadField(),noRoute:()=>{try{st.wps=[];st.res=null;drawRoute()}catch(e){console.warn('nr1',e)}try{clearRes()}catch(e){}try{optLayer.clearLayers()}catch(e){}},FB:()=>FB,quiet:()=>{try{map.removeLayer(portLayer)}catch(e){}try{map.removeLayer(tpzLayer)}catch(e){}},dbg:()=>({n:st.wps.length,T:FB.T,mt:MZ.M.t.length,wt:MZ.W.t.length})};let FLgen=0,FLwant=1;
 function fAtShow(){let a=0;for(const k in TC){const T=TC[k];if(tFresh(T))a=Math.max(a,T.at)}badgeShow()}
 /* 예보 배지: 받은 시각이 아니라 '어느 예보(모델 발표 시각)'를 쓰는지 표시 — 화면에 쓰인 조각 중 가장 오래된 것 기준 */
 function badgeShow(){let a=Infinity,n=0;for(const k in TC){const T=TC[k];if(tFresh(T)){a=Math.min(a,T.fat||T.at);n++}}if(!n&&st.res&&!st.res.err&&st.res.fcAt)a=st.res.fcAt;const b=$('fcBadge');
@@ -3201,7 +3201,7 @@ body.pc.emb .leaflet-top.leaflet-right{right:52px}body.pc.emb .leaflet-control-l
 @media(hover:hover){#pcrb button:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(16,36,60,.24)}}</style>
 <script>(function(){const go=()=>{const m=window.__map,B=document.body;if(!m||!B.classList.contains('pc')||!B.classList.contains('emb')||document.getElementById('pcrb'))return;
  const w=document.getElementById('mapwrap')||m.getContainer(),d=document.createElement('div');d.id='pcrb';const mon=B.classList.contains('mon'),q=s=>document.querySelector(s);
- const L=[['wx','기상','기상 표시 · 범례 Weather'],['tm','시간','예보 시간 막대 Time bar'],['ly','레이어','지도 레이어 Layers']];if(mon)L.push(['fit','전체','선대 전체 보기 Fit all']);if(q('#dCol'))L.push(['wp','WP표','WP표 · ETA 결과 접기/펼치기']);L.push(['fs','⛶','전체 화면 Full screen']);
+ const L=[['wx','기상','기상 표시 · 범례 Weather'],['tm','시간','예보 시간 막대 Time bar'],['ly','레이어','지도 레이어 Layers']];if(mon)L.push(['fit','전체','선대 전체 보기 Fit all']);if(q('#dCol'))L.push(['wp','WP표','WP표 · ETA 결과 접기/펼치기']);if(!mon)L.push(['pop','⧉','지도 따로 열기 — 계산한 항로를 새 창의 큰 지도로 (다른 모니터용)']);L.push(['fs','⛶','전체 화면 Full screen']);
  d.innerHTML=L.map(x=>'<button type="button" data-rb="'+x[0]+'" title="'+x[2]+'">'+x[1]+'</button>').join('');w.appendChild(d);B.style.setProperty('--rbn',L.length);
  const lay=()=>q('.leaflet-control-layers'),bt=k=>d.querySelector('[data-rb='+k+']');
  const paint=()=>{bt('wx').classList.toggle('on',B.classList.contains('wxo'));bt('tm').classList.toggle('on',!B.classList.contains('barsoff'));const l=lay();bt('ly').classList.toggle('on',!!(l&&l.classList.contains('leaflet-control-layers-expanded')))};
@@ -3213,6 +3213,7 @@ body.pc.emb .leaflet-top.leaflet-right{right:52px}body.pc.emb .leaflet-control-l
   else if(k==='fit'){window.__monFitAll&&window.__monFitAll()}
   else if(k==='wp'){const c=q('#dCol');c&&c.click()}
   else if(k==='fs'){const a=q('.sjfs a');a&&a.click()}
+  else if(k==='pop'){window.__rsPop&&window.__rsPop()}
   setTimeout(paint,30)});
  m.on('click',()=>{B.classList.remove('wxo');const l=lay();if(l)l.classList.remove('leaflet-control-layers-expanded');paint()});setInterval(paint,1500);paint()};
  if(document.readyState==='complete')setTimeout(go,500);else addEventListener('load',()=>setTimeout(go,500))})()</script>
@@ -3232,25 +3233,107 @@ body.pc.emb #fieldbar .seg{flex-wrap:wrap;justify-content:flex-start;gap:4px}bod
   const op=J('eta_op2',null),el=q('#fOp');if(op!=null&&el&&+el.value!==+op&&typeof setOp==='function')setOp(op);
   if(!B.classList.contains('mo')){const off=g('eta_bars_off')==='1';if(B.classList.contains('barsoff')!==off){const a=q('.sjhb a');a&&a.click()}}};
  const KEYS=/^eta_(layers3|sym|leg|op2|bars_off|base|ov)$/;let dirty=false,tm=0;
- const vis=()=>innerWidth>80&&innerHeight>80;
+ const vis=()=>{try{return !window.frameElement||window.frameElement.offsetWidth>80}catch(e){return innerWidth>80&&innerHeight>80}};
  const run=()=>{if(!vis()){dirty=true;return}dirty=false;try{applyWx();applyBase();applyOv()}catch(e){}};
  addEventListener('storage',e=>{if(!e.key||!KEYS.test(e.key))return;clearTimeout(tm);tm=setTimeout(run,150)});
- addEventListener('resize',()=>{if(dirty&&vis()){clearTimeout(tm);tm=setTimeout(run,300)}});
+ addEventListener('resize',()=>{if(dirty&&vis()){clearTimeout(tm);tm=setTimeout(run,300)}});setInterval(()=>{if(dirty&&vis())run()},500);
  const go=()=>{const c=lc();if(!c){setTimeout(go,500);return}c.addEventListener('change',()=>setTimeout(saveOv,60));setTimeout(()=>{applyBase();applyOv()},1500);setTimeout(applyOv,5000)};
  if(document.readyState==='complete')setTimeout(go,600);else addEventListener('load',()=>setTimeout(go,600));window.__syRun=run})()</script>
-<style>.plab{pointer-events:none!important;white-space:nowrap;font:600 11.5px Pretendard,system-ui,sans-serif;color:#1E293B;letter-spacing:-.2px;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;line-height:14px}
-.plab i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#475569;margin:0 4px 1px 0;vertical-align:middle;box-shadow:0 0 0 1.5px #fff}.plab.ax{font-weight:800;color:#0F2A5F;font-size:12px}.plab.ax i{background:#1D4ED8}.plab small{font-weight:500;font-size:10px;color:#64748B;margin-left:3px}
-body.mvg .plab{opacity:.75}</style>
+<style>.plab{pointer-events:none!important;white-space:nowrap;font:500 11px/13px Pretendard,system-ui,sans-serif;color:#566173;letter-spacing:.1px;text-align:center;transform:translate(-50%,-50%);display:inline-block;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.plab.ax{font-weight:700;color:#2B3648;font-size:11.5px}.plab.lg{font-size:12px;color:#3F4A5C;font-weight:600}body.mvg .plab{opacity:.75}</style>
 <script>(function(){const go=()=>{const m=window.__map;if(!m||!window.PORTS){setTimeout(go,500);return}const PORTS=window.PORTS.concat((window.WPI||[]).filter(w=>!window.PORTS.some(p=>p.c===w.c&&p.e===w.e)));
- const lay=L.layerGroup(),mon=/[?&]mode=mon/.test(location.search),pr=p=>p.ax?4:p.sz==='L'?3:p.sz==='M'?2:p.sz==='S'?1:0,minZ=[9,8,7,6,5];
- const P=PORTS.filter(p=>isFinite(p.lat)&&isFinite(p.lon)&&(p.k||p.e)&&p.t!=='PS'||p.ax).map(p=>({p,r:pr(p)})).sort((a,b)=>b.r-a.r);
- let tm=0;const draw=()=>{lay.clearLayers();if(!m.hasLayer(lay))return;const z=m.getZoom(),b=m.getBounds().pad(.05),used=[],en=z>=8;let n=0;
-  for(const o of P){if(z<minZ[o.r]-(mon?0:0))continue;const p=o.p;if(!b.contains([p.lat,p.lon]))continue;
-   const pt=m.latLngToContainerPoint([p.lat,p.lon]),t=p.k||p.e,w=14+t.length*12+(en&&p.e?p.e.length*5.6+4:0),x0=pt.x-4,y0=pt.y-9,x1=x0+w,y1=pt.y+9;
+ /* 기본(오프라인) 지도에만 — 다른 바탕 지도는 지도 그림에 지명이 들어 있음. 이름은 영문(상세 지형 지도의 지명처럼 글자만) */
+ const lay=L.layerGroup(),pr=p=>p.ax?4:p.sz==='L'?3:p.sz==='M'?2:p.sz==='S'?1:0,minZ=[9,8,7,6,5],nm=p=>String(p.e||p.k||'').replace(/\s*\(.*?\)\s*/g,'').trim();
+ const P=PORTS.filter(p=>isFinite(p.lat)&&isFinite(p.lon)&&nm(p)).map(p=>({p,r:pr(p),t:nm(p)})).sort((a,b)=>b.r-a.r);
+ const off=()=>{try{const c=document.querySelector('.leaflet-control-layers');const r=c&&[...c.querySelectorAll('input[type=radio]')].find(i=>i.checked);return !r||/^\s*기본/.test(r.parentNode.textContent||'')}catch(e){return true}};
+ let tm=0;const draw=()=>{lay.clearLayers();if(!m.hasLayer(lay)||!off())return;const z=m.getZoom(),b=m.getBounds().pad(.05),used=[];let n=0;
+  for(const o of P){if(z<minZ[o.r])continue;const p=o.p;if(!b.contains([p.lat,p.lon]))continue;
+   const pt=m.latLngToContainerPoint([p.lat,p.lon]),w=o.t.length*6.4+10,x0=pt.x-w/2,y0=pt.y-9,x1=pt.x+w/2,y1=pt.y+9;
    if(used.some(u=>x0<u[2]&&x1>u[0]&&y0<u[3]&&y1>u[1]))continue;used.push([x0,y0,x1,y1]);
-   L.marker([p.lat,p.lon],{interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'plab'+(p.ax?' ax':''),iconSize:[0,0],iconAnchor:[3,7],html:'<i></i>'+t+(en&&p.e&&p.e!==t?'<small>'+p.e+'</small>':'')})}).addTo(lay);if(++n>220)break}};
+   L.marker([p.lat,p.lon],{interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,-9],html:'<span class="plab'+(p.ax?' ax':o.r>=3?' lg':'')+'">'+o.t+'</span>'})}).addTo(lay);if(++n>220)break}};
  const later=()=>{clearTimeout(tm);tm=setTimeout(draw,120)};
- try{window.__layCtl.addOverlay(lay,'항구 이름 Port names')}catch(e){}lay.addTo(m);m.on('moveend zoomend',later);m.on('overlayadd',e=>{if(e.layer===lay)draw()});draw()};
+ try{window.__layCtl.addOverlay(lay,'항구 이름 Port names')}catch(e){}lay.addTo(m);m.on('moveend zoomend baselayerchange',later);m.on('overlayadd',e=>{if(e.layer===lay)draw()});draw()};
  if(document.readyState==='complete')setTimeout(go,300);else addEventListener('load',()=>setTimeout(go,300))})()</script>
+<style>body.pc.emb .leaflet-control-attribution{cursor:pointer;background:rgba(255,255,255,.9)!important;border-radius:8px 0 0 0;font-size:11px!important;line-height:1.45!important;padding:2px 8px!important}
+body.pc.emb .leaflet-control-attribution:not(.open){font-size:0!important;white-space:nowrap}body.pc.emb .leaflet-control-attribution:not(.open)>*{display:none}
+body.pc.emb .leaflet-control-attribution:not(.open)::before{content:'ⓘ 출처 · 참고용';color:#475569;font-weight:700;font-size:11px}
+body.pc.emb .leaflet-control-attribution.open{max-width:min(620px,70vw);white-space:normal;box-shadow:0 4px 14px rgba(16,36,60,.2);border-radius:10px 0 0 0;padding:8px 12px!important}
+@media(hover:hover){body.pc.emb .leaflet-control-attribution:not(.open):hover::before{color:#1D4ED8}}</style>
+<script>(function(){const go=()=>{const m=window.__map,B=document.body;if(!m){setTimeout(go,500);return}if(!B.classList.contains('pc')||!B.classList.contains('emb'))return;
+ const at=document.querySelector('.leaflet-control-attribution');if(!at)return;at.title='자료 출처 보기 · Data sources';
+ at.addEventListener('click',e=>{if(e.target.closest('a')&&at.classList.contains('open'))return;e.preventDefault();e.stopPropagation();at.classList.toggle('open')});m.on('click movestart',()=>at.classList.remove('open'))};
+ if(document.readyState==='complete')setTimeout(go,900);else addEventListener('load',()=>setTimeout(go,900))})()</script>
+<style>#dSum{display:none;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer;padding:0 6px;font-size:12.5px;color:#334155;white-space:nowrap;overflow:hidden}
+body.pc.emb #drw.col.hasres #dSum{display:flex}body.pc.emb #drw.col.hasres #dHint{display:none!important}body.pc.emb #drw.col.hasres .dt .sp{display:none}
+#dSum>span{flex:none}#dSum .e{font-weight:800;font-size:15px;color:#14244A}#dSum .v b{color:#14244A}#dSum .tg{font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px}#dSum .tg.r{background:#FEE2E2;color:#B91C1C}#dSum .tg.y{background:#FEF3C7;color:#92400E}#dSum .tg.g{background:#DCFCE7;color:#166534}
+#dSum svg{flex:1 1 80px;min-width:60px;max-width:420px;height:30px}#dSum .mx{font-size:11px;color:#64748B}#dSum .go{margin-left:auto;color:#1D4ED8;font-weight:700;font-size:12px}
+body.pc.emb #legend{right:64px!important;left:auto!important;top:10px!important;bottom:auto!important}
+@media(hover:hover){#dSum:hover .go{text-decoration:underline}}</style>
+<script>(function(){const B=document.body;if(!/[?&]embed=1/.test(location.search)||/[?&]mode=mon/.test(location.search))return;
+ const $=id=>document.getElementById(id),lg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+ const ch=('BroadcastChannel'in window)?new BroadcastChannel('sj_pv'):null;let last=null;
+ const vis=()=>{try{return !window.frameElement||window.frameElement.offsetWidth>80}catch(e){return innerWidth>80}},S=()=>{try{return window.__st()}catch(e){return null}};
+ function summary(){const st=S(),r=st&&st.res;if(!r||r.err||!r.full)return null;const end=r.full.end,dur=(end-r.start)/3600,tz=r.tzEta==null?9:r.tzEta;let ck=[];try{ck=routeChecks(r)||[]}catch(e){}
+  const rec=r.full.rec||[],mxH=rec.reduce((m,x)=>Math.max(m,x.Hs||0),0),mxW=rec.reduce((m,x)=>Math.max(m,x.ws||0),0);
+  return{r,end,dur,tz,eta:fmtT(end,tz),nm:r.total,sog:r.total/dur,w:r.wEff||0,c:r.cEff||0,n2:ck.filter(c=>c.lv===2).length,n1:ck.filter(c=>c.lv===1).length,ck,rec,mxH,mxW}}
+ function spark(o){const R=o.rec;if(R.length<2)return'';const W=400,H=30,t0=o.r.start,t1=o.end,top=Math.max(2,o.mxH*1.15),x=t=>((t-t0)/(t1-t0)*W).toFixed(1),y=h=>(H-2-(h/top)*(H-6)).toFixed(1);
+  let d='M0,'+H;R.forEach(p=>{d+=' L'+x(p.t0)+','+y(p.Hs||0)});d+=' L'+W+','+y(R[R.length-1].Hs||0)+' L'+W+','+H+'Z';
+  let bad='';R.forEach((p,i)=>{if(p.lv>0){const xa=+x(p.t0),xb=+x(i+1<R.length?R[i+1].t0:t1);bad+='<rect x="'+xa+'" y="'+(H-3)+'" width="'+Math.max(1.5,xb-xa).toFixed(1)+'" height="3" fill="'+(p.lv>1?'#DC2626':'#F59E0B')+'"/>'}});
+  return'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-label="항로 따라 파고"><rect width="'+W+'" height="'+H+'" rx="5" fill="#F1F5F9"/><path d="'+d+'" fill="#93C5FD" opacity=".85"/>'+bad+'</svg>'}
+ function paint(){const drw=$('drw');if(!drw)return;let el=$('dSum');if(!el){el=document.createElement('div');el.id='dSum';el.title='눌러서 ETA 결과 펼치기';const dt=drw.querySelector('.dt'),sp=dt&&dt.querySelector('.sp');if(!dt)return;dt.insertBefore(el,sp||null);
+   el.addEventListener('click',()=>{const b=drw.querySelector('.tb[data-p=pRes]');b&&b.click();ls('eta_drw_mini','0')})}
+  const o=summary();drw.classList.toggle('hasres',!!o);if(!o){el.innerHTML='';return}const f=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+' h';
+  el.innerHTML='<span class="e">ETA '+o.eta+'</span><span class="v"><b>'+o.nm.toFixed(0)+'</b> nm · <b>'+o.dur.toFixed(1)+'</b> h · <b>'+o.sog.toFixed(1)+'</b> kn</span>'+(o.n2?'<span class="tg r">위험 '+o.n2+'</span>':'')+(o.n1?'<span class="tg y">주의 '+o.n1+'</span>':'')+(!o.n1&&!o.n2?'<span class="tg g">점검 양호</span>':'')+'<span class="v">기상 <b>'+f(o.w)+'</b> · 해류 <b>'+f(o.c)+'</b></span>'+spark(o)+'<span class="mx">최대 Hs '+o.mxH.toFixed(1)+' m · '+o.mxW.toFixed(0)+' kn</span>'}
+ function route(){const st=S();if(!st||!(st.wps||[]).length)return null;const o=summary(),W=st.wps.map((w,i)=>({i,n:String(w.name||''),lat:+w.lat,lon:+w.lon})).filter(w=>isFinite(w.lat)&&isFinite(w.lon));
+  const a=W[0],b=W[W.length-1],hd=((a&&a.n)||'')+' → '+((b&&b.n)||''),L=[];if(o){L.push(['출항·입항 Dep · Arr','출항 ETD '+fmtT(o.r.start,o.r.tzEtd==null?9:o.r.tzEtd)+' · 입항 ETA '+o.eta+' · '+o.nm.toFixed(1)+' nm · '+o.sog.toFixed(1)+' kn']);
+   L.push(['기상·해상 Weather','최대 Hs '+o.mxH.toFixed(1)+' m · '+o.mxW.toFixed(0)+' kn · 기상 영향 '+o.w.toFixed(1)+' h · 해류 '+o.c.toFixed(1)+' h']);o.ck.filter(c=>c.lv>0).slice(0,6).forEach(c=>{let t=String(c.t||'').split(' / ')[0];if(t.length>120)t=t.slice(0,118)+'…';L.push([c.lv===2?'위험 High':'주의 Caution',t])})}
+  return{t:'route',id:'eta',ttl:'ETA 플래너 · '+hd,wps:W,sum:{hd:'ETA 플래너 · '+hd,no:'계산 결과 · 항해계획서 아님',voy:'',fc:'',L}}}
+ function push(){if(!ch||!vis())return;const m=route();if(!m)return;try{ch.postMessage(m)}catch(e){}}
+ window.__rsPop=function(){const w=window.open('psg_pv.html?v=map','sjpv_map','popup=yes,width=1280,height=860');if(!w){try{toast('창을 열지 못했습니다 — 브라우저의 팝업 차단을 풀어 주세요')}catch(e){}return}setTimeout(push,3500)};
+ if(ch)ch.addEventListener('message',e=>{const m=e.data||{};if(m.t==='hello'&&vis())push()});
+ const go=()=>{const drw=$('drw');if(!drw||!B.classList.contains('pc')){setTimeout(go,600);return}
+  const note=()=>setTimeout(()=>{if(drw.classList.contains('hasres'))ls('eta_drw_mini',drw.classList.contains('col')?'1':'0')},60);
+  const dc=$('dCol');dc&&dc.addEventListener('click',note);drw.querySelector('.dt').addEventListener('click',e=>{if(e.target.closest('.tb'))note()});
+  let key='';setInterval(()=>{const st=S(),r=st&&st.res,k=r&&!r.err&&r.full?String(r.at||'')+'|'+r.full.end+'|'+(st.wps||[]).length:'';if(k===key)return;const fresh=!!k&&k!==key;key=k;paint();
+   if(fresh){if(lg('eta_drw_mini','1')!=='0'&&!drw.classList.contains('col')){drw.classList.add('col');if(dc)dc.textContent='▴';try{window.__map.invalidateSize()}catch(e){}}push()}},700);paint()};
+ if(document.readyState==='complete')setTimeout(go,900);else addEventListener('load',()=>setTimeout(go,900))})()</script>
+<style>body.lp #lib .ltb{display:none!important}body.lp.lb.pc #lib:not(.zz) .lsc>.sch{display:block!important;order:-5}body.lp #lib .lsc>.sch>h4{display:none}
+body.lp #lib .lph{order:-6;display:flex;align-items:baseline;gap:6px;padding:10px 14px 2px;font-weight:800;font-size:14px;color:#14244A}body.lp #lib .lph small{font-weight:600;color:#94A3B8;font-size:11px}
+body.lp #mfl{order:-4;position:static!important;left:auto!important;top:auto!important;width:auto!important;max-width:none!important;margin:8px 12px 0!important;box-shadow:none!important;transform:none!important;flex:none}
+body.lp #mfl .otl{display:grid!important;grid-template-columns:1fr!important;gap:6px!important}body.lp #mfl .mfh,body.lp #mfl h2{font-size:12.5px!important}
+#lpChk{order:-3;margin:8px 12px 0;border:1px solid #E2E8F0;border-radius:12px;padding:8px 10px;background:#fff;cursor:pointer;flex:none;transition:transform .12s,box-shadow .12s}#lpChk:empty{display:none}
+#lpChk h5{margin:0 0 5px;font-size:12px;color:#64748B;display:flex;gap:5px;align-items:center}#lpChk .tg{font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px}#lpChk .tg.r{background:#FEE2E2;color:#B91C1C}#lpChk .tg.y{background:#FEF3C7;color:#92400E}#lpChk .tg.g{background:#DCFCE7;color:#166534}
+#lpChk p{margin:3px 0 0;font-size:11.5px;color:#334155;display:flex;gap:6px;line-height:1.4}#lpChk p span{flex:none}#lpChk p i{font-style:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#lpChk .mo{color:#1D4ED8;font-weight:700;font-size:11.5px;margin-top:4px}
+.lpw{order:-2;display:flex;flex-direction:column;min-height:0;flex:1;margin-top:8px;border-top:1px solid #E3E8F0}.lpw>.lpwh{display:flex;align-items:center;gap:6px;padding:9px 14px;font-weight:800;font-size:13px;color:#14244A;cursor:pointer;border:0;background:none;text-align:left;font-family:inherit}.lpw>.lpwh small{font-weight:600;color:#94A3B8;font-size:11px}.lpw>.lpwh b{margin-left:auto;color:#64748B;font-weight:700}
+.lpw:not(.open)>:not(.lpwh){display:none!important}.lpw:not(.open){flex:none}
+@media(hover:hover){#lpChk:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(16,36,60,.14)}.lpw>.lpwh:hover{background:#F5F8FD}}
+body.lp #drw:not(.col):not(.wide){justify-self:end;align-self:stretch;width:min(640px,58%);margin:10px 62px 78px 10px!important;max-height:none!important}
+body.lp #drw:not(.col):not(.wide) .db{height:auto!important;flex:1;min-height:0}body.lp #drw:not(.col):not(.wide) .dh{display:none}body.lp #drw:not(.col):not(.wide) #dHint{display:none}
+body.lp #drw:not(.col):not(.wide) #res{grid-template-columns:1fr!important}body.lp #drw:not(.col):not(.wide) #res>.sec:first-child>details.rdet{grid-column:1!important;grid-row:auto!important}
+body.lp #drw.col #dDock{display:none}</style>
+<script>(function(){const B=document.body;if(!/[?&]embed=1/.test(location.search)||/[?&]mode=mon/.test(location.search))return;
+ const $=id=>document.getElementById(id),lg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},ls=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+ const go=()=>{const lib=$('lib'),lsc=lib&&lib.querySelector('.lsc'),sch=lsc&&lsc.querySelector('.sch'),drw=$('drw');if(!lsc||!sch||!drw||!B.classList.contains('pc')){if((go.n=(go.n||0)+1)<120)setTimeout(go,150);return}
+  B.classList.add('lp');lib.classList.remove('t-sch');
+  const ph=document.createElement('div');ph.className='lph';ph.innerHTML='항차 <small>Voyage · 출발·도착을 넣고 계산</small>';
+  const w=document.createElement('div');w.className='lpw';const wh=document.createElement('button');wh.type='button';wh.className='lpwh';wh.innerHTML='저장된 항로 <small>Route library</small><b></b>';w.appendChild(wh);
+  [...lsc.children].forEach(c=>{if(c!==sch)w.appendChild(c)});const ck=document.createElement('div');ck.id='lpChk';ck.title='눌러서 점검 내용 모두 보기';
+  lsc.appendChild(ph);lsc.appendChild(sch);lsc.appendChild(ck);lsc.appendChild(w);
+  const setLib=o=>{w.classList.toggle('open',o);wh.querySelector('b').textContent=o?'▾':'▸'};setLib(lg('eta_lp_lib','1')!=='0');
+  wh.addEventListener('click',()=>{const o=!w.classList.contains('open');setLib(o);ls('eta_lp_lib',o?'1':'0')});
+  window.__libTab=k=>{if(k==='rt'){setLib(true)}};
+  ck.addEventListener('click',()=>{const b=drw.querySelector('.tb[data-p=pChk]');b&&b.click()});
+  /* 결과·WP표 창: 옆(작은 창) ↔ 아래(넓게) */
+  const dk=document.createElement('button');dk.type='button';dk.className='lbtn';dk.id='dDock';const dc=$('dCol');if(dc)dc.parentNode.insertBefore(dk,dc);
+  const dock=wd=>{drw.classList.toggle('wide',wd);dk.textContent=wd?'◨ 옆으로':'⬓ 아래로 넓게';dk.title=wd?'지도 오른쪽 작은 창으로':'아래에 넓게 펼치기 (표를 넓게 볼 때)';try{window.__map.invalidateSize()}catch(e){}};dock(lg('eta_drw_dock','side')==='wide');
+  /* 항로가 없을 때는 빈 표를 펼쳐 두지 않음 */
+  try{const s0=window.__st();if(s0&&!(s0.wps||[]).length&&!drw.classList.contains('col')){drw.classList.add('col');if(dc)dc.textContent='▴'}}catch(e){}
+  dk.addEventListener('click',()=>{const wd=!drw.classList.contains('wide');dock(wd);ls('eta_drw_dock',wd?'wide':'side')});
+  let key='',had=false;setInterval(()=>{const mf=$('mfl');if(mf&&mf.parentNode!==lsc){lsc.insertBefore(mf,ck)}
+   let st=null;try{st=window.__st()}catch(e){}const r=st&&st.res,k=r&&!r.err&&r.full?String(r.full.end)+'|'+(st.wps||[]).length:'';if(k===key)return;key=k;
+   if(!k){ck.innerHTML='';had=false;return}let C=[];try{C=routeChecks(r)||[]}catch(e){}const n2=C.filter(c=>c.lv===2).length,n1=C.filter(c=>c.lv===1).length,T=C.filter(c=>c.lv>0).sort((a,b)=>b.lv-a.lv);
+   ck.innerHTML='<h5>점검 Check'+(n2?'<span class="tg r">위험 '+n2+'</span>':'')+(n1?'<span class="tg y">주의 '+n1+'</span>':'')+(!n1&&!n2?'<span class="tg g">양호</span>':'')+'</h5>'+T.slice(0,3).map(c=>'<p><span class="tg '+(c.lv===2?'r':'y')+'">'+(c.lv===2?'위험':'주의')+'</span><i>'+String(c.t||'').split(' / ')[0].replace(/[<>&]/g,'')+'</i></p>').join('')+(T.length>3?'<div class="mo">외 '+(T.length-3)+'건 · 모두 보기 ›</div>':T.length?'<div class="mo">자세히 ›</div>':'');
+   if(!had){had=true;if(lg('eta_lp_lib','')!=='1'||true){setLib(false)}}},700)};
+ if(document.readyState==='complete')setTimeout(go,200);else addEventListener('load',()=>setTimeout(go,200))})()</script>
 </body>
 </html>
