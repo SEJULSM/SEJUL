@@ -601,6 +601,7 @@ body.mon #fLeg,body.mon #fStat{display:none!important}body.mo.mon #playbar>#fcBa
 .navlab span{position:absolute;transform:translate(-50%,-50%)}
 body.lb #lib #topbar .tf:has(#navOn){grid-column:1/-1}body.lb #lib #topbar .tf:has(#navOn) label{display:flex!important;align-items:center;gap:8px;justify-content:flex-start!important;width:100%!important;padding:8px 10px!important;text-align:left!important}body.lb #lib #topbar .tf:has(#navOn) label input{width:auto!important;margin:0!important}
 </style>
+<style>.nwp{font:13px/1.45 Pretendard,system-ui,sans-serif;color:#14244A;min-width:210px}.nwp .h{font-weight:800;font-size:13.5px;margin-bottom:3px}.nwp .h span{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:99px;background:#FEF0C7;color:#93370D;font-size:11.5px;font-weight:700}.nwp .h span.on{background:#D92D20;color:#fff}.nwp .h span.td{background:#FFE6D5;color:#C4320A}.nwp .g{color:#55627A;font-size:12px}.nwp .w{margin:5px 0;padding:5px 8px;border-radius:8px;background:#F6F8FB;font-size:12px;font-variant-numeric:tabular-nums}.nwp .w .t{color:#B42318;font-weight:700}.nwp .s{margin-top:5px;color:#8A94A6;font-size:11px}.nwt{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;color:#B54708;font:700 10.5px Pretendard,system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}.nwt.on{color:#B42318;font-size:11.5px}.nwt:before{display:none!important}</style>
 </head>
 <body>
 <header class="top">
@@ -2677,7 +2678,41 @@ window.__lg={boxGrid,lgAt,get n(){return LGS.length}};
  window.__nav={tokyoBay,nearSeg,aid:AID,dbg,on:()=>routeOn()&&LN.length>0,cost,snap:(w,a,b)=>{let n=0;try{n=trunkSnap(w,a,b)}catch(e){}return n+snap(w,a,b)},trunkSnap,get trunks(){return TR},bad,checks,scan,shown:()=>!!(grp&&map.hasLayer(grp)&&built),reload:load,set,get n(){return F.length},get lanes(){return LN},laneAt,zoneAt,at:()=>D&&D.at};
  /* OpenSeaMap 그림(온라인 전용)은 기본 끔 — 한국 연안은 위 항로표지 층이 오프라인으로 대신함. 켜면 그 기기에서 기억 */
  try{if(lsG('eta_seamark2','0')==='1')seamark.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===seamark)lsS('eta_seamark2',e.type==='overlayadd'?'1':'0')})}catch(e){}
- opt();setTimeout(load,600);
+
+ /* ===== 항행경보 Navigational warnings (2026-12-28) =====
+    국립해양조사원 항행경보(공공데이터포털) — 서버가 받아 둔 목록·구역(좌표·실시 일시)을 읽어 지도에 그림.
+    · 지금(시간 막대 시각) 실시 중 = 진한 빨강 / 오늘 중 다른 시간 = 주황 점선 / 다른 날 = 연한 점선 · 한 점 경보(침몰선·부이 소등 등) = 빨간 점 · 누르면 내용
+    참고용 — 상세 위치는 항행경보 상황판(khoa.go.kr/nwb)·해도로 확인. */
+ const NW=(()=>{let ND=null,key='';const lay=L.layerGroup(),E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const kst=t=>{const d=new Date((t||Date.now()/1000)*1000+9*3600e3).toISOString();return [d.slice(0,10),d.slice(11,16)]};
+  const Tn=()=>{try{const t=window.__P&&window.__P.FB&&window.__P.FB().T;return t||Date.now()/1000}catch(e){return Date.now()/1000}};
+  /* 2 = 지금 실시 중 · 1 = 오늘 중(다른 시간) · 0 = 다른 날 */
+  const stAt=(f,T)=>{const W=f.w||[];if(!W.length)return 2;const[d,hm]=kst(T);let s=0;for(const w of W)if(w.d===d)s=Math.max(s,(!w.a||(hm>=w.a&&hm<(w.b||'24:00')))?2:1);return s};
+  const rad=f=>{const m=/반경\s*([\d.]+)\s*(NM|해리|마일|km|m)?/i.exec(f.d||'');if(!m)return 0;const v=+m[1],u=(m[2]||'NM').toLowerCase();return u==='km'?v*1000:u==='m'?v:v*1852};
+  const code=n=>{const m=/\(([A-Z]{1,4}-?\d+[A-Z]?)\)/.exec(n||'');return m?m[1]:''};
+  const pop=(f,o,s,T)=>{const[d]=kst(T),W0=(f.w||[]).slice().sort((a,b)=>a.d<b.d?-1:1),Wf=W0.filter(w=>w.d>=d),W=(Wf.length?Wf:W0.slice(-3)).slice(0,6),more=(Wf.length?Wf.length:W0.length)-W.length,md=x=>x.slice(5).replace('-','/');   /* 날짜가 많은 경보(상시·장기)는 오늘부터 6일치만 */
+   const rows=W.map(w=>'<div class="'+(w.d===d?'t':'')+'">'+md(w.d)+' &nbsp;'+E(w.a||'')+(w.b?' ~ '+E(w.b):'')+(w.d===d?(s===2?' <b>실시 중</b>':' 오늘'):'')+'</div>').join('');
+   return '<div class="nwp"><div class="h"><span class="'+(s===2?'on':s===1?'td':'')+'">'+E(o.cat||'항행경보')+'</span>'+E(f.n||o.t||'')+'</div>'+(f.d?'<div class="g">'+E(f.d)+'</div>':'')+(rows?'<div class="w">'+rows+(more>0?'<div>… 외 '+more+'일</div>':'')+'</div>':'')+
+    '<div class="g">'+E(o.t||'')+'</div><div class="g">'+E([o.gov,'문서 '+f.doc,f.c?'해도 '+f.c:''].filter(Boolean).join(' · '))+'</div><div class="s">국립해양조사원 항행경보 · 참고용 — 상황판·해도로 확인</div></div>'};
+  function draw(){lay.clearLayers();if(!ND||!Array.isArray(ND.f))return;const T=Tn(),z=map.getZoom(),docs={};(ND.docs||[]).forEach(o=>docs[o.doc]=o);
+   ND.f.forEach(f=>{const g=f.g;if(!g)return;const s=stAt(f,T),o=docs[f.doc]||{},col=s===2?'#D92D20':s===1?'#E8590C':'#B54708';
+    const sty={color:col,weight:s===2?2.2:1.4,dashArray:s===2?null:'5 4',opacity:s===2?.95:.75,fillColor:col,fillOpacity:s===2?.26:s===1?.11:.04};let ly=null,c=null;
+    try{if(g.type==='Polygon'){ly=L.polygon(g.coordinates[0].map(q=>[q[1],q[0]]),sty)}else if(g.type==='LineString'){ly=L.polyline(g.coordinates.map(q=>[q[1],q[0]]),sty)}
+     else if(g.type==='Point'){c=[g.coordinates[1],g.coordinates[0]];const r=rad(f);ly=r?L.circle(c,Object.assign({radius:r},sty)):L.circleMarker(c,{radius:6.5,color:'#B42318',weight:2.2,fillColor:'#fff',fillOpacity:1})}}catch(e){return}
+    if(!ly)return;ly.bindPopup(()=>pop(f,o,stAt(f,Tn()),Tn()),{maxWidth:300,className:'nwpw'});lay.addLayer(ly);
+    /* 이름표: 실시 중인 구역은 확대 7부터, 나머지는 9부터 — 구역 번호(D-72 등)만 */
+    const nm=code(f.n)||(g.type==='Point'&&!rad(f)?(o.cat||''):'');if(nm&&(s===2?z>=7:z>=9)){try{ly.bindTooltip(nm,{permanent:true,direction:'center',className:'nwt'+(s===2?' on':'')})}catch(e){}}})}
+  const set=d=>{if(!d||!Array.isArray(d.f))return;ND=d;key='';draw()};
+  async function load(){try{if(window.__nwDemo){set(window.__nwDemo);return}}catch(e){}
+   const c0=await dbGet('nw');if(c0&&c0.f)set(c0);const c=CL();if(!c||!navigator.onLine)return;
+   try{const r=await c.rpc('sj_nw_get',{p_ver:ND&&ND.ver?ND.ver:null},45000);if(r&&!r.same&&Array.isArray(r.f)){set(r);dbPut('nw',r)}}catch(e){}}
+  try{layCtl.addOverlay(lay,'항행경보 Nav warnings');if(lsG('eta_nw','1')!=='0')lay.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===lay)lsS('eta_nw',e.type==='overlayadd'?'1':'0')});
+   map.attributionControl&&map.attributionControl.addAttribution('항행경보: 국립해양조사원')}catch(e){}
+  /* 시간 막대를 옮기거나 확대를 바꾸면 다시 그림 (분 단위) */
+  setInterval(()=>{if(!ND||!map.hasLayer(lay))return;const T=Tn(),k=kst(T).join(' ')+'|'+(map.getZoom()>=7)+(map.getZoom()>=9);if(k!==key){key=k;draw()}},900);
+  return{set,load,get data(){return ND},stAt,shown:()=>map.hasLayer(lay)}})();
+ try{window.__nw=NW}catch(e){}
+ opt();setTimeout(load,600);setTimeout(()=>NW.load(),900);
 })();
 
 }

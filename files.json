@@ -1,8 +1,8 @@
 {
- "v": "2026.12.28.1114",
+ "v": "2026.12.28.1330",
  "files": {
   "./cloud.js": "96e52f0086df",
-  "./common.js": "500cc6d5a04e",
+  "./common.js": "1eee175b4950",
   "./en.js": "2528a7b890b4",
   "./fonts/OFL.txt": "f38d14d76f99",
   "./fonts/Pretendard-Bold.subset.woff2": "2d1cd41df640",
@@ -39,7 +39,7 @@
   "./tools/psg.html": "02c6ec00fc40",
   "./tools/psg_cal.js": "f683cc156dd1",
   "./tools/psg_mon.js": "3ba53d8d1c9b",
-  "./tools/psg_planner.html": "b9c4738006ac",
+  "./tools/psg_planner.html": "9b15921bf27f",
   "./tools/psp.js": "68b8eb12df39",
   "./tools/psp_ui.js": "554d100ecb49",
   "./tools/reg.html": "c8a0b4baeee5",
