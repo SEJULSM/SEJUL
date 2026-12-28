@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>if(/[?&]embed=1/.test(location.search)){document.documentElement.classList.add('sjboot');var __sjb=function(){document.documentElement.classList.remove('sjboot')};addEventListener('load',function(){setTimeout(__sjb,750)});setTimeout(__sjb,6000)}</script>
+<style>html.sjboot body{opacity:0!important}html:not(.sjboot) body{transition:opacity .18s}html.sjboot{background:#EEF3F8}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ETA 플래너 · SEJUL ETA Planner · 선박 ETA 계산</title>
@@ -581,7 +583,7 @@ body.emb #fieldbar:not(.leg) .opr{display:none!important}body.emb.pc #fieldbar{w
 body.emb .seg{flex-wrap:nowrap!important}
 body.embv .pbt{display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;min-width:0!important;font-size:11.5px!important;gap:6px!important}body.embv .pbt>span{position:static!important;flex:none;white-space:nowrap}body.embv #fSub{color:#64748B;font-weight:500}body.embv #playbar{padding:5px 8px!important;row-gap:2px!important}body.embv #fPlay{width:32px!important;height:32px!important}body.embv #fSpd{height:30px!important;padding:0 4px!important;font-size:12px!important}body.embv .pbx button{height:30px;min-width:30px;padding:0 7px;font-size:12px}body.embv #playbar{flex-wrap:wrap}body.embv #playbar .pbm{order:5;flex:1 1 100%}body.emb .mvtabs,body.emb header.top .vtabs{display:none!important}.pspcta{display:flex;gap:10px;align-items:center;width:100%;margin:10px 0 4px;padding:12px 14px;border:0;border-radius:12px;background:#14244A;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:0 2px 8px rgba(20,36,74,.18)}.pspcta small{font-weight:400;opacity:.8;margin-left:auto}.pspcta:hover{filter:brightness(1.12);transform:translateY(-1px)}body:not(.emb) .pspcta{display:none}
 body.mon header.top,body.mon .mvtabs,body.mon #topbar,body.mon #right,body.mon #legend,body.mon #addhint,body.mon #mapnote{display:none!important}
-body.mon #fLeg,body.mon #fStat{display:none!important}body.mo.mon #playbar>#fcBadge{display:block!important;flex:0 0 100%;order:99;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:2px 0 0!important;font-size:11.5px!important;color:#64748B!important;white-space:normal}body.mo.mon #playbar>#fcBadge b{color:#334155}body.mo.mon #playbar>#fcBadge span{display:none}body.mo.mon #playbar>#fcBadge.old,body.mo.mon #playbar>#fcBadge.old b{color:#B42318!important}body.embv #btnCalc{display:none!important}body.embv #playbar{display:flex!important;position:fixed!important;left:8px!important;right:8px!important;bottom:10px!important;top:auto!important;z-index:1200!important;margin:0!important;border-radius:14px!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important;background:rgba(255,255,255,.92)!important}body.mon main{display:block!important;height:100vh!important;padding:0!important}body.mon #mapwrap{height:100vh!important;display:block!important;margin:0!important;position:relative!important}body.mon #map{position:absolute!important;inset:0!important;height:auto!important}
+body.mo.mon #fLeg,body.mo.mon #fStat{display:none!important}body.mo.mon #playbar>#fcBadge{display:block!important;flex:0 0 100%;order:99;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:2px 0 0!important;font-size:11.5px!important;color:#64748B!important;white-space:normal}body.mo.mon #playbar>#fcBadge b{color:#334155}body.mo.mon #playbar>#fcBadge span{display:none}body.mo.mon #playbar>#fcBadge.old,body.mo.mon #playbar>#fcBadge.old b{color:#B42318!important}body.embv #btnCalc{display:none!important}body.embv #playbar{display:flex!important;position:fixed!important;left:8px!important;right:8px!important;bottom:10px!important;top:auto!important;z-index:1200!important;margin:0!important;border-radius:14px!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important;background:rgba(255,255,255,.92)!important}body.mon main{display:block!important;height:100vh!important;padding:0!important}body.mon #mapwrap{height:100vh!important;display:block!important;margin:0!important;position:relative!important}body.mon #map{position:absolute!important;inset:0!important;height:auto!important}
 .mpin{position:relative;width:40px;height:40px;margin:-20px 0 0 -20px}.mpin svg{position:relative;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}.mpin.old{opacity:.6}
 .mpin .pz{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid var(--c);opacity:0;animation:mpz 2.4s ease-out infinite}.mpin .pz.p2{animation-delay:1.2s}
 @keyframes mpz{0%{transform:scale(.8);opacity:.75}100%{transform:scale(2.1);opacity:0}}
@@ -1031,8 +1033,8 @@ function badgeShow(){let a=Infinity,n=0;for(const k in TC){const T=TC[k];if(tFre
  b.title='예보 모델이 발표된 시각입니다 (00·06·12·18Z, 약 5시간 뒤 서버가 받음). 서버는 6시간마다(동남아 12시간) 새 예보를 받습니다. Forecast model run time.';b.className='fcbadge'+(age>18?' old':'')}
 setInterval(badgeShow,60000);setInterval(async()=>{try{const I=await srvIdx();if(!I)return;const ks=Object.keys(TC).filter(k=>I[k]&&TC[k]&&TC[k].fat>0&&TC[k].fat<Date.parse(I[k]));if(!ks.length)return;await srvLoad(ks);['M','W'].forEach(kd=>{try{mzTimes(kd)}catch(e){}});pickUse();FB.baseT=null;fSlider();badgeShow()}catch(e){}},10*60e3);
 /* forecast graphics opacity (so the chart underneath stays readable) */
-function setOp(v){v=Math.max(10,Math.min(100,+v||60));$('fOp').value=v;$('fOpV').textContent=v+'%';bcv.style.opacity=v/100;glcv.style.opacity=v/100;pcv.style.opacity=Math.min(1,v/100+0.25);LS.set(/[?&]mode=mon/.test(location.search)?'eta_op_mon':'eta_op2',v)}
-$('fOp').addEventListener('input',e=>setOp(e.target.value));setOp(/[?&]mode=mon/.test(location.search)?LS.get('eta_op_mon',55):LS.get('eta_op2',100));
+function setOp(v){v=Math.max(10,Math.min(100,+v||60));$('fOp').value=v;$('fOpV').textContent=v+'%';bcv.style.opacity=v/100;glcv.style.opacity=v/100;pcv.style.opacity=Math.min(1,v/100+0.25);LS.set('eta_op2',v)}
+$('fOp').addEventListener('input',e=>setOp(e.target.value));setOp(LS.get('eta_op2',LS.get('eta_op_mon',60)));
 function mzTimes(kind){let a=Infinity,b=-Infinity;for(const k in TC){if(k[0]!==kind)continue;const T=TC[k];if(!tFresh(T))continue;a=Math.min(a,T.t0);b=Math.max(b,T.t0+(T.nh-1)*3600)}
  fAtShow();const G=MZ[kind];G.t=isFinite(a)?Array.from({length:Math.round((b-a)/3600)+1},(_,h)=>a+h*3600):[];G.ver=(G.ver||0)+1}
 FB.use={};
@@ -2886,7 +2888,7 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  document.addEventListener('fullscreenchange',up);document.addEventListener('webkitfullscreenchange',up)};
  if(document.readyState==='complete')setTimeout(go,50);else addEventListener('load',()=>setTimeout(go,50))})()</script>
 <style>.sjfs a{font-size:17px;line-height:30px!important;font-weight:700}#mapwrap.fs{width:100vw!important;height:100vh!important;background:#fff}</style>
-<script>(function(){const go=()=>{const m=window.__map,$=id=>document.getElementById(id);if(!m||!$('fieldbar'))return;const B=document.body,K='eta_bars_off'+(/[?&]mode=mon/.test(location.search)?'_mon':'');
+<script>(function(){const go=()=>{const m=window.__map,$=id=>document.getElementById(id);if(!m||!$('fieldbar'))return;const B=document.body,K='eta_bars_off'+((/[?&]mode=mon/.test(location.search)&&document.body.classList.contains('mo'))?'_mon':'');
  const pill=document.createElement('button');pill.type='button';pill.id='barPill';pill.title='예보바·시간바 보이기';(document.getElementById('mapwrap')||m.getContainer()).appendChild(pill);
  const C=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar sjhb'),a=L.DomUtil.create('a','',d);a.href='#';a.setAttribute('role','button');L.DomEvent.disableClickPropagation(d);L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);set(!B.classList.contains('barsoff'))});return d}});
  const c=new C().addTo(m),el=c.getContainer(),fs=document.querySelector('.sjfs');if(fs&&fs.nextSibling!==el)fs.after(el);else{el.parentNode.insertBefore(el,el.parentNode.firstChild)}
@@ -3214,5 +3216,41 @@ body.pc.emb .leaflet-top.leaflet-right{right:52px}body.pc.emb .leaflet-control-l
   setTimeout(paint,30)});
  m.on('click',()=>{B.classList.remove('wxo');const l=lay();if(l)l.classList.remove('leaflet-control-layers-expanded');paint()});setInterval(paint,1500);paint()};
  if(document.readyState==='complete')setTimeout(go,500);else addEventListener('load',()=>setTimeout(go,500))})()</script>
+<style>body.pc.emb #fieldbar{width:auto!important;max-width:min(540px,calc(100% - 200px))!important}
+body.pc.emb #fieldbar .seg{flex-wrap:wrap;justify-content:flex-start;gap:4px}body.pc.emb #fLeg{flex-wrap:wrap}</style>
+<script>(function(){const B=document.body,q=s=>document.querySelector(s),g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},
+ J=(k,d)=>{try{const v=g(k);return v?JSON.parse(v):d}catch(e){return d}},AUTO=/^(내장 해안선|지명)/;
+ const lc=()=>q('.leaflet-control-layers'),rows=()=>{const c=lc();return c?[...c.querySelectorAll('label')].map(l=>({i:l.querySelector('input'),n:(l.textContent||'').trim()})).filter(x=>x.i):[]};
+ const saveOv=()=>{const o={};rows().forEach(x=>{if(x.i.type==='checkbox'&&!AUTO.test(x.n))o[x.n]=x.i.checked});try{localStorage.setItem('eta_ov',JSON.stringify(o))}catch(e){}};
+ const applyOv=()=>{const o=J('eta_ov',null);if(!o)return;rows().forEach(x=>{if(x.i.type==='checkbox'&&x.n in o&&x.i.checked!==!!o[x.n])x.i.click()})};
+ const BN={off:'기본',esri:'해도풍',topo:'상세 지형',sat:'위성'};
+ const applyBase=()=>{const n=BN[g('eta_base')||'off'];rows().forEach(x=>{if(x.i.type==='radio'&&x.n.indexOf(n)===0&&!x.i.checked)x.i.click()})};
+ const applyWx=()=>{const P=window.__P,FB=P&&P.FB&&P.FB();if(!FB)return;const on=J('eta_layers3',null);
+  if(on)['wave','wind','cur'].forEach(l=>{if(!!FB.on[l]!==!!on[l]){const b=q('#fieldbar [data-l='+l+']');b&&b.click()}});
+  const sy=J('eta_sym',false);if(!!FB.sym!==!!sy){const b=q('#fSym');b&&b.click()}
+  const lg=J('eta_leg',false),fb=q('#fieldbar');if(fb&&fb.classList.contains('leg')!==!!lg){const b=q('#fLegT');b&&b.click()}
+  const op=J('eta_op2',null),el=q('#fOp');if(op!=null&&el&&+el.value!==+op&&typeof setOp==='function')setOp(op);
+  if(!B.classList.contains('mo')){const off=g('eta_bars_off')==='1';if(B.classList.contains('barsoff')!==off){const a=q('.sjhb a');a&&a.click()}}};
+ const KEYS=/^eta_(layers3|sym|leg|op2|bars_off|base|ov)$/;let dirty=false,tm=0;
+ const vis=()=>innerWidth>80&&innerHeight>80;
+ const run=()=>{if(!vis()){dirty=true;return}dirty=false;try{applyWx();applyBase();applyOv()}catch(e){}};
+ addEventListener('storage',e=>{if(!e.key||!KEYS.test(e.key))return;clearTimeout(tm);tm=setTimeout(run,150)});
+ addEventListener('resize',()=>{if(dirty&&vis()){clearTimeout(tm);tm=setTimeout(run,300)}});
+ const go=()=>{const c=lc();if(!c){setTimeout(go,500);return}c.addEventListener('change',()=>setTimeout(saveOv,60));setTimeout(()=>{applyBase();applyOv()},1500);setTimeout(applyOv,5000)};
+ if(document.readyState==='complete')setTimeout(go,600);else addEventListener('load',()=>setTimeout(go,600));window.__syRun=run})()</script>
+<style>.plab{pointer-events:none!important;white-space:nowrap;font:600 11.5px Pretendard,system-ui,sans-serif;color:#1E293B;letter-spacing:-.2px;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;line-height:14px}
+.plab i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#475569;margin:0 4px 1px 0;vertical-align:middle;box-shadow:0 0 0 1.5px #fff}.plab.ax{font-weight:800;color:#0F2A5F;font-size:12px}.plab.ax i{background:#1D4ED8}.plab small{font-weight:500;font-size:10px;color:#64748B;margin-left:3px}
+body.mvg .plab{opacity:.75}</style>
+<script>(function(){const go=()=>{const m=window.__map;if(!m||!window.PORTS){setTimeout(go,500);return}const PORTS=window.PORTS.concat((window.WPI||[]).filter(w=>!window.PORTS.some(p=>p.c===w.c&&p.e===w.e)));
+ const lay=L.layerGroup(),mon=/[?&]mode=mon/.test(location.search),pr=p=>p.ax?4:p.sz==='L'?3:p.sz==='M'?2:p.sz==='S'?1:0,minZ=[9,8,7,6,5];
+ const P=PORTS.filter(p=>isFinite(p.lat)&&isFinite(p.lon)&&(p.k||p.e)&&p.t!=='PS'||p.ax).map(p=>({p,r:pr(p)})).sort((a,b)=>b.r-a.r);
+ let tm=0;const draw=()=>{lay.clearLayers();if(!m.hasLayer(lay))return;const z=m.getZoom(),b=m.getBounds().pad(.05),used=[],en=z>=8;let n=0;
+  for(const o of P){if(z<minZ[o.r]-(mon?0:0))continue;const p=o.p;if(!b.contains([p.lat,p.lon]))continue;
+   const pt=m.latLngToContainerPoint([p.lat,p.lon]),t=p.k||p.e,w=14+t.length*12+(en&&p.e?p.e.length*5.6+4:0),x0=pt.x-4,y0=pt.y-9,x1=x0+w,y1=pt.y+9;
+   if(used.some(u=>x0<u[2]&&x1>u[0]&&y0<u[3]&&y1>u[1]))continue;used.push([x0,y0,x1,y1]);
+   L.marker([p.lat,p.lon],{interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'plab'+(p.ax?' ax':''),iconSize:[0,0],iconAnchor:[3,7],html:'<i></i>'+t+(en&&p.e&&p.e!==t?'<small>'+p.e+'</small>':'')})}).addTo(lay);if(++n>220)break}};
+ const later=()=>{clearTimeout(tm);tm=setTimeout(draw,120)};
+ try{layCtl.addOverlay(lay,'항구 이름 Port names')}catch(e){}lay.addTo(m);m.on('moveend zoomend',later);m.on('overlayadd',e=>{if(e.layer===lay)draw()});draw()};
+ if(document.readyState==='complete')setTimeout(go,300);else addEventListener('load',()=>setTimeout(go,300))})()</script>
 </body>
 </html>
