@@ -302,14 +302,15 @@
       const RD = J('sejul_vsd_hubrep', {});
       /* 2026.12.28: 처음 받는 기기(파일 1,000개 이상)에서 도중에 앱을 닫으면 처음부터 다시 받느라 요약이 옛 상태로 남던 문제 —
          ① 파일을 8개씩 미리 받아 빠르게 ② 25개마다 진행 상황을 저장해 이어 받기 ③ 처음 받는 동안에는 알림 없이 */
+      /* 이 함수 안에서는 SLIM 이 보이지 않아 합친 보고서 저장이 늘 실패하고 있었음 → 여기서 따로 정의 */ const SLIMH = o => JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 300 && v.slice(0, 5) === 'data:' ? 'data:,' : v);
       const ISO = r => new Date(r.saved_at).toISOString(), need = list.filter(r => /^(VSD|VSX|VST)_/.test(r.name) && !(seen[r.name] && seen[r.name] >= ISO(r))), PF = new Map(); let pi = 0, nP = 0;
       /* 받을 것이 많으면(10개 이상) 「동기화 중… n/N」으로 보임 */ const PROG = () => { C.badge(); try { dispatchEvent(new CustomEvent('sejul-vstprog')); } catch (e) { } }; C.vstProg = need.length >= 10 ? { n: 0, N: need.length } : null; if (C.vstProg) PROG();
       const ahead = () => { while (pi < need.length && PF.size < 8) { const x = need[pi++], q = C.rpc('sj_get', { p_tool: 'vst', p_name: x.name }); q.catch(() => { }); PF.set(x.name, q); } };
       const GET = r => { ahead(); const q = PF.get(r.name) || C.rpc('sj_get', { p_tool: 'vst', p_name: r.name }); return q.finally(() => { PF.delete(r.name); ahead(); if (C.vstProg && (++C.vstProg.n % 5 === 0)) PROG(); }); };
-      const SAVE = () => { if (++nP % 25) return; try { if (first) LSS('sejul_vst_hubfirst', '1'); localStorage.setItem('sejul_vst_hubrep', SLIM(R)); LSS('sejul_vsx_hubrep', SLIM(RX)); LSS('sejul_vsd_hubrep', SLIM(RD)); LSS('sejul_vst_hubseen', JSON.stringify(seen)); } catch (e) { } };
+      const SAVE = () => { if (++nP % 25) return; if (first) LSS('sejul_vst_hubfirst', '1'); LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', SLIMH(R)); } catch (e) { C.vstSaveErr = String(e && e.message || e); } try { LSS('sejul_vsx_hubrep', SLIMH(RX)); } catch (e) { } try { LSS('sejul_vsd_hubrep', SLIMH(RD)); } catch (e) { } };
       for (const r of list) { if (/^VSD_/.test(r.name)) { const at = new Date(r.saved_at).toISOString(); if (seen[r.name] && seen[r.name] >= at) continue;
           try { const b64 = await GET(r); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.dp && o.dp.id && (!shipV || (o.dp.h || {}).ship === shipV)) { const x = mrg(RD[o.dp.id], o.dp); RD[o.dp.id] = x; C.dpNote(x, first || r.mine); } } } catch (e) { console.warn('vsd poll', r.name, e); }
-          seen[r.name] = at; try { LSS('sejul_vsd_hubrep', SLIM(RD)); } catch (e) { } continue; }
+          seen[r.name] = at; try { LSS('sejul_vsd_hubrep', SLIMH(RD)); } catch (e) { } continue; }
         if (/^VSX_/.test(r.name)) { const at = new Date(r.saved_at).toISOString(); if (seen[r.name] && seen[r.name] >= at) continue;
           try { const b64 = await GET(r); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.sp && o.sp.id && (!shipV || (o.sp.h || {}).ship === shipV)) { const x = mrg(RX[o.sp.id], o.sp); RX[o.sp.id] = x; C.spNote(x, first || r.mine); } } } catch (e) { console.warn('vsx poll', r.name, e); }
           seen[r.name] = at; continue; }
@@ -318,8 +319,8 @@
         seen[r.name] = at; SAVE(); }
       if (first) { try { localStorage.removeItem('sejul_vst_hubfirst'); } catch (e) { } }
       /* 오래된 보고서 정리 (200일) */
-      const cut = Date.now() - 200 * 864e5; Object.keys(R).forEach(k => { if ((R[k].lu || 0) < cut) delete R[k]; }); Object.keys(RX).forEach(k => { if ((RX[k].lu || 0) < cut) delete RX[k]; }); try { LSS('sejul_vsx_hubrep', SLIM(RX)); } catch (e) { }
-      try { localStorage.setItem('sejul_vst_hubrep', SLIM(R)); LSS('sejul_vst_hubseen', JSON.stringify(seen)); } catch (e) { console.warn('vst hub save', e); }   /* 합친 보고서를 저장하지 못했으면(저장 공간 부족) '받음' 표시도 남기지 않음 — 다음에 다시 받아 맞춤 */ if (C.vstMax) { const t = new Date(new Date(C.vstMax).getTime() - 120e3).toISOString(); if (t > (LS('sejul_vst_hubcur') || '')) LSS('sejul_vst_hubcur', t); } } catch (e) { console.warn('vst poll', e); }
+      const cut = Date.now() - 200 * 864e5; Object.keys(R).forEach(k => { if ((R[k].lu || 0) < cut) delete R[k]; }); Object.keys(RX).forEach(k => { if ((RX[k].lu || 0) < cut) delete RX[k]; }); try { LSS('sejul_vsx_hubrep', SLIMH(RX)); } catch (e) { }
+      LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', SLIMH(R)); } catch (e) { C.vstSaveErr = String(e && e.message || e); console.warn('vst hub save', e); } if (C.vstMax) { const t = new Date(new Date(C.vstMax).getTime() - 120e3).toISOString(); if (t > (LS('sejul_vst_hubcur') || '')) LSS('sejul_vst_hubcur', t); } } catch (e) { console.warn('vst poll', e); }
     C.vstBusy = false; if (C.vstProg) { C.vstProg = null; C.badge(); try { dispatchEvent(new CustomEvent('sejul-vstprog')); } catch (e) { } } };
   const tick = () => { if (document.visibilityState === 'hidden' || window.SJ_VST || window.top !== window || (window.SJAPP && SJAPP.bg) || /[?&]bg\b/.test(location.search)) return; C.vstPoll().catch(() => { }); };
   if (document.readyState === 'complete') setTimeout(tick, 6000); else addEventListener('load', () => setTimeout(tick, 6000));
