@@ -853,7 +853,7 @@ const tpzLayer=L.layerGroup();(()=>{const ll=TPZ.map(([a,b])=>[a,b]);
  TPZ.forEach(([a,b],k)=>L.circleMarker([a,b],{radius:3,color:'#ea580c',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip('<b>유조선통항금지해역 기점 '+(k+1)+(TPZNAME[k]?' · '+TPZNAME[k]:'')+'</b><br>'+fmtC(a,true)+' '+fmtC(b,false),{direction:'top'}).addTo(tpzLayer))})();
 tpzLayer.addTo(map);tsLayer.addTo(map);map.on('overlayadd overlayremove',()=>fLegend());
 const layCtl=L.control.layers({'기본 (오프라인) Offline':offBase,'해도풍 Ocean (온라인)':esri,'상세 지형 Topo':carto,'위성 Satellite':sat},{'내장 해안선 Coastline':landV,'지명 Labels':esriRef,'OpenSeaMap 해상표지 그림 (온라인)':seamark,'항로상 해류 값 Route current':curLayer,'영해선·직선기선 Territorial sea':tsLayer,'유조선통항금지해역 Tanker no-go':tpzLayer},{collapsed:true}).addTo(map);
-L.control.scale({imperial:false}).addTo(map);window.__map=map;map.getContainer().appendChild($('legend'));
+L.control.scale({imperial:false}).addTo(map);window.__map=map;window.__layCtl=layCtl;map.getContainer().appendChild($('legend'));
 map.on('mousemove',e=>{$('cursor').textContent=fmtC(e.latlng.lat,true)+'  '+fmtC(((e.latlng.lng+540)%360)-180,false)});
 map.on('click',e=>{if(!st.addMode||isMobile)return;const n=st.wps.length;
  st.wps.push({name:'WP'+n,lat:+e.latlng.lat.toFixed(4),lon:+(((e.latlng.lng+540)%360)-180).toFixed(4)});markDirty();drawRoute();renderWps()});
@@ -3250,7 +3250,7 @@ body.mvg .plab{opacity:.75}</style>
    if(used.some(u=>x0<u[2]&&x1>u[0]&&y0<u[3]&&y1>u[1]))continue;used.push([x0,y0,x1,y1]);
    L.marker([p.lat,p.lon],{interactive:false,keyboard:false,zIndexOffset:-500,icon:L.divIcon({className:'plab'+(p.ax?' ax':''),iconSize:[0,0],iconAnchor:[3,7],html:'<i></i>'+t+(en&&p.e&&p.e!==t?'<small>'+p.e+'</small>':'')})}).addTo(lay);if(++n>220)break}};
  const later=()=>{clearTimeout(tm);tm=setTimeout(draw,120)};
- try{layCtl.addOverlay(lay,'항구 이름 Port names')}catch(e){}lay.addTo(m);m.on('moveend zoomend',later);m.on('overlayadd',e=>{if(e.layer===lay)draw()});draw()};
+ try{window.__layCtl.addOverlay(lay,'항구 이름 Port names')}catch(e){}lay.addTo(m);m.on('moveend zoomend',later);m.on('overlayadd',e=>{if(e.layer===lay)draw()});draw()};
  if(document.readyState==='complete')setTimeout(go,300);else addEventListener('load',()=>setTimeout(go,300))})()</script>
 </body>
 </html>
