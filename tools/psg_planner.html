@@ -732,8 +732,7 @@ const ua=navigator.userAgent;
 const isMobile=(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPod|iPad|Mobile/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 document.body.classList.add(isMobile?'mo':'pc');
 
-/* 2026.12.27 선박 목록 = 관리자 설정(회사 · 선대 tools.fleet), 없으면 기본 8척 */
-const VESSELS=(()=>{try{const t=new Date(),d=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),R=(((JSON.parse(localStorage.getItem('sejul_tools')||'{}')||{}).fleet||{}).rows||[]).filter(x=>x&&x.n&&(!x.to||x.to>d));if(R.length)return R.sort((a,b)=>(a.f?1:0)-(b.f?1:0)||a.n.localeCompare(b.n)).map(x=>x.n)}catch(e){}return['KTS BLUE','KTS GOLD','KTS GREEN','KTS RED','KTS SILVER','SKY ROYAL','KTS WHITE','SUNNY QUEEN']})();
+const VESSELS=['KTS BLUE','KTS GOLD','KTS GREEN','KTS RED','KTS SILVER','SKY ROYAL','KTS WHITE','SUNNY QUEEN'];
 const DEF={mmsi:'',draft:0,cb:0.7,ukcP:10,ukcC:2.0,stw:11,kWave:1.5,kWind:0.3,calib:1.0,cHs:2.5,cWs:22,hHs:3.0,hWs:34};
 const SEG_NM=10;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -2298,7 +2297,7 @@ function rvBind(){const v=RV[rvCur];
  document.querySelectorAll('#rtRv [data-unsig]').forEach(b=>b.onclick=async()=>{const k=b.dataset.unsig,lab=RVSIG.find(x=>x[0]===k);
   if(!await ask('서명 취소','"'+lab[1]+'" 서명을 취소하시겠습니까?'))return;const nm=v.sig[k].name;delete v.sig[k];rvLog(v,lab[1]+' 서명 취소 · '+nm);rvRender()})}
 const ECDIS_V=['SUNNY QUEEN','KTS GREEN'];
-function pvOf(ar,vessel){return PVA[ar]+(ar==='C'&&(ECDIS_V.includes(String(vessel||'').toUpperCase())||(appShips().find(z=>z.n===String(vessel||'').toUpperCase())||{}).ec==='Y')?'·D':'')}
+function pvOf(ar,vessel){return PVA[ar]+(ar==='C'&&ECDIS_V.includes(String(vessel||'').toUpperCase())?'·D':'')}
 function ukcOf(depth,ar,ves,stw){if(depth==null||depth===''||!ves||!(ves.draft>0)||(ar==='O'&&+depth>=100))return null;const sq=(ves.cb||0.7)*stw*stw/100*(ar==='P'||ar==='R'?2:1),u=+depth-ves.draft-sq,req=ar==='P'||ar==='R'?ves.draft*(ves.ukcP||10)/100:ar==='C'?(ves.ukcC||2):0;return{u,sq,req,ok:u>=req}}
 function wpTableHtml(s,vessel){const W=s.wps,L=s.legs,tot=s.dist,B=(k,e)=>k+'<br><span class="en">'+e+'</span>';let cum=0;
  let h='<table class="wpt2"><tr><th style="width:7mm">No.</th><th style="width:18mm">'+B('WP 이름','WP name')+'</th><th style="width:16mm">'+B('해도 번호','Chart / ENC')+'</th><th style="width:22mm">'+B('위치','Position')+'</th><th style="width:10mm">'+B('침로','CRS °')+'</th><th style="width:11mm">'+B('거리','Dist.')+'</th><th style="width:11mm">'+B('잔여','DTG')+'</th><th style="width:11mm">'+B('수심','Depth m')+'</th><th style="width:11mm">'+B('UKC','m')+'</th><th style="width:10mm">'+B('당직','Watch')+'</th><th style="width:12mm">P.V</th><th>'+B('특별 주의','Special caution')+'</th></tr>';
@@ -3068,5 +3067,30 @@ body.mo.mon .leaflet-control-attribution.open{white-space:normal;max-width:96vw}
  const fit=()=>{const off=document.body.classList.contains('barsoff');if(host){if(!base)base=parseFloat(getComputedStyle(host).height)||0;let big=false;try{big=window.parent.document.body.classList.contains('mobig')}catch(e){}if(document.body.classList.contains('st2'))big=true;if(base){if(!big)host.style.height=(base+(off?0:124))+'px';host.style.setProperty('--mlb',off?'60px':'126px')}}setTimeout(()=>m.invalidateSize(),220)};
  new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});setTimeout(fit,300)};
  if(document.readyState==='complete')setTimeout(go,400);else addEventListener('load',()=>setTimeout(go,400))})()</script>
+<style>body.pc.emb #fieldbar{display:none!important;left:auto!important;right:62px!important;top:10px!important}body.pc.emb.wxo #fieldbar{display:flex!important}
+body.pc.emb #barPill,body.pc.emb .sjfs,body.pc.emb .sjhb{display:none!important}
+body.pc.emb .leaflet-top.leaflet-left{left:auto!important;right:10px;top:calc(16px + var(--rbn,5)*44px)}body.pc.emb .leaflet-top.leaflet-left .leaflet-control{margin:0!important;float:none}
+body.pc.emb .leaflet-top.leaflet-right{right:52px}body.pc.emb .leaflet-control-layers:not(.leaflet-control-layers-expanded){display:none!important}
+#pcrb{position:absolute;right:10px;top:10px;z-index:900;display:flex;flex-direction:column;gap:6px}body:not(.pc) #pcrb,body:not(.emb) #pcrb{display:none}
+#pcrb button{width:44px;height:38px;padding:0;border:1px solid #C9D6E8;border-radius:10px;background:rgba(255,255,255,.96);color:#14244A;font:700 12.5px Pretendard,system-ui,sans-serif;letter-spacing:-.3px;box-shadow:0 2px 8px rgba(16,36,60,.14);cursor:pointer;transition:transform .12s,box-shadow .12s}
+#pcrb button.on{background:#2563EB;border-color:#2563EB;color:#fff}
+@media(hover:hover){#pcrb button:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(16,36,60,.24)}}</style>
+<script>(function(){const go=()=>{const m=window.__map,B=document.body;if(!m||!B.classList.contains('pc')||!B.classList.contains('emb')||document.getElementById('pcrb'))return;
+ const w=document.getElementById('mapwrap')||m.getContainer(),d=document.createElement('div');d.id='pcrb';const mon=B.classList.contains('mon'),q=s=>document.querySelector(s);
+ const L=[['wx','기상','기상 표시 · 범례 Weather'],['tm','시간','예보 시간 막대 Time bar'],['ly','레이어','지도 레이어 Layers']];if(mon)L.push(['fit','전체','선대 전체 보기 Fit all']);if(q('#dCol'))L.push(['wp','WP표','WP표 · ETA 결과 접기/펼치기']);L.push(['fs','⛶','전체 화면 Full screen']);
+ d.innerHTML=L.map(x=>'<button type="button" data-rb="'+x[0]+'" title="'+x[2]+'">'+x[1]+'</button>').join('');w.appendChild(d);B.style.setProperty('--rbn',L.length);
+ const lay=()=>q('.leaflet-control-layers'),bt=k=>d.querySelector('[data-rb='+k+']');
+ const paint=()=>{bt('wx').classList.toggle('on',B.classList.contains('wxo'));bt('tm').classList.toggle('on',!B.classList.contains('barsoff'));const l=lay();bt('ly').classList.toggle('on',!!(l&&l.classList.contains('leaflet-control-layers-expanded')))};
+ ['mousedown','dblclick','wheel','touchstart'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation()));
+ d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const k=b.dataset.rb,l=lay();
+  if(k==='wx'){B.classList.toggle('wxo');if(l)l.classList.remove('leaflet-control-layers-expanded')}
+  else if(k==='tm'){const a=q('.sjhb a');a&&a.click()}
+  else if(k==='ly'){if(l)l.classList.toggle('leaflet-control-layers-expanded');B.classList.remove('wxo')}
+  else if(k==='fit'){window.__monFitAll&&window.__monFitAll()}
+  else if(k==='wp'){const c=q('#dCol');c&&c.click()}
+  else if(k==='fs'){const a=q('.sjfs a');a&&a.click()}
+  setTimeout(paint,30)});
+ m.on('click',()=>{B.classList.remove('wxo');const l=lay();if(l)l.classList.remove('leaflet-control-layers-expanded');paint()});setInterval(paint,1500);paint()};
+ if(document.readyState==='complete')setTimeout(go,500);else addEventListener('load',()=>setTimeout(go,500))})()</script>
 </body>
 </html>
