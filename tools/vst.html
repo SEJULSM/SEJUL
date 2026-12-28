@@ -2357,8 +2357,8 @@ async function docD(x) { const ph = {}; await phPre([...photoIds(x)]); for (cons
   const aT = L2 => `<table><colgroup><col style="width:7%"><col style="width:55%"><col style="width:5%"><col style="width:5%"><col style="width:6%"><col style="width:7%"><col style="width:15%"></colgroup>
     <tr><th>No.</th><th>점검 항목<small>Item</small></th><th>Y</th><th>N</th><th>NA</th><th>사진<small>Photo</small></th><th>비고<small>Remarks</small></th></tr>${L2.map(aRow).join('')}</table>`;
   const pages = [];
-  pages.push(pg(head + `<div class="sh">A. 안전관리책임자 업무 점검 <span class="e">Check of Designated Person's Duties</span> <span class="g" style="font-weight:400">(사진 ● 표시 항목은 사진 필수 → 별지 1)</span></div>` + aT(DPI.slice(0, 7))));
-  pages.push(pg(aT(DPI.slice(7))));
+  pages.push(pg(head + `<div class="sh">A. 안전관리책임자 업무 점검 <span class="e">Check of Designated Person's Duties</span> <span class="g" style="font-weight:400">(사진 ● 표시 항목은 사진 필수 → 별지 1)</span></div>` + aT(DPI.slice(0, 6))));   /* 2026.12.28: 첫 장에 7줄(A5-2까지)을 넣으면 한 줄이 다음 장으로 넘쳐 빈 장이 생김 → 첫 장 6줄(A1~A5-1), 둘째 장 6줄(A5-2~A8) */
+  pages.push(pg(aT(DPI.slice(6))));
   const B = x.b || {}, txt = s => esc(s || '').replace(/\n/g, '<br>');
   pages.push(pg(`<div class="sh">B. 선원 면담 <span class="e">Crew Interview</span> <span class="g" style="font-weight:400">면담 인원 Interviewed: ${B.n || '&nbsp;&nbsp;'} 명</span></div>
     <table><colgroup><col style="width:22%"><col style="width:78%"></colgroup>${[['선원 문제', 'Crew problem', B.prob], ['선원 고충', 'Crew predicament', B.pred], ['건의 사항', 'Proposal', B.prop]].map(([a, b, t]) => `<tr style="height:42mm"><td class="lb">${a}<small>${b}</small></td><td style="vertical-align:top">${txt(t)}</td></tr>`).join('')}</table>
