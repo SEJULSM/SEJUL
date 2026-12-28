@@ -1,8 +1,8 @@
 {
- "v": "2026.12.28.0833",
+ "v": "2026.12.28.0911",
  "files": {
   "./cloud.js": "9b1e6e4e2169",
-  "./common.js": "d1c9d2039eae",
+  "./common.js": "8ea0f7e4e6c7",
   "./en.js": "2528a7b890b4",
   "./fonts/OFL.txt": "f38d14d76f99",
   "./fonts/Pretendard-Bold.subset.woff2": "2d1cd41df640",
@@ -16,7 +16,7 @@
   "./logo.svg": "665eba4391b1",
   "./manifest.webmanifest": "8adbaa8dde34",
   "./org.js": "c0fd058e1973",
-  "./rhome.js": "416330bd0ef1",
+  "./rhome.js": "b181d5df53f5",
   "./shell.js": "8f51892d0463",
   "./sj2-apple-touch-icon.png": "2065330754be",
   "./sj2-favicon.png": "e3900b161f1a",
