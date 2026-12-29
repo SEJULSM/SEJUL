@@ -325,6 +325,8 @@ For external findings (SIRE, CDI, terminal, PSC) the company normally adds: "Thi
      설정 '휴대폰에서도 전체 화면' (fullUI=1) 이면 휴대폰도 전체 화면 */
   U.phoneDev = () => { try { if (/[?&]phone=1/.test(location.search)) return true; const s = Math.min(screen.width, screen.height); return s > 0 && s < 600 && matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } };
   U.phone = () => U.phoneDev() && C.get('fullUI') !== '1';
+  /* 2026.12.29 휴대폰 크롬 「탭하여 검색」: 앱의 일반 글자를 눌러도 아래에 구글 검색창이 뜨지 않게 (길게 눌러 복사는 그대로) */
+  addEventListener('click', e => { if (!e.defaultPrevented && U.phone() && e.target.closest && !e.target.closest('a,button,input,select,textarea,label,summary,option,video,audio,[contenteditable]')) e.preventDefault(); });
   U.phoneApply = () => { const on = U.phone(); document.documentElement.classList.toggle('sj-phone', on); return on; };
   try { U.phoneApply(); } catch (e) { }
   /* v102.46: 태블릿 세로 — 화면 폭이 좁아도 PC 화면(왼쪽 남색 메뉴 · 위쪽 도구 줄) 그대로. 폭 1000으로 맞춰 축소해서 보여 주고 메뉴는 접은 상태로 */
@@ -1336,6 +1338,22 @@ html.sj-phone .yg .vcr{grid-template-columns:84px minmax(0,1fr) 34px;gap:5px}htm
        빼는 것: 승인·처리 요청(PMS 요청·위험성 승인·기기 승인·C.E.O 서명 차례) · 서명 진행 단계(선장·기관장·D.P.A·C.E.O 확인 서명, 특별점검 기관장·D.P.A 서명, D.P.A 방선 서명·위임) · 매일 정비 알림 */
     function NOISY(x) { return ( /^(o:|r:|dev:|ceo:|day:)/.test(String(x.k || '')) || /^vst:[^:]+:fin:/.test(x.k) || /^vsx:[^:]+:g[23]:/.test(x.k) || /^vsd:[^:]+:(g:|new|px:)/.test(x.k)); }
     try { if (!localStorage.getItem('sejul_inbox_v102')) { const o = load(); o.it = (o.it || []).filter(x => !NOISY(x)); save(o); localStorage.setItem('sejul_inbox_v102', '1'); } } catch (e) { }
+    /* 2026.12.29 읽음 표시 = 아이디 기준: PC에서 읽은 알림은 같은 아이디의 휴대폰·다른 PC에서도 읽음 (서버 sj_read_sync)
+       묶음 알림(지적 조치 완료 a,b,c)은 기기마다 묶이는 개수가 달라서 하나씩 풀어 기억 — 모두 읽은 것이면 읽음 */
+    const RQ = 'sejul_inbox_rq', RS = 'sejul_inbox_rs'; const jl = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+    const uidN = () => String(((U.me() || {}).user || {}).uid || '');
+    const atoms = k => { k = String(k || ''); const m = /^(.*?:(?:fd|d):)(.+)$/.exec(k); if (m) return m[2].split(',').filter(Boolean).map(i => m[1] + i); return [k.replace(/:del:\d{12,}$/, ':del')]; };
+    const rsGet = () => { const o = jl(RS, {}); return o.u === uidN() && o.k ? o : { u: uidN(), at: '', k: {} }; };
+    const isRd = (k, S) => atoms(k).every(a => S.k[a]);
+    const mark = L => { const u = uidN(); if (!u || !L.length) return; const q = jl(RQ, {}), S = q.u === u ? q : { u, k: [] }, R = rsGet(), now = Date.now(); L.forEach(k => atoms(k).forEach(a => { if (!R.k[a]) { S.k.push(a); R.k[a] = now; } })); S.k = [...new Set(S.k)].slice(-1000); try { localStorage.setItem(RQ, JSON.stringify(S)); localStorage.setItem(RS, JSON.stringify(R)); } catch (e) { } clearTimeout(rdT); rdT = setTimeout(rdSync, 400); };
+    let rdT = 0, rdB = 0, rdAt = 0;
+    async function rdSync() { const CL = window.SJCLOUD, m = U.me(), u = uidN(); if (rdB || !u || !CL || !CL.rpc || !m || m.status !== 'approved' || !navigator.onLine) return; rdB = 1; rdAt = Date.now();
+      try { /* 처음 한 번: 이 기기에서 이미 읽은 것도 올림 */ const fk = 'sejul_inbox_rf_' + u; if (!localStorage.getItem(fk)) { mark(load().it.filter(x => x.rd).map(x => x.k)); localStorage.setItem(fk, '1'); }
+        const q = jl(RQ, {}), add = q.u === u && Array.isArray(q.k) ? q.k.slice(0, 1000) : [], R0 = rsGet(), r = await CL.rpc('sj_read_sync', { p_add: add.length ? add : null, p_since: R0.at || null }, 20e3); if (!r || uidN() !== u) return;
+        if (add.length) { const q2 = jl(RQ, {}), S2 = new Set(add); if (q2.u === u) localStorage.setItem(RQ, JSON.stringify({ u, k: (q2.k || []).filter(x => !S2.has(x)) })); }
+        const R = rsGet(), now = Date.now(); (r.k || []).forEach(k => { R.k[k] = R.k[k] || now; }); R.at = new Date(new Date(r.at).getTime() - 5000).toISOString(); Object.keys(R.k).forEach(k => { if (R.k[k] < now - 60 * DAY) delete R.k[k]; }); localStorage.setItem(RS, JSON.stringify(R));
+        const o = load(); let n = 0; o.it.forEach(x => { if (!x.rd && isRd(x.k, R)) { x.rd = true; n++; } }); if (n) { save(o); paint(); }
+      } catch (e) { if (!/does not exist|Could not find/i.test(e.message)) console.warn('read sync', e.message); } finally { rdB = 0; } }
     const h = t => { let x = 0; for (const c of String(t || '')) x = (x * 31 + c.charCodeAt(0)) | 0; return (x >>> 0).toString(36); };
     const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     function events() { const T = U.T, role = U.role(), off = role === 'office', sp = PMSON() ? U.sum('pms') : null, sr = U.toolOn('rsk') ? U.sum('rsk') : null, E = [];
@@ -1408,9 +1426,9 @@ html.sj-phone .yg .vcr{grid-template-columns:84px minmax(0,1fr) 34px;gap:5px}htm
       return out; }
     const STL = () => ({ wait: [U.T('승인 대기', 'Awaiting decision'), 'y'], sign: [U.T('서명 대기', 'Awaiting signature'), 'y'], rcv: [U.T('접수 대기', 'To process'), 'b'], mine: [U.T('사무실 결정 대기', 'Waiting for office'), 'g'], rej: [U.T('반려 — 보완 필요', 'Returned — revise'), 'r'] });
     /* 새 일 넣기 (같은 열쇠는 한 번만) */
-    function put(list, scope) { const o = load(), have = new Set(o.it.map(x => x.k)), first = scope && !o.sc[scope]; let n = 0;
+    function put(list, scope) { const o = load(), have = new Set(o.it.map(x => x.k)), first = scope && !o.sc[scope], RR = rsGet(); let n = 0;
       list = (list || []).filter(x => !NOISY(x));
-      list.forEach(x => { if (have.has(x.k)) return; have.add(x.k); o.it.unshift(Object.assign({ at: Date.now(), rd: !!first || !!x.rd }, x)); if (!first) n++; });
+      list.forEach(x => { if (have.has(x.k)) return; have.add(x.k); o.it.unshift(Object.assign({ at: Date.now() }, x, { rd: !!first || !!x.rd || isRd(x.k, RR) })); if (!first) n++; });
       if (scope) o.sc[scope] = 1; const cut = Date.now() - 30 * DAY; o.it = o.it.filter(x => x.at > cut).slice(0, 200); if (n || first || list.length) save(o); return n; }
     function scan() { if (window.top !== window || (C.bg)) return 0; try { const { scope, E } = events(); const n = scope ? put(E, scope) : 0; paint(); return n; } catch (e) { console.warn('inbox', e); return 0; } }
     const add = (x, scope) => { const n = put(Array.isArray(x) ? x : [x], scope); paint(); return n; };
@@ -1451,13 +1469,13 @@ html.sj-phone .yg .vcr{grid-template-columns:84px minmax(0,1fr) 34px;gap:5px}htm
       const here = U.curTool() === x.tool;
       if (here && !(off && v && prev !== v)) { const a = (x.o || {}).attrs; if (a) { const b = document.createElement('button'); b.hidden = true; Object.entries(a).forEach(([k, val]) => b.setAttribute('data-' + k, val)); document.body.appendChild(b); b.click(); b.remove(); } return; }
       location.href = U.goHref(base(), x.tool, x.o); }
-    function open(t0) { if (!box) { box = document.createElement('div'); box.className = 'sji'; box.innerHTML = `<div class="sji-bg"></div><div class="sji-p" role="dialog" aria-label="${U.T('알림함', 'Notifications')}"><div class="sji-h"><b>${U.T('알림함', 'Inbox')}</b><button type="button" data-sjiall>${U.T('모두 읽음', 'Mark all read')}</button><button type="button" class="x" aria-label="${U.T('닫기', 'Close')}">✕</button></div><div class="sji-tb"></div><div class="sji-f"></div><div class="sji-l"></div><div class="sji-ft">${U.T('최근 30일 · 이 기기에 보관 (푸시를 꺼도 여기에는 쌓입니다)', 'Last 30 days on this device (kept even when push is off)')}</div></div>`;
+    function open(t0) { if (!box) { box = document.createElement('div'); box.className = 'sji'; box.innerHTML = `<div class="sji-bg"></div><div class="sji-p" role="dialog" aria-label="${U.T('알림함', 'Notifications')}"><div class="sji-h"><b>${U.T('알림함', 'Inbox')}</b><button type="button" data-sjiall>${U.T('모두 읽음', 'Mark all read')}</button><button type="button" class="x" aria-label="${U.T('닫기', 'Close')}">✕</button></div><div class="sji-tb"></div><div class="sji-f"></div><div class="sji-l"></div><div class="sji-ft">${U.T('최근 30일 · 읽음 표시는 같은 아이디의 모든 기기에 함께 적용됩니다', 'Last 30 days on this device (kept even when push is off)')}</div></div>`;
         document.body.appendChild(box);
         box.addEventListener('change', e => { const sl = e.target.closest('[data-sjisel]'); if (sl) { sflt = sl.value; list(); } });
         box.addEventListener('click', e => { const tb = e.target.closest('[data-sjit]'); if (tb) { tab = tb.dataset.sjit; return list(); } const pp = e.target.closest('[data-sjip]'); if (pp) { const x = PL[+pp.dataset.sjip]; if (x) go(x); return; }
           const f = e.target.closest('[data-sjif]'); if (f) { flt = f.dataset.sjif; return list(); } 
-          if (e.target.closest('[data-sjiall]')) { const o = load(); o.it.forEach(x => { if (!sflt || (shipOf(x) || 'OFFICE') === sflt) x.rd = true; }); save(o); return paint(); }
-          const r = e.target.closest('[data-sjik]'); if (r) { const o = load(), x = o.it.find(y => y.k === r.dataset.sjik); if (x) { x.rd = true; save(o); paint(); go(x); } return; }
+          if (e.target.closest('[data-sjiall]')) { const o = load(), L = []; o.it.forEach(x => { if (!sflt || (shipOf(x) || 'OFFICE') === sflt) { x.rd = true; L.push(x.k); } }); save(o); mark(L); return paint(); }
+          const r = e.target.closest('[data-sjik]'); if (r) { const o = load(), x = o.it.find(y => y.k === r.dataset.sjik); if (x) { x.rd = true; save(o); mark([x.k]); rdSync(); paint(); go(x); } return; }
           if (e.target.closest('.sji-bg,.x')) close(); }); }
       /* 휴대폰: 아래 탭(선대·승인·정비·위험성)은 가리지 않음 — 알림함을 탭 위까지만 */
       const bb = document.querySelector('.sjb-ph'); box.style.bottom = bb && bb.getClientRects().length ? Math.round(innerHeight - bb.getBoundingClientRect().top) + 'px' : '';
@@ -1467,9 +1485,9 @@ html.sj-phone .yg .vcr{grid-template-columns:84px minmax(0,1fr) 34px;gap:5px}htm
     document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-sjinb]'); if (a) { e.preventDefault(); open(a.dataset.sjinb || ''); } });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && box && !box.hidden) close(); });
     addEventListener('storage', e => { if (e.key === KEY) paint(); else if (/^sejul_sum_/.test(e.key || '')) scan(); });
-    if (window.top === window) { setInterval(scan, 30e3); setTimeout(scan, 1500); }
+    if (window.top === window) { setInterval(scan, 30e3); setTimeout(scan, 1500); if (!C.bg) { setTimeout(rdSync, 700); setInterval(() => { if (document.visibilityState === 'visible') rdSync(); }, 60e3); const fz = () => { if (document.visibilityState === 'visible' && Date.now() - rdAt > 3000) rdSync(); }; document.addEventListener('visibilitychange', fz); addEventListener('focus', fz); addEventListener('online', fz); } }
     /* 끝난 일 읽음 처리 (예: 기기 승인 요청이 처리됨) */
-    const read = f => { const o = load(); let n = 0; o.it.forEach(x => { if (!x.rd && f(x)) { x.rd = true; n++; } }); if (n) { save(o); paint(); } };
+    const read = f => { const o = load(); const L = []; o.it.forEach(x => { if (!x.rd && f(x)) { x.rd = true; L.push(x.k); } }); if (L.length) { save(o); mark(L); paint(); } };
     return { scan, add, open, close, paint, unread, read, pend }; })();
 
   /* ================= 도구 미리 준비 (Speculation Rules prerender) =================

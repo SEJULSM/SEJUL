@@ -37,8 +37,8 @@
     return `<div class="bc${a ? '' : ' none'}" data-bgo="${go}" data-ship="${esc(n)}" data-id="${a ? esc(a.id) : ''}"><div class="r1"><b>${esc(n)}</b><small>${FOREIGN(n) ? '외항' : '내항'}</small>${st[1] ? `<span class="tg ${st[0] === 'go' ? 'go' : 'n'}">${esc(st[1])}</span>` : ''}${o.aln ? `<span class="tg al">⚠ ${o.aln}</span>` : ''}${o.df != null && tn === 5 ? `<span class="tg ${o.df > 2 ? 'wn' : 'ok'}" title="계획 대비">${o.df >= 0 ? '+' : ''}${o.df.toFixed(1)}h</span>` : ''}${POPOK() ? `<span class="sp"></span><button type="button" class="bpo" data-spop="${esc(n)}" title="${esc(n)} 칸만 새 창으로 — 다른 모니터에 띄워 두기">⧉</button>` : ''}</div>
       <div class="rt" style="text-align:right">${a ? `<em>${esc(P.no(a))}</em>` : ''}</div>
       <div class="rt" style="grid-column:1/-1">${a && dp && ap ? `${esc(dp)} → ${esc(ap)}${tot ? ` <em>· ${tot} nm</em>` : ''}${when ? ` <em>· ${when}</em>` : ''}` : `<em>${o.r ? esc(o.r.port || o.r.dest || '위치만 있음') : '위치 없음'}</em>`}</div>
-      <div class="bs">${STG.map((x, i) => `<i class="${a && i < sg ? 'dn' : i === sg ? 'cu' : ''}"></i>`).join('')}</div>
-      <div class="bl">${STG.map((x, i) => `<span class="${a && i < sg ? 'dn' : i === sg ? 'cu' : ''}">${i + 1} ${x[0]}</span>`).join('')}</div>
+      <div class="bs">${STG.map((x, i) => `<i class="${!a ? '' : i < sg ? 'dn' : i === sg ? 'cu' : ''}"></i>`).join('')}</div>
+      <div class="bl">${STG.map((x, i) => `<span class="${!a ? '' : i < sg ? 'dn' : i === sg ? 'cu' : ''}">${i + 1} ${x[0]}</span>`).join('')}</div>
       <div class="bn"><span class="do">${todo}</span>${pg != null ? `<span class="pb"><u style="width:${pg}%"></u></span><span>${pg}%</span>` : ''}<span class="sp"></span><button type="button" class="bb${go === 'new' ? '' : ' p'}" data-bact>${act} ›</button></div></div>`; }
   function draw() { if (!document.getElementById('brdCss')) { const s = document.createElement('style'); s.id = 'brdCss'; s.textContent = css; document.head.appendChild(s); }
     const C = ROWS.map(o => { const a = P.list().filter(x => x.ship === o.v.n && P.turn(x) < 7).sort((x, y) => (y.ct || 0) - (x.ct || 0))[0]; return { o, t: a ? P.turn(a) : 0 }; });
