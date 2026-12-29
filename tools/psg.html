@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#14244A"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../sj2-favicon.png">
 <title>항해 | Sejul Ship Management</title>
 <script src="../common.js"></script><script>if (window.SJAPP) SJAPP.shell = true;</script>
-<script src="../ui.js"></script><script src="../cloud.js"></script><script src="def.js"></script><script src="psp_bk.js"></script><script src="psp.js"></script>
+<script src="../ui.js"></script><script src="../cloud.js"></script><script src="def.js"></script><script src="psp_cr.js"></script><script src="psp_bk.js"></script><script src="psp.js"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @font-face{font-family:'Pretendard';src:url(../fonts/Pretendard-Regular.subset.woff2) format('woff2');font-weight:400}
@@ -23,7 +23,7 @@ body.rail .hd.sjt .sjt-id.psg i{background:#E7EEF9;color:#1F4E9E}
 .vsel{display:flex;gap:6px;align-items:center}.vsel select{height:36px;border:1px solid #B5CDEE;border-radius:10px;padding:0 8px;background:#fff;color:var(--ink);font-weight:700;font-size:13.5px}
 .vsel .src{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--okBg);color:#1E7A4E;white-space:nowrap}
 .psub{display:inline-flex;border:1px solid #C9D6E8;border-radius:10px;overflow:hidden;background:#fff;margin:0 0 12px}.psub button{border:0;background:none;padding:8px 16px;font-weight:700;font-size:13.5px;color:var(--mut)}.psub button.on{background:var(--navy);color:#fff}.psub small{font-weight:500;opacity:.75;margin-left:3px}@media(hover:hover){.psub button:not(.on):hover{background:#F1F5FB;color:var(--ink)}}
-.pane{display:none}.pane.on{display:block}
+.pane{display:none}.pane.on{display:block}#p-plan#p-plan:not(.on){display:none!important}
 #fr{display:block;width:100%;border:0;background:#fff}
 .soon{max-width:760px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 28px}.soon h2{margin:0 0 8px;font-size:19px}.soon p{margin:6px 0;color:var(--mut)}
 .soon ol{margin:10px 0 0 0;padding-left:20px;color:var(--ink)}.soon li{margin:4px 0}
@@ -31,7 +31,7 @@ body.rail .hd.sjt .sjt-id.psg i{background:#E7EEF9;color:#1F4E9E}
 @media(min-width:900px){body.rail{padding-left:var(--sjr-w,248px)}body.rail .hd.sjt .tt{display:none}body.rail .hd.sjt .vsel{margin-left:auto}}
 @media(max-width:899px){.hd .vsel{display:none}}
 html.sj-phone body.sjm-on .hd{display:none}html.sj-phone body.sjm-on #tabsM{position:static!important;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}html.sj-phone #tabsM button{padding:11px 8px;font-size:14.5px}html.sj-phone body.sjm-on main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-html.psgship #psgTabs,html.psgship #vbar .bb,html.psgship .mtl{display:none!important}html.psgpop .sjr{display:none!important}html.psgpop{--sjr-w:0px!important}html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
+html.psgship #psgTabs,html.psgship #vbar .bb,html.psgship .mtl{display:none!important}html.psgpop .sjr{display:none!important}html.psgpop{--sjr-w:0px!important}html.psgfull .sjr,html.psgfull .hd,html.psgfull #vbar{display:none!important}html.psgfull{--sjr-w:0px!important}html.psgfull body{padding:0!important}html.psgfull main,html.psgfull #p-mon{padding:0!important;margin:0!important;max-width:none!important}html.psgfull #moMapSlot{border-radius:0!important}html:not(.sj-phone) #tabsM{display:none}html.sj-phone #psgTabs{display:none}
 </style></head>
 <body>
 <div class="hd sjt"><span class="sjt-id psg" id="sjtId"><i>⚓</i>항해<span class="sj-beta">BETA</span></span><nav class="sjt-p" id="psgTabs"></nav><div class="tt"><b>⚓ 항해 <span class="en" style="color:inherit;opacity:.7">Passage</span></b><small id="hsub">선대 지도 · 항차 보드 · 항해계획서</small></div>
@@ -89,5 +89,5 @@ addEventListener('resize', fit); addEventListener('load', () => { if (TAB === 'e
   if (window.SJDEF) SJDEF.ready().then(() => { try { if (window.SJCLOUD && SJCLOUD.start) { SJCLOUD.start(SJDEF.adapter); SJCLOUD.kick && SJCLOUD.kick(1500); } } catch (e) { } });
 })();
 </script>
-<script src="psp_ui.js"></script><script>if(/[?&]pop=1/.test(location.search))document.documentElement.classList.add('psgpop')</script><script src="psg_ws.js"></script><script src="psp_rv.js"></script><script src="psg_mon.js"></script><script src="psg_board.js"></script><script src="psg_cal.js"></script><script>if (window.SJMON && TAB === "mon" && !document.getElementById("moMap")) SJMON.show(); if (window.SJCAL && TAB === "cal") { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); }</script>
+<script>document.addEventListener('fullscreenchange',()=>{const on=document.fullscreenElement===document.documentElement;document.documentElement.classList.toggle('psgfull',on);[30,250,600].forEach(t=>setTimeout(()=>{try{SJMON.fit()}catch(e){}dispatchEvent(new Event('resize'))},t))})</script><script src="psp_ui.js"></script><script>if(/[?&]pop=1/.test(location.search))document.documentElement.classList.add('psgpop')</script><script src="psg_ws.js"></script><script src="psp_rv.js"></script><script src="psg_mon.js"></script><script src="psg_board.js"></script><script src="psg_cal.js"></script><script>if (window.SJMON && TAB === "mon" && !document.getElementById("moMap")) SJMON.show(); if (window.SJCAL && TAB === "cal") { const P = window.SJPSP; (P && P.ready ? P.ready() : Promise.resolve()).then(() => SJCAL.show()); }</script>
 </body></html>

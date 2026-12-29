@@ -82,6 +82,7 @@
     /* 해상거리표 비교 */
     { const D = dist(dp, ap), v = parseFloat(h.arr.dist); if (D && v) { const df = v - D.nm, t = `해상거리표 ${D.a}–${D.b} ${D.nm} nm (${D.dir})${D.odd ? ` · 반대 방향 ${D.other} nm` : ''}, 이 항로 ${v.toFixed(0)} nm (${df >= 0 ? '+' : ''}${df.toFixed(0)}) / KHOA distance table ${D.nm} nm, this route ${v.toFixed(0)} nm`; h.reason = String(h.reason || '').replace(/\n?해상거리표 [^\n]*$/, ''); add(h, 'reason', t); } }
     try { japan(h, W); } catch (e) { console.warn('jp', e); }
+    try { window.SJCR && window.SJCR.fill(h, W); } catch (e) { console.warn('cr', e); }
     h.bk = 1; return h; }
   window.SJBK = { fill, dist, ports: N };
 })();

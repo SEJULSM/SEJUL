@@ -9,11 +9,11 @@ iframe{flex:1;border:0;width:100%}#sum{flex:1;overflow:auto;padding:26px 34px;ba
 <div class="none" id="none">세줄앱 › 항해 › 항해계획에서 계획서를 열어 두면 이 창이 따라 움직입니다.<br>This window follows the passage plan open in the app (same PC, same browser).</div>
 <script src="psp_rv.js"></script>
 <script>(function(){'use strict';var V=/[?&]v=sum/.test(location.search)?'sum':/[?&]v=mon/.test(location.search)?'mon':'map',PV=window.SJPV,$=function(i){return document.getElementById(i)},ch=('BroadcastChannel'in window)?new BroadcastChannel('sj_pv'):null,last=null,fr=null,drawn=false;
- if(V==='mon'){document.title='운항 모니터링 지도 | Sejul Ship Management';$('ttl').textContent='운항 모니터링';$('sub').textContent='지도 Map · 참고용 Not for navigation';$('st').textContent='앱의 운항 모니터링 화면을 기다리는 중';$('none').innerHTML='세줄앱 › 항해 › 운항 모니터링을 열어 두면 이 창이 따라 움직입니다.<br>This window follows the monitoring screen in the app (same PC, same browser).';
-  var mf=null,lastD=null,lastS=null,put=function(){var w;try{w=mf&&mf.contentWindow}catch(e){}if(!w||!w.__monSet||!lastD)return false;try{w.__monSet(lastD);if(lastD.sel!==lastS)lastS=lastD.sel,lastD.sel&&!lastD.tr&&(function(){var r=(lastD.rows||[]).filter(function(x){return x.ship===lastD.sel})[0];if(r)w.__monFocus(r.lat,r.lon,lastD.sel)})()}catch(e){}return true};
-  window.SJMON={pick:function(n){try{ch&&ch.postMessage({t:'mpick',n:n})}catch(e){}},ready:function(){put();try{ch&&ch.postMessage({t:'hello',v:'mon'})}catch(e){}}};
-  if(ch){ch.onmessage=function(e){var m=e.data||{};if(m.t==='trk'){try{var tw=mf&&mf.contentWindow;tw&&tw[m.fn]&&tw[m.fn](m.v)}catch(er){}return}if(m.t!=='mon')return;var first=!lastD;lastD=m.d;if(first)lastD.fit=true;$('none').style.display='none';$('st').className='st';$('st').textContent='앱과 연결됨 Linked';
-    if(!mf){mf=document.createElement('iframe');mf.title='운항 모니터링 지도';mf.src='psg_planner.html?embed=1&mode=mon';document.body.appendChild(mf);var n=0,t=setInterval(function(){if(put()||++n>120)clearInterval(t)},400)}else put()};
+ if(V==='mon'){document.title='운항 모니터링 지도 | Sejul Ship Management';$('ttl').textContent='운항 모니터링';$('sub').textContent='지도 Map · 참고용 Not for navigation';$('st').textContent='앱의 선대 지도를 기다리는 중';$('none').innerHTML='세줄앱 › 항해 › 선대 지도를 열어 두면 선박 위치가 이 창에도 나옵니다.<br>Ship positions come from the app (same PC, same browser). The map moves on its own.';
+  var mf=null,lastD=null,own=null,as0=null,put=function(){var w;try{w=mf&&mf.contentWindow}catch(e){}if(!w||!w.__monSet||!lastD)return false;try{w.__monSet(lastD)}catch(e){}return true};
+  /* 앱 지도와 따로 움직임: 위치만 받고, 고른 배·확대·이동·표시 설정은 이 창 것 */window.SJMON={pick:function(n){own=own===n?null:n;if(lastD){lastD=Object.assign({},lastD,{sel:own,trk:null,fit:false});put()}},ready:function(){put();try{ch&&ch.postMessage({t:'hello',v:'mon'})}catch(e){}}};
+  if(ch){ch.onmessage=function(e){var m=e.data||{};if(m.t==='trk'){if(own&&own===as0)try{var tw=mf&&mf.contentWindow;tw&&tw[m.fn]&&m.fn!=='__trkFit'&&tw[m.fn](m.v)}catch(er){}return}if(m.t!=='mon')return;var first=!lastD,as=m.d.sel;as0=as;lastD=Object.assign({},m.d,{sel:own,fit:first,trk:own&&own===as?m.d.trk:null});$('none').style.display='none';$('st').className='st';$('st').textContent='앱과 연결됨 Linked';
+    if(!mf){mf=document.createElement('iframe');mf.title='운항 모니터링 지도';mf.src='psg_planner.html?embed=1&mode=mon&solo=1';document.body.appendChild(mf);var n=0,t=setInterval(function(){if(put()||++n>120)clearInterval(t)},400)}else put()};
    ch.postMessage({t:'hello',v:'mon'});setInterval(function(){if(!lastD)ch.postMessage({t:'hello',v:'mon'})},2500)}
   return}
  document.title=(V==='sum'?'브리핑 요약':'항해계획 지도')+' | Sejul Ship Management';$('sub').textContent=V==='sum'?'브리핑 한 장 요약 Briefing summary':'지도 Map · 참고용 Not for navigation';
@@ -23,10 +23,10 @@ iframe{flex:1;border:0;width:100%}#sum{flex:1;overflow:auto;padding:26px 34px;ba
  function pick(i){try{ch&&ch.postMessage({t:'pick',i:i})}catch(e){}}
  function show(m){last=m;$('none').style.display='none';$('ttl').textContent=m.ttl||'항해계획서';live(true);
   if(V==='sum'){var s=$('sum');if(!s){s=document.createElement('div');s.id='sum';document.body.appendChild(s)}s.innerHTML=PV.sumHTML(m.sum||{L:[]});return}
-  if(!fr){fr=document.createElement('iframe');fr.title='항해계획 지도';fr.src='psg_planner.html?embed=1&mode=mon&pv=1';document.body.appendChild(fr);$('all').hidden=false}
-  drawn=false;var n=0,t=setInterval(function(){var w=fw();if(w&&PV.MAP.ok(w)&&w.document.readyState==='complete'){clearInterval(t);setTimeout(function(){PV.MAP.route(w,m.wps||[],pick);drawn=true},drawn?0:700)}else if(++n>100)clearInterval(t)},300)}
+  if(!fr){fr=document.createElement('iframe');fr.title='항해계획 지도';fr.src='psg_planner.html?embed=1&mode=mon&pv=1&solo=1';document.body.appendChild(fr);$('all').hidden=false}
+  drawn=false;var n=0,t=setInterval(function(){var w=fw();if(w&&PV.MAP.ok(w)&&w.document.readyState==='complete'){clearInterval(t);setTimeout(function(){var k0=w.__pvP?{c:w.__map.getCenter(),z:w.__map.getZoom()}:null,id0=w.__pvId,id1=(m.id||'')+'|'+(m.wps||[]).length;PV.MAP.route(w,m.wps||[],pick);if(k0&&id0===id1)w.__map.setView(k0.c,k0.z,{animate:false});w.__pvId=id1;drawn=true},drawn?0:700)}else if(++n>100)clearInterval(t)},300)}
  $('all').onclick=function(){var w=fw();w&&PV.MAP.all(w)};
- if(ch){ch.onmessage=function(e){var m=e.data||{};if(m.t==='route')show(m);else if(m.t==='sum'&&last){last.sum=m.sum;last.ttl=m.ttl;if(V==='sum')show(last);else $('ttl').textContent=m.ttl||''}else if(m.t==='focus'&&V==='map'){var w=fw();w&&PV.MAP.focus(w,m.a,m.b)}else if(m.t==='all'&&V==='map'){var w2=fw();w2&&PV.MAP.all(w2)}else if(m.t==='closed')live(false)};
+ if(ch){ch.onmessage=function(e){var m=e.data||{};if(m.t==='route')show(m);else if(m.t==='sum'&&last){last.sum=m.sum;last.ttl=m.ttl;if(V==='sum')show(last);else $('ttl').textContent=m.ttl||''}else if(m.t==='closed')live(false)};
   ch.postMessage({t:'hello',v:V});setInterval(function(){if(!last)ch.postMessage({t:'hello',v:V})},2500);addEventListener('pagehide',function(){try{ch.postMessage({t:'bye',v:V})}catch(e){}})}
  else{$('none').textContent='이 브라우저는 창 사이 연동을 지원하지 않습니다.'}
 })();</script></body></html>
