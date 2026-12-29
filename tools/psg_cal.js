@@ -28,7 +28,7 @@
     o.dc = s.start && s.end ? (s.end - s.start) / 3600 : (+s.dur || null); o.da = o.atd && o.ata ? (o.ata - o.atd) / 3600e3 : null;
     const dp = +s.dist || +(h.arr || {}).dist || null, dA = parseFloat((en.dist || {}).a); o.dp = dp; o.dA = isFinite(dA) && dA > 0 ? dA : null;
     o.dr = o.dA && dp && o.dA / dp > 0.8 && o.dA / dp < 1.25 ? o.dA / dp : 1;   /* 실제로 더 멀리 돌았으면 그만큼 시간을 인정 */
-    if (!o.dc) o.why = T('ETA 플래너 계산 없음', 'no planner calculation'); else if (!o.atd || !o.ata) o.why = T('ATD·ATA 없음', 'ATD/ATA missing'); else if (o.da <= 0) o.why = T('ATA가 ATD보다 빠름', 'ATA before ATD');
+    if (!o.dc) o.why = T('ETA 계산 없음', 'no planner calculation'); else if (!o.atd || !o.ata) o.why = T('ATD·ATA 없음', 'ATD/ATA missing'); else if (o.da <= 0) o.why = T('ATA가 ATD보다 빠름', 'ATA before ATD');
     else { o.r = o.dc * o.dr / o.da; o.k = (o.cal || 1) * o.r; if (o.r < RMIN || o.r > RMAX) o.why = T(`차이 너무 큼 (${Math.round((1 / o.r - 1) * 100)}%) — 대기·묘박 섞임?`, 'outlier'); }
     o.ok = !o.why; return o; }
 
@@ -75,8 +75,8 @@
     return h; }
 
   function html() { const D = data();
-    return `<div class="cl-h"><h2>⏱ ${T('ETA 실측기록', 'ETA records')}<small>ETA records · speed factor</small></h2></div>
-      <p class="cl-n">${T('ETA 플래너로 작성한 항해계획서의 계산 시간과 「9. 항차 종료」의 실제 ATD·ATA를 선박·만재/공선별로 모아 비교하고, 그 결과로 ETA 플래너의 보정계수(속력 보정)를 제안합니다. 항차 계수 = 그때 쓴 계수 × 계산 시간 ÷ 실제 시간 (실제 거리를 적었으면 거리 차이만큼 바로잡음). 제안값은 쓸 수 있는 항차들의 가운데값이며, 계산과 실제가 25% 넘게 다른 항차(대기·묘박이 섞인 경우)는 뺍니다. 적용하면 선박 제원에 저장되고 ETA 플래너 계산에 바로 쓰입니다.', 'Compares calculated passage time with actual ATD/ATA. Suggested factor = median of usable voyages.')}</p>
+    return (window.psgSub ? window.psgSub('cal') : '') + `<div class="cl-h"><h2>⏱ ${T('ETA 실측기록', 'ETA records')}<small>ETA records · speed factor</small></h2></div>
+      <p class="cl-n">${T('항해계획서의 계산 시간과 「9. 항차 종료」의 실제 ATD·ATA를 선박·만재/공선별로 모아 비교하고, 그 결과로 ETA 계산에 쓰는 보정계수(속력 보정)를 제안합니다. 항차 계수 = 그때 쓴 계수 × 계산 시간 ÷ 실제 시간 (실제 거리를 적었으면 거리 차이만큼 바로잡음). 제안값은 쓸 수 있는 항차들의 가운데값이며, 계산과 실제가 25% 넘게 다른 항차(대기·묘박이 섞인 경우)는 뺍니다. 적용하면 선박 제원에 저장되고 다음 ETA 계산에 바로 쓰입니다.', 'Compares calculated passage time with actual ATD/ATA. Suggested factor = median of usable voyages.')}</p>
       <div class="cl-t"><div class="cl-r cl-hd"><span>${T('선박', 'Vessel')}</span><span>${T('상태', 'Loading')}</span><span>${T('지금 계수', 'Current')}</span><span>${T('쓸 수 있는', 'Usable')}</span><span>${T('제안값', 'Suggested')}</span><span></span><span style="text-align:right">${admin() ? T('적용 (관리자)', 'Apply (admin)') : ''}</span></div>
       ${ships().map(v => rows(D[v.n] || { v, L: [], B: [], Ln: 0, Bn: 0, Ls: null, Bs: null })).join('')}</div>`; }
 
@@ -86,7 +86,7 @@
     if (!isFinite(nv) || nv < LO || nv > HI) return toast(T(`보정계수는 ${LO}~${HI} 사이로 적습니다`, `Factor must be ${LO}–${HI}`));
     const R0 = (U.ships ? U.ships() : []).find(r => r.n === ship); if (!R0) return; const cur = +(k === 'L' ? R0.calL : R0.calB) || 1;
     if (Math.abs(cur - nv) < 0.005) return toast(T('지금 값과 같습니다', 'No change'));
-    if (!(await ask(T(`수정하시겠습니까?\n${ship} ${k === 'L' ? '만재' : '공선'} 보정계수 ×${f2(cur)} → ×${f2(nv)}\n저장하면 ETA 플래너 계산에 바로 쓰입니다 (다른 기기는 다음 동기화 때).`, `Change ${ship} factor ×${f2(cur)} → ×${f2(nv)}?`), { ok: T('저장', 'Save') }))) { show(); return; }
+    if (!(await ask(T(`수정하시겠습니까?\n${ship} ${k === 'L' ? '만재' : '공선'} 보정계수 ×${f2(cur)} → ×${f2(nv)}\n저장하면 다음 ETA 계산에 바로 쓰입니다 (다른 기기는 다음 동기화 때).`, `Change ${ship} factor ×${f2(cur)} → ×${f2(nv)}?`), { ok: T('저장', 'Save') }))) { show(); return; }
     const CL = window.SJCLOUD; try { if (!navigator.onLine || !CL || !CL.toolsSet) throw new Error(T('인터넷 연결이 없습니다', 'Offline')); try { await CL.toolsLoad(); } catch (e) { }
       const me = (CL.me && CL.me()) || {}, by = (me.user && me.user.name) || me.name || '', rows = (U.ships ? U.ships() : []).map(r => Object.assign({}, r));
       const r = rows.find(x => x.n === ship); r[k === 'L' ? 'calL' : 'calB'] = nv; r.calH = (r.calH || []).concat([{ at: Date.now(), k, from: cur, to: nv, by }]).slice(-20);

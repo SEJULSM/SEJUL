@@ -74,12 +74,12 @@
   const sgDots = a => { const g = a.sigs || {}; return `<span class="sgd" title="2/O · 선장 · 감독 · D.P">${['o2', 'ms', 'sp', 'dp'].map(k => `<i class="${g[k] ? 'y' : ''}"></i>`).join('')}</span>`; };
   function listHTML() { const R = rows(), all = P.list().filter(a => P.OFF() || a.ship === P.myShip()), n = k => all.filter(a => P.turn(a) === k).length;
     const own = !P.OFF(), V = ves();
-    let h = `<div class="pl-bar"><h2>📋 ${T('항해계획 관리대장', 'Passage plan register')}<small>Passage plans</small></h2><span class="sp"></span>
+    let h = (window.psgSub ? window.psgSub('plan') : '') + `<div class="pl-bar"><h2>📋 ${T('항해계획 관리대장', 'Passage plan register')}<small>Passage plans</small></h2><span class="sp"></span>
       ${own ? '' : `<select id="plShip" aria-label="선박"><option value="">${T('전체 선박', 'All vessels')}</option>${V.map(v => `<option ${v === S.ship ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`}
       <span class="seg" id="plSt">${[['all', '전체', 'All'], ['open', '진행', 'Open'], ['closed', '종결', 'Closed']].map(([k, a, b]) => `<button data-st="${k}" class="${S.stf === k ? 'on' : ''}">${T(a, b)}</button>`).join('')}</span>
-      ${!phone() && !P.ceo() ? `<button class="btn" id="plNew" title="${T('항해계획서는 ETA 플래너에서 항로(파일·코스)를 넣고 계산한 뒤 [📋 이 계산으로 항해계획서 작성]으로 만듭니다', 'Create passage plans from the ETA planner')}">⚓ ${T('ETA 플래너에서 작성', 'Create in ETA planner')} ›</button>` : ''}</div>`;
+      ${!phone() && !P.ceo() ? `<button class="btn" id="plNew" title="${T('배를 고르고 항로를 넣으면 항해계획서가 자동으로 만들어집니다', 'Choose a vessel, enter the route — the plan is filled in automatically')}">＋ ${T('새 항차', 'New voyage')}</button>` : ''}</div>`;
     if (!phone()) h += `<div class="pl-k"><div><b>${n(1) + n(2)}</b><span>${T('본선 작성·확인 중', 'On board (draft · Master)')}</span></div><div><b>${n(3) + n(4)}</b><span>${T('육상 검토·승인 대기', 'Awaiting shore approval')}</span></div><div><b>${n(5)}</b><span>${T('승인 · 항해 중', 'Approved · on passage')}</span></div><div><b>${n(6)}</b><span>${T('항해 검토 대기', 'Post-voyage review')}</span></div></div>`;
-    if (!R.length) return h + `<div class="pl-e">${T('항해계획서가 없습니다.', 'No passage plans yet.')}<br><small>${T('ETA 플래너에서 항로(파일·코스)를 넣고 계산한 뒤 「📋 이 계산으로 항해계획서 작성」을 누르면 여기에 생깁니다.', 'Calculate in the ETA planner, then press "Write passage plan from this calculation".')}</small></div>`;
+    if (!R.length) return h + `<div class="pl-e">${T('항해계획서가 없습니다.', 'No passage plans yet.')}<br><small>${T('위의 [＋ 새 항차]에서 항로를 넣으면 여기에 생깁니다.', 'Start with [＋ New voyage] above.')}</small></div>`;
     if (phone()) return h + R.map(a => { const x = a.h || {}; return `<div class="pc" data-open="${a.id}"><div class="r1"><b>${esc(a.ship)}</b><span class="mu">${esc(a.no)}</span><span class="sp"></span><span class="chip ${P.tCls(a)}">${esc(P.tLbl(a))}</span></div>
       <div class="rt">${esc(x.dep && x.dep.p || '—')} → ${esc(x.arr && x.arr.p || '—')}</div><div class="mu">ETD ${esc(x.dep && x.dep.t || '—')} · ETA ${esc(x.arr && x.arr.t || '—')}${x.voy ? ' · V.' + esc(x.voy) : ''}</div></div>`; }).join('');
     return h + `<table class="pl-t"><thead><tr><th>${T('번호', 'No.')}<small>No.</small></th><th>${T('선박', 'Vessel')}<small>Vessel</small></th><th>${T('항차', 'Voy.')}<small>Voy.</small></th><th>${T('출항지 → 도착지', 'From → To')}<small>Departure → Arrival</small></th><th>ETD<small>LT</small></th><th>ETA<small>LT</small></th><th>${T('거리', 'Dist.')}<small>nm</small></th><th>${T('서명', 'Signs')}<small>2/O·선장·감독·D.P</small></th><th>${T('상태', 'Status')}<small>Status</small></th><th>${T('실적 ATA', 'ATA')}<small>Actual</small></th></tr></thead><tbody>
@@ -108,7 +108,7 @@
     (h.wps || []).forEach(w => { const d = n(w.depth); if (d == null || dr == null) { if (d == null) { w.ukc = ''; w.ukcBad = 0; } return; } const td = n(w.tide) || 0, u = d + td - zu(w.zoc, d) - dr - sq; w.ukc = u.toFixed(2); const req = /^[PR]/.test(w.ar || '') ? (pP != null ? dr * pP / 100 : null) : pC; w.ukcBad = (req != null && u < req) || /^[DU]$/.test(w.zoc || '') ? 1 : 0; });
     ukcSum(W); }
   /* 5절 UKC 표: 2절 WP표에서 자동 — 같은 수역(입출항·제한·연안·대양)이 이어지는 구간마다 최소 수심·최소 UKC (2026-12-20, 중복 입력 없앰) */
-  function ukcSum(W) { const h = W.h || {}, n = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : null; }, L = h.wps || [], dr = n(h.dr), sq = n(h.sq) || 0, pP = n(h.ukcP), pC = n(h.ukcC), WT = { P: '입출항 Port', R: '제한 Restricted', C: '연안 Coastal', O: '대양 Ocean' }, nmW = i => { const w = L[i] || {}, x = String(w.name || '').trim(); return `WP ${i}` + (x && x.replace(/\s/g, '').toUpperCase() !== 'WP' + i ? ' ' + x : ''); };
+  function ukcSum(W) { const h = W.h || {}, n = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : null; }, L = h.wps || [], dr = n(h.dr), sq = n(h.sq) || 0, pP = n(h.ukcP), pC = n(h.ukcC), WT = { P: '입출항 Port', R: '제한 Restricted', C: '연안 Coastal', O: '대양 Ocean' }, nmW = i => { const w = L[i] || {}, x = String(w.name || '').trim(); return `WP ${i}` + (x && !/^WP\s*\d+$/i.test(x) ? ' ' + x : ''); };
     const G = []; L.forEach((w, i) => { const a = String(w.ar || 'C')[0] || 'C', g = G[G.length - 1]; if (g && g.a === a) g.b = i; else G.push({ a, s: i, b: i }); });
     h.ukc = G.map(g => { let md = null, mu = null; for (let i = g.s; i <= g.b; i++) { const d = n(L[i].depth), u = n(L[i].ukc); if (d != null && (md == null || d < md)) md = d; if (u != null && (mu == null || u < mu)) mu = u; }
       const req = /^[PR]/.test(g.a) ? (pP != null && dr != null ? dr * pP / 100 : null) : pC, ok = mu == null || req == null ? '' : mu >= req ? 'Y' : 'N';
@@ -218,12 +218,13 @@
     /* 항로 라이브러리 원본과 WP가 달라졌으면 8. 계획 변경 기록에 한 번 남김 */
     { const r = a.h.rt, hs = P.wpHash(a.h); if (r && r.hash && hs !== r.hash && hs !== r.logH) { r.logH = hs; const d = new Date(), p2 = n => String(n).padStart(2, '0');
       (a.h.chg = a.h.chg || []).push({ dt: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`, cont: `WP 수정 — 항로 라이브러리 「${r.nm}」 원본과 다름 (WP ${(a.h.wps || []).length}개) / WPs modified from library route`, why: '', rep: '', mst: '' }); } }
-    await P.put(a); S.W = P.clone(a); S.id = a.id; try { U.F && U.F.dirty && U.F.dirty.clear(); } catch (e) { } if (!quiet) { toast(T('저장했습니다', 'Saved') + ' — ' + P.no(a)); draw(); } }
+    await P.put(a); try { window.SJWS && SJWS.saved(a); } catch (e) { } S.W = P.clone(a); S.id = a.id; try { U.F && U.F.dirty && U.F.dirty.clear(); } catch (e) { } if (!quiet) { toast(T('저장했습니다', 'Saved') + ' — ' + P.no(a)); draw(); } }
   function openForm(id, draft) { if (phone() && !draft) return mobView(id); if (phone()) { toast(T('항해계획서 작성은 PC에서 합니다', 'Write on a PC')); return; }
+    try { window.SJWS && SJWS.reset(); } catch (e) { }
     S.view = 'form'; S.id = id || null; S.W = draft || P.clone(P.get(id)); try { U.F && U.F.dirty && U.F.dirty.clear(); } catch (e) { } draw(); window.scrollTo(0, 0); }
   async function newBlank() { const own = !P.OFF() ? P.myShip() : ''; let ship = own || S.ship;
     if (!ship) { toast(T('위 선박 목록에서 선박을 먼저 고르세요', 'Choose a vessel above first')); const x = $('#plShip'); if (x) { x.focus(); try { x.showPicker(); } catch (e) { } } return; } const a = P.make(ship); a._new = 1; openForm(null, a); }
-  P.onPlanner = o => { const own = !P.OFF() ? P.myShip() : '', ship = own || o.ship; if (!ship) { toast(T('ETA 플래너 위에서 선박을 먼저 고르세요', 'Choose the vessel first')); return; }
+  P.onPlanner = o => { if (o && o.auto) { if (window.SJWS) window.SJWS.merge(o); return; } const own = !P.OFF() ? P.myShip() : '', ship = own || o.ship; if (!ship) { toast(T('선박을 먼저 고르세요', 'Choose the vessel first')); return; }
     if (own && o.ship && o.ship !== own) { toast(T('본선 계정은 자기 선박 계획서만 작성합니다', 'Own vessel only')); return; }
     if (phone()) { toast(T('항해계획서 작성은 PC에서 합니다', 'Write on a PC')); return; }
     const pf = P.prefill(ship, o), go = () => { try { if (typeof window.psgGo === 'function') window.psgGo('plan'); } catch (e) { } };
@@ -239,8 +240,8 @@
       if (n.req && n.req.eca) h.req = Object.assign({}, h.req || {}, { eca: n.req.eca });
       h.port = Object.assign({ d: {}, a: {} }, h.port || {}); ['d', 'a'].forEach(sd => { h.port[sd] = Object.assign({}, h.port[sd] || {}); Object.entries(((n.port || {})[sd]) || {}).forEach(([f, v]) => { if (v && !String(h.port[sd][f] || '').trim()) h.port[sd][f] = v; }); });
       const d = new Date(Date.now() + 9 * 3600e3), z = v => String(v).padStart(2, '0'), now = `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`;
-      h.chg = [...(h.chg || []), { dt: now, cont: T(`ETA 플래너 재계산 — ETA ${oldEta || '—'} → ${n.arr.t || '—'} · 거리 ${oldD || '—'} → ${n.arr.dist || '—'} nm`, `Re-calculated — ETA ${oldEta || '—'} → ${n.arr.t || '—'}`), why: '', rep: '', mst: '' }];
-      a.snap = Object.assign({}, a.snap || {}, pf.snap); P.ev(a, 'upd', 'ETA 플래너 재계산으로 갱신'); await P.put(a); go(); openForm(a.id);
+      h.chg = [...(h.chg || []), { dt: now, cont: T(`항로 재계산 — ETA ${oldEta || '—'} → ${n.arr.t || '—'} · 거리 ${oldD || '—'} → ${n.arr.dist || '—'} nm`, `Re-calculated — ETA ${oldEta || '—'} → ${n.arr.t || '—'}`), why: '', rep: '', mst: '' }];
+      a.snap = Object.assign({}, a.snap || {}, pf.snap); P.ev(a, 'upd', '항로 재계산으로 갱신'); await P.put(a); go(); openForm(a.id);
       toast(T('기존 항해계획서를 새 계산으로 갱신했습니다 — 「8. 계획 변경 기록」에 사유를 적으세요', 'Updated the open passage plan — add the reason in 8. Changes')); }); };
   /* 기존 계획서 갱신 / 새로 작성 / 취소 (앱 확인 창과 같은 모양) */
   function choose(cur, pf) { return new Promise(res => { try { U._askCss && U._askCss(); } catch (e) { } const h = cur.h || {}, sg = Object.keys(cur.sigs || {}).length, x = document.createElement('div'); x.className = 'sjask';
@@ -341,6 +342,7 @@
       h.depAt = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
       if (!ok) { m.textContent = none ? T('이 항로에는 아직 수심 자료가 없습니다 — 직접 입력', 'No depth data for this route yet') : T('채울 빈칸이 없습니다', 'Nothing to fill'); return; }
       ukcCalc(W); try { U.F.dirty.set(); } catch (er) { } draw(); toast(T(`수심 ${ok}개 WP를 채웠습니다 — 해도와 대조해 확인`, `Filled ${ok} depths — verify on chart`) + (none ? T(` · 자료 없는 ${none}개는 직접 입력`, ` · ${none} without data`) : '')); };
+    /* 예방조치·비상대응이 둘 다 빈 위험요인 줄은 기본 문안으로 채움 (한 번만) */ if (!RO && !W._cmk && P.cm) { W._cmk = 1; let nf = 0; (W.h.chk || []).forEach(c => { if (c && String(c.t || '').trim() && !String(c.act || '').trim() && !String(c.emg || '').trim()) { const m = P.cm(c.t, /위험|High/.test(c.lv || '') ? 2 : /주의|Caution/.test(c.lv || '') ? 1 : 0); c.act = m[0]; c.emg = m[1]; nf++; } }); if (nf) { setTimeout(() => { try { draw(); } catch (e) { } }, 50); } }
     if (!RO && q('ppDpM')) { const L0 = (W.h.wps || []), key = L0.map(w => [w.lat, w.lon, w.depSrc ? '' : w.depth].join(',')).join('|'); if (W._dpk !== key && L0.some(w => !String(w.depth == null ? '' : w.depth).trim() && isFinite(parseFloat(w.lat)))) { W._dpk = key; setTimeout(() => { depFill().then(() => { W._dpk = (W.h.wps || []).map(w => [w.lat, w.lon, w.depSrc ? '' : w.depth].join(',')).join('|'); }).catch(() => { }); }, W._new ? 2500 : 700); } }
     const CACT = k => k == null ? T('예보 없음 — 본선 조류표·현장 확인', 'No forecast — check tidal stream atlas') : k >= 3 ? T('매우 강한 조류 — 정조 무렵 통과로 시각 조정, 기관 즉시 사용 준비·선장 지휘', 'Very strong — pass near slack water, engine ready, Master on bridge') : k >= 2 ? T('강한 조류 — 통과 시각·속력 여유 검토, 편류 보정·위치 확인 강화', 'Strong — review timing & speed margin, correct for set') : k >= 1 ? T('조류 영향 있음 — 편류 보정, 위치 확인 간격 유지', 'Moderate — allow for set, keep fixing interval') : T('영향 적음 — 통상 당직', 'Weak — normal watch');
     if (q('ppCur')) q('ppCur').onclick = async () => { const h = W.h, L = h.wps || [], b = q('ppCur'), m = q('ppCuM'), sp = parseFloat((h.dep || {}).spd || h.spd), t0 = (s => { const x = String(s || '').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/); return x ? Date.UTC(+x[1], +x[2] - 1, +x[3], +x[4] - 9, +x[5]) : null; })((h.dep || {}).t), tot = parseFloat((L[0] || {}).dtg);
@@ -369,9 +371,9 @@
   document.addEventListener('click', e => { const el = host(); if (!el || !el.contains(e.target)) return;
     const o = e.target.closest('[data-open]'); if (o && S.view === 'list') return openForm(o.dataset.open);
     const st = e.target.closest('[data-st]'); if (st) { S.stf = st.dataset.st; draw(); return; }
-    if (e.target.closest('#plNew')) { try { window.psgGo('eta'); } catch (er) { } } });
+    if (e.target.closest('#plNew')) { try { if (window.SJWS && SJWS.can()) { const own = !P.OFF() ? P.myShip() : ''; (own ? Promise.resolve(own) : S.ship ? Promise.resolve(S.ship) : SJWS.pickShip()).then(n => { if (n) SJWS.start(n); }); } else window.psgGo('eta'); } catch (er) { } } });
   document.addEventListener('change', e => { if (e.target.id === 'plShip') { S.ship = e.target.value; draw(); } });
   window.sjLeave = go => S.view === 'form' ? leave(go) : go();
-  P.draw = draw; P.cur = () => (S.view === 'form' ? S.W : null); P.view = () => S.view; P.open = id => { S.view = 'form'; openForm(id); };
+  P.draw = draw; P.toList = () => { S.view = 'list'; S.W = null; draw(); }; P.openDraft = a => openForm(null, a); P.saveForm = () => save(true); P.cur = () => (S.view === 'form' ? S.W : null); P.view = () => S.view; P.open = id => { S.view = 'form'; openForm(id); };
   P.ready().then(() => draw());
 })();

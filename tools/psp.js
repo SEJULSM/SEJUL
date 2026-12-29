@@ -83,6 +83,20 @@
       a.del = Date.now(); await P.put(a); toast(T('항해계획서를 삭제했습니다', 'Deleted')); return true; },
     canEdit: id => canEdit(A[id]), canDel: id => canDel(A[id]), sgNeed, sgWho, SG, RANKS, RKDEF, BSG, rkOf, rkLbl, PUBS, REQ, PORTK, BRF, ENDK, blank, gp, sp, clone, esc, foreign,
     /* ETA 플래너 → 새 계획서 (저장 전 초안) */
+    /* 위험요인 문구로 예방조치·비상대응 기본 문안을 채움 (2026-12-29) — 2/O가 고쳐 씀. 위험요인 종류는 점검 문구의 낱말로 가림 */
+    cm(t, lv) { const x = String(t || ''), R = [
+        [/항행경보|navigational warning/i, '통과 시각을 실시 시간 밖으로 조정하거나 구역 밖으로 우회. 출항 전 최신 항행경보 재확인, VHF Ch.16 청취, 경계 강화 / Adjust timing or re-route clear of the area; re-check the latest warning before departure; keep VHF Ch.16 watch and a sharp lookout', '구역 안에서 사격·훈련 징후나 통제 선박 호출이 있으면 즉시 구역 밖으로 변침·이탈, 통제 선박·VTS에 위치 통보, 선장 호출 / If activity is seen or the control vessel calls: leave the area at once, report position to the control vessel/VTS, call the Master'],
+        [/통항금지|no-go|prohibited/i, '금지해역 밖으로 WP 조정 — 진입 금지 / Re-route outside the prohibited area — do not enter', '부득이 진입하면 VTS·해경에 통보, 최단 침로로 이탈, 회사 보고 / If entry is unavoidable: inform VTS/Coast Guard, leave by the shortest safe course, report to the company'],
+        [/통항분리|분리대|TSS|traffic separation/i, 'COLREG 10조 준수 — 통항로 방향대로 항행, 출입은 끝단에서 작은 각도로. 진입 전 VTS 보고, 기관 사용 준비, 수동 조타 / Comply with COLREG Rule 10; join and leave at the ends at a small angle; report to VTS, engine on stand-by, hand steering', '충돌 위험 시 COLREG에 따라 조기에 큰 동작으로 피항, 음향 신호, VTS 통보, 선장 호출 / Risk of collision: early and substantial action under COLREG, sound signals, inform VTS, call the Master'],
+        [/육지|섬|암초|land|islet|rock/i, '대축척 해도·ECDIS로 구간 확인, 이격거리가 나오게 WP 조정. 평행 지시선(PI)·레이더 거리로 감시, 위치 확인 간격 단축, 수동 조타 / Verify on the largest-scale chart; adjust WPs for clearance; monitor by parallel index and radar range; shorten the fix interval; hand steering', '위험 쪽으로 밀리면 즉시 안전한 쪽으로 변침·감속, 선장 호출, 투묘 준비. 좌초 시 비상대응 절차(좌초) / If set towards danger: alter to safe water, reduce speed, call the Master, anchors ready. Grounding: follow the emergency procedure'],
+        [/수심|UKC|천수|shallow|depth/i, '최신 조석·흘수로 UKC 재계산. 회사 기준 미달이면 통과 시각 조정·감속(스쿼트 감소). 측심기 천수 경보 설정 / Re-calculate UKC with the latest tide and draught; if below company minimum adjust timing or reduce speed (less squat); set the echo-sounder shallow alarm', '수심이 급히 줄면 즉시 감속·정지, 깊은 쪽으로 변침, 선장 호출 / If depth shoals rapidly: reduce speed or stop, alter towards deeper water, call the Master'],
+        [/ECA|황 ?함유|sulphur|sulfur/i, '진입 전 적합유로 전환 완료 — 전환 시작·완료 시각과 위치 기록 (기관장 확인) / Complete change-over to compliant fuel before entry; log start/finish time and position (C/E to confirm)', '전환 지연·적합유 부족 시 회사(DPA)에 즉시 보고, 필요하면 FONAR 제출 / If change-over is delayed or compliant fuel is short: report to the company (DPA) at once; FONAR if required'],
+        [/황천|파고|풍속|Hs |heavy weather|기상|weather/i, '출항 전 최신 예보 재확인, 황천 준비 점검 수행, 필요하면 감속·변침 또는 출항 시각 조정 / Re-check the latest forecast before departure; complete heavy-weather preparations; reduce speed, alter course or adjust ETD if needed', '선체 동요·충격이 크면 감속·침로 조정(heave-to), 피항지 확인, 회사 보고 / Excessive motion or slamming: reduce speed, adjust heading (heave-to), confirm a port of refuge, report to the company'],
+        [/조류|유속|해류|tidal|current/i, '통과 시각을 전류 전후로 조정, 압류를 감안한 침로 수정, 수동 조타 / Time the transit near slack water; allow for set; hand steering', '조종이 어려우면 감속, 안전 수역에서 대기, 선장 호출 / If control is difficult: reduce speed, wait in safe water, call the Master'],
+        [/어선|어망|양식|fishing/i, '야간·시정 불량 시 감속, 경계원 증원, 레이더 근거리 병용 / At night or in poor visibility: reduce speed, extra lookout, radar on short range', '어망이 감기면 즉시 기관 정지, 선장 호출, 회사 보고 / Fouled propeller: stop engine, call the Master, report to the company'],
+        [/교량|다리|bridge|air draft/i, '에어 드래프트와 통과 높이·조고 확인, 통과 시각 조정 / Check air draught against clearance and height of tide; time the transit', '여유가 부족하면 진입 전 대기, 선장 호출 / If clearance is insufficient: wait before entering, call the Master']];
+      for (const r of R) if (r[0].test(x)) return [r[1], r[2]];
+      return lv > 0 ? ['해도·ECDIS와 최신 항행통보로 확인하고 브리핑에서 공유 / Verify on the chart/ECDIS and latest notices; brief the bridge team', '의심스러우면 감속하고 선장 호출 / If in doubt, reduce speed and call the Master'] : ['브리핑에서 공유 / Share at the briefing', '']; },
     fromPlanner(o) { try { if (typeof P.onPlanner === 'function') return P.onPlanner(o); } catch (e) { console.warn(e); } toast(T('항해계획 화면을 열 수 없습니다', 'Cannot open passage plans')); },
     prefill(ship, o) { const h = blank(ship), s = o.snap || {}, R = o.rows || [], cut = v => String(v || '').replace(/\s*\(UTC[^)]*\)/, '');
       h.load = o.load === 'B' ? 'B' : 'L';
@@ -95,7 +109,7 @@
       h.wps = R.map(r => ({ name: r.name, lat: r.lat, lon: r.lon, chart: r.chart, pos: r.pos, crs: r.crs, dist: r.dist === '' ? '' : String(r.dist), dtg: String(r.dtg), depth: r.depth, ukc: r.ukc, watch: r.watch, pv: r.pv, note: r.note, ar: r.ar || '', zoc: '', ukcBad: r.ukcBad ? 1 : 0 }));
       if (h.rt && h.rt.id) { const pv = Object.values(A).filter(x => live(x) && x.h && x.h.rt && x.h.rt.id === h.rt.id && (x.h.wps || []).length).sort((x, y) => (y.upd || 0) - (x.upd || 0))[0];   /* 같은 항로로 만든 직전 계획서의 WP 수심·CATZOC·해도번호를 이어받음 (2026-12-20) */
         if (pv) { const key = w => String(w.pos || '').replace(/\s/g, ''), M = {}; pv.h.wps.forEach(w => { M[key(w)] = w; }); h.wps.forEach(w => { const o2 = M[key(w)]; if (!o2) return; if ((w.depth === '' || w.depth == null) && o2.depth !== '' && o2.depth != null) w.depth = o2.depth; if (!w.zoc && o2.zoc) w.zoc = o2.zoc; if (!String(w.chart || '').trim() && o2.chart) w.chart = o2.chart; }); h.rtFrom = pv.no || ''; } }
-      const ckW = (s.chk || []).filter(x => x.lv > 0).slice(0, 14), ck = ckW.concat((s.chk || []).filter(x => !(x.lv > 0)).slice(0, Math.max(0, 7 - ckW.length)));   /* 위험·주의는 모두(최대 14), 정보는 남는 줄만 — 2026-12-28 */ h.chk = ck.map(c => ({ lv: c.lv === 2 ? '위험 High' : c.lv === 1 ? '주의 Caution' : '정보 Info', t: c.t, act: '' }));   /* 빈 줄은 만들지 않음 — 필요하면 줄 추가 */
+      const ckW = (s.chk || []).filter(x => x.lv > 0).slice(0, 14), ck = ckW.concat((s.chk || []).filter(x => !(x.lv > 0)).slice(0, Math.max(0, 7 - ckW.length)));   /* 위험·주의는 모두(최대 14), 정보는 남는 줄만 — 2026-12-28 */ h.chk = ck.map(c => { const m = P.cm(c.t, c.lv); return { lv: c.lv === 2 ? '위험 High' : c.lv === 1 ? '주의 Caution' : '정보 Info', t: c.t, act: m[0], emg: m[1] }; });   /* 빈 줄은 만들지 않음 — 필요하면 줄 추가 */
       if ((o.eca || []).length) h.req.eca = { y: 'Y', t: o.eca.map(x => `${x.k} (${x.e}) S≤${x.s}% · ${x.t0} → ${x.t1} · ${x.nm} nm`).join('\n') };
       const BI = { '전 구간': '전 구간 Whole passage', '양호': '양호 Good', '주의': '주의 Caution', '황천': '황천 Heavy weather', '보통': '보통 Moderate' }, bi = v => BI[String(v || '').trim()] || v;
       h.wx = (o.wx || []).map(x => ({ sec: bi(x.sec), time: x.time, mx: x.mx, lv: bi(x.lv) })); if (!h.wx.length && s.mxH != null) h.wx = [{ sec: '전 구간 Whole passage', time: '', mx: 'Hs ' + (+s.mxH).toFixed(1) + ' m · ' + (+s.mxW || 0).toFixed(0) + ' kn', lv: '양호 Good' }];
@@ -108,7 +122,7 @@
       { const L = Object.values(A).filter(a => live(a) && a.ship === ship && a.h && a.h.voy).sort((x, y) => (y.ct || 0) - (x.ct || 0)); const v0 = L.length ? String(L[0].h.voy) : ''; const m = v0.match(/^(.*?)(\d+)(\D*)$/); if (m) h.voy = m[1] + String(+m[2] + 1).padStart(m[2].length, '0') + m[3]; }
       /* 선정 사유: 고른 코스와 다른 코스 비교 */
       if (sel) { const d = x => { const v = (+x.h || 0) - (+sel.h || 0); return (v >= 0 ? '+' : '') + v.toFixed(1) + ' h'; }, hv = +sel.heavy || 0, ca = +sel.caut || 0;
-        h.reason = `${String(sel.n || sel.via || '').split(' · ')[0]} 선택 Selected — ${sel.dist} nm · ${sel.h} h · ETA ${sel.eta}` + (others.length ? `. 비교 Compared: ${others.map(x => `${String(x.n || x.via || '').split(' · ')[0]} ${d(x)}${+x.heavy ? ` (황천 heavy ${x.heavy} h)` : ''}`).join(', ')}` : '') +
+        h.reason = `${String(sel.n || sel.via || '').replace(/\s*\([^)]*\)/g, '').split(' · ')[0]} 선택 Selected — ${sel.dist} nm · ${sel.h} h · ETA ${sel.eta}` + (others.length ? `. 비교 Compared: ${others.map(x => `${String(x.n || x.via || '').replace(/\s*\([^)]*\)/g, '').split(' · ')[0]} ${d(x)}${+x.heavy ? ` (황천 heavy ${x.heavy} h)` : ''}`).join(', ')}` : '') +
           (hv ? `. 황천 ${hv} h·주의 ${ca} h 구간은 출항 전 최신 예보로 다시 확인하고, 필요하면 감속·변침 또는 출항 시각 조정 / Heavy ${hv} h · caution ${ca} h — re-check the latest forecast before departure; reduce speed, alter course or adjust ETD if needed` : ca ? `. 주의 구간 ${ca} h — 기상 6시간마다 확인 / Caution ${ca} h — check weather every 6 h` : '. 황천·주의 구간 없음 / No heavy-weather or caution legs') + '.'; }
       /* 참고 간행물: 기본 모두 · 전자해도 갱신 주차 = 이번 주 */
       h.pubs = PUBS.map(x => x[0]);   /* 항행통보 번호·전자해도 갱신 주차는 본선이 직접 (자동 아님) */
@@ -153,7 +167,7 @@
           if (encM.length) { const e = best(encM); if (e) v = e[0]; }
           if (v) w.chart = v; }); } }
       /* 비상 대응: 출항·협수로·입항 구간마다 포기 지점·회항 불가 지점 제안, 비상 정박지는 지난 계획서에서 (BPG·SIRE 2.0) */
-      { const W = h.wps, ar = i => String((W[i] || {}).ar || '')[0] || '', nm = i => { const n = String((W[i] || {}).name || '').trim(); return `WP ${i}` + (n && n.replace(/\s/g, '').toUpperCase() !== 'WP' + i ? ` ${n}` : ''); }, C = [];
+      { const W = h.wps, ar = i => String((W[i] || {}).ar || '')[0] || '', nm = i => { const n = String((W[i] || {}).name || '').trim(); return `WP ${i}` + (n && !/^WP\s*\d+$/i.test(n) ? ` ${n}` : ''); }, C = [];
         let s0 = W.length - 1; while (s0 > 0 && /[PR]/.test(ar(s0 - 1))) s0--;
         const base = p => String(p || '').toLowerCase().replace(/\(.*?\)/g, '').trim().split(/[\s,]+/)[0], PL = Object.values(A).filter(a => live(a) && a.h && a.h.ctg).sort((x, y) => (x.ship === ship ? 0 : 1) - (y.ship === ship ? 0 : 1) || (y.ct || 0) - (x.ct || 0));
         const old = {}; for (const a2 of PL) (a2.h.ctg || []).forEach(c => { if (c.k && String(c.anc || '').trim() && !old[c.k]) old[c.k] = c.anc; });
@@ -181,6 +195,10 @@
         ZV.forEach(z => { if (!W.length || !isFinite(W[0].lat)) return; let ins = inP(z[2], W[0].lat, W[0].lon); if (ins) add(0, `${z[0]} · CH ${z[1]}`);
           for (let i = 1; i < W.length; i++) { const A = W[i - 1], B = W[i]; if (!isFinite(A.lat) || !isFinite(B.lat)) continue; const n = Math.min(120, Math.max(2, Math.ceil(nmD(A, B) / 1.5)));
             for (let k = 1; k <= n; k++) { const cur = inP(z[2], A.lat + (B.lat - A.lat) * k / n, A.lon + (B.lon - A.lon) * k / n); if (cur && !ins) add(i - 1, `→ ${z[0]} 진입 보고 CH ${z[1]} / report on entry${z[3] ? ' (구역 대략 approx.)' : ''}`); ins = cur; } } }); }
+      /* 도구가 아는 빈칸은 비워 두지 않음 (2026-12-29): 전 구간 기상 시각 = 출항→도착, 마지막 WP 잔여 0, 걸린 해협이 없으면 해당 없음 */
+      (h.wx || []).forEach(x => { if (!x.time && /전 구간/.test(x.sec || '') && h.dep.t && h.arr.t) x.time = h.dep.t + ' → ' + h.arr.t; }); { const lw = h.wps[h.wps.length - 1]; if (lw && !String(lw.dtg || '').trim()) lw.dtg = '0'; }
+      try { if (window.SJBK) window.SJBK.fill(h, o); } catch (e) { console.warn('bk', e); }
+      ['d', 'a'].forEach(k => { if (!String(h.port[k].str || '').trim()) h.port[k].str = '해당 없음 / N/A'; });
       return { h, snap: { start: s.start, end: s.end, dist: s.dist, dur: s.dur, stw: s.stw, wEff: s.wEff, cEff: s.cEff, fcAt: s.fcAt, route: s.route, load: h.load, cal: +s.cal || 1 } }; } };
 
   /* ---- 출력 (항해계획서 서식 · A4, 2쪽 WP표는 가로) ---- */
@@ -303,8 +321,8 @@
   const KVTS = [[/울산|온산|미포|ulsan|onsan/i, '울산 VTS Ulsan VTS', '14'], [/부산\s*신항|busan\s*new|new\s*port|진해\s*신항/i, '부산신항 VTS Busan New Port VTS', '10'], [/부산|감천|다대포|busan|gamcheon/i, '부산 VTS Busan VTS', '12 · 09 (섹터별 by sector)'],
     [/마산|진해|안정|masan|jinhae/i, '마산 VTS Masan VTS', '14'], [/옥포|okpo/i, '옥포 VTS Okpo VTS', '67'], [/광양|gwangyang/i, '여수 VTS Yeosu VTS (광양항 Gwangyang)', '67'], [/여수|yeosu/i, '여수 VTS Yeosu VTS', '12'], [/완도|wando/i, '완도 VTS Wando VTS', '10'],
     [/목포|mokpo/i, '목포 VTS Mokpo VTS', '14', '12'], [/군산|장항|gunsan|janghang/i, '군산 VTS Gunsan VTS', '12', '12'], [/대산|daesan/i, '대산 VTS Daesan VTS', '12'], [/보령|boryeong/i, '보령 VTS Boryeong VTS', '69'], [/평택|당진|pyeongtaek|dangjin/i, '평택 VTS Pyeongtaek VTS', '10', '77'],
-    [/경인|아라|gyeongin/i, '경인 VTS Gyeongin VTS', '09'], [/인천|incheon/i, '인천 VTS Incheon VTS', '14 · 68'], [/동해|묵호|donghae|mukho/i, '동해 VTS Donghae VTS', '12'], [/호산|hosan/i, '호산 VTS Hosan VTS', '14'], [/속초|sokcho/i, '속초 VTS Sokcho VTS', '14'],
-    [/포항|pohang/i, '포항 VTS Pohang VTS', '12 · 10'], [/서귀포|seogwipo/i, '서귀포 VTS Seogwipo VTS', '14'], [/제주|애월|jeju|aewol/i, '제주 VTS Jeju VTS', '12 (입출항 port) · 09 (북부 통과 transit)']];
+    [/경인|아라|gyeongin/i, '경인 VTS Gyeongin VTS', '09'], [/인천|incheon/i, '인천 VTS Incheon VTS', '14 · 68'], [/동해|묵호|donghae|mukho/i, '동해광역 VTS Donghae Regional VTS', '12'], [/호산|hosan/i, '동해광역 VTS (호산) Donghae Regional VTS', '14'], [/속초|sokcho/i, '동해광역 VTS (속초) Donghae Regional VTS', '14'],
+    [/포항|pohang/i, '포항광역 VTS Pohang Regional VTS', '12 · 10'], [/서귀포|seogwipo/i, '서귀포 VTS Seogwipo VTS', '14'], [/제주|애월|jeju|aewol/i, '제주 VTS Jeju VTS', '12 (입출항 port) · 09 (북부 통과 transit)']];
   /* 외국 — 각국 관제기관 공식 안내서 기준 (2026-12 확인): 일본 해상보안청 MARTIS 이용자 매뉴얼, 중국 해사국 VTS 이용자 안내서, 홍콩 해사처, 싱가포르 MPA STRAITREP. 일본 MARTIS는 해상교통센터(교통정보) — 항내 입출항 절차는 대리점에 확인 */
   const MJ = '16 · 13 (호출 call) / 14 · 66 (통화 working)';
   const FVTS = [[/tokyo|yokohama|kawasaki|chiba|keihin|kisarazu|yokosuka|도쿄|요코하마|가와사키|지바|게이힌/i, 'Tokyo MARTIS (도쿄만 해상교통센터)', '16 · 13 (호출 call) / 12 · 13 · 14 · 66 · 69 (통화 working)'],
