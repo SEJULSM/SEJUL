@@ -14,7 +14,7 @@
   const OFF = () => (U.role ? U.role() : (C.get('role') || '')) !== 'ship';
   const myShip = () => String(C.get('vessel') || '').trim();
   const perm = () => { try { return (U.perm && U.perm()) || ''; } catch (e) { return ''; } };
-  const ceo = () => perm() === 'ceo', isDpa = () => /^(dpa|admin)$/.test(perm()), isAdm = () => perm() === 'admin';
+  const ceo = () => perm() === 'ceo', onlyT = () => { try { return !!(U.only && U.only()); } catch (e) { return false; } },   /* 정한 도구만 쓰는 팀(영업운항 등): 작성·보기는 되고 감독·D.P 서명과 삭제는 안 됨 */ isDpa = () => /^(dpa|admin)$/.test(perm()), isAdm = () => perm() === 'admin';
   const myNm = () => { try { const m = window.SJCLOUD && SJCLOUD.me && SJCLOUD.me(); return (m && m.user && m.user.name) || ''; } catch (e) { return ''; } };
   const PHN = () => { try { if (U.phone) return U.phone(); } catch (e) { } return innerWidth < 760; };
   const DEV = (() => { try { return localStorage.getItem('sejul_def_dev') || 'x'; } catch (e) { return 'x'; } })();
@@ -55,11 +55,11 @@
   const tCls = a => { const n = nTurn(a); return n === 7 ? 'ok' : n === 5 ? 'go' : n === 4 || n === 3 ? 'off' : 'ship'; };
   const ev = (a, k, msg) => { a.fl = Object.assign({}, a.fl || {}); a.fl.ev = [...(a.fl.ev || []).slice(-29), { k, at: Date.now(), by: myNm() || (OFF() ? 'Office' : 'Ship'), msg: msg || '' }]; };
   const canEdit = a => !!(a && !ceo() && (isAdm() || (a.st !== 'closed' && (OFF() || a.ship === myShip()))));
-  const canDel = a => !!(a && !a.del && !ceo() && (isAdm() || (a.st !== 'closed' && !(a.sigs || {}).dp && (OFF() || a.ship === myShip()))));
+  const canDel = a => !!(a && !a.del && !ceo() && !onlyT() && (isAdm() || (a.st !== 'closed' && !(a.sigs || {}).dp && (OFF() || a.ship === myShip()))));
   const sgNeed = (a, k) => { const g = a.sigs || {}; if (k === 'ms' && !g.o2) return T('2/O 작성 서명이 먼저입니다', '2/O must sign first'); if (k === 'sp' && !g.ms) return T('선장 확인 서명이 먼저입니다', 'Master must sign first');
     if (k === 'dp' && !(g.ms && g.sp)) return T('선장·감독 서명이 있어야 D.P가 승인합니다', 'Master and Supt. must sign before D.P'); if (k === 'em' && !g.e2) return T('2/O 작성 서명이 먼저입니다', '2/O must sign first'); if (k === 'es' && !g.em) return T('선장 확인 서명이 먼저입니다', 'Master must sign first');
     if (/^e/.test(k) && !g.dp) return T('D.P 승인 뒤에 항해 검토를 합니다', 'After D.P approval'); return ''; };
-  const sgWho = k => { if (ceo()) return false; if (isAdm()) return true; if (k === 'dp') return isDpa(); if (SGSHIP.has(k)) return !OFF(); return OFF(); };
+  const sgWho = k => { if (ceo()) return false; if (isAdm()) return true; if (onlyT()) return false; if (k === 'dp') return isDpa(); if (SGSHIP.has(k)) return !OFF(); return OFF(); };
 
   /* ---- 경로 값 ---- */
   const gp = (o, k) => k.split('.').reduce((x, p) => (x == null ? undefined : x[p]), o);

@@ -738,6 +738,7 @@ document.body.classList.add(isMobile?'mo':'pc');
 const VESSELS=['KTS BLUE','KTS GOLD','KTS GREEN','KTS RED','KTS SILVER','SKY ROYAL','KTS WHITE','SUNNY QUEEN'];
 const DEF={mmsi:'',draft:0,cb:0.7,ukcP:10,ukcC:2.0,stw:11,kWave:1.5,kWind:0.3,calib:1.0,cHs:2.5,cWs:22,hHs:3.0,hWs:34};
 const SEG_NM=10;
+(()=>{try{const L=localStorage;if(L.getItem('eta_def')==='1229')return;L.setItem('eta_layers3',JSON.stringify({wave:false,wind:false,cur:false}));L.setItem('eta_op2','50');L.setItem('eta_op_mon','50');L.setItem('eta_bars_off','1');L.setItem('eta_bars_off_mon','1');L.setItem('eta_base','off');['eta_ov','eta_eca','eta_ports','eta_navShow','eta_aidShow','eta_dep','eta_nw'].forEach(k=>L.removeItem(k));L.setItem('eta_def','1229')}catch(e){}})();
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const SAMPLE_NAME='예시 · 울산 → 닝보 (Ulsan → Ningbo)';
 let routes=LS.get('eta_routes',null);
@@ -907,7 +908,7 @@ function drawCurrents(){curLayer.clearLayers();if(!st.res||!st.res.wx)return;con
   L.marker([p.lat,p.lon],{icon:L.divIcon({className:'cur-i',html,iconSize:[34,34],iconAnchor:[17,17]}),interactive:false}).addTo(curLayer)})}
 
 /* ---------- forecast layers (waves + wind + current together) · playback ---------- */
-const FB={on:LS.get('eta_layers3',{wave:true,wind:true,cur:true}),sym:LS.get('eta_sym',false),M:null,W:null,T:null,playing:false,speed:LS.get('eta_pspd',3),parts:[],moving:false,w:0,h:0,tm:0,lastTs:0,lastLbl:0,baseT:null,loading:0};
+const FB={on:LS.get('eta_layers3',{wave:false,wind:false,cur:false}),sym:LS.get('eta_sym',false),M:null,W:null,T:null,playing:false,speed:LS.get('eta_pspd',3),parts:[],moving:false,w:0,h:0,tm:0,lastTs:0,lastLbl:0,baseT:null,loading:0};
 map.createPane('flowPane');map.getPane('flowPane').style.zIndex=390;map.getPane('flowPane').style.pointerEvents='none';
 const glcv=document.createElement('canvas');glcv.className='flowcv leaflet-zoom-animated';glcv.style.position='absolute';glcv.style.left='0';glcv.style.top='0';map.getPane('flowPane').appendChild(glcv);
 const bcv=document.createElement('canvas'),pcv=document.createElement('canvas');[bcv,pcv].forEach(c=>{c.className='flowcv leaflet-zoom-animated';c.style.position='absolute';c.style.left='0';c.style.top='0';map.getPane('flowPane').appendChild(c)});
@@ -930,7 +931,7 @@ function fSize(){if(!map.getSize().x||!map.getSize().y)return;const z=map.getSiz
   const cap=isMobile?2600:3800;if(x1-x0<=cap&&y1-y0<=cap){pt=L.point(Math.floor(x0),Math.floor(y0));W=Math.ceil(x1-x0);H=Math.ceil(y1-y0)}}
  const dd=W*H*d*d>9e6?Math.max(1,Math.sqrt(9e6/(W*H))):d;FB.dpr=dd;[[bcv,bcx],[bbv,bbx]].forEach(([c,x])=>{L.DomUtil.setPosition(c,pt);c.width=Math.round(W*dd);c.height=Math.round(H*dd);c.style.width=W+'px';c.style.height=H+'px';x.setTransform(dd,0,0,dd,0,0)});FB.w=W;FB.h=H;FB.ox=ox;FB.oy=oy;FB.lo={x:pt.x,y:pt.y};FB.pxo=map.getPixelOrigin();placePcv();FB.tl=map.layerPointToLatLng(pt);FB.z0=map.getZoom();FB.baseT=null;MD=null}
 const fStat=m=>{$('fStat').textContent=m||''};
-function fTimeBoxVis(){$('playbar').classList.toggle('hidden',!st.res&&!anyOn())}
+function fTimeBoxVis(){$('playbar').classList.toggle('hidden',!/[?&]embed=1/.test(location.search)&&!st.res&&!anyOn())}
 const cmGrad=(CM,mx)=>'linear-gradient(90deg,'+CM.map(([v,c])=>'rgb('+c.map(Math.round).join(',')+') '+(v/mx*100).toFixed(1)+'%').join(',')+')';
 const barL=(t,CM,mx,ticks,u)=>'<div class="cbar"><div class="cbt">'+t+'</div><div style="height:8px;border-radius:4px;background:'+cmGrad(CM,mx)+'"></div><div class="cbn">'+ticks.map(x=>'<span>'+x+'</span>').join('')+'<span>'+u+'</span></div></div>';
 function fLegend(){$('fieldbar').querySelectorAll('.seg button[data-l]').forEach(b=>b.classList.toggle('on',!!FB.on[b.dataset.l]));if($('fSym'))$('fSym').classList.toggle('on2',!!FB.sym);fTimeBoxVis();let h='';
@@ -1203,7 +1204,7 @@ function drawWind(){const G=FB.W;if(!G)return;pcx.globalCompositeOperation='dest
  pcx.lineWidth=isMobile?1.5:1.3;pcx.lineCap='round';P.forEach((pa,i)=>{pcx.strokeStyle=white?'rgba(255,255,255,.88)':WINDC[i][1];pcx.stroke(pa)})}
 /* time range & playback */
 function tRange(){const r=st.res;if(r)return[r.start,r.full.end];const G=FB.M||FB.W;if(G&&G.t.length){const now=Math.floor(Date.now()/3600e3)*3600;return[Math.max(G.t[0],now),/[?&]mode=mon/.test(location.search)?Math.min(G.t[G.t.length-1],now+72*3600):G.t[G.t.length-1]]}return null}
-function fSlider(){const rg=tRange(),el=$('fTime');if(!rg){el.min=0;el.max=1;$('fTimeL').textContent='—';$('fSub').textContent='';return}
+function fSlider(){const rg=tRange(),el=$('fTime');if(!rg){el.min=0;el.max=1;$('fTimeL').textContent=anyOn()?'—':'「기상」에서 파고·바람·해류를 고르면 시간별로 보입니다';$('fSub').textContent='';return}
  el.min=rg[0];el.max=rg[1];if(FB.T==null||FB.T<rg[0]||FB.T>rg[1])FB.T=rg[0];el.value=FB.T;fTimeLabel();shipUpdate();FB.baseT=null}
 function fTimeLabel(){const T=FB.T;if(T==null)return;$('fTimeL').textContent=fmtT(T,+$('tzEta').value)+' ('+tzName(+$('tzEta').value)+')';
  if(st.res){const r=st.res,h=(T-r.start)/3600,tot=(r.full.end-r.start)/3600;$('fSub').textContent='출항 +'+h.toFixed(h<10?1:0)+'h / '+tot.toFixed(0)+'h'}
@@ -2955,7 +2956,8 @@ if(/[?&]mode=mon/.test(location.search)){document.body.classList.add('mon');cons
  const C=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar sjhb'),a=L.DomUtil.create('a','',d);a.href='#';a.setAttribute('role','button');L.DomEvent.disableClickPropagation(d);L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);set(!B.classList.contains('barsoff'))});return d}});
  const c=new C().addTo(m),el=c.getContainer(),fs=document.querySelector('.sjfs');if(fs&&fs.nextSibling!==el)fs.after(el);else{el.parentNode.insertBefore(el,el.parentNode.firstChild)}
  const pt=()=>{const t=($('fTimeL')||{}).textContent||'';const pl=window.__P&&window.__P.FB&&window.__P.FB().playing;pill.innerHTML='<b>'+(pl?'▶':'⏱')+'</b> '+t.replace(/\s*\(UTC[^)]*\)/,'')+' <span>막대 보이기</span>'};
- function set(off){B.classList.toggle('barsoff',off);const a=el.querySelector('a');a.innerHTML=off?'☰':'▭';a.title=off?'예보바·시간바 보이기':'예보바·시간바 접기 (지도만 보기)';try{localStorage.setItem(K,off?'1':'')}catch(e){}pt()}
+ const hint=()=>{const t=$('fTimeL'),f=window.__P&&window.__P.FB&&window.__P.FB(),o=(f&&f.on)||{};if(t&&/^[—-]?$/.test(t.textContent.trim())&&!(o.wave||o.wind||o.cur))t.textContent='「기상」에서 파고·바람·해류를 고르면 시간별로 보입니다'};
+ function set(off){B.classList.toggle('barsoff',off);const a=el.querySelector('a');a.innerHTML=off?'☰':'▭';a.title=off?'예보바·시간바 보이기':'예보바·시간바 접기 (지도만 보기)';try{localStorage.setItem(K,off?'1':'')}catch(e){}pt();if(!off)hint()}
  pill.onclick=()=>set(false);let ft=0;setInterval(()=>{if(B.classList.contains('barsoff'))pt()},1000);
  m.on('movestart zoomstart',()=>{clearTimeout(ft);B.classList.add('mvg')});m.on('moveend zoomend',()=>{clearTimeout(ft);ft=setTimeout(()=>B.classList.remove('mvg'),500)});
  let off=false;try{const v=localStorage.getItem(K);off=(/_mon$/.test(K)&&B.classList.contains('mo'))?true:v==='1'}catch(e){}set(off)};
@@ -3282,10 +3284,10 @@ body.pc.emb .leaflet-top.leaflet-right{right:52px}body.pc.emb .leaflet-control-l
 <style>body.pc.emb #fieldbar{width:auto!important;max-width:min(540px,calc(100% - 200px))!important}
 body.pc.emb #fieldbar .seg{flex-wrap:wrap;justify-content:flex-start;gap:4px}body.pc.emb #fLeg{flex-wrap:wrap}</style>
 <script>(function(){const B=document.body,q=s=>document.querySelector(s),g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},
- J=(k,d)=>{try{const v=g(k);return v?JSON.parse(v):d}catch(e){return d}},AUTO=/^(내장 해안선|지명)/;
+ J=(k,d)=>{try{const v=g(k);return v?JSON.parse(v):d}catch(e){return d}},AUTO=/^내장 해안선/;
  const lc=()=>q('.leaflet-control-layers'),rows=()=>{const c=lc();return c?[...c.querySelectorAll('label')].map(l=>({i:l.querySelector('input'),n:(l.textContent||'').trim()})).filter(x=>x.i):[]};
  const saveOv=()=>{const o={};rows().forEach(x=>{if(x.i.type==='checkbox'&&!AUTO.test(x.n))o[x.n]=x.i.checked});try{localStorage.setItem('eta_ov',JSON.stringify(o))}catch(e){}};
- const applyOv=()=>{const o=J('eta_ov',null);if(!o)return;rows().forEach(x=>{if(x.i.type==='checkbox'&&x.n in o&&x.i.checked!==!!o[x.n])x.i.click()})};
+ const applyOv=()=>{const o=J('eta_ov',null);if(!o){/* 2026-12-29 기본값: 항로상 해류 값만 빼고 모두 켬 */rows().forEach(x=>{if(x.i.type==='checkbox'&&x.i.checked!==!/^항로상 해류/.test(x.n))x.i.click()});return}rows().forEach(x=>{if(x.i.type==='checkbox'&&x.n in o&&x.i.checked!==!!o[x.n])x.i.click()})};
  const BN={off:'기본',esri:'해도풍',topo:'상세 지형',sat:'위성'};
  const applyBase=()=>{const n=BN[g('eta_base')||'off'];rows().forEach(x=>{if(x.i.type==='radio'&&x.n.indexOf(n)===0&&!x.i.checked)x.i.click()})};
  const applyWx=()=>{const P=window.__P,FB=P&&P.FB&&P.FB();if(!FB)return;const on=J('eta_layers3',null);
@@ -3299,7 +3301,7 @@ body.pc.emb #fieldbar .seg{flex-wrap:wrap;justify-content:flex-start;gap:4px}bod
  const run=()=>{if(!vis()){dirty=true;return}dirty=false;try{applyWx();applyBase();applyOv()}catch(e){}};
  addEventListener('storage',e=>{if(!e.key||!KEYS.test(e.key))return;clearTimeout(tm);tm=setTimeout(run,150)});
  addEventListener('resize',()=>{if(dirty&&vis()){clearTimeout(tm);tm=setTimeout(run,300)}});setInterval(()=>{if(dirty&&vis())run()},500);
- const go=()=>{const c=lc();if(!c){setTimeout(go,500);return}c.addEventListener('change',()=>setTimeout(saveOv,60));setTimeout(()=>{applyBase();applyOv()},1500);setTimeout(applyOv,5000)};
+ const go=()=>{const c=lc();if(!c){setTimeout(go,500);return}c.addEventListener('change',e=>{if(e.isTrusted!==false)setTimeout(saveOv,60)});setTimeout(()=>{applyBase();applyOv()},1500);setTimeout(applyOv,5000)};
  if(document.readyState==='complete')setTimeout(go,600);else addEventListener('load',()=>setTimeout(go,600));window.__syRun=run})()</script>
 <style>.plab{pointer-events:none!important;white-space:nowrap;font:500 11px/13px Pretendard,system-ui,sans-serif;color:#566173;letter-spacing:.1px;text-align:center;transform:translate(-50%,-50%);display:inline-block;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
 .plab.ax{font-weight:700;color:#2B3648;font-size:11.5px}.plab.lg{font-size:12px;color:#3F4A5C;font-weight:600}body.mvg .plab{opacity:.75}</style>
