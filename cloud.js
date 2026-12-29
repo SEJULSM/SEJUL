@@ -48,7 +48,7 @@
   C.sync = async function (A, force) { if (A && C.state.busy && Date.now() - (C.state.t0 || 0) > 240e3) C.state.busy = false;   /* v94.12: 4분 넘게 멈춘 동기화는 풀고 다시 */
     if (A && C.state.busy) { C.state.again = A; return 0; }   /* 동기화 중이면 버리지 않고 끝난 뒤 한 번 더 */
     if (!A || !navigator.onLine) return 0; let m = C.me();
-    try { if (!m || !m.at || Date.now() - m.at > 10 * 60e3) m = await C.refresh(); } catch (e) { C.state.err = e.message; C.badge(); return 0; }
+    try { if (m && m.status === 'approved' && m.at && Date.now() - m.at < 12 * 3600e3 && !force) { if (Date.now() - m.at > 10 * 60e3) C.refresh().catch(() => { }); /* 승인된 기기는 계정 확인을 기다리지 않고 시작 (서버가 매번 다시 확인함) */ } else if (!m || !m.at || Date.now() - m.at > 10 * 60e3) m = await C.refresh(); } catch (e) { C.state.err = e.message; C.badge(); return 0; }
     if (!m || m.status !== 'approved') { C.badge(); return 0; }
     C.state.busy = true; C.state.t0 = Date.now(); C.state.aerr = ''; C.badge(); let n = 0;
     try { const tool = A.tool, pushed = JSON.parse(LS('sejul_cloud_' + tool + '_pushed') || '{}'), seen = JSON.parse(LS('sejul_cloud_' + tool + '_seen') || '{}');
@@ -58,27 +58,28 @@
       const ro = (m && m.user && m.user.perm === 'ceo' && tool !== 'vst');   /* 대표이사 계정: 보기만 — 계획정비·위험성 자료는 서버로 올리지 않음 */
       /* v94.13: 여러 파일을 동시에 올림 (보고서 먼저, 사진은 뒤에) — 한 개씩 차례로 하던 것보다 빠름 */
       const upQ = (bg || ro ? [] : files).map(f => [f, hash(JSON.stringify(f.core))]).filter(([f, h]) => force || pushed[f.name] !== h).sort((a, b) => (/P_/.test(a[0].name) ? 1 : 0) - (/P_/.test(b[0].name) ? 1 : 0));
-      let upErr = null; await pool(upQ, 4, async ([f, h]) => { const at = new Date().toISOString(), body = await C.gz(JSON.stringify(Object.assign({}, f.obj, { savedAt: at })));
+      let upErr = null; /* 2026.12.29: 올리는 동안 목록·받을 파일을 같이 내려받음 (합치기는 올리기가 끝난 뒤 차례대로) */ const upP = (async () => { await pool(upQ, 6, async ([f, h]) => { const at = new Date().toISOString(), body = await C.gz(JSON.stringify(Object.assign({}, f.obj, { savedAt: at })));
         await C.rpc('sj_put', { p_tool: tool, p_name: f.name, p_ship: f.ship, p_body: body, p_size: body.length, p_saved_at: at, p_pc: A.pc() }); pushed[f.name] = h; seen[f.name] = at; C.state.up++; }).catch(e => { upErr = e; });   /* 올리기가 하나 실패해도 받기는 계속 */
       if (!bg) LSS('sejul_cloud_' + tool + '_pushed', JSON.stringify(pushed));
       if (!bg && !upErr) { if ((LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); LSS('sejul_cloud_' + tool + '_pushAt', String(Date.now())); }
       else if (bg && d0 && !ro) { try { const nd = (files || []).every(f => pushed[f.name] === hash(JSON.stringify(f.core))); if (nd && (LS('sejul_cloud_' + tool + '_dirty') || '') === d0) LSS('sejul_cloud_' + tool + '_dirty', ''); } catch (e) { } }   /* v96.4: 숨은 창 — 실제로 보낼 것이 없으면 '보낼 변경' 표시를 지움 */   /* 보낼 변경 표시 지움 */
+      })();
       /* v94.14: 서버에 sj_list2가 있으면 지난번 이후 바뀐 파일만 목록으로 받음 (없으면 전체 목록) */
       const curK = 'sejul_cloud_' + tool + '_lcur', cur0 = !force ? LS(curK) : '', fast = C.noFast !== true;   /* v97.10: 숨은 창(bg)도 지난번 이후 바뀐 것만 */ let list, maxUp = '', partial = false;
-      if (fast) { try { list = await C.list2(tool, cur0); partial = !!cur0; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
-      if (!list) list = await C.rpc('sj_list', { p_tool: tool }) || [];
+      try { if (fast) { try { list = await C.list2(tool, cur0); partial = !!cur0; } catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) C.noFast = true; else throw e; } }
+      if (!list) list = await C.rpc('sj_list', { p_tool: tool }) || []; } catch (e) { await upP; throw e; }
       list.forEach(r => { if (r.up_at && r.up_at > maxUp) maxUp = r.up_at; }); let fail = 0;
       /* v94.13: 받을 파일을 동시에 6개씩 내려받고, 합치기(apply)는 차례대로 — 같은 보고서를 두 파일이 동시에 고치지 않게 */
       const dnQ = list.filter(r => !(r.mine || mine.has(r.name))).map(r => [r, new Date(r.saved_at).toISOString()]).filter(([r, at]) => !(bg && /^[A-Z]+P_/.test(r.name)) && !(A.lazy && A.lazy.test(r.name)))   /* v97.11: 사진처럼 큰 파일(A.lazy)은 동기화 때 받지 않고, 볼 때 그 기기에서만 받음 */.filter(([r, at]) => force || !(seen[r.name] && seen[r.name] >= at)).sort((a, b) => (/P_/.test(a[0].name) ? 1 : 0) - (/P_/.test(b[0].name) ? 1 : 0));
-      let chain = Promise.resolve();
+      let chain = upP;
       const applyOne = (r, at, b64) => { const step = chain.then(async () => { try { const o = JSON.parse(await C.ungz(b64)); n += (await A.apply(o, r)) || 0; seen[r.name] = at; C.state.down++; } catch (e) { fail++; console.warn('cloud apply', r.name, e); if (!C.state.aerr) C.state.aerr = `${r.name}: ${(e && (e.name === 'QuotaExceededError' ? '기기 저장 공간 부족 (QuotaExceeded)' : e.message)) || e}`; } }); chain = step; return step; };   /* 받기 실패한 파일은 다음 동기화 때 다시 */
       /* v94.14: 서버에 sj_get_many가 있으면 여러 파일을 한 번에 (최대 25개 · 약 2MB씩) */
-      const groups = []; if (C.noMany !== true) { let g = [], sz = 0; for (const q of dnQ) { const z = +q[0].size || 0; if (g.length && (g.length >= 25 || sz + z > 2e6)) { groups.push(g); g = []; sz = 0; } g.push(q); sz += z; } if (g.length) groups.push(g); }
-      if (groups.length) { try { await pool(groups, 3, async g => { const rows = await C.rpc('sj_get_many', { p_tool: tool, p_names: g.map(q => q[0].name) }) || [], B = {}; rows.forEach(x => B[x.name] = x.body);
+      const groups = []; if (C.noMany !== true) { let g = [], sz = 0; for (const q of dnQ) { const z = +q[0].size || 0; if (g.length && (g.length >= 80 || sz + z > 2.5e6)) { groups.push(g); g = []; sz = 0; } g.push(q); sz += z; } if (g.length) groups.push(g); }
+      if (groups.length) { try { await pool(groups, 5, async g => { const rows = await C.rpc('sj_get_many', { p_tool: tool, p_names: g.map(q => q[0].name) }) || [], B = {}; rows.forEach(x => B[x.name] = x.body);
             for (const [r, at] of g) { if (B[r.name]) await applyOne(r, at, B[r.name]); else fail++; } }); }
         catch (e) { if (/does not exist|Could not find the function|PGRST202/i.test(e.message)) { C.noMany = true; groups.length = 0; } else { upErr = upErr || e; fail++; } } }
       if (C.noMany === true) await pool(dnQ.filter(([r, at]) => !(seen[r.name] && seen[r.name] >= at)), 6, async ([r, at]) => { const b64 = await C.rpc('sj_get', { p_tool: tool, p_name: r.name }); if (!b64) return; await applyOne(r, at, b64); }).catch(e => { upErr = upErr || e; fail++; });
-      await chain;
+      await upP; await chain;
       /* v97.10: 받은 내용을 합쳐서 바뀐 기록을 다시 서버로 올리지 않음 (기기마다 같은 보고서를 되올리던 '메아리' → 데이터 사용량 폭증 원인) */
       if (!bg && !ro && n && !fail && !upErr && (LS('sejul_cloud_' + tool + '_dirty') || '') === '') { try { (A.files(m) || []).forEach(f => { pushed[f.name] = hash(JSON.stringify(f.core)); }); LSS('sejul_cloud_' + tool + '_pushed', JSON.stringify(pushed)); } catch (e) { } }
       C.state.files = list.length; C.state.dur = Date.now() - C.state.t0;
@@ -197,7 +198,7 @@
   if (!C.posOn) { C.posOn = true; setInterval(() => C.posTick(), 30 * 60e3); addEventListener('online', () => C.posTick()); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') C.posTick(); }); }
   C.start = function (A) { if (!C.url || /__CLOUD/.test(C.url)) return; C.A = A; let t; setTimeout(() => C.posTick(), 9000);
     let due = 0; const kick = (d) => { const at = Date.now() + d; if (due && due > Date.now() && due <= at) return; clearTimeout(t); due = at; t = setTimeout(() => { due = 0; C.sync(A); }, d); };   /* 이미 더 빨리 잡힌 동기화가 있으면 미루지 않음 (계속 고쳐도 첫 저장 뒤 바로 올림) */
-    kick(A.tool === 'vst' ? 800 : 5000); setInterval(() => { if (document.visibilityState === 'visible' || LS('sejul_cloud_' + A.tool + '_dirty')) C.sync(A); }, 2 * 60e3);   /* v97.10: 화면을 안 볼 때는 쉼 */ addEventListener('online', () => kick(3000)); addEventListener('focus', () => kick(2000));
+    kick(A.tool === 'vst' ? 500 : 1500); setInterval(() => { if (document.visibilityState === 'visible' || LS('sejul_cloud_' + A.tool + '_dirty')) C.sync(A); }, 2 * 60e3);   /* v97.10: 화면을 안 볼 때는 쉼 */ addEventListener('online', () => kick(3000)); addEventListener('focus', () => kick(2000));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(800); else if (LS('sejul_cloud_' + A.tool + '_dirty')) C.sync(A); });   /* 다른 앱으로 넘어갈 때 안 올린 변경이 있으면 바로 올림 */   /* 앱을 다시 볼 때 바로 받기 */
     C.kick = kick; C.onSave = (d) => { try { if (!LS('sejul_cloud_' + A.tool + '_dirty')) LSS('sejul_cloud_' + A.tool + '_dirty', String(Date.now())); } catch (e) { } C.badge(); kick(d || 15000); }; };
   /* 서버로 아직 안 보낸 변경이 있는지 (도구별 표시 시각) */
@@ -303,27 +304,30 @@
       /* 2026.12.28: 처음 받는 기기(파일 1,000개 이상)에서 도중에 앱을 닫으면 처음부터 다시 받느라 요약이 옛 상태로 남던 문제 —
          ① 파일을 8개씩 미리 받아 빠르게 ② 25개마다 진행 상황을 저장해 이어 받기 ③ 처음 받는 동안에는 알림 없이 */
       /* 이 함수 안에서는 SLIM 이 보이지 않아 합친 보고서 저장이 늘 실패하고 있었음 → 여기서 따로 정의 */ const SLIMH = o => JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 300 && v.slice(0, 5) === 'data:' ? 'data:,' : v);
-      const ISO = r => new Date(r.saved_at).toISOString(), need = list.filter(r => /^(VSD|VSX|VST)_/.test(r.name) && !(seen[r.name] && seen[r.name] >= ISO(r))), PF = new Map(); let pi = 0, nP = 0;
+      const ISO = r => new Date(r.saved_at).toISOString(), need = list.filter(r => /^(VSD|VSX|VST)_/.test(r.name) && !(seen[r.name] && seen[r.name] >= ISO(r))); let nP = Date.now();
       /* 받을 것이 많으면(10개 이상) 「동기화 중… n/N」으로 보임 */ const PROG = () => { C.badge(); try { dispatchEvent(new CustomEvent('sejul-vstprog')); } catch (e) { } }; C.vstProg = need.length >= 10 ? { n: 0, N: need.length } : null; if (C.vstProg) PROG();
-      const ahead = () => { while (pi < need.length && PF.size < 8) { const x = need[pi++], q = C.rpc('sj_get', { p_tool: 'vst', p_name: x.name }); q.catch(() => { }); PF.set(x.name, q); } };
-      const GET = r => { ahead(); const q = PF.get(r.name) || C.rpc('sj_get', { p_tool: 'vst', p_name: r.name }); return q.finally(() => { PF.delete(r.name); ahead(); if (C.vstProg && (++C.vstProg.n % 5 === 0)) PROG(); }); };
-      const SAVE = () => { if (++nP % 25) return; if (first) LSS('sejul_vst_hubfirst', '1'); LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', SLIMH(R)); } catch (e) { C.vstSaveErr = String(e && e.message || e); } try { LSS('sejul_vsx_hubrep', SLIMH(RX)); } catch (e) { } try { LSS('sejul_vsd_hubrep', SLIMH(RD)); } catch (e) { } };
+      /* 2026.12.29: 하나씩(1,500번 왕복) → 50개·2 MB씩 묶어 4묶음 동시에. 묶음 받기에 실패한 파일은 '봤음'으로 적지 않고 다음에 다시 받음 */
+      const GR = []; { let g = [], z = 0; for (const x of need) { const k = +x.size || 0; if (g.length && (g.length >= 50 || z + k > 2e6)) { GR.push(g); g = []; z = 0; } g.push(x.name); z += k; } if (g.length) GR.push(g); } const G_OF = new Map(); GR.forEach((g, i) => g.forEach(n => G_OF.set(n, i))); const GP = []; let bad = 0;
+      const one = g => C.rpc('sj_get_many', { p_tool: 'vst', p_names: g }).then(L => new Map((L || []).map(x => [x.name, x.body])));
+      const run = i => { if (i < GR.length && !GP[i]) { GP[i] = one(GR[i]).catch(() => one(GR[i])); GP[i].catch(() => { }); } return GP[i]; };
+      const GET = async r => { const i = G_OF.get(r.name); if (i == null) return C.rpc('sj_get', { p_tool: 'vst', p_name: r.name }); for (let k = 0; k < 4; k++) run(i + k); try { const M = await GP[i], b = M.get(r.name); M.delete(r.name); return b; } catch (e) { bad++; e.net = 1; throw e; } finally { if (C.vstProg && (++C.vstProg.n % 25 === 0)) PROG(); } };
+      const SAVE = () => { if (Date.now() - nP < 3000) return; nP = Date.now(); if (first) LSS('sejul_vst_hubfirst', '1'); LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', SLIMH(R)); } catch (e) { C.vstSaveErr = String(e && e.message || e); } try { LSS('sejul_vsx_hubrep', SLIMH(RX)); } catch (e) { } try { LSS('sejul_vsd_hubrep', SLIMH(RD)); } catch (e) { } };
       for (const r of list) { if (/^VSD_/.test(r.name)) { const at = new Date(r.saved_at).toISOString(); if (seen[r.name] && seen[r.name] >= at) continue;
-          try { const b64 = await GET(r); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.dp && o.dp.id && (!shipV || (o.dp.h || {}).ship === shipV)) { const x = mrg(RD[o.dp.id], o.dp); RD[o.dp.id] = x; C.dpNote(x, first || r.mine); } } } catch (e) { console.warn('vsd poll', r.name, e); }
-          seen[r.name] = at; try { LSS('sejul_vsd_hubrep', SLIMH(RD)); } catch (e) { } continue; }
+          try { const b64 = await GET(r); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.dp && o.dp.id && (!shipV || (o.dp.h || {}).ship === shipV)) { const x = mrg(RD[o.dp.id], o.dp); RD[o.dp.id] = x; C.dpNote(x, first || r.mine); } } } catch (e) { console.warn('vsd poll', r.name, e); if (e && e.net) continue; }
+          seen[r.name] = at; SAVE(); continue; }
         if (/^VSX_/.test(r.name)) { const at = new Date(r.saved_at).toISOString(); if (seen[r.name] && seen[r.name] >= at) continue;
-          try { const b64 = await GET(r); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.sp && o.sp.id && (!shipV || (o.sp.h || {}).ship === shipV)) { const x = mrg(RX[o.sp.id], o.sp); RX[o.sp.id] = x; C.spNote(x, first || r.mine); } } } catch (e) { console.warn('vsx poll', r.name, e); }
-          seen[r.name] = at; continue; }
+          try { const b64 = await GET(r); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.sp && o.sp.id && (!shipV || (o.sp.h || {}).ship === shipV)) { const x = mrg(RX[o.sp.id], o.sp); RX[o.sp.id] = x; C.spNote(x, first || r.mine); } } } catch (e) { console.warn('vsx poll', r.name, e); if (e && e.net) continue; }
+          seen[r.name] = at; SAVE(); continue; }
         if (!/^VST_/.test(r.name)) continue; const at = new Date(r.saved_at).toISOString(); if (seen[r.name] && seen[r.name] >= at) continue;
-        try { const b64 = await GET(r); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.rep && o.rep.id && (!shipV || (o.rep.h || {}).ship === shipV)) { const x = mrg(R[o.rep.id], o.rep); R[o.rep.id] = x; C.vstNote(x, first || r.mine); } } } catch (e) { console.warn('vst poll', r.name, e); }
+        try { const b64 = await GET(r); if (b64) { const o = JSON.parse(await C.ungz(b64)); if (o && o.rep && o.rep.id && (!shipV || (o.rep.h || {}).ship === shipV)) { const x = mrg(R[o.rep.id], o.rep); R[o.rep.id] = x; C.vstNote(x, first || r.mine); } } } catch (e) { console.warn('vst poll', r.name, e); if (e && e.net) continue; }
         seen[r.name] = at; SAVE(); }
-      if (first) { try { localStorage.removeItem('sejul_vst_hubfirst'); } catch (e) { } }
+      if (first && !bad) { try { localStorage.removeItem('sejul_vst_hubfirst'); } catch (e) { } }
       /* 오래된 보고서 정리 (200일) */
-      const cut = Date.now() - 200 * 864e5; Object.keys(R).forEach(k => { if ((R[k].lu || 0) < cut) delete R[k]; }); Object.keys(RX).forEach(k => { if ((RX[k].lu || 0) < cut) delete RX[k]; }); try { LSS('sejul_vsx_hubrep', SLIMH(RX)); } catch (e) { }
-      LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', SLIMH(R)); } catch (e) { C.vstSaveErr = String(e && e.message || e); console.warn('vst hub save', e); } if (C.vstMax) { const t = new Date(new Date(C.vstMax).getTime() - 120e3).toISOString(); if (t > (LS('sejul_vst_hubcur') || '')) LSS('sejul_vst_hubcur', t); } } catch (e) { console.warn('vst poll', e); }
+      const cut = Date.now() - 200 * 864e5; Object.keys(R).forEach(k => { if ((R[k].lu || 0) < cut) delete R[k]; }); Object.keys(RX).forEach(k => { if ((RX[k].lu || 0) < cut) delete RX[k]; }); try { LSS('sejul_vsx_hubrep', SLIMH(RX)); } catch (e) { } try { LSS('sejul_vsd_hubrep', SLIMH(RD)); } catch (e) { }
+      LSS('sejul_vst_hubseen', JSON.stringify(seen)); try { LSS('sejul_vst_hubrep', SLIMH(R)); } catch (e) { C.vstSaveErr = String(e && e.message || e); console.warn('vst hub save', e); } if (C.vstMax && !bad) { const t = new Date(new Date(C.vstMax).getTime() - 120e3).toISOString(); if (t > (LS('sejul_vst_hubcur') || '')) LSS('sejul_vst_hubcur', t); } } catch (e) { console.warn('vst poll', e); }
     C.vstBusy = false; if (C.vstProg) { C.vstProg = null; C.badge(); try { dispatchEvent(new CustomEvent('sejul-vstprog')); } catch (e) { } } };
   const tick = () => { if (document.visibilityState === 'hidden' || window.SJ_VST || window.top !== window || (window.SJAPP && SJAPP.bg) || /[?&]bg\b/.test(location.search)) return; C.vstPoll().catch(() => { }); };
-  if (document.readyState === 'complete') setTimeout(tick, 6000); else addEventListener('load', () => setTimeout(tick, 6000));
+  if (document.readyState === 'complete') setTimeout(tick, 1500); else addEventListener('load', () => setTimeout(tick, 1500));
   setInterval(tick, 2 * 60e3); addEventListener('focus', () => setTimeout(tick, 1500));
 })();
 
