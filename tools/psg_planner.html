@@ -839,10 +839,10 @@ setTimeout(()=>document.getElementById('map').classList.toggle('offbase',map.has
 /* World Ocean Base shows 'Map data not yet available' beyond z10 offshore: while zoomed in, Topo (which covers the sea) is shown instead, and Ocean comes back when zoomed out */
 let baseAuto=false;map.on('zoomend',()=>{const z=map.getZoom();if(map.hasLayer(offBase))return;if(z>=11&&map.hasLayer(esri)){baseAuto=true;map.removeLayer(esri);carto.addTo(map);carto.bringToBack()}else if(z<11&&baseAuto&&map.hasLayer(carto)){baseAuto=false;map.removeLayer(carto);esri.addTo(map);esri.bringToBack()}});map.on('baselayerchange',()=>{baseAuto=false});
 map.createPane('landPane');map.getPane('landPane').style.zIndex=150;
-const landV=L.geoJSON(window.LAND_ASIA,{pane:'landPane',interactive:false,style:{color:'#8C7A55',weight:0.8,fillColor:'#F2EBDA',fillOpacity:1}}).addTo(map);
+const landV=L.layerGroup().addTo(map);landV.setStyle=()=>{};/* 켜짐·꺼짐 표시용 — 그리기는 조각 지도(MT) */
 /* 국경선 (Natural Earth 1:50m, public domain) — 오프라인 바탕에서만 */
-const borderV=L.polyline(window.SJBL.map(l=>l.map(([x,y])=>[y,x])),{pane:'landPane',interactive:false,color:'#B49A6A',weight:0.9,dashArray:'4 3',opacity:.9});if(map.hasLayer(offBase))borderV.addTo(map);
-map.on('baselayerchange',e=>{if(e.layer===offBase)borderV.addTo(map);else map.removeLayer(borderV)});
+const borderV=L.polyline(window.SJBL.map(l=>l.map(([x,y])=>[y,x])),{pane:'landPane',interactive:false,color:'#B49A6A',weight:0.9,dashArray:'4 3',opacity:.9});
+
 let tLoad=0,tErr=0;[esri,carto,sat].forEach(t=>{t.on('tileload',()=>{tLoad++;if(tLoad===3){$('mapnote').classList.add('hidden');if(map.hasLayer(landV)&&!map.hasLayer(offBase))map.removeLayer(landV)}});t.on('tileerror',()=>tErr++)});
 setTimeout(()=>{if(tLoad===0&&!map.hasLayer(offBase)){const n=$('mapnote');n.innerHTML='<b>지도 이미지를 받지 못했습니다.</b> 앱 미리보기처럼 외부 연결이 막힌 화면에서는 내장 해안선만 표시됩니다. 크롬 등 브라우저에서 여세요.';n.classList.remove('hidden')}},5000);
 const tsLayer=L.layerGroup();(()=>{const T=window.TSEA;if(!T)return;const sw=a=>a.map(([x,y])=>[y,x]);
@@ -1657,7 +1657,7 @@ function ecaCross(r){const out=[];let cur=null;const n=r.segs.length,tEnd=k=>k+1
 const ecaLayer=L.layerGroup();
 (()=>{map.createPane('ecaPane');map.getPane('ecaPane').style.zIndex=395;
  /* hatched fill so the area stands out from the forecast colours */
- const rnd=L.svg({pane:'ecaPane',padding:.5});rnd.addTo(map);
+ const rnd=L.svg({pane:'ecaPane',padding:1});rnd.addTo(map);
  const sv=rnd._container;const NS='http://www.w3.org/2000/svg',defs=document.createElementNS(NS,'defs');defs.innerHTML='<pattern id="ecaHatch" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)"><rect width="9" height="9" fill="rgba(255,255,255,.45)"/><line x1="0" y1="0" x2="0" y2="9" stroke="#111111" stroke-width="3" stroke-opacity=".8"/></pattern>';sv.insertBefore(defs,sv.firstChild);
  ECAK.forEach(z=>{const tip='<b>'+z.k+' 배출규제해역</b><br>'+z.e+' SOx ECA · 연료유 황 ≤ '+z.s+'%'+(z.ap?'<br><i>범위 근사 — 해양수산부고시 제2019-202호 확인</i>':'<br>반경 6.0 nm (고시 기준)');
   const mk=o=>z.c?L.circle([z.c[0],z.c[1]],{...o,radius:z.c[2]*1852}):L.polygon(z.p,o);
@@ -2416,7 +2416,7 @@ const LANDHI=(()=>{const VER='1',CN='sjland-'+VER,BASE='land/',ZMIN=9,ZF=12,BLK=
  function rings(w,s,e,n){if(!mOK||!(e-w<=14&&n-s<=14))return null;const K=keys(w,s,e,n);if(K.length>200)return null;const fine=(e-w)<=1.3,R=[];for(const k of K){const t=tile(k,fine,null);if(t)for(const r of t[1].R)R.push(r)}return R}
  let grp=null,rn=null,on=false,shown=new Map(),tm=null;
  const later=()=>{clearTimeout(tm);tm=setTimeout(sync,60)};
- function sync(){try{if(typeof landV==='undefined')return;const z=map.getZoom(),want=mOK&&map.hasLayer(landV)&&z>=ZMIN;
+ function sync(){try{if(typeof landV==='undefined')return;const z=map.getZoom(),want=false/* 2026-12-30 그리기는 조각 지도(MT)가 맡음 */;
    if(want!==on){on=want;landV.setStyle(want?{opacity:0,fillOpacity:0}:{opacity:1,fillOpacity:1})}
    if(!grp){rn=L.canvas({pane:'landPane',padding:0.3});grp=L.layerGroup()}
    if(!want){if(map.hasLayer(grp))map.removeLayer(grp);return}if(!map.hasLayer(grp))grp.addTo(map);
@@ -2686,7 +2686,7 @@ window.__lg={boxGrid,lgAt,get n(){return LGS.length}};
  function arrow(l,two){const L0=Math.min(l.len*0.55,1.4),c=l.M,o=l.o*RD,kx=60*Math.cos(c.lat*RD),pt=(t,s)=>[c.lat+(Math.cos(o)*t-Math.sin(o)*s)/60,c.lon+(Math.sin(o)*t+Math.cos(o)*s)/kx],h=Math.min(0.26,L0*0.32),w=h*0.26,H=h*0.6,e=L0/2;
   return two?[[pt(-e,0),pt(-e+h,H),pt(-e+h,w),pt(e-h,w),pt(e-h,H),pt(e,0),pt(e-h,-H),pt(e-h,-w),pt(-e+h,-w),pt(-e+h,-H),pt(-e,0)]]:[[pt(-e,w),pt(e-h,w),pt(e-h,H),pt(e,0),pt(e-h,-H),pt(e-h,-w),pt(-e,-w),pt(-e,w)]]}
  function draw(){if(typeof L==='undefined'||typeof map==='undefined')return;if(!grp){try{map.createPane('navPane');map.getPane('navPane').style.zIndex=392;map.getPane('navPane').style.pointerEvents='none'}catch(e){}
-   rn=L.canvas({pane:'navPane',padding:0.4});grp=L.layerGroup([],{attribution:(typeof isMobile!=='undefined'&&isMobile)?'국립해양조사원 OPEN API · 中国海事局 · 海しるAPI · 国土数値情報 · © OSM':'항행 구역: 국립해양조사원 OPEN API · 中国海事局 공고 · 海しるAPI(海上保安庁 보증 아님) · 国土数値情報(国土交通省, 1984년 자료 가공) · © OpenStreetMap contributors · 참고용'});
+   rn=L.canvas({pane:'navPane',padding:0.7});grp=L.layerGroup([],{attribution:(typeof isMobile!=='undefined'&&isMobile)?'국립해양조사원 OPEN API · 中国海事局 · 海しるAPI · 国土数値情報 · © OSM':'항행 구역: 국립해양조사원 OPEN API · 中国海事局 공고 · 海しるAPI(海上保安庁 보증 아님) · 国土数値情報(国土交通省, 1984년 자료 가공) · © OpenStreetMap contributors · 참고용'});
    try{layCtl.addOverlay(grp,'항행 구역 Nav zones')}catch(e){}
    if(lsG('eta_navShow','1')!=='0')grp.addTo(map);map.on('overlayadd overlayremove',e=>{if(e.layer===grp){lsS('eta_navShow',e.type==='overlayadd'?'1':'0');zoomed()}});map.on('zoomend',zoomed);map.on('moveend',labels);map.on('click',clicked)}
   grp.clearLayers();sub={};labs=L.layerGroup();
@@ -2749,53 +2749,144 @@ window.__lg={boxGrid,lgAt,get n(){return LGS.length}};
     if(z>=14){const t=esc(p[4]),pt=map.latLngToContainerPoint([p[0],p[1]]),wd=t.length*10+6,r=[pt.x+8,pt.y-8,pt.x+8+wd,pt.y+8];if(!put.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])){put.push(r);L.marker([p[0],p[1]],{pane:'aidPane',interactive:false,icon:L.divIcon({className:'aidlab',html:t,iconSize:[0,0],iconAnchor:[-13,9]})}).addTo(lay)}}}
    built=true}
   return{set,draw,get ver(){return ver},get n(){return A.length},shown:()=>!!(lay&&map.hasLayer(lay))}})();
- /* ---- 수심 (2026-12-29): 국립해양조사원 수심 정보(공공데이터포털)를 서버가 0.005° 칸마다 가장 얕은 값으로 모아 둔 것. 보이는 범위만 받아 그림 — 확대 9부터 30 m보다 얕은 곳은 해도처럼 파란색, 확대 10부터 숫자. 빈 곳은 깊은 곳이 아니라 「자료 없음」일 수 있음 */
- const DEP=(()=>{let lay=null,cv=null,R=null,busy=false,again=false,tm=0;const O=[32.9,124],C=0.005;
-  /* 2026-12-29 등심선처럼 부드럽게: 칸 값을 1/(수심+3)으로 바꿔 2차 B-스플라인으로 잇고(얕은 쪽이 우세), 칸 가운데에서는 받은 최소 수심보다 깊게 보이지 않게 맞춤. 자료가 없는 칸은 옆 두 칸까지만 이어 칠함 */
-  const BD=[[0,116,160,96,158],[5,24,92,178,140],[10,62,136,212,118],[20,120,182,230,102],[30,180,216,244,86]];let SF_=null;
-  function surf(){if(SF_&&SF_.R===R)return SF_;let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9;for(const c of R.c){if(c[0]<y0)y0=c[0];if(c[0]>y1)y1=c[0];if(c[1]<x0)x0=c[1];if(c[1]>x1)x1=c[1]}if(y1<y0)return null;y0-=3;x0-=3;const w=x1-x0+4,h=y1-y0+4,N=w*h;if(N>4e5)return null;let t=new Float32Array(N),m=new Uint8Array(N);
-   for(const c of R.c){const q=(c[0]-y0)*w+c[1]-x0;t[q]=1/(Math.max(-2,c[2]/10)+3);m[q]=1}
-   for(let it=0;it<2;it++){const t2=t.slice(),m2=m.slice();for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const q=y*w+x;if(m[q])continue;let a=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const r=q+dy*w+dx;if(m[r]){a+=t[r];n++}}if(n){t2[q]=a/n;m2[q]=1}}t=t2;m=m2}
-   let c=t.slice();const S=new Float32Array(N);for(let it=0;it<5;it++){for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const q=y*w+x;S[q]=(36*c[q]+6*(c[q-1]+c[q+1]+c[q-w]+c[q+w])+c[q-w-1]+c[q-w+1]+c[q+w-1]+c[q+w+1])/64}const n=c.slice();for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const q=y*w+x;if(m[q])n[q]=Math.max(t[q],c[q]+(t[q]-S[q]))}c=n}
-   return SF_={R,c,m,w,h,x0,y0}}
-  /* 2026-12-30 해도(ECDIS) 모양: 간출 = 녹색, 0–5 m = 진한 파랑, 5 m–안전수심 = 중간 파랑, 그보다 깊으면 점점 흰색. 안전 등심선은 굵게, 등심선에 수심 표시. 받은 자료가 없는 바다는 빗금 (깊은 곳으로 보이지 않게) */
-  const sfV=()=>{let d=10,t='기본값';try{const v=appVes(),ld=document.body.classList.contains('mon')||appLoad()!=='B'||!v.dB,dr=v&&+(ld?v.dL:v.dB);if(dr>1){d=Math.round((dr*1.1+1)*10)/10;t=(v.n||v.name||localStorage.getItem('eta_app_ship')||'')+(ld?' 만재':' 밸러스트')}}catch(e){}return[d,t]},sfD=()=>sfV()[0];
-  let SL=null;function sfTag(on){if(!SL){if(!on)return;const c=L.control({position:'bottomleft'});c.onAdd=()=>{SL=L.DomUtil.create('div','sfl');SL.style.cssText='background:rgba(255,255,255,.82);border-radius:7px;padding:2px 8px;font:600 11px Pretendard,system-ui,sans-serif;color:#1F2A37;display:flex;align-items:center;gap:6px;pointer-events:none;white-space:nowrap';return SL};c.addTo(map)}SL.style.display=on?'flex':'none';if(on){const[d,t]=sfV();SL.innerHTML='<i style="width:18px;border-top:2.4px solid #3F4C5C"></i>안전 등심선 '+d+' m · '+t}}
-  const CV=[0,2,5,10,20,30,50,100,200];let HP=null;
-  function shade(g,sz){const F=surf();if(!F)return;const op=$('map').classList.contains('offbase'),sf=sfD(),st=isMobile?1.5:1.5,W=Math.ceil(sz.x/st)+1,H=Math.ceil(sz.y/st)+1,k=R.k*C,im=new ImageData(W,H),D=im.data,A=map.containerPointToLatLng([0,0]),B=map.containerPointToLatLng([sz.x,0]),dl=(B.lng-A.lng)/sz.x;
-   const cx=new Int32Array(W),wx=new Float32Array(W*3);for(let i=0;i<W;i++){const u=(A.lng+i*st*dl-O[1])/k-F.x0-.5,c=Math.round(u),f=u-c;cx[i]=c;wx[i*3]=.5*(.5-f)*(.5-f);wx[i*3+1]=.75-f*f;wx[i*3+2]=.5*(.5+f)*(.5+f)}
-   const V=new Float32Array(W*H),row=new Float32Array(F.w),mk=new Float32Array(F.w);
-   for(let j=0;j<H;j++){const v=(map.containerPointToLatLng([0,j*st]).lat-O[0])/k-F.y0-.5,c=Math.round(v),f=v-c;if(c<1||c>=F.h-1)continue;const a=.5*(.5-f)*(.5-f),b=.75-f*f,d=.5*(.5+f)*(.5+f),q=c*F.w;for(let x=0;x<F.w;x++){row[x]=a*F.c[q-F.w+x]+b*F.c[q+x]+d*F.c[q+F.w+x];mk[x]=a*F.m[q-F.w+x]+b*F.m[q+x]+d*F.m[q+F.w+x]}
-    for(let i=0;i<W;i++){const x=cx[i];if(x<1||x>=F.w-1)continue;const p=i*3,M=wx[p]*mk[x-1]+wx[p+1]*mk[x]+wx[p+2]*mk[x+1];if(M<.4)continue;V[j*W+i]=(wx[p]*row[x-1]+wx[p+1]*row[x]+wx[p+2]*row[x+1])/M}}
-   const U=d=>1/(d+3),BN=[[0,142,196,150],[Math.min(5,sf),108,176,232],[sf,150,205,243],[Math.max(20,sf+5),194,226,248],[50,221,239,251],[1e9,243,249,253]].map(b=>[b[0]>1e8?-1:U(b[0]),b[1],b[2],b[3]]),al=op?255:120;
-   for(let q=0;q<W*H;q++){const u=V[q];if(!u)continue;let b=0;while(u<=BN[b][0])b++;const c=BN[b],o=q*4;D[o]=c[1];D[o+1]=c[2];D[o+2]=c[3];D[o+3]=al}
-   if(op&&map.getZoom()>=9){if(!HP){const t=document.createElement('canvas');t.width=t.height=12;const h=t.getContext('2d');h.strokeStyle='rgba(71,85,105,.30)';h.lineWidth=1;h.beginPath();for(const o of[-12,0,12]){h.moveTo(o,12);h.lineTo(o+12,0)}h.stroke();HP=g.createPattern(t,'repeat')}g.fillStyle='#C9D6E0';g.fillRect(0,0,sz.x,sz.y);g.fillStyle=HP;g.fillRect(0,0,sz.x,sz.y)}
-   const t=document.createElement('canvas');t.width=W;t.height=H;t.getContext('2d').putImageData(im,0,0);g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(t,-st/2,-st/2,W*st,H*st);g.restore();
-   /* 등심선: 칸마다 값이 지나는 점을 이어 선으로 (픽셀 계단이 없음) */
-   const z=map.getZoom(),E=2,LV=CV.filter(d=>(z>=11||d!==2)&&(z>=9||d===10||d===20||d===50||d===100)&&Math.abs(d-sf)>1.2).map(d=>[d,U(d),new Path2D(),new Map(),0]);LV.push([sf,U(sf),new Path2D(),new Map(),1]);const LU=LV.map(l=>l[1]),uM=Math.max(...LU),um=Math.min(...LU),s=E*st;
-   for(let j=0;j+E<H;j+=E)for(let i=0;i+E<W;i+=E){const q=j*W+i,a=V[q],b=V[q+E],c=V[q+E*W+E],d=V[q+E*W];if(!a||!b||!c||!d)continue;const mx=Math.max(a,b,c,d),mn=Math.min(a,b,c,d);if(mx===mn||mn>uM||mx<um)continue;for(const l of LV){const u=l[1];if(u<=mn||u>mx)continue;const P=[];if((a<u)!==(b<u))P.push(i+E*(u-a)/(b-a),j);if((b<u)!==(c<u))P.push(i+E,j+E*(u-b)/(c-b));if((c<u)!==(d<u))P.push(i+E*(u-d)/(c-d),j+E);if((d<u)!==(a<u))P.push(i,j+E*(u-a)/(d-a));for(let n=0;n+3<P.length;n+=4){const x1=P[n]*st,y1=P[n+1]*st,x2=P[n+2]*st,y2=P[n+3]*st;l[2].moveTo(x1,y1);l[2].lineTo(x2,y2);const g1=Math.floor(x1/260)*999+Math.floor(y1/190);if(!l[3].has(g1)&&i>14&&j>14&&i<W-14&&j<H-14){const o=10,gx=V[q+o]-V[q-o],gy=V[q+o*W]-V[q-o*W];if(V[q+o]&&V[q-o]&&V[q+o*W]&&V[q-o*W]&&(gx||gy)){let an=Math.atan2(gx,-gy);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;const vx=Math.cos(an)*o,vy=Math.sin(an)*o,q1=Math.round(j+vy)*W+Math.round(i+vx),q2=Math.round(j-vy)*W+Math.round(i-vx),tl=Math.abs(gx)+Math.abs(gy);if(V[q1]&&V[q2]&&Math.abs(V[q1]-u)<tl*.12&&Math.abs(V[q2]-u)<tl*.12)l[3].set(g1,[x1,y1,an])}}}}}
-   g.lineCap='round';for(const l of LV){g.strokeStyle=l[4]?'#3F4C5C':'rgba(74,112,150,.75)';g.lineWidth=l[4]?2.1:.9;g.stroke(l[2])}CL_=z>=10?LV:null}
-  let CL_=null;
-  function conLab(g,put,onL){if(!CL_)return;g.textAlign='center';g.textBaseline='middle';for(const l of[...CL_].sort((a,b)=>b[4]-a[4]))for(const[x,y,an]of l[3].values()){if(onL(x,y)||onL(x-12,y)||onL(x+12,y)||onL(x,y-10)||onL(x,y+10)||put.some(p=>Math.abs(p[0]-x)<46&&Math.abs(p[1]-y)<26))continue;put.push([x,y,9]);g.save();g.translate(x,y);g.rotate(an);g.font=(l[4]?'700 11.5px ':'600 10.5px ')+'Pretendard,system-ui,sans-serif';g.lineWidth=3.6;g.strokeStyle='rgba(235,245,252,.95)';g.strokeText(l[0],0,0);g.fillStyle=l[4]?'#1F2A37':'#3E6A94';g.fillText(l[0],0,0);g.restore()}}
-  const kOf=()=>Math.max(1,Math.min(32,Math.pow(2,11-Math.floor(map.getZoom()+.01))));
-  function paint(){if(!cv)return;const sz=map.getSize(),dp=window.devicePixelRatio||1,g=cv.getContext('2d');cv.width=sz.x*dp;cv.height=sz.y*dp;cv.style.width=sz.x+'px';cv.style.height=sz.y+'px';L.DomUtil.setPosition(cv,map.containerPointToLayerPoint([0,0]));cv.style.display='';{const on=!!(R&&R.c.length&&map.hasLayer(lay)&&map.getZoom()>=9)&&!(window.__enc&&__enc.on()&&__enc.shown().length);sfTag(on)}if(!R||!map.hasLayer(lay)||map.getZoom()<9)return;g.setTransform(dp,0,0,dp,0,0);
-   const k=R.k,z=map.getZoom(),xs=new Map(),ys=new Map(),X=i=>{let v=xs.get(i);if(v===undefined){v=map.latLngToContainerPoint([35,O[1]+i*k*C]).x;xs.set(i,v)}return v},Y=i=>{let v=ys.get(i);if(v===undefined){v=map.latLngToContainerPoint([O[0]+i*k*C,128]).y;ys.set(i,v)}return v};
-   shade(g,sz);
-   /* 육지 위로 넘친 부분은 지움 */let LQ=null,ox=0,oy=0;try{LQ=landP2D();const c0=map.getCenter(),pw=map.project(c0,LQ.z),pc=map.latLngToContainerPoint(c0);ox=pc.x-pw.x;oy=pc.y-pw.y;g.save();g.globalCompositeOperation='destination-out';g.translate(ox,oy);g.fillStyle='#000';g.fill(LQ.P);g.restore()}catch(e){LQ=null}
-   if(z<10)return;/* 화면 칸마다 가장 얕은 값 하나 — 겹치면 얕은 쪽만. 확대가 낮으면 갯벌·해안선 값(2 m 미만)은 색으로만 */
-   const W=z>=12?52:62,H=z>=12?36:42,m=new Map(),lo=z>=12?-1e9:20,F='Pretendard,system-ui,sans-serif';g.save();g.setTransform(1,0,0,1,0,0);
-   for(const c of R.c){if(c[2]<lo)continue;const h1=((c[0]*73856093)^(c[1]*19349663))>>>0,xa=X(c[1]),xb=X(c[1]+1),ya=Y(c[0]),yb=Y(c[0]+1),x=xa+(xb-xa)*(.24+.52*((h1%97)/96)),y=ya+(yb-ya)*(.24+.52*(((h1>>>8)%89)/88));if(x<0||y<0||x>sz.x||y>sz.y)continue;const q=Math.floor(x/W)*1000+Math.floor(y/H),o=m.get(q);if(o)o.push([x,y,c[2]]);else m.set(q,[[x,y,c[2]]])}/* 육지 판정: 이미 육지를 지운 그림을 작게 줄여 읽음 (칸마다 도형 판정하면 느림) */let LM=null,lw=0,lh=0;if(LQ)try{lw=Math.ceil(sz.x/3);lh=Math.ceil(sz.y/3);const t=document.createElement('canvas');t.width=lw;t.height=lh;const q=t.getContext('2d',{willReadFrequently:true});q.setTransform(1/3,0,0,1/3,ox/3,oy/3);q.fill(LQ.P);LM=q.getImageData(0,0,lw,lh).data}catch(e){LM=null}const onL=(x,y)=>{const i=Math.floor(x/3),j=Math.floor(y/3);return i>=0&&j>=0&&i<lw&&j<lh&&LM[(j*lw+i)*4+3]>90};for(const[q,A]of m){A.sort((a,b)=>a[2]-b[2]);const w=LM?A.find(p=>!onL(p[0],p[1])&&!onL(p[0]-8,p[1])&&!onL(p[0]+8,p[1])):A[0];if(w)m.set(q,w);else m.delete(q)}g.restore();
-   g.textAlign='center';g.textBaseline='middle';g.lineWidth=2.4;g.strokeStyle='rgba(255,255,255,.72)';/* 안전수심 이하는 진하게 (해도도식 I10): 고른 배의 흘수 + 10 % + 여유 1 m, 배가 없으면 10 m */const SF=Math.round(sfD()*10);const put=[];conLab(g,put,onL);[...m.values()].sort((a,b)=>a[2]-b[2]).forEach(([x,y,d])=>{const dry=d<0,A=Math.abs(d),I=String(A>=310?Math.round(A/10):Math.floor(A/10)),q=A<310&&A%10?String(A%10):'',bold=dry||d<=SF,f1=(bold?'700':'500')+' italic 11.5px '+F,f2=(bold?'700':'500')+' italic 8.5px '+F;g.font=f1;const w1=g.measureText(I).width;g.font=f2;const w2=q?g.measureText(q).width+.5:0,W0=w1+w2,hw=W0/2+3;const gx=d>300?30:d>SF?16:4,gy=d>300?40:d>SF?28:17;if(put.some(z=>Math.abs(z[0]-x)<z[2]+hw+gx&&Math.abs(z[1]-y)<gy))return;put.push([x,y,hw]);const x0=x-W0/2;g.textAlign='left';g.fillStyle=dry?'#2F6B1F':bold?'#0A1F44':'#5B6B82';g.font=f1;g.strokeText(I,x0,y);if(q){g.font=f2;g.strokeText(q,x0+w1+.5,y+3.5)}g.font=f1;g.fillText(I,x0,y);if(q){g.font=f2;g.fillText(q,x0+w1+.5,y+3.5)}if(dry){g.save();g.strokeStyle='#2F6B1F';g.lineWidth=1;g.beginPath();g.moveTo(x0,y+7);g.lineTo(x0+w1,y+7);g.stroke();g.restore()}})}
-  async function get(){if(!lay||!map.hasLayer(lay)||map.getZoom()<9)return;if(busy){again=true;return}const B=map.getBounds(),k0=kOf();if(R&&R.k0===k0&&Date.now()-R.at<9e5&&R.b.contains(B))return paint();
-   const b=B.pad(.2),s=Math.max(32.9,b.getSouth()),n=Math.min(39.5,b.getNorth()),w=Math.max(124,b.getWest()),e=Math.min(132.5,b.getEast());if(n<=s||e<=w){R=null;return paint()}let k=k0;while(((n-s)/C/k+2)*((e-w)/C/k+2)>22000&&k<64)k*=2;
-   busy=true;try{const a={p_s:s,p_w:w,p_n:n,p_e:e,p_k:k};let r=null;if(window.__depGrid)r=await window.__depGrid(a);else{const c=CL();if(c&&navigator.onLine)r=await c.rpc('sj_dep_grid',a,30000)}if(r&&Array.isArray(r.c))R={k:r.k,k0,c:r.c,b,at:Date.now()}}catch(e){}busy=false;paint();if(again){again=false;ask()}}
-  const ask=()=>{clearTimeout(tm);tm=setTimeout(get,300)};
-  function init(){map.createPane('depPane');const pn=map.getPane('depPane');pn.style.zIndex=391;pn.style.pointerEvents='none';cv=document.createElement('canvas');cv.style.position='absolute';pn.appendChild(cv);
-   lay=L.layerGroup([],{attribution:'수심: 국립해양조사원(공공데이터포털) — 참고용, 해도 우선'});try{layCtl.addOverlay(lay,'수심 Depth')}catch(e){}if(lsG('eta_dep','1')!=='0')lay.addTo(map);
-   map.on('overlayadd overlayremove',e=>{if(e.layer===lay){lsS('eta_dep',e.type==='overlayadd'?'1':'0');if(e.type==='overlayadd')get();paint()}});map.on('zoomstart',()=>{cv.style.display='none'});map.on('moveend zoomend resize',()=>{paint();ask()});[1200,4000,9000].forEach(t=>setTimeout(()=>{if(!R)get()},t))}
-  const iv=setInterval(()=>{try{if(typeof L!=='undefined'&&typeof map!=='undefined'&&map&&map._loaded&&layCtl){clearInterval(iv);init()}}catch(e){}},400);
-  return{get:()=>R,redraw:paint,surf,sfV}})();
- try{window.__dep=DEP}catch(e){}
+/* ===== 2026-12-30 조각 지도 — 육지·해안선·수심을 256픽셀 조각 그림으로 미리 그려 이어 붙임 =====
+   · 끌거나 확대해도 화면을 지우지 않음: 새 조각이 준비될 때까지 이전 조각을 늘려 보여 주고, 화면 바깥 네 줄까지 미리 그려 둠
+   · 그리는 일은 화면과 따로 도는 작업자(Worker)가 맡아 지도 움직임을 막지 않음. 한번 그린 조각은 기억해 두고 다시 씀
+   · 수심은 서버가 1도 묶음으로 미리 싸 둔 것을 통째로 받아 기기에 보관 — 움직일 때마다 서버에 묻지 않고, 인터넷이 없어도 나옴 */
+function MTW(S){'use strict';
+ const PI=Math.PI,WX=lo=>(lo+180)/360,WY=la=>{const s=Math.sin(la*PI/180);return .5-Math.log((1+s)/(1-s))/(4*PI)},LAT=y=>{const n=PI-2*PI*y;return 180/PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))},CVS=(w,h)=>S.canvas(w,h);
+ /* ---- 육지 ---- */
+ let LO=null,BO=null,BLK=new Set();const PK=new Map(),DC=new Map(),PC=new Map();let FULL=new Set(),mOK=false;
+ const VER='1',CN='sjland-1';
+ async function getBuf(nm){const u=S.base+'land/'+nm+'?v='+VER;try{if(self.caches){const c=await caches.open(CN),h=await c.match(u);if(h)return await h.arrayBuffer();const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;try{await c.put(u,r.clone())}catch(e){}return await r.arrayBuffer()}}catch(e){}const r=await fetch(u);if(!r.ok)throw new Error(nm);return await r.arrayBuffer()}
+ function open(nm){let p=PK.get(nm);if(p)return p;p={st:0};PK.set(nm,p);p.pr=getBuf(nm).then(b=>{const hl=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl)));p.idx=h.t;p.u8=new Uint8Array(b,4+hl);p.st=1;if(h.full)FULL=new Set(h.full);return p}).catch(()=>{p.st=-1;setTimeout(()=>PK.delete(nm),60000);return p});return p}
+ /* 1도 조각 하나를 풀어 (0~1 세계 좌표, 조각 왼쪽 위 기준) 고리와 해안선으로 */
+ function dec(lv,k){const ck=lv+k;let t=DC.get(ck);if(t){DC.delete(ck);DC.set(ck,t);return t}const[tx,ty]=k.split('_').map(Number),ox=WX(tx),oy=WY(ty+1);
+  if(FULL.has(k)){t={ox,oy,R:[new Float64Array([0,0,WX(tx+1)-ox,0,WX(tx+1)-ox,WY(ty)-oy,0,WY(ty)-oy])],L:[]}}
+  else{const p=lv==='f'?PK.get('f_'+Math.floor(tx/5)*5+'_'+Math.floor(ty/5)*5+'.bin'):PK.get('m.bin');if(!p||p.st!==1)return null;const e=p.idx[k];if(!e)return null;const s=p.u8;let i=e[0];
+   const vi=()=>{let r=0,m=1,c;do{c=s[i++];r+=(c&127)*m;m*=128}while(c&128);return r},z=()=>{const u=vi();return u%2?-(u+1)/2:u/2},pts=()=>{const n=vi(),r=new Float64Array(n*2);let x=tx*1e5,y=ty*1e5;for(let q=0;q<n;q++){x+=z();y+=z();r[q*2]=WX(x/1e5)-ox;r[q*2+1]=WY(y/1e5)-oy}return r};
+   const R=[],L=[],ex=WX(tx+1)-ox,ey=WY(ty)-oy;for(let a=vi();a>0;a--)for(let q=vi();q>0;q--)R.push(pts());for(let a=vi();a>0;a--){const r=pts();let st=0;const on=(i,j)=>{const x=r[i*2],y=r[i*2+1],u=r[j*2],v=r[j*2+1],e0=Math.hypot(u-x,v-y)>1.1e-4?3e-6:3e-7;return(Math.abs(x)<e0&&Math.abs(u)<e0)||(Math.abs(x-ex)<e0&&Math.abs(u-ex)<e0)||(Math.abs(y)<e0&&Math.abs(v)<e0)||(Math.abs(y-ey)<e0&&Math.abs(v-ey)<e0)},n=r.length/2;for(let i=1;i<n;i++)if(on(i-1,i)){if(i-1>st)L.push(r.slice(st*2,i*2));st=i}if(n-1>st)L.push(st?r.slice(st*2):r)}t={ox,oy,R,L}}
+  DC.set(ck,t);if(DC.size>160)DC.delete(DC.keys().next().value);return t}
+ const add=(P,r,N,cl,dx,dy)=>{const n=r.length/2;if(!n)return;let lx=r[0]*N+dx,ly=r[1]*N+dy;P.moveTo(lx,ly);for(let i=1;i<n;i++){const x=r[i*2]*N+dx,y=r[i*2+1]*N+dy;if(i<n-1&&Math.abs(x-lx)<.7&&Math.abs(y-ly)<.7)continue;P.lineTo(x,y);lx=x;ly=y}if(cl)P.closePath()};
+ function pathOf(lv,k,z){const ck=lv+k+'@'+z;let p=PC.get(ck);if(p){PC.delete(ck);PC.set(ck,p);return p}const t=dec(lv,k);if(!t)return null;const N=256*2**z,F=new Path2D(),C=new Path2D();for(const r of t.R)add(F,r,N,true,0,0);for(const l of t.L)add(C,l,N,false,0,0);p={F,C,x:t.ox*N,y:t.oy*N};PC.set(ck,p);if(PC.size>220)PC.delete(PC.keys().next().value);return p}
+ /* 이 범위(세계 픽셀)의 육지를 g에 그림. fill만/해안선까지. 상세 자료가 아직 없으면 중간 자료로 그리고 false */
+ function land(g,z,x0,y0,W,H,fc,lc){const N=256*2**z,a=x0/N*360-180,b=(x0+W)/N*360-180,n=LAT(y0/N),s=LAT((y0+H)/N);let ok=true;
+  if(z<8.5||!mOK){if(!LO)return ok;const F=[],lim=[x0/N-.0001,y0/N-.0001,(x0+W)/N+.0001,(y0+H)/N+.0001];const P=new Path2D();
+   for(let q=0;q<LO.b.length/4;q++){if(LO.b[q*4]>lim[2]||LO.b[q*4+2]<lim[0]||LO.b[q*4+1]>lim[3]||LO.b[q*4+3]<lim[1])continue;add(P,LO.p.subarray(LO.i[q]*2,LO.i[q+1]*2),N,true,-x0,-y0)}
+   g.fillStyle=fc;g.fill(P,'evenodd');if(lc){g.strokeStyle=lc;g.lineWidth=.8;g.lineJoin='round';g.stroke(P)}return mOK||z<8.5}
+  const fine=z>=11.5,D=[];for(let tx=Math.floor(a);tx<=Math.floor(b);tx++)for(let ty=Math.floor(s);ty<=Math.floor(n);ty++){const k=tx+'_'+ty,m=PK.get('m.bin');if(!FULL.has(k)&&!(m&&m.idx&&m.idx[k]))continue;let p=null;
+   if(fine&&!FULL.has(k)){const bl=Math.floor(tx/5)*5+'_'+Math.floor(ty/5)*5;if(BLK.has(bl)){const q=open('f_'+bl+'.bin');if(q.st===1)p=pathOf('f',k,z);else if(q.st===0)ok=false}}
+   p=p||pathOf('m',k,z);if(p)D.push(p)}
+  g.fillStyle=fc;for(const p of D){g.save();g.translate(p.x-x0,p.y-y0);g.fill(p.F,'evenodd');if(lc){g.strokeStyle=fc;g.lineWidth=.7;g.stroke(p.F)}g.restore()}
+  if(lc){g.strokeStyle=lc;g.lineWidth=.9;g.lineJoin='round';for(const p of D){g.save();g.translate(p.x-x0,p.y-y0);g.stroke(p.C);g.restore()}}
+  return ok}
+ /* ---- 수심 ---- */
+ const O=[32.9,124],C=.005,GW=1700,GH=1320,NO=-32768,G=new Int16Array(GW*GH).fill(NO),LV=new Map();let have=0;
+ function setD(L){for(const[id,t]of L){const by=Math.floor(id/100)*200,bx=id%100*200;for(let j=0;j<200;j++){const y=by+j;if(y>=GH)break;for(let i=0;i<200;i++){const x=bx+i;if(x>=GW)break;const c=t.charCodeAt(j*200+i);G[y*GW+x]=c>=300&&c<60000?c-500:NO}}have=1}LV.clear()}
+ const kOf=z=>Math.max(1,Math.min(32,2**(11-Math.floor(z+.01))));
+ /* 칸 값을 1/(수심+3)으로 바꿔 2차 B-스플라인으로 잇고(얕은 쪽 우세), 칸 가운데서는 받은 최소 수심보다 깊게 보이지 않게 맞춤 */
+ function lev(k){let l=LV.get(k);if(l)return l;const w=Math.ceil(GW/k)+6,h=Math.ceil(GH/k)+6,N=w*h,q=new Int16Array(N).fill(NO);
+  for(let y=0;y<GH;y++){const r=(Math.floor(y/k)+3)*w+3,o=y*GW;for(let x=0;x<GW;x++){const v=G[o+x];if(v===NO)continue;const p=r+(x/k|0);if(q[p]===NO||v<q[p])q[p]=v}}
+  let t=new Float32Array(N),m=new Uint8Array(N);for(let i=0;i<N;i++)if(q[i]!==NO){t[i]=1/(Math.max(-2,q[i]/10)+3);m[i]=1}
+  for(let it=0;it<2;it++){const t2=t.slice(),m2=m.slice();for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(m[i])continue;let a=0,n=0;for(let d=-1;d<=1;d++){const r=i+d*w;if(m[r-1]){a+=t[r-1];n++}if(m[r]){a+=t[r];n++}if(m[r+1]){a+=t[r+1];n++}}if(n){t2[i]=a/n;m2[i]=1}}t=t2;m=m2}
+  const ix=[];for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(m[i])ix.push(i)}const I=Uint32Array.from(ix),D=new Float32Array(I.length);let c=t.slice();
+  for(let it=0;it<5;it++){for(let a=0;a<I.length;a++){const i=I[a];D[a]=Math.max(t[i],c[i]+t[i]-(36*c[i]+6*(c[i-1]+c[i+1]+c[i-w]+c[i+w])+c[i-w-1]+c[i-w+1]+c[i+w-1]+c[i+w+1])/64)}for(let a=0;a<I.length;a++)c[I[a]]=D[a]}
+  l={k,w,h,q,c,m};LV.set(k,l);return l}
+ function field(F,z,x0,y0,W,H,st){const N=256*2**z,k=F.k*C,V=new Float32Array(W*H),MM=new Float32Array(W*H),cx=new Int32Array(W),wx=new Float32Array(W*3),w=F.w;let any=false;
+  for(let i=0;i<W;i++){const u=((x0+i*st)/N*360-180-O[1])/k+3-.5,c=Math.round(u),f=u-c;cx[i]=c;wx[i*3]=.5*(.5-f)*(.5-f);wx[i*3+1]=.75-f*f;wx[i*3+2]=.5*(.5+f)*(.5+f)}
+  const i0=Math.max(1,cx[0]-1),i1=Math.min(w-2,cx[W-1]+1);if(i1<i0)return null;const row=new Float32Array(w),mk=new Float32Array(w);
+  for(let j=0;j<H;j++){const v=(LAT((y0+j*st)/N)-O[0])/k+3-.5,c=Math.round(v),f=v-c;if(c<1||c>=F.h-1)continue;const a=.5*(.5-f)*(.5-f),b=.75-f*f,d=.5*(.5+f)*(.5+f),q=c*w;let r=0;for(let x=i0-1;x<=i1+1;x++){row[x]=a*F.c[q-w+x]+b*F.c[q+x]+d*F.c[q+w+x];r+=mk[x]=a*F.m[q-w+x]+b*F.m[q+x]+d*F.m[q+w+x]}if(!r)continue;
+   for(let i=0;i<W;i++){const x=cx[i];if(x<1||x>=w-1)continue;const p=i*3,M=wx[p]*mk[x-1]+wx[p+1]*mk[x]+wx[p+2]*mk[x+1];if(M<.3)continue;any=true;V[j*W+i]=(wx[p]*row[x-1]+wx[p+1]*row[x]+wx[p+2]*row[x+1])/M;MM[j*W+i]=M}}
+  return any?{V,M:MM}:null}
+ const U=d=>1/(d+3),CV=[0,2,5,10,20,30,50,100,200];
+ function trace(V,W,H,E,st,z,sf,lab,gx0,gy0){const L=CV.filter(d=>(z>=11||d!==2)&&(z>=9||d===10||d===20||d===50||d===100)&&Math.abs(d-sf)>1.2).map(d=>[d,U(d),new Path2D(),new Map(),0]);L.push([sf,U(sf),new Path2D(),new Map(),1]);const LU=L.map(l=>l[1]),uM=Math.max(...LU),um=Math.min(...LU);
+  for(let j=0;j+E<H;j+=E)for(let i=0;i+E<W;i+=E){const q=j*W+i,a=V[q],b=V[q+E],c=V[q+E*W+E],d=V[q+E*W];if(!a||!b||!c||!d)continue;const mx=Math.max(a,b,c,d),mn=Math.min(a,b,c,d);if(mx===mn||mn>uM||mx<um)continue;
+   for(const l of L){const u=l[1];if(u<=mn||u>mx)continue;const P=[];if((a<u)!==(b<u))P.push(i+E*(u-a)/(b-a),j);if((b<u)!==(c<u))P.push(i+E,j+E*(u-b)/(c-b));if((c<u)!==(d<u))P.push(i+E*(u-d)/(c-d),j+E);if((d<u)!==(a<u))P.push(i,j+E*(u-a)/(d-a));
+    for(let n=0;n+3<P.length;n+=4){const x1=P[n]*st,y1=P[n+1]*st;if(!lab){l[2].moveTo(x1,y1);l[2].lineTo(P[n+2]*st,P[n+3]*st);continue}
+     const g1=Math.floor((x1+gx0)/260)+'_'+Math.floor((y1+gy0)/190),o=4;if(l[3].has(g1)||i<=o||j<=o||i>=W-o-1||j>=H-o-1)continue;const gx=V[q+o]-V[q-o],gy=V[q+o*W]-V[q-o*W];if(!V[q+o]||!V[q-o]||!V[q+o*W]||!V[q-o*W]||(!gx&&!gy))continue;let an=Math.atan2(gx,-gy);if(an>PI/2)an-=PI;if(an<-PI/2)an+=PI;const vx=Math.cos(an)*o,vy=Math.sin(an)*o,q1=Math.round(j+vy)*W+Math.round(i+vx),q2=Math.round(j-vy)*W+Math.round(i-vx),tl=Math.abs(gx)+Math.abs(gy);if(V[q1]&&V[q2]&&Math.abs(V[q1]-u)<tl*.14&&Math.abs(V[q2]-u)<tl*.14)l[3].set(g1,[x1,y1,an])}}}
+  return L}
+ const OV=1;
+ function depTile(q){const dp=q.dp,n=256+(q.op?OV:0),cv=CVS(Math.ceil(n*dp),Math.ceil(n*dp)),g=cv.getContext('2d'),x0=q.x*256,y0=q.y*256;g.scale(dp,dp);
+  /* 자료 없는 바다: 바탕색 그대로 두고 옅은 빗금만 */
+  if(q.op&&q.z>=9){g.strokeStyle='rgba(60,90,120,.13)';g.lineWidth=.8;g.beginPath();for(let o=-256;o<=n;o+=16){g.moveTo(o,n);g.lineTo(o+n,0)}g.stroke()}
+  let ok=true;if(have){const F=lev(kOf(q.z)),m=3,W=n+m*2,f=field(F,q.z,x0-m,y0-m,W,W,1);
+   if(f){const V=f.V,sf=q.sf,im=new ImageData(W,W),D=im.data,A=q.op?255:120,BN=[[0,142,196,150],[Math.min(5,sf),108,176,232],[sf,150,205,243],[Math.max(20,sf+5),194,226,248],[50,221,239,251],[1e9,243,249,253]].map(b=>[b[0]>1e8?-1:U(b[0]),b[1],b[2],b[3]]);
+    for(let i=0;i<W*W;i++){const u=V[i];if(!u)continue;let b=0;while(u<=BN[b][0])b++;const c=BN[b],o=i*4;D[o]=c[1];D[o+1]=c[2];D[o+2]=c[3];const M=f.M[i];D[o+3]=M>.62?A:A*(M-.3)/.32}
+    const t=CVS(W,W);t.getContext('2d').putImageData(im,0,0);g.save();g.beginPath();g.rect(0,0,n,n);g.clip();g.imageSmoothingEnabled=true;g.drawImage(t,-m-.5,-m-.5);g.translate(-m,-m);g.lineCap='round';
+    for(const l of trace(V,W,W,2,1,q.z,sf,false)){g.strokeStyle=l[4]?'#3F4C5C':'rgba(74,112,150,.75)';g.lineWidth=l[4]?2.1:.9;g.stroke(l[2])}g.restore()}}
+  g.globalCompositeOperation='destination-out';ok=land(g,q.z,x0,y0,n,n,'#000',null);return{cv,ok}}
+ function landTile(q){const dp=q.dp,n=256+(q.op?OV:0),cv=CVS(Math.ceil(n*dp),Math.ceil(n*dp)),g=cv.getContext('2d'),x0=q.x*256,y0=q.y*256;g.scale(dp,dp);if(q.op){g.fillStyle='#CFE2EF';g.fillRect(0,0,n,n)}
+  const ok=land(g,q.z,x0,y0,n,n,'#F2EBDA','#8C7A55');if(q.op&&BO){const N=256*2**q.z;g.strokeStyle='rgba(180,154,106,.9)';g.lineWidth=.9;g.setLineDash([4,3]);const P=new Path2D();for(const l of BO)add(P,l,N,false,-x0,-y0);g.stroke(P)}return{cv,ok}}
+ /* 숫자(수심·등심선 값)만 따로 한 장: 화면보다 조금 넓게 */
+ function labels(q){const{z,x0,y0,W,H,dp,sf}=q,cv=CVS(Math.ceil(W*dp),Math.ceil(H*dp)),g=cv.getContext('2d');if(!have)return{cv,ok:true};g.scale(dp,dp);const zr=Math.round(z),F=lev(kOf(zr)),N=256*2**z,FN='Pretendard,"Malgun Gothic",system-ui,sans-serif';
+  const lw=Math.ceil(W/3),lh=Math.ceil(H/3),lc=CVS(lw,lh),lg=lc.getContext('2d',{willReadFrequently:true});lg.scale(1/3,1/3);land(lg,z,x0,y0,W,H,'#000',null);const LM=lg.getImageData(0,0,lw,lh).data,onL=(x,y)=>{const i=Math.floor(x/3),j=Math.floor(y/3);return i>=0&&j>=0&&i<lw&&j<lh&&LM[(j*lw+i)*4+3]>90},put=[];
+  g.textAlign='center';g.textBaseline='middle';
+  const f=field(F,z,x0,y0,lw,lh,3);if(f)for(const l of trace(f.V,lw,lh,1,3,zr,sf,true,x0,y0).sort((a,b)=>b[4]-a[4]))for(const[x,y,an]of l[3].values()){if(onL(x,y)||onL(x-12,y)||onL(x+12,y)||onL(x,y-10)||onL(x,y+10)||put.some(p=>Math.abs(p[0]-x)<46&&Math.abs(p[1]-y)<26))continue;put.push([x,y,9]);g.save();g.translate(x,y);g.rotate(an);g.font=(l[4]?'700 11.5px ':'600 10.5px ')+FN;g.lineWidth=3.6;g.strokeStyle='rgba(235,245,252,.95)';g.strokeText(l[0],0,0);g.fillStyle=l[4]?'#1F2A37':'#3E6A94';g.fillText(l[0],0,0);g.restore()}
+  const k=F.k*C,w=z>=12?52:62,h=z>=12?36:42,m=new Map(),lo=z>=12?-1e9:20,cx=i=>WX(O[1]+(i-3)*k)*N-x0,cy=j=>WY(O[0]+(j-3)*k)*N-y0,ci=Math.max(3,Math.floor(((x0/N*360-180)-O[1])/k)+3),cj=Math.min(F.w-4,Math.floor((((x0+W)/N*360-180)-O[1])/k)+3),ri=Math.max(3,Math.floor((LAT((y0+H)/N)-O[0])/k)+3),rj=Math.min(F.h-4,Math.floor((LAT(y0/N)-O[0])/k)+3);
+  for(let j=ri;j<=rj;j++){const ya=cy(j),yb=cy(j+1);for(let i=ci;i<=cj;i++){const v=F.q[j*F.w+i];if(v===NO||v<lo)continue;const h1=(((j-3)*73856093)^((i-3)*19349663))>>>0,xa=cx(i),xb=cx(i+1),x=xa+(xb-xa)*(.24+.52*((h1%97)/96)),y=ya+(yb-ya)*(.24+.52*(((h1>>>8)%89)/88)),q2=Math.floor((x+x0)/w)*1e6+Math.floor((y+y0)/h),o=m.get(q2);if(o)o.push([x,y,v]);else m.set(q2,[[x,y,v]])}}
+  const T=[];for(const A of m.values()){A.sort((a,b)=>a[2]-b[2]);const p=A.find(p=>!onL(p[0],p[1])&&!onL(p[0]-8,p[1])&&!onL(p[0]+8,p[1]));if(p)T.push(p)}const SF=Math.round(sf*10);
+  T.sort((a,b)=>a[2]-b[2]).forEach(([x,y,d])=>{const dry=d<0,A=Math.abs(d),I=String(A>=310?Math.round(A/10):Math.floor(A/10)),s=A<310&&A%10?String(A%10):'',bold=dry||d<=SF,f1=(bold?'700':'500')+' italic 11.5px '+FN,f2=(bold?'700':'500')+' italic 8.5px '+FN;g.font=f1;const w1=g.measureText(I).width;g.font=f2;const w2=s?g.measureText(s).width+.5:0,W0=w1+w2,hw=W0/2+3,gx=d>300?30:d>SF?16:4,gy=d>300?40:d>SF?28:17;if(put.some(p=>Math.abs(p[0]-x)<p[2]+hw+gx&&Math.abs(p[1]-y)<gy))return;put.push([x,y,hw]);
+   const xx=x-W0/2;g.textAlign='left';g.lineWidth=2.4;g.strokeStyle='rgba(255,255,255,.72)';g.fillStyle=dry?'#2F6B1F':bold?'#0A1F44':'#5B6B82';g.font=f1;g.strokeText(I,xx,y);if(s){g.font=f2;g.strokeText(s,xx+w1+.5,y+3.5)}g.font=f1;g.fillText(I,xx,y);if(s){g.font=f2;g.fillText(s,xx+w1+.5,y+3.5)}if(dry){g.save();g.strokeStyle='#2F6B1F';g.lineWidth=1;g.beginPath();g.moveTo(xx,y+7);g.lineTo(xx+w1,y+7);g.stroke();g.restore()}});
+  return{cv,ok:true}}
+ return m=>{try{if(m.t==='land'){LO=m.LO;BO=m.BO;BLK=new Set(m.BLK);open('m.bin').pr.then(p=>{if(p.st===1){mOK=true;S.post({t:'landok'})}});return}
+   if(m.t==='dep'){setD(m.L);S.post({t:'depok'});return}
+   if(m.t==='warm'){for(const k of[1,2,4,8])lev(k);return}
+   const t0=performance.now(),r=m.t==='L'?landTile(m):m.t==='D'?depTile(m):labels(m);r.ms=performance.now()-t0;if(!r.ok){const w=[...PK.values()].filter(p=>p.st===0).map(p=>p.pr);if(w.length)Promise.race(w).then(()=>S.post({t:'more'}))}S.out(m,r)}catch(e){S.post({t:'err',id:m.id,e:String(e&&e.stack||e)})}}}
+/* ---- 화면 쪽 ---- */
+const MT=(()=>{let W=null,id=0,inF=0,depOn=false,ready=false;const Q=[],CB=new Map(),BM=new Map(),st={n:0,ms:0,err:'',w:{}},dp=()=>Math.min(2,window.devicePixelRatio||1),MAXB=dp()>1.4?220:520;
+ const op=()=>map.hasLayer(offBase);
+ const rx=m=>{if(m.t==='landok'){ready=true;restyle('L');restyle('D');return}if(m.t==='depok'){depOn=true;BM.forEach((v,k)=>{if(k[0]==='D')BM.delete(k)});restyle('D');lab();return}if(m.t==='more'){clearTimeout(rx.t);rx.t=setTimeout(()=>{BM.forEach((v,k)=>{if(v.part)BM.delete(k)});restyle('L');restyle('D')},120);return}
+  const c=CB.get(m.id);CB.delete(m.id);inF--;if(m.t==='err'){st.err=m.e;console.warn('map tile',m.e)}if(c){st.n++;{const k=c.m.t+Math.round(c.m.z);(st.w[k]=st.w[k]||[]).push(Math.round(m.ms||0))};st.ms+=performance.now()-c.at;c.fn(m.t==='err'?null:m.bm,m.ok)}pump()};
+ function start(){const base=new URL('.',location.href).href;try{if(typeof OffscreenCanvas==='undefined'||!new OffscreenCanvas(1,1).getContext('2d')||typeof Worker==='undefined')throw 0;
+   const src=MTW.toString()+';const F=MTW({base:'+JSON.stringify(base)+',canvas:(w,h)=>new OffscreenCanvas(w,h),post:m=>postMessage(m),out:(m,r)=>{const bm=r.cv.transferToImageBitmap();postMessage({t:"ok",id:m.id,ok:r.ok,ms:r.ms,bm},[bm])}});onmessage=e=>F(e.data)';W=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));W.onmessage=e=>rx(e.data);W.onerror=e=>{st.err=String(e.message);console.warn('map worker',e.message)}}
+  catch(e){/* 작업자를 못 쓰는 오래된 기기: 같은 방식으로 화면 쪽에서 한 조각씩 */const F=MTW({base,canvas:(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},post:m=>setTimeout(()=>rx(m),0),out:(m,r)=>setTimeout(()=>rx({t:'ok',id:m.id,ok:r.ok,ms:r.ms,bm:r.cv}),0)});W={postMessage:m=>setTimeout(()=>F(m),0)}}
+  /* 간략 해안선·국경선을 세계 좌표(0~1)로 바꿔 넘김 */const X=lo=>(lo+180)/360,Y=la=>{const s=Math.sin(la*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};let n=0;LR.forEach(r=>n+=r.r.length);const p=new Float64Array(n*2),i=new Uint32Array(LR.length+1),b=new Float64Array(LR.length*4);let o=0;LR.forEach((r,q)=>{i[q]=o;r.r.forEach(([x,y])=>{p[o*2]=X(x);p[o*2+1]=Y(y);o++});b.set([X(r.b[0]),Y(r.b[3]),X(r.b[2]),Y(r.b[1])],q*4)});i[LR.length]=o;
+  W.postMessage({t:'land',LO:{p,i,b},BO:window.SJBL.map(l=>Float64Array.from(l.flatMap(([x,y])=>[X(x),Y(y)]))),BLK:["100_-10", "100_-5", "100_0", "100_10", "100_5", "105_-10", "105_-15", "105_-5", "105_0", "105_10", "105_15", "105_20", "105_5", "110_-10", "110_-5", "110_0", "110_10", "110_15", "110_20", "110_5", "115_-10", "115_-15", "115_-5", "115_0", "115_10", "115_15", "115_20", "115_25", "115_30", "115_35", "115_40", "115_5", "120_-10", "120_-15", "120_-5", "120_0", "120_10", "120_15", "120_20", "120_25", "120_30", "120_35", "120_40", "120_5", "125_-10", "125_-5", "125_0", "125_10", "125_20", "125_25", "125_30", "125_35", "125_40", "125_5", "130_-10", "130_-15", "130_-5", "130_0", "130_20", "130_25", "130_30", "130_35", "130_40", "130_5", "135_-10", "135_-5", "135_10", "135_20", "135_30", "135_35", "135_40", "135_45", "135_5", "140_-10", "140_-15", "140_-5", "140_10", "140_20", "140_25", "140_30", "140_35", "140_40", "140_45", "140_5", "145_-10", "145_-15", "145_-5", "145_10", "145_15", "145_20", "145_40", "145_45", "145_5", "95_-5", "95_0", "95_10", "95_15", "95_5"]})}
+ function pump(){while(inF<8&&Q.length){let bi=Q.length-1;const c=map.getCenter(),N=2**map.getZoom()*256,pc=map.project(c,0).multiplyBy(1/256);let bd=1e9;for(let i=0;i<Q.length;i++){const q=Q[i];const d=q.m.t==='T'?-1:Math.hypot((q.m.x+.5)/2**q.m.z-pc.x,(q.m.y+.5)/2**q.m.z-pc.y)*N+(q.m.t==='D'?40:0);if(d<bd){bd=d;bi=i}}const q=Q.splice(bi,1)[0];if(q.dead)continue;inF++;CB.set(q.m.id,q);W.postMessage(q.m)}}
+ function ask(m,fn){const q={m:Object.assign({id:++id},m),fn,at:performance.now()};Q.push(q);clearTimeout(ask.t);ask.t=setTimeout(pump,0);return q}
+ const sty=t=>t==='L'?(op()?1:0)+'|'+(ready?1:0):(op()?1:0)+'|'+DEP.sfV()[0];
+ const TL=L.GridLayer.extend({options:{tileSize:256,updateWhenIdle:false,updateWhenZooming:true,updateInterval:80,keepBuffer:4,maxZoom:19},initialize(t,o){this.k=t;L.setOptions(this,o);this.on('tileunload',e=>{const q=e.tile._q;if(q)q.dead=1});this.on('tileloadstart',e=>{const n=256+(op()?1:0);e.tile.style.width=e.tile.style.height=n+'px'})},
+  put(t,bm){if(t.width!==bm.width||t.height!==bm.height){t.width=bm.width;t.height=bm.height}else t.getContext('2d').clearRect(0,0,t.width,t.height);t.getContext('2d').drawImage(bm,0,0)},
+  paint(t,c,done){const s=sty(this.k),key=this.k+s+'|'+c.z+'/'+c.x+'/'+c.y,h=BM.get(key);if(t._q){t._q.dead=1;t._q=null}if(h){BM.delete(key);BM.set(key,h);this.put(t,h.bm);if(done)setTimeout(done,0);return}
+   t._q=ask({t:this.k,z:c.z,x:c.x,y:c.y,dp:dp(),op:op(),sf:DEP.sfV()[0]},(bm,ok)=>{t._q=null;if(bm){BM.set(key,{bm,part:!ok});if(BM.size>MAXB){const o=BM.keys().next().value,b=BM.get(o).bm;BM.delete(o);if(b.close)b.close()}this.put(t,bm)}if(done)done(null,t)})},
+  createTile(c,done){const t=document.createElement('canvas');t.width=t.height=1;t._c=c;this.paint(t,c,()=>done(null,t));return t},
+  /* 지우지 않고 그 자리에서 바꿔 그림 */re(){for(const k in this._tiles||{}){const x=this._tiles[k];x.el.style.width=x.el.style.height=256+(op()?1:0)+'px';this.paint(x.el,this._wrapCoords(x.coords),null)}}});
+ let tl=null,td=null;const restyle=k=>{const l=k==='L'?tl:td;if(l&&l._map)l.re()};
+ /* 숫자 그림 한 장 */
+ let lc=null,la=null,lq=null,lt=0;
+ function place(z,c){if(!lc||!la)return;const s=map.getZoomScale(z,la.z),p=c?map._latLngToNewLayerPoint(la.nw,z,c):map.latLngToLayerPoint(la.nw);L.DomUtil.setTransform(lc,p,s);if(!c)lc.style.opacity=labOn()&&s>.72&&s<1.45?1:0}
+ const labOn=()=>depOn&&td&&td._map&&map.getZoom()>=9.75;
+ function lab(){clearTimeout(lt);lt=setTimeout(()=>{if(!lc)return;if(!labOn()){lc.style.opacity=0;return}const z=map.getZoom(),sz=map.getSize(),px=Math.round(Math.min(420,sz.x*.22)),py=Math.round(Math.min(320,sz.y*.22)),o=map.getPixelBounds().min.subtract([px,py]),W0=sz.x+px*2,H0=sz.y+py*2;if(lq)lq.dead=1;
+   lq=ask({t:'T',z,x0:Math.round(o.x),y0:Math.round(o.y),W:W0,H:H0,dp:dp(),sf:DEP.sfV()[0]},bm=>{const me=lq;lq=null;if(!bm)return;if(Math.abs(map.getZoom()-z)>.01||!labOn()){if(bm.close)bm.close();return}lc.width=bm.width;lc.height=bm.height;lc.style.width=W0+'px';lc.style.height=H0+'px';lc.getContext('2d').drawImage(bm,0,0);if(bm.close)bm.close();la={z,nw:map.unproject([Math.round(o.x),Math.round(o.y)],z)};place(z);lc.style.opacity=1})},40)}
+ /* 화면을 끄는 도중에도 항로·구역 선이 바깥에서 비지 않게 미리 이어 그림 */
+ let kt=0;function keep(){const n=performance.now();if(n-kt<90||map._animatingZoom)return;const B=map.getPixelBounds(),o=map.getPixelOrigin(),v=L.bounds(B.min.subtract(o),B.max.subtract(o));for(const i in map._layers){const r=map._layers[i];if(!(r instanceof L.Renderer)||!r._bounds||r._zoom!==map.getZoom()||r._bounds.contains(v))continue;kt=n;try{r._update()}catch(e){}}}
+ /* 확대·축소가 한 단계 가까이 진행되면 선·구역도 그 배율로 다시 그려 굵기와 빈 곳을 맞춤 */
+ let zt=0;function rez(){const z=map.getZoom(),n=performance.now();if(map._animatingZoom||n-zt<170)return;let did=0;for(const i in map._layers){const r=map._layers[i];if(!(r instanceof L.Renderer)||r._zoom==null||Math.abs(r._zoom-z)<.8)continue;try{r._onZoomEnd();r._update();r._updateTransform&&r._updateTransform(map.getCenter(),z);did=1}catch(e){}}if(did)zt=performance.now()}
+ /* 휠 확대: 칸칸이 끊지 않고 이어서 */
+ function wheel(){if(typeof isMobile!=='undefined'&&isMobile&&!matchMedia('(hover:hover)').matches)return;map.scrollWheelZoom.disable();const el=map.getContainer();let goal=null,pt=null,ll=null,raf=0,last=0;
+  const fr=()=>{raf=0;if(goal==null)return;const z=map.getZoom(),end=performance.now()-last>130,t=end?Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),Math.round(goal*2)/2)):goal;let nz=z+(t-z)*.26;const fin=end&&Math.abs(t-z)<.006;if(fin)nz=t;const c=map.unproject(map.project(ll,nz).subtract(pt.subtract(map.getSize().divideBy(2))),nz);map._move(c,nz,{pinch:true});if(fin){goal=null;map._moveEnd(true);return}raf=requestAnimationFrame(fr)};
+  el.addEventListener('wheel',e=>{e.preventDefault();let d=-e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1)/100;d=Math.max(-1.6,Math.min(1.6,d))*(e.ctrlKey?1.6:.5);const st0=goal==null;if(st0){if(map._animatingZoom)return;map._stop();goal=map.getZoom()}goal=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),goal+d));last=performance.now();const p=map.mouseEventToContainerPoint(e);if(!pt||st0||p.distanceTo(pt)>3){pt=p;ll=map.containerPointToLatLng(p)}if(st0)map._moveStart(true,false);if(!raf)raf=requestAnimationFrame(fr)},{passive:false});
+  el.addEventListener('mousedown',()=>{if(goal!=null){goal=Math.round(map.getZoom()*2)/2;last=0}},true)}
+ function init(){map.createPane('landTile');map.getPane('landTile').style.cssText='z-index:149;pointer-events:none';start();tl=new TL('L',{pane:'landTile'});td=new TL('D',{pane:'depPane',minZoom:8});
+  const syn=()=>{const a=map.hasLayer(landV);if(a&&!tl._map)tl.addTo(map);else if(!a&&tl._map)map.removeLayer(tl)};syn();map.on('layeradd layerremove',e=>{if(e.layer===landV)syn();if(e.layer===offBase)setTimeout(()=>{restyle('L');restyle('D')},0)});
+  lc=document.createElement('canvas');lc.className='leaflet-zoom-animated';lc.style.cssText='position:absolute;left:0;top:0;opacity:0;pointer-events:none;transform-origin:0 0';map.getPane('depPane').appendChild(lc);
+  map.on('zoomanim',e=>place(e.zoom,e.center));map.on('zoom viewreset',()=>place(map.getZoom()));map.on('moveend',lab);map.on('move',keep);map.on('zoom',rez);wheel()}
+ return{init,ask,st,dep(L){W.postMessage({t:'dep',L})},show(v){if(v&&!td._map)td.addTo(map);else if(!v&&td._map)map.removeLayer(td);lab()},re(){restyle('D');lab()},get q(){return Q.length+inF},get on(){return depOn},get bm(){return BM.size},get tl(){return tl},get td(){return td}}})();
+/* 수심 자료: 서버가 싸 둔 1도 묶음을 통째로 — 바뀐 묶음만 다시 받음 */
+const DEP=(()=>{let lay=null,SL=null,key='',P={},busy=false;const CN='sjdep-1',U0='https://sj.local/dep';
+ const sfV=()=>{let d=10,t='기본값';try{const v=appVes(),ld=document.body.classList.contains('mon')||appLoad()!=='B'||!v.dB,dr=v&&+(ld?v.dL:v.dB);if(dr>1){d=Math.round((dr*1.1+1)*10)/10;t=(v.n||v.name||localStorage.getItem('eta_app_ship')||'')+(ld?' 만재':' 밸러스트')}}catch(e){}return[d,t]};
+ function tag(){const on=!!(lay&&map.hasLayer(lay)&&MT.on&&map.getZoom()>=9);if(!SL){if(!on)return;const c=L.control({position:'bottomleft'});c.onAdd=()=>{SL=L.DomUtil.create('div','sfl');SL.style.cssText='background:rgba(255,255,255,.82);border-radius:7px;padding:2px 8px;font:600 11px Pretendard,system-ui,sans-serif;color:#1F2A37;display:flex;align-items:center;gap:6px;pointer-events:none;white-space:nowrap';return SL};c.addTo(map)}SL.style.display=on?'flex':'none';if(on){const[d,t]=sfV(),h='<i style="width:18px;border-top:2.4px solid #3F4C5C"></i>안전 등심선 '+d+' m · '+t+'<i style="width:15px;height:11px;border:1px solid #B9C9D6;background:repeating-linear-gradient(135deg,#CFE2EF 0 3px,#A9BFCE 3px 4px)"></i>수심 자료 없음';if(SL._h!==h)SL.innerHTML=SL._h=h}}
+ async function load(){if(busy)return;busy=true;try{if(!Object.keys(P).length&&window.caches&&!window.__depPack)try{const c=await caches.open(CN),h=await c.match(U0);if(h){P=await h.json();const L=Object.entries(P).map(([k,v])=>[+k,v.b]);if(L.length)MT.dep(L)}}catch(e){}
+   const hv={};for(const k in P)hv[k]=P[k].v;let r=null;if(window.__depPack)r=await window.__depPack(hv);else{const c=CL();if(c&&navigator.onLine)r=await c.rpc('sj_dep_pack',{p_have:hv},60000)}
+   if(Array.isArray(r)&&r.length){for(const x of r)P[x.id]={v:x.v,b:x.b};MT.dep(r.map(x=>[+x.id,x.b]));try{if(window.caches&&!window.__depPack){const c=await caches.open(CN);await c.put(U0,new Response(JSON.stringify(P)))}}catch(e){}}}catch(e){}busy=false}
+ const redraw=()=>{const k=sfV().join();if(k!==key){key=k;MT.re()}tag()};
+ function init(){map.createPane('depPane');const pn=map.getPane('depPane');pn.style.zIndex=391;pn.style.pointerEvents='none';MT.init();
+  lay=L.layerGroup([],{attribution:'수심: 국립해양조사원(공공데이터포털) — 참고용, 해도 우선'});try{layCtl.addOverlay(lay,'수심 Depth')}catch(e){}if(lsG('eta_dep','1')!=='0')lay.addTo(map);MT.show(map.hasLayer(lay));
+  map.on('overlayadd overlayremove',e=>{if(e.layer===lay){lsS('eta_dep',e.type==='overlayadd'?'1':'0');MT.show(e.type==='overlayadd');tag()}});map.on('zoomend',tag);setInterval(redraw,1500);setTimeout(load,300);setTimeout(load,9000);setInterval(load,20*60e3)}
+ const iv=setInterval(()=>{try{if(typeof L!=='undefined'&&typeof map!=='undefined'&&map&&map._loaded&&layCtl){clearInterval(iv);init()}}catch(e){console.warn('dep init',e)}},120);
+ return{redraw,sfV,get blocks(){return Object.keys(P).length}}})();
+try{window.__dep=DEP;window.__mt=MT}catch(e){}
+
  /* ---- data ---- */
  /* 일본 해상교통안전법 항로: 海しる 자료에는 방향이 없어, 해상보안청 「For the Safety Navigation in Japanese Coastal Waters」 (4)⑨ 통항 구분 규칙을 항로 모양에 얹음
     r: 중앙선 오른쪽 통항 / N·S·E·W: 그 방향 일방통행 / i: 알림만.  v: 12노트 제한 (a 전 구간, p 일부 구간) */
