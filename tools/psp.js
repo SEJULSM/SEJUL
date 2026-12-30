@@ -1,7 +1,7 @@
 /* =====================================================================
    항해계획 관리대장 (항해 PASSAGE › 항해계획) — 2026.12 항해계획서 PASSAGE PLAN 서식 (10개 항목)
    · 저장: 이 기기 IndexedDB 'sejul_psp' · 서버: 결함 관리대장(def.js) 동기화에 얹혀 감 (계획서 하나 = 파일 하나 PSP_<id>_<기기>.json)
-   · 차례: ① 작성 2/O → ② 확인 선장 → ③ 검토 감독 → ④ 승인 D.P (매 항차 출항 전) → ⑤ 항해 중 기록·항차 종료 → ⑥ 항해 검토(2/O·선장·감독) → 종결
+   · 차례: ① 작성 2/O → ② 확인 선장 → ③ 승인 감독 (매 항차 출항 전) → ④ 항해 중 기록·항차 종료 → ⑤ 항해 검토(2/O·선장·감독) → 종결
    · 번호: 선박명-PP-연도-순번 · ETA 플래너의 계산 결과로 바로 작성 (SJPSP.fromPlanner)
    ===================================================================== */
 (function () {
@@ -35,7 +35,7 @@
   const PORTK = [['berth', '부두명', 'Berth name'], ['vhf', '항만 관제·VHF', 'Port control · VHF'], ['rep', '보고', 'Reporting'], ['pilot', '도선사 승선', 'Pilot on board'], ['str', '경유 해협·수로', 'Strait · channel']];
   const BRF = [['route', '항로·WP', 'Route'], ['hz', '위험요인·비상대응', 'Hazards'], ['wx', '기상', 'Weather'], ['ukc', 'UKC', 'UKC'], ['watch', '당직 단계', 'Watch level'], ['comm', '통신·보고', 'Reporting'], ['eca', 'ECA 연료 전환', 'Fuel change-over']];
   const ENDK = [['atd', '출항', 'ATD'], ['ata', '도착', 'ATA'], ['dist', '거리', 'Distance nm'], ['sog', '평균 속력', 'Average SOG kn'], ['wx', '만난 기상', 'Weather met'], ['eca', 'ECA 연료 전환', 'Fuel change-over']];
-  const SG = { o2: ['작성 · 2/O', 'Prepared'], ms: ['확인 · 선장', 'Confirmed · Master'], sp: ['검토 · 감독', 'Reviewed · Supt.'], dp: ['승인 · D.P', 'Approved · D.P'],
+  const SG = { o2: ['작성 · 2/O', 'Prepared'], ms: ['확인 · 선장', 'Confirmed · Master'], sp: ['승인 · 감독', 'Approved · Supt.'], dp: ['승인 · D.P', 'Approved · D.P'],
     bm: ['선장', 'Master'], bc: ['1항사', 'C/O'], b2: ['2항사', '2/O'], b3: ['3항사 A', '3/O A'], b4: ['3항사 B', '3/O B'], b5: ['참석 5', 'Attendee 5'], b6: ['참석 6', 'Attendee 6'], b7: ['참석 7', 'Attendee 7'], e2: ['작성 · 2/O', 'Prepared'], em: ['확인 · 선장', 'Master'], es: ['검토 · 감독', 'Reviewed · Supt.'] };
   const SGSHIP = new Set(['o2', 'ms', 'bm', 'bc', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'e2', 'em']);
   /* 브리핑 서명란 직책 — 기본 선장·1항사·2항사·3항사 A·3항사 B, 배마다 바꿀 수 있음 (2항사 A·B 등) */
@@ -50,16 +50,18 @@
     port: { d: {}, a: {} }, ukc: [], brf: { dt: '', pl: '선교 Bridge', c: [], rk: Object.assign({}, RKDEF) }, cmt: '', nw: [], chg: [], end: {}, dbf: { good: '', issue: '', next: '' } });
 
   /* ---- 차례 ---- */
-  const nTurn = a => { if (!a) return 0; const g = a.sigs || {}; if (a.st === 'closed') return 7; if (!g.o2) return 1; if (!g.ms) return 2; if (!g.sp) return 3; if (!g.dp) return 4; if (!(a.h && a.h.end && a.h.end.ata && a.h.end.ata.a)) return 5; return 6; };
-  const TL = { 1: ['① 작성 중 · 2/O', 'Draft'], 2: ['② 선장 확인 대기', 'Master to confirm'], 3: ['③ 감독 검토 대기', 'Supt. to review'], 4: ['④ D.P 승인 대기', 'D.P to approve'], 5: ['⑤ 승인 · 항해 중', 'Approved · on passage'], 6: ['⑥ 항해 검토', 'Post-voyage review'], 7: ['종결', 'Closed'] };
+  /* 승인 = 감독 서명 (2026-12-30: D.P 승인 없앰. 예전에 D.P까지 받은 계획서는 그대로 인정하고 서명도 보여 줌) */
+  const apv = a => { const g = (a && a.sigs) || {}; return !!(g.sp || g.dp); }, apK = a => ['o2', 'ms', 'sp', ...(((a && a.sigs) || {}).dp ? ['dp'] : [])];
+  const nTurn = a => { if (!a) return 0; const g = a.sigs || {}; if (a.st === 'closed') return 7; if (!g.o2) return 1; if (!g.ms) return 2; if (!apv(a)) return 3; if (!(a.h && a.h.end && a.h.end.ata && a.h.end.ata.a)) return 5; return 6; };
+  const TL = { 1: ['① 작성 중 · 2/O', 'Draft'], 2: ['② 선장 확인 대기', 'Master to confirm'], 3: ['③ 감독 승인 대기', 'Supt. to approve'], 5: ['④ 승인 · 항해 중', 'Approved · on passage'], 6: ['⑤ 항해 검토', 'Post-voyage review'], 7: ['종결', 'Closed'] };
   const tLbl = a => { const x = TL[nTurn(a)] || ['', '']; return T(x[0], x[1]); };
   const tCls = a => { const n = nTurn(a); return n === 7 ? 'ok' : n === 5 ? 'go' : n === 4 || n === 3 ? 'off' : 'ship'; };
   const ev = (a, k, msg) => { a.fl = Object.assign({}, a.fl || {}); a.fl.ev = [...(a.fl.ev || []).slice(-29), { k, at: Date.now(), by: myNm() || (OFF() ? 'Office' : 'Ship'), msg: msg || '' }]; };
   const canEdit = a => !!(a && !ceo() && (isAdm() || (a.st !== 'closed' && (OFF() || a.ship === myShip()))));
-  const canDel = a => !!(a && !a.del && !ceo() && !onlyT() && (isAdm() || (a.st !== 'closed' && !(a.sigs || {}).dp && (OFF() || a.ship === myShip()))));
+  const canDel = a => !!(a && !a.del && !ceo() && !onlyT() && (isAdm() || (a.st !== 'closed' && !apv(a) && (OFF() || a.ship === myShip()))));
   const sgNeed = (a, k) => { const g = a.sigs || {}; if (k === 'ms' && !g.o2) return T('2/O 작성 서명이 먼저입니다', '2/O must sign first'); if (k === 'sp' && !g.ms) return T('선장 확인 서명이 먼저입니다', 'Master must sign first');
-    if (k === 'dp' && !(g.ms && g.sp)) return T('선장·감독 서명이 있어야 D.P가 승인합니다', 'Master and Supt. must sign before D.P'); if (k === 'em' && !g.e2) return T('2/O 작성 서명이 먼저입니다', '2/O must sign first'); if (k === 'es' && !g.em) return T('선장 확인 서명이 먼저입니다', 'Master must sign first');
-    if (/^e/.test(k) && !g.dp) return T('D.P 승인 뒤에 항해 검토를 합니다', 'After D.P approval'); return ''; };
+    if (k === 'em' && !g.e2) return T('2/O 작성 서명이 먼저입니다', '2/O must sign first'); if (k === 'es' && !g.em) return T('선장 확인 서명이 먼저입니다', 'Master must sign first');
+    if (/^e/.test(k) && !apv(a)) return T('감독 승인 뒤에 항해 검토를 합니다', 'After Supt. approval'); return ''; };
   const sgWho = k => { if (ceo()) return false; if (isAdm()) return true; if (onlyT()) return false; if (k === 'dp') return isDpa(); if (SGSHIP.has(k)) return !OFF(); return OFF(); };
 
   /* ---- 경로 값 ---- */
@@ -70,7 +72,7 @@
   /* ---- 변경 이력 ---- */
   const SNAP = new Map();
   const NLBL = { ship: '선박', no: '번호', st: '상태', del: '삭제', 'h.voy': '항차', 'h.dep.p': '출항지', 'h.arr.p': '도착지', 'h.dep.t': 'ETD', 'h.arr.t': 'ETA', 'h.cmt': '육상 검토 의견', 'h.reason': '선정 사유',
-    'sigs.o2': '2/O 작성 서명', 'sigs.ms': '선장 확인 서명', 'sigs.sp': '감독 검토 서명', 'sigs.dp': 'D.P 승인 서명', 'sigs.e2': '항해 검토 2/O 서명', 'sigs.em': '항해 검토 선장 서명', 'sigs.es': '항해 검토 감독 서명' };
+    'sigs.o2': '2/O 작성 서명', 'sigs.ms': '선장 확인 서명', 'sigs.sp': '감독 승인 서명', 'sigs.dp': 'D.P 승인 서명', 'sigs.e2': '항해 검토 2/O 서명', 'sigs.em': '항해 검토 선장 서명', 'sigs.es': '항해 검토 감독 서명' };
   const nLog = a => { try { const U2 = window.SJUI; if (!U2 || !U2.LG || !a || !a.id) return; const s0 = SNAP.get(a.id); let o = null; if (s0) { try { o = JSON.parse(s0); } catch (e) { return; } }
     U2.LG.diff(a, o, { dev: DEV, label: p => NLBL[p] || p, created: T('항해계획서 작성', 'Passage plan created'), createdVal: fno(a), skip: p => /^(fl\.ev|_rx|dr|upd|snap)/.test(p) }); } catch (e) { } };
   const dirty = () => { try { if (UI && UI.dirty) UI.dirty(); } catch (e) { } };
@@ -79,10 +81,10 @@
     ready: () => READY, get: id => A[id] || null, list: () => Object.values(A).filter(live), no: fno, turn: nTurn, tLbl, tCls,
     make(ship, h) { const t = Date.now(); return { id: 'PP' + t.toString(36) + Math.random().toString(36).slice(2, 6), v: 1, ship, no: nextNo(ship), st: 'open', ct: t, upd: t, cdev: DEV, h: Object.assign(blank(ship), h || {}), sigs: {}, fl: {} }; },
     async put(a, quiet) { if (!quiet) nLog(a); a.upd = Math.max(Date.now(), (a.upd || 0) + 1); A[a.id] = a; try { await IDB.put(a); SNAP.set(a.id, JSON.stringify(a)); } catch (e) { console.warn('psp put', e); } if (!quiet) dirty(); try { P.srvSync(); } catch (e) { } },
-    async del(id) { const a = A[id]; if (!canDel(a)) { toast(T('이 항해계획서는 지울 수 없습니다 (D.P 승인 뒤·종결)', 'Cannot delete')); return false; }
+    async del(id) { const a = A[id]; if (!canDel(a)) { toast(T('이 항해계획서는 지울 수 없습니다 (감독 승인 뒤·종결)', 'Cannot delete')); return false; }
       if (!(await U.ask(T(`${fno(a)} 항해계획서를 삭제할까요?\n관리대장에서 사라지고 다른 기기에서도 지워집니다.`, 'Delete this passage plan?'), { ok: T('삭제', 'Delete'), danger: true }))) return false;
       a.del = Date.now(); await P.put(a); toast(T('항해계획서를 삭제했습니다', 'Deleted')); return true; },
-    canEdit: id => canEdit(A[id]), canDel: id => canDel(A[id]), sgNeed, sgWho, SG, RANKS, RKDEF, BSG, rkOf, rkLbl, PUBS, REQ, PORTK, BRF, ENDK, blank, gp, sp, clone, esc, foreign,
+    canEdit: id => canEdit(A[id]), canDel: id => canDel(A[id]), sgNeed, sgWho, apv, apK, SG, RANKS, RKDEF, BSG, rkOf, rkLbl, PUBS, REQ, PORTK, BRF, ENDK, blank, gp, sp, clone, esc, foreign,
     /* ETA 플래너 → 새 계획서 (저장 전 초안) */
     /* 위험요인 문구로 예방조치·비상대응 기본 문안을 채움 (2026-12-29) — 2/O가 고쳐 씀. 위험요인 종류는 점검 문구의 낱말로 가림 */
     cm(t, lv) { const x = String(t || ''), R = [
@@ -157,8 +159,8 @@
       /* 항차: 같은 배 지난 계획서 항차 + 1 */
       { const L = Object.values(A).filter(a => live(a) && a.ship === ship && a.h && a.h.voy).sort((x, y) => (y.ct || 0) - (x.ct || 0)); const v0 = L.length ? String(L[0].h.voy) : ''; const m = v0.match(/^(.*?)(\d+)(\D*)$/); if (m) h.voy = m[1] + String(+m[2] + 1).padStart(m[2].length, '0') + m[3]; }
       /* 선정 사유: 고른 코스와 다른 코스 비교 */
-      if (sel) { const d = x => { const v = (+x.h || 0) - (+sel.h || 0); return (v >= 0 ? '+' : '') + v.toFixed(1) + ' h'; }, hv = +sel.heavy || 0, ca = +sel.caut || 0;
-        h.reason = `${String(sel.n || sel.via || '').replace(/\s*\([^)]*\)/g, '').split(' · ')[0]} 선택 Selected — ${sel.dist} nm · ${sel.h} h · ETA ${sel.eta}` + (others.length ? `. 비교 Compared: ${others.map(x => `${String(x.n || x.via || '').replace(/\s*\([^)]*\)/g, '').split(' · ')[0]} ${d(x)}${+x.heavy ? ` (황천 heavy ${x.heavy} h)` : ''}`).join(', ')}` : '') +
+      if (sel) { const d = x => { const v = (+x.h || 0) - (+sel.h || 0); return (v >= 0 ? '+' : '') + v.toFixed(1) + ' h'; }, hvO = x => +(x.e2 != null ? x.e2 : x.heavy) || 0, hv = hvO(sel), ca = +(sel.e1 != null ? sel.e1 : sel.caut) || 0;   /* 황천·주의 시간 = 코스 표(e2·e1)와 같은 값 */
+        h.reason = `${String(sel.n || sel.via || '').replace(/\s*\([^)]*\)/g, '').split(' · ')[0]} 선택 Selected — ${sel.dist} nm · ${sel.h} h · ETA ${sel.eta}` + (others.length ? `. 비교 Compared: ${others.map(x => `${String(x.n || x.via || '').replace(/\s*\([^)]*\)/g, '').split(' · ')[0]} ${d(x)}${hvO(x) ? ` (황천 heavy ${hvO(x)} h)` : ''}`).join(', ')}` : '') +
           (hv ? `. 황천 ${hv} h·주의 ${ca} h 구간은 출항 전 최신 예보로 다시 확인하고, 필요하면 감속·변침 또는 출항 시각 조정 / Heavy ${hv} h · caution ${ca} h — re-check the latest forecast before departure; reduce speed, alter course or adjust ETD if needed` : ca ? `. 주의 구간 ${ca} h — 기상 6시간마다 확인 / Caution ${ca} h — check weather every 6 h` : '. 황천·주의 구간 없음 / No heavy-weather or caution legs') + '.'; }
       /* 참고 간행물: 기본 모두 · 전자해도 갱신 주차 = 이번 주 */
       h.pubs = PUBS.map(x => x[0]);   /* 항행통보 번호·전자해도 갱신 주차는 본선이 직접 (자동 아님) */
@@ -238,7 +240,7 @@
       return { h, snap: { start: s.start, end: s.end, dist: (o0.snap || {}).dist, dur: (o0.snap || {}).dur, stw: s.stw, wEff: s.wEff, cEff: s.cEff, fcAt: s.fcAt, route: s.route, load: h.load, cal: +s.cal || 1 } }; } };
 
   /* ---- 출력 (항해계획서 서식 · A4, 2쪽 WP표는 가로) ---- */
-  const PCSS = `.hv{line-height:1.45}.hv .ht{display:block}.hv ul{margin:2px 0 0;padding:0 0 0 14px}.hv li{margin:1px 0}.hv small{display:block;color:#64748B;font-weight:400}.hv{font-size:8.5pt}.hv small{font-size:7pt;line-height:1.3}.hzt .hg td{font-size:9.5pt;border-top:1.5px solid #14244A}.hg.r td{background:#FCE4E4;color:#991B1B}.hg.y td{background:#FFF1D6;color:#8A4B06}.hg.z td{background:#E8EEF7;color:#14244A}.hg.i td{background:#F1F5F9;color:#475569}.hzt tr{break-inside:avoid}.hzt .hg{break-after:avoid}@page{size:A4;margin:12mm 12mm 16mm;@bottom-left{content:'세줄선박관리주식회사 SEJUL SHIP MANAGEMENT CO., LTD. · 보존 3년';font:9pt 'Malgun Gothic',Arial,sans-serif;border-top:1px solid #14244A;vertical-align:top;padding-top:1.5mm}@bottom-right{content:'2026.12.29 · ' counter(page) ' / ' counter(pages);font:9pt Arial,sans-serif;border-top:1px solid #14244A;vertical-align:top;padding-top:1.5mm}
+  const PCSS = `.hv{line-height:1.45}.hv .ht{display:block}.hv ul{margin:2px 0 0;padding:0 0 0 14px}.hv li{margin:1px 0}.hv small{display:block;color:#64748B;font-weight:400}.hv{font-size:8.5pt}.hv small{font-size:7pt;line-height:1.3}.hzt .hg td{font-size:9.5pt;border-top:1.5px solid #14244A}.hg.r td{background:#FCE4E4;color:#991B1B}.hg.y td{background:#FFF1D6;color:#8A4B06}.hg.z td{background:#E8EEF7;color:#14244A}.hg.i td{background:#F1F5F9;color:#475569}.hzt tr{break-inside:avoid}.hzt .hg{break-after:avoid}@page{size:A4;margin:12mm 12mm 16mm;@bottom-left{content:'세줄선박관리주식회사 SEJUL SHIP MANAGEMENT CO., LTD. · 보존 3년';font:9pt 'Malgun Gothic',Arial,sans-serif;border-top:1px solid #14244A;vertical-align:top;padding-top:1.5mm}@bottom-right{content:'2026.12.30 · ' counter(page) ' / ' counter(pages);font:9pt Arial,sans-serif;border-top:1px solid #14244A;vertical-align:top;padding-top:1.5mm}
     @top-left{content:'항해계획서 PASSAGE PLAN';font:700 9.5pt 'Malgun Gothic',Arial,sans-serif;color:#14244A;vertical-align:bottom;padding-bottom:1mm}@top-right{content:'Sejul Ship Management';font:italic 9pt Arial,sans-serif;color:#14244A;vertical-align:bottom;padding-bottom:1mm}}
     @page wide{size:A4 landscape}.wide{page:wide}
     body{font:9.5pt/1.3 'Malgun Gothic',Arial,sans-serif;color:#000;margin:0}h2{font-size:11pt;margin:8px 0 4px;padding:3px 6px;background:#14244A;color:#fff;break-after:avoid}h2 i,h3 i{font-weight:400;font-style:normal;font-family:Arial,sans-serif;font-size:.9em;margin-left:6px}h2 i{color:#DDE3EC}
@@ -295,8 +297,8 @@
     <h2>6. 브리핑<i>Bridge Team Briefing</i></h2><table><col style="width:18%"><col><tr><th>${B('일시 · 장소', 'Date · place')}</th><td>${pe((h.brf || {}).dt)} · ${pe((h.brf || {}).pl || '선교 Bridge')}</td></tr><tr><td colspan="2">${BRF.map(([k, a1]) => `${bx(((h.brf || {}).c || []).includes(k))} ${a1}`).join(' &nbsp; ')}<small>Route · hazards · weather · UKC · watch level · reporting · fuel change-over</small></td></tr></table>
     ${(() => { const L = BSG.filter(k => k === 'bm' || rkOf(h, k) !== '-'), lb = k => k === 'bm' ? SG.bm : rkLbl(rkOf(h, k)); return `<table><tr>${L.map(k => `<th>${B(lb(k)[0], lb(k)[1])}</th>`).join('')}</tr><tr>${L.map(k => `<td class="sg">${sgC(g[k])}</td>`).join('')}</tr></table>`; })()}
     <h2>7. 육상 검토·승인<i>Shore Review and Approval</i></h2><table><col style="width:18%"><col><tr><th>${B('검토 의견', 'Comments')}</th><td class="v" style="height:46px">${pe(h.cmt)}</td></tr></table>
-    <table><tr>${['o2', 'ms', 'sp', 'dp'].map(k => `<th>${B(SG[k][0], SG[k][1])}</th>`).join('')}</tr><tr>${['o2', 'ms', 'sp', 'dp'].map(k => `<td class="sg">${sgC(g[k])}</td>`).join('')}</tr></table>
-    <div class="nt">매 항차 출항 전 승인. 서명 순서: 2/O → 선장 → 감독 → D.P (D.P는 선장·감독 서명 후 승인)<small>Approval before every departure. Sign order: 2/O → Master → Supt. → D.P</small></div></div>
+    <table><tr>${apK(a).map(k => `<th>${B(SG[k][0], SG[k][1])}</th>`).join('')}</tr><tr>${apK(a).map(k => `<td class="sg">${sgC(g[k])}</td>`).join('')}</tr></table>
+    <div class="nt">매 항차 출항 전 승인. 서명 순서: 2/O → 선장 → 감독 (승인)<small>Approval before every departure. Sign order: 2/O → Master → Supt. (approval)</small></div></div>
     <div class="pb"><h2>8. 항해 중 기록<i>During Voyage</i></h2><h3>항행경보<i>Navigational warnings received</i></h3><table><col style="width:7%"><col style="width:14%"><col><col style="width:12%"><col style="width:22%"><col style="width:11%"><tr><th>No.</th><th>${B('일시', 'Time')}</th><th>${B('내용', 'Detail')}</th><th>${B('적용 해도', 'Chart')}</th><th>${B('조치', 'Measure')}</th><th>${B('서명', 'Sign')}</th></tr>
     ${(h.nw || []).map(n => `<tr><td class="c">${pe(n.no)}</td><td class="c">${pe(n.dt)}</td><td class="v">${pe(n.cont)}</td><td class="c">${pe(n.chart)}</td><td class="v">${pe(n.meas)}</td><td class="c">${pe(n.sig)}</td></tr>`).join('') || '<tr><td colspan="6">&nbsp;</td></tr><tr><td colspan="6">&nbsp;</td></tr>'}</table>
     <h3>계획 변경 기록<i>Changes to the plan</i></h3><table><col style="width:14%"><col><col style="width:24%"><col style="width:11%"><col style="width:11%"><tr><th>${B('일시', 'Time')}</th><th>${B('변경 내용', 'Change')}</th><th>${B('사유', 'Reason')}</th><th>${B('육상 보고', 'Reported')}</th><th>${B('선장', 'Master')}</th></tr>
@@ -339,7 +341,7 @@
   const dH = (a, b) => { const h = (a - b) / 3600e3; return (h >= 0 ? '+' : '') + h.toFixed(1) + ' h'; };
   let actT = 0;
   P.autoActual = async force => { if (!force && Date.now() - actT < 30 * 60e3) return 0; actT = Date.now(); const CL = window.SJCLOUD; if (ceo()) return 0;
-    const L = Object.values(A).filter(a => live(a) && a.st !== 'closed' && (a.sigs || {}).dp && canEdit(a) && !(((a.h || {}).end || {}).ata || {}).a);
+    const L = Object.values(A).filter(a => live(a) && a.st !== 'closed' && apv(a) && canEdit(a) && !(((a.h || {}).end || {}).ata || {}).a);
     let n = 0; const byShip = {}; for (const a of L) (byShip[a.ship] = byShip[a.ship] || []).push(a);
     for (const ship of Object.keys(byShip)) { let E = null; try { if (CL && CL.rpc && navigator.onLine) E = await CL.rpc('sj_pm_events', { p_ship: ship, p_from: new Date(Date.now() - 40 * 86400e3).toISOString() }, 20e3); } catch (e) { }
       if (!Array.isArray(E) && window.__pmDemo) E = window.__pmDemo[ship] || null; if (!Array.isArray(E) || !E.length) continue;

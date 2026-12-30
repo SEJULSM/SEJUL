@@ -1650,7 +1650,7 @@ html.sj-phone .yg .vcr{grid-template-columns:84px minmax(0,1fr) 34px;gap:5px}htm
     U.F.guardOK = el => OK.add(el); };
   /* --- 바뀐 것 표시 --- o: { zone(el), choice } · 화면이 바뀌면 U.F.dirty.clear() */
   U.F.dirty = { v: false, get() { return !!this.v || !!window.__sjDirty; }, set() { this.v = true; window.__sjDirty = true; }, clear() { this.v = false; window.__sjDirty = false; } };
-  U.F.track = function (o) { if (U.F._t) return; U.F._t = 1; o = o || {}; const z = el => el && el.closest && (o.zone ? o.zone(el) : true);
+  U.F.track = function (o) { o = o || {}; const tk = String(o.zone || '') + '|' + (o.choice || ''); U.F._t = U.F._t || {}; if (U.F._t[tk]) return; U.F._t[tk] = 1;   /* 2026-12-30: 한 화면에 도구가 둘이면(결함 + 항해계획서) 나중 것이 무시되어 고친 표시가 안 되던 것 고침 */ const z = el => el && el.closest && (o.zone ? o.zone(el) : true);
     ['input', 'change'].forEach(k => document.addEventListener(k, e => { if (e.isTrusted && z(e.target) && !(e.target.type === 'search')) U.F.dirty.set(); }, true));
     if (o.choice) document.addEventListener('click', e => { if (e.isTrusted && e.target.closest && e.target.closest(o.choice) && z(e.target)) U.F.dirty.set(); }, true); };
   U.F.leave = async function (go, save) { if (!U.F.dirty.get()) return go(); if (!(await U.ask(U.T('저장하고 목록으로 갑니다.', 'Save and go back to the list.'), { ok: U.T('확인', 'OK') }))) return; try { const a = document.activeElement; if (a && a.blur) a.blur(); if (save) await save(); } catch (e) { } U.F.dirty.clear(); go(); };
