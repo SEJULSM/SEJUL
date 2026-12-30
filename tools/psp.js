@@ -396,3 +396,14 @@
     try { const L = await CL.rpc('sj_charts', {}, 30e3); if (Array.isArray(L) && L.length) { const same = o && JSON.stringify(o.L) === JSON.stringify(L); if (!same) CHS = L; localStorage.setItem('sejul_charts', JSON.stringify({ at: Date.now(), L: same ? o.L : L })); } } catch (e) { } };
   P.UI = () => UI; P.ev = ev; P.kpAt = kpAt; P.myNm = myNm; P.OFF = OFF; P.myShip = myShip; P.ceo = ceo; P.isAdm = isAdm; P.PHN = PHN; P.td = td; P.T = T; P.toast = toast;
 })();
+/* ===== 2026.12.30 종결된 항해계획서 출력본 보관 (사무실 PC · 항해 또는 관리대장 화면을 볼 때 한 건씩) — 원본은 그대로 두고 출력본만 보관함(파일 저장소)에 한 부 */
+(() => { const P = window.SJPSP; if (!P || window.top !== window || /[?&](bg|embed)\b/.test(location.search) || window.__arcPsp) return; const skip = {}; let busy = 0;
+  const C = () => window.SJCLOUD, okDev = () => { try { const c = C(), m = c && c.arc && c.me && c.me(), U = window.SJUI, u = (m && m.user) || {}; return !!(m && m.status === 'approved' && (m.role || u.role) === 'office' && u.perm !== 'ceo' && !(U && U.phone && U.phone())); } catch (e) { return false; } };
+  const cands = () => P.list().filter(a => a.st === 'closed' && a.ship && +a.upd).map(a => { const h = a.h || {}, sh = x => String((x || {}).p || '').split(' ')[0], no = P.no(a), es = (a.sigs || {}).es || {}, d = es.at ? new Date(typeof es.at === 'number' ? es.at : String(es.at).replace(' ', 'T')) : null, z = n => String(n).padStart(2, '0');
+    return { id: a.id, kind: 'psp', ship: a.ship, no: `${no} ${[sh(h.dep), sh(h.arr)].filter(Boolean).join(' → ')}`.trim(), title: `${no} 항해계획서`, cdate: d && !isNaN(d) ? `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}` : String((((h.end || {}).ata) || {}).a || '').slice(0, 10), rev: +a.upd, build: () => P.printHTML(a) }; });
+  async function tick() { if (busy || !okDev() || !navigator.onLine || document.visibilityState !== 'visible') return 0; busy = 1; let c = null, left = 0;
+    try { await P.ready(); if (!cands().length) return 0; const L = await C().arc.list(), u = (C().me().user) || {}, cut = Date.now() - 30 * 864e5, T = cands().filter(x => !(L[x.id] && L[x.id].rev >= x.rev) && !(skip[x.id] > Date.now()) && (u.perm === 'admin' || x.rev > cut)).sort((a, b) => b.rev - a.rev);
+      c = T[0]; if (!c) return 0; left = T.length - 1; const html = c.build(); if (!html) throw new Error('출력본을 만들지 못함'); if (!(await C().arc.push(c, html))) skip[c.id] = Date.now() + 12 * 60e3;
+    } catch (e) { console.warn('arc', c && c.id, e); if (c) skip[c.id] = Date.now() + 30 * 60e3; } finally { busy = 0; } return left; }
+  const loop = async () => { let n = 0; try { n = await tick(); } catch (e) { } setTimeout(loop, n > 0 ? 6000 : 60e3); }; setTimeout(loop, 45e3); window.__arcPsp = { tick, cands };
+})();

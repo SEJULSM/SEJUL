@@ -755,7 +755,7 @@ async function serverBackup(){ if (!U.can('admin')) return toast(T('전체 백�
   await part('① 보고서 자료 (보고서_자료.json)', async () => { const w = await (await dir.getFileHandle('보고서_자료.json', { create: true })).createWritable(); let sz = 0, r;
     try { r = await bkReports(async s2 => { sz += s2.length; await w.write(s2); }, prog, t.toISOString()); await w.close(); } catch (e) { try { await w.abort(); } catch (er) { } throw e; }
     bytes += sz; return `${r.n}개 파일${r.fail ? ` (받지 못한 파일 ${r.fail}개)` : ''}`; });
-  await part('② 보관함 출력본 (보관본 폴더)', async () => { const KN = { vst: '감독 방선 보고서', vsx: '공무 특별점검', vsd: 'DPA 방선보고서', ia: '내부심사 보고서', nc: '부적합 보고서', def: '결함 보고서', acc: '사고 보고서', nm: '아차사고 보고서', cmp: '안전 캠페인 평가표' };
+  await part('② 보관함 출력본 (보관본 폴더)', async () => { const KN = { vst: '감독 방선 보고서', vsx: '공무 특별점검', vsd: 'DPA 방선보고서', ia: '내부심사 보고서', nc: '부적합 보고서', def: '결함 보고서', acc: '사고 보고서', nm: '아차사고 보고서', cmp: '안전 캠페인 평가표', psp: '항해계획서' };
     const L = Object.values(await CL.arc.list(true)), used = {}; let n = 0, fail = 0, sz = 0;
     for (const a of L){ prog(T(`② 보관함 출력본 ${n + fail + 1} / ${L.length}`, `② Archive ${n + fail + 1} / ${L.length}`));
       try { const r = await fetch(await CL.arc.url('down', a.id)); if (!r.ok) throw new Error('HTTP ' + r.status); const b = await r.blob(), d = await sub(dir, '보관본', KN[a.kind] || a.kind, a.ship || '기타'); let nm = safe(a.title || a.no || a.id); if (used[a.kind + '/' + a.ship + '/' + nm]) nm += '_' + safe(a.id).slice(-6); used[a.kind + '/' + a.ship + '/' + nm] = 1; sz += await write(d, nm + '.html', b); n++; } catch (e) { fail++; } }
